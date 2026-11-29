@@ -18,15 +18,21 @@ npm run serve                     # python3 tools/serve.py 8090
 
 ### On an Android phone (Termux)
 
+Woodland Empire gets its own folder, `~/woodland-empire`, separate from any Iron Valley copy.
+Only the `woodland-empire/` part of the repository is downloaded (about 3 MB).
+
+One time:
+
 ```bash
-pkg update && pkg install -y python git                     # one time
-git clone -b ccr-3feaa1fc-tc44q0 https://github.com/Creedtx/iron-valley.git
-cd iron-valley/woodland-empire
-python tools/serve.py                                        # leave Termux running
+pkg update && pkg install -y python git
+git clone --filter=blob:none --sparse -b ccr-3feaa1fc-tc44q0 https://github.com/Creedtx/iron-valley.git ~/woodland-empire
+cd ~/woodland-empire && git sparse-checkout set woodland-empire
+echo "alias we='bash ~/woodland-empire/woodland-empire/tools/termux.sh'" >> ~/.bashrc && source ~/.bashrc
 ```
 
-Open Chrome on the same phone at **http://localhost:8090/game/**. Update later with
-`git pull` in `iron-valley`. The save lives in Chrome and survives updates.
+Every time after that, type `we`. It pulls the latest version and starts the server. Then open
+Chrome on the same phone at **http://localhost:8090/game/**. Ctrl+C stops the server. The save
+lives in Chrome and survives updates.
 
 ## Controls
 
