@@ -132,6 +132,12 @@ Coordinates (x east, z south; Mill Road z 14.4-17.6, north lane 15.3 = eastbound
   - `level5` waits for the new floor at the end (waiting early let a 40-crate order in and broke the pair check).
   - `layout_lint` no longer lists `officeDoor`.
   - The office-door checks became desk checks.
+  - `fixes020` (the car trip and the gate customer), whose four failures were the test lagging the game, not game bugs:
+    - Vera's card (0.29) paused it, so the customer was never served and stood in the gateway, holding the car. The test
+      now marks Vera met.
+    - Its car and gate checks now follow the 0.33 evening: the visit returns and parks, the owner drives home, then the
+      gates shut, and he drives in again in the morning.
+    - It also exits 1 on a failure now; it always exited 0 before.
 
 ## Done in build 0.37 (the fence holds; Bolt's body and habits; tests `fixes037.mjs`, `dog_shots.mjs`)
 **The bug:** at L4, Ivan (the supervisor) walked through the front fence onto the road to take a new order from the owner,

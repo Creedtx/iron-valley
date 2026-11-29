@@ -28,6 +28,7 @@ const walkTo = async (x, z) => { await ev(([x, z]) => { window.__stop = () => Ma
 await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); const S = v.S; S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; S.cash = 20000; S.rep = 60; S.orderSeq = 6; S.delivered = 6; S.sales.told = true;
   v.hire('operator'); v.hire('loader'); v.closeOffice(); for (const st of S.staff) st.posted = true; v.evNext = 1e9; });
 await ev(async () => { const v = window.__iv; v.applyRestore('yard', false); v.S.levelUp = true; await v.startLevel(2); v.startMillBuild(false); v.finishMill(false); v.startWhBuild(false); v.finishWh(false); v.closeOffice(); while (v.cardOpen) v.nextCard();
+  v.S.met.vera = true;   // Vera's visit (build 0.29) has its own test; her card would pause this one
   v.S.time = Math.floor(v.S.time / v.DAY_S) * v.DAY_S + 60; });
 const P = await ev(() => window.__iv.P);
 // ---- 1. the gate customer, the empty pallet, the warehouse stock
@@ -59,15 +60,15 @@ check(await ev(() => !!window.__iv.trip), 'earlier, a short trip starts');
 await ev(() => { window.__stop = () => { const v = window.__iv; return v.trip && ['away', 'there'].includes(v.trip.phase); }; }); await run(120);
 await ev(() => { const v = window.__iv; window.__stop = null; v.S.time = Math.floor(v.S.time / v.DAY_S) * v.DAY_S + v.DAY_S + .5; });   // 17:00 while the owner is out
 // the knocking-off whistle with the owner in town: watch the order of things
-await ev(() => { const v = window.__iv; window.__log = []; window.__stop = () => { const S = v.S, c = S.day && S.day.closing; const e = `${v.trip ? v.trip.phase : 'parked'}|${c ? (c.shut ? 'shut' : 'open') : '-'}|${v.cardOpen ? (document.getElementById('storyBody').innerText.match(/Day book|Valley|Farm|order/i) || ['card'])[0] : ''}`; if (window.__log[window.__log.length - 1] !== e) window.__log.push(e);
+await ev(() => { const v = window.__iv; window.__log = []; window.__stop = () => { const S = v.S, c = S.day && S.day.closing; const e = `${v.trip ? v.trip.kind + ':' + v.trip.phase : 'parked'}|${c ? (c.shut ? 'shut' : 'open') : '-'}|${v.cardOpen ? (document.getElementById('storyBody').innerText.match(/Day book|Valley|Farm|order/i) || ['card'])[0] : ''}`; if (window.__log[window.__log.length - 1] !== e) window.__log.push(e);
   if (v.cardOpen && /Day book/i.test(document.getElementById('storyBody').innerText)) return true; if (v.cardOpen) { const B = document.getElementById('storyBody'); (B.querySelector('[data-pick="none"]') || B.querySelector('[data-next]') || B.querySelector('button')).click(); } return false; }; });
 await run(400);
 const log = await ev(() => window.__log); console.log('sequence:', log.join(' > '));
 check(await ev(() => window.__iv.cardOpen && /Day book/i.test(document.getElementById('storyBody').innerText)), 'the day book opens');
-check(await ev(() => !window.__iv.trip && Math.hypot(window.__iv.M.car.position.x - window.__iv.P.carSpot[0], window.__iv.M.car.position.z - window.__iv.P.carSpot[1]) < .3), 'by then the car is parked in its space and the owner is out');
-check(!log.some(e => /^(?!parked)[a-z]+\|shut/.test(e)), 'the gates never shut while the car is out');
-await ev(() => { const v = window.__iv; v.nextCard(); }); await run(3);
-check(await ev(() => !window.__iv.trip && !window.__iv.S.day.closing), 'next morning: nothing left of the trip, the car stays parked');
+check(log.some(e => /^(visit:park|parked)/.test(e)) && await ev(() => !window.__iv.trip || window.__iv.trip.kind === 'night'), 'by then the farm trip is over: the car came back and parked (since 0.33 the owner then drives home in it for the night, or sleeps in the office)');
+check(!log.some(e => /^visit:[a-z]+\|shut/.test(e)), 'the gates never shut while the car is out on a day trip (only after the owner has driven off home)');
+await ev(() => { const v = window.__iv; v.nextCard(); window.__stop = () => { const v = window.__iv; if (v.cardOpen) v.nextCard(); return !v.trip && !v.S.day.closing; }; }); await run(120); await ev(() => { window.__stop = null; });
+check(await ev(() => { const v = window.__iv; return !v.trip && !v.S.day.closing && Math.hypot(v.M.car.position.x - v.P.carSpot[0], v.M.car.position.z - v.P.carSpot[1]) < .3; }), 'next morning: the owner drives in and parks; nothing left of the trip');
 console.log(errs.length ? 'page errors:\n' + [...new Set(errs)].slice(0, 10).join('\n') : 'no errors');
 console.log(fail.length ? `${fail.length} FAILED` : 'ALL PASS');
-await b.close();
+await b.close(); process.exit(fail.length ? 1 : 0);   // a failure fails the run (it used to exit 0)
