@@ -1,0 +1,498 @@
+[
+ {
+  "level": 1,
+  "name": "The First Woodlot",
+  "product": "Log bundle",
+  "supply": 16,
+  "units": 16,
+  "bottleneck": "log supply",
+  "revenue": 96,
+  "net": 56,
+  "costs": {
+   "material": 40,
+   "vehicles": 0,
+   "wages": 0,
+   "power": 0,
+   "consumables": 0
+  },
+  "capex": 160,
+  "target": 550,
+  "times": {
+   "casual": 27.212244897959188,
+   "reference": 19.67857142857143,
+   "optimiser": 15.742857142857144
+  },
+  "window": [
+   18,
+   22
+  ],
+  "issues": [],
+  "suggested_target": 550,
+  "notes": []
+ },
+ {
+  "level": 2,
+  "name": "Village Timber Trader",
+  "product": "Log bundle",
+  "supply": 31.454545454545453,
+  "units": 31.454545454545453,
+  "bottleneck": "log supply",
+  "revenue": 216.54545454545456,
+  "net": 109.81818181818183,
+  "costs": {
+   "material": 101.78181818181818,
+   "vehicles": 0.5454545454545454,
+   "wages": 4.4,
+   "power": 0,
+   "consumables": 0
+  },
+  "capex": 438,
+  "target": 1200,
+  "times": {
+   "casual": 30.780223323867737,
+   "reference": 21.915562913907284,
+   "optimiser": 17.43759279942185
+  },
+  "window": [
+   20,
+   24
+  ],
+  "issues": [],
+  "suggested_target": 1200,
+  "notes": []
+ },
+ {
+  "level": 3,
+  "name": "First Transport Business",
+  "product": "Log bundle",
+  "supply": 50.819587628865975,
+  "units": 50.819587628865975,
+  "bottleneck": "log supply",
+  "revenue": 379.29693773195885,
+  "net": 175.27800577319596,
+  "costs": {
+   "material": 184.91494845360825,
+   "vehicles": 4.30398350515464,
+   "wages": 14.8,
+   "power": 0,
+   "consumables": 0
+  },
+  "capex": 1308,
+  "target": 1500,
+  "times": {
+   "casual": 32.84537568973473,
+   "reference": 23.02026442287038,
+   "optimiser": 18.20337260987141
+  },
+  "window": [
+   21,
+   25
+  ],
+  "issues": [],
+  "suggested_target": 1500,
+  "notes": []
+ },
+ {
+  "level": 4,
+  "name": "Growing Timber Yard",
+  "product": "Log bundle",
+  "supply": 79.4610698862969,
+  "units": 79.4610698862969,
+  "bottleneck": "log supply",
+  "revenue": 631.203531708732,
+  "net": 263.8224786223606,
+  "costs": {
+   "material": 324.8693808223394,
+   "vehicles": 11.911672264031996,
+   "wages": 30.6,
+   "power": 0,
+   "consumables": 0
+  },
+  "capex": 2316,
+  "target": 1900,
+  "times": {
+   "casual": 34.42337583385436,
+   "reference": 23.980442690157744,
+   "optimiser": 18.89451370978341
+  },
+  "window": [
+   22,
+   26
+  ],
+  "issues": [],
+  "suggested_target": 1900,
+  "notes": []
+ },
+ {
+  "level": 5,
+  "name": "The First Timber Workshop",
+  "product": "Crate",
+  "supply": 79.4610698862969,
+  "units": 11.25,
+  "bottleneck": "Basic saw bench",
+  "revenue": 831.4873357230317,
+  "net": 446.1737836943839,
+  "costs": {
+   "material": 324.8693808223394,
+   "vehicles": 8.744171206308408,
+   "wages": 50,
+   "power": 1.7,
+   "consumables": 0
+  },
+  "capex": 3508,
+  "target": 3600,
+  "times": {
+   "casual": 34.30676909603633,
+   "reference": 23.93101221937498,
+   "optimiser": 18.865424807949147
+  },
+  "window": [
+   22,
+   26
+  ],
+  "issues": [],
+  "suggested_target": 3650,
+  "notes": []
+ },
+ {
+  "level": 6,
+  "name": "Local Sawmill",
+  "product": "Rough board",
+  "supply": 84.78315876274378,
+  "units": 63.87832699619772,
+  "bottleneck": "Mini flatbed truck x1 deliveries",
+  "revenue": 1137.1675911083266,
+  "net": 607.4397327849746,
+  "costs": {
+   "material": 464.97875350214315,
+   "vehicles": 14.221348167216426,
+   "wages": 47.599999999999994,
+   "power": 2.927756653992396,
+   "consumables": 0
+  },
+  "capex": 5786,
+  "target": 4600,
+  "times": {
+   "casual": 35.674512147165885,
+   "reference": 25.097992507639443,
+   "optimiser": 19.867329484363317
+  },
+  "window": [
+   23,
+   27
+  ],
+  "issues": [],
+  "suggested_target": 4550,
+  "notes": []
+ },
+ {
+  "level": 7,
+  "name": "Regional Timber Supplier",
+  "product": "Pallet",
+  "supply": 88.39626549174542,
+  "units": 16,
+  "bottleneck": "Band sawmill",
+  "revenue": 1407.4452119415564,
+  "net": 842.7552112160249,
+  "costs": {
+   "material": 479.8729085236754,
+   "vehicles": 17.817092201856042,
+   "wages": 62,
+   "power": 5,
+   "consumables": 0
+  },
+  "capex": 7548,
+  "target": 6800,
+  "times": {
+   "casual": 35.513391484854154,
+   "reference": 25.025109793503432,
+   "optimiser": 19.822592588400173
+  },
+  "window": [
+   23,
+   27
+  ],
+  "issues": [],
+  "suggested_target": 6800,
+  "notes": []
+ },
+ {
+  "level": 8,
+  "name": "The Village Network",
+  "product": "Rough board",
+  "supply": 107.92426506748004,
+  "units": 145.14038876889848,
+  "bottleneck": "Mini flatbed truck x4 deliveries",
+  "revenue": 1900.8187283528023,
+  "net": 1223.1679933457353,
+  "costs": {
+   "material": 544.8554764590058,
+   "vehicles": 43.942990729486695,
+   "wages": 82.19999999999999,
+   "power": 6.652267818574513,
+   "consumables": 0
+  },
+  "capex": 13224,
+  "target": 8900,
+  "times": {
+   "casual": 37.00549326219614,
+   "reference": 26.087458239880977,
+   "optimiser": 20.67806217369524
+  },
+  "window": [
+   24,
+   28
+  ],
+  "issues": [],
+  "suggested_target": 8800,
+  "notes": []
+ },
+ {
+  "level": 9,
+  "name": "Drying & Quality",
+  "product": "Dried board",
+  "supply": 107.92426506748004,
+  "units": 90,
+  "bottleneck": "Drying kiln",
+  "revenue": 2103.887507082912,
+  "net": 1422.4863401104024,
+  "costs": {
+   "material": 544.8554764590058,
+   "vehicles": 37.420690513503985,
+   "wages": 83,
+   "power": 16.125,
+   "consumables": 0
+  },
+  "capex": 13024,
+  "target": 13000,
+  "times": {
+   "casual": 37.2056407410673,
+   "reference": 26.294727524750936,
+   "optimiser": 20.86695685986625
+  },
+  "window": [
+   24,
+   28
+  ],
+  "issues": [],
+  "suggested_target": 12600,
+  "notes": []
+ },
+ {
+  "level": 10,
+  "name": "The Modern Timber Works",
+  "product": "Planed board",
+  "supply": 111.52426506748003,
+  "units": 103.49999999999999,
+  "bottleneck": "Planer / thicknesser",
+  "revenue": 3169.664109922056,
+  "net": 2383.8291929495463,
+  "costs": {
+   "material": 610.8554764590058,
+   "vehicles": 39.25444051350399,
+   "wages": 110.59999999999998,
+   "power": 25.125,
+   "consumables": 0
+  },
+  "capex": 16468,
+  "target": 26000,
+  "times": {
+   "casual": 37.66636423292693,
+   "reference": 26.815034787561157,
+   "optimiser": 21.320996444795856
+  },
+  "window": [
+   25,
+   29
+  ],
+  "issues": [],
+  "suggested_target": 26450,
+  "notes": []
+ },
+ {
+  "level": 11,
+  "name": "Furniture Components",
+  "product": "Panel",
+  "supply": 110.51971342566047,
+  "units": 23,
+  "bottleneck": "CNC router",
+  "revenue": 3901.9853831126766,
+  "net": 2801.022781367208,
+  "costs": {
+   "material": 913.8774180467958,
+   "vehicles": 31.918517032005763,
+   "wages": 134,
+   "power": 21.166666666666668,
+   "consumables": 0
+  },
+  "capex": 23868,
+  "target": 27000,
+  "times": {
+   "casual": 38.186632449263236,
+   "reference": 27.160509203417046,
+   "optimiser": 21.590717929051017
+  },
+  "window": [
+   25,
+   29
+  ],
+  "issues": [],
+  "suggested_target": 26550,
+  "notes": []
+ },
+ {
+  "level": 12,
+  "name": "First Furniture Line",
+  "product": "Small table",
+  "supply": 110.51971342566047,
+  "units": 9.857142857142858,
+  "bottleneck": "CNC router",
+  "revenue": 5345.429995379245,
+  "net": 4151.938107919491,
+  "costs": {
+   "material": 913.8774180467958,
+   "vehicles": 49.55732655581529,
+   "wages": 168.2,
+   "power": 22.428571428571427,
+   "consumables": 39.42857142857143
+  },
+  "capex": 34296,
+  "target": 45000,
+  "times": {
+   "casual": 39.46571039108246,
+   "reference": 28.098550589843622,
+   "optimiser": 22.356042573897227
+  },
+  "window": [
+   26,
+   30
+  ],
+  "issues": [],
+  "suggested_target": 44600,
+  "notes": []
+ },
+ {
+  "level": 13,
+  "name": "Premium Furniture Factory",
+  "product": "Cabinet",
+  "supply": 107.95826074332172,
+  "units": 3.5294117647058822,
+  "bottleneck": "Furniture box truck x2 deliveries",
+  "revenue": 8676.85108152676,
+  "net": 7060.591278331091,
+  "costs": {
+   "material": 1278.0915033391407,
+   "vehicles": 54.67418220946915,
+   "wages": 208.20000000000002,
+   "power": 18.823529411764703,
+   "consumables": 56.470588235294116
+  },
+  "capex": 31712,
+  "target": 100000,
+  "times": {
+   "casual": 38.69041893397658,
+   "reference": 27.65452832600908,
+   "optimiser": 22.036126263795815
+  },
+  "window": [
+   26,
+   30
+  ],
+  "issues": [],
+  "suggested_target": 102450,
+  "notes": []
+ },
+ {
+  "level": 14,
+  "name": "National Brand Launch",
+  "product": "Dining table",
+  "supply": 101.29971732595477,
+  "units": 6.818181818181818,
+  "bottleneck": "Furniture box truck x5 deliveries",
+  "revenue": 12689.660559953729,
+  "net": 10461.68279486492,
+  "costs": {
+   "material": 1263.4000607621097,
+   "vehicles": 87.1988880918221,
+   "wages": 259,
+   "power": 28.75874125874126,
+   "consumables": 589.6200749761358
+  },
+  "capex": 44520,
+  "target": 160000,
+  "times": {
+   "casual": 39.92726136640742,
+   "reference": 28.549436167228077,
+   "optimiser": 22.762492771654568
+  },
+  "window": [
+   27,
+   30
+  ],
+  "issues": [],
+  "suggested_target": 159500,
+  "notes": []
+ },
+ {
+  "level": 15,
+  "name": "National Distribution Network",
+  "product": "Dining suite",
+  "supply": 125.8175018788003,
+  "units": 2.1481481481481484,
+  "bottleneck": "Assembly station",
+  "revenue": 20053.956677727394,
+  "net": 17027.235761328822,
+  "costs": {
+   "material": 1612.8462933262736,
+   "vehicles": 95.33096427369505,
+   "wages": 350.40000000000003,
+   "power": 46.51851851851852,
+   "consumables": 921.6251402800825
+  },
+  "capex": 81380,
+  "target": 260000,
+  "times": {
+   "casual": 40.59635926427944,
+   "reference": 29.04905580595299,
+   "optimiser": 23.17350156085402
+  },
+  "window": [
+   28,
+   30
+  ],
+  "issues": [],
+  "suggested_target": 259150,
+  "notes": []
+ },
+ {
+  "level": 16,
+  "name": "Woodland Empire",
+  "product": "Bedroom set",
+  "supply": 75.40281782437745,
+  "units": 1.6179775280898876,
+  "bottleneck": "Articulated fleet truck x2 deliveries",
+  "revenue": 33407.51148339857,
+  "net": 29590.865245355213,
+  "costs": {
+   "material": 1659.7517212392602,
+   "vehicles": 117.88122255437582,
+   "wages": 378.40000000000003,
+   "power": 26.826811313444402,
+   "consumables": 1633.7864829362748
+  },
+  "capex": 125560,
+  "target": 450000,
+  "times": {
+   "casual": 39.63968962902587,
+   "reference": 28.450597176787316,
+   "optimiser": 22.720782625408354
+  },
+  "window": [
+   27,
+   30
+  ],
+  "issues": [],
+  "suggested_target": 451450,
+  "notes": []
+ }
+]

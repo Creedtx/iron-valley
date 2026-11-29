@@ -1,0 +1,203 @@
+{
+ "_doc": "Optional events and missions. Events never remove land, workers, vehicles or machines and never fail an order the player already accepted. duration in business days (5 active minutes).",
+ "daily_missions": [
+  {
+   "id": "plant",
+   "text": "Plant {n} seedlings",
+   "n_by_act": [
+    10,
+    20,
+    30,
+    40
+   ],
+   "reward": "seedling pack"
+  },
+  {
+   "id": "harvest",
+   "text": "Harvest {n} mature trees",
+   "n_by_act": [
+    8,
+    15,
+    25,
+    35
+   ],
+   "reward": "cash x0.5 day income"
+  },
+  {
+   "id": "buy",
+   "text": "Buy {n} bundles from a village",
+   "n_by_act": [
+    20,
+    60,
+    150,
+    300
+   ],
+   "reward": "+3 supplier trust"
+  },
+  {
+   "id": "deliver",
+   "text": "Complete {n} deliveries on time",
+   "n_by_act": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "reward": "+1 reputation"
+  },
+  {
+   "id": "produce",
+   "text": "Produce {n} boards or components",
+   "n_by_act": [
+    0,
+    80,
+    150,
+    300
+   ],
+   "reward": "machine speed boost 10 min"
+  },
+  {
+   "id": "upgrade",
+   "text": "Upgrade any machine or vehicle",
+   "n_by_act": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "reward": "10% upgrade voucher"
+  },
+  {
+   "id": "repeat",
+   "text": "Complete an order for a returning customer",
+   "n_by_act": [
+    1,
+    1,
+    2,
+    2
+   ],
+   "reward": "customer gift (cosmetic)"
+  },
+  {
+   "id": "profit",
+   "text": "Earn {n} C net profit",
+   "n_by_act": [
+    500,
+    8000,
+    60000,
+    200000
+   ],
+   "reward": "golden leaf token"
+  }
+ ],
+ "events": [
+  {
+   "id": "timber_fair",
+   "name": "Village Timber Fair",
+   "unlock": 2,
+   "season": "autumn",
+   "duration": 2,
+   "effect": "Village stock x2, prices -15%",
+   "reward": "Discounted timber, +5 trust"
+  },
+  {
+   "id": "planting_day",
+   "name": "Tree Planting Day",
+   "unlock": 2,
+   "season": "spring",
+   "duration": 1,
+   "effect": "Community goal: plant 50 trees across the valley",
+   "reward": "Cosmetic sapling, +5 stewardship"
+  },
+  {
+   "id": "builders_rush",
+   "name": "Builder's Rush",
+   "unlock": 6,
+   "season": "any",
+   "duration": 1,
+   "effect": "Rush order for boards at x1.35",
+   "reward": "Bonus cash and reputation"
+  },
+  {
+   "id": "rainy_road",
+   "name": "Rainy Road",
+   "unlock": 4,
+   "season": "winter",
+   "duration": 1,
+   "effect": "One unpaved route -25% speed; alternative route suggested",
+   "reward": "Route-planner badge"
+  },
+  {
+   "id": "open_day",
+   "name": "Workshop Open Day",
+   "unlock": 5,
+   "season": "summer",
+   "duration": 1,
+   "effect": "Visitors tour machines; tidy yard scores higher",
+   "reward": "3 customer leads"
+  },
+  {
+   "id": "furniture_expo",
+   "name": "Furniture Expo",
+   "unlock": 12,
+   "season": "spring",
+   "duration": 2,
+   "effect": "Show 3 products; judges score quality and variety",
+   "reward": "Premium order invitations"
+  },
+  {
+   "id": "retail_week",
+   "name": "National Retail Week",
+   "unlock": 14,
+   "season": "autumn",
+   "duration": 3,
+   "effect": "Chain requests 4 categories at once",
+   "reward": "Major contract, brand points"
+  },
+  {
+   "id": "craft_challenge",
+   "name": "Craftsmanship Challenge",
+   "unlock": 11,
+   "season": "any",
+   "duration": 1,
+   "effect": "Make one item at A+ grade",
+   "reward": "Trophy and design blueprint"
+  },
+  {
+   "id": "supplier_partnership",
+   "name": "Supplier Partnership",
+   "unlock": 8,
+   "season": "any",
+   "duration": 1,
+   "effect": "Choose one village for a fixed-price deal",
+   "reward": "Partner tier with that village"
+  },
+  {
+   "id": "anniversary",
+   "name": "Factory Anniversary",
+   "unlock": 6,
+   "season": "any",
+   "duration": 1,
+   "effect": "Celebrate a production milestone",
+   "reward": "Sign, banner, worker celebration"
+  },
+  {
+   "id": "blossom_festival",
+   "name": "Blossom Festival",
+   "unlock": 15,
+   "season": "spring",
+   "duration": 2,
+   "effect": "Cherry products x1.3",
+   "reward": "Blossom showroom theme"
+  },
+  {
+   "id": "rival_bid",
+   "name": "Steelbark Bid-Off",
+   "unlock": 14,
+   "season": "any",
+   "duration": 2,
+   "effect": "Rival bids on the same contract; best quality + on-time score wins",
+   "reward": "Contract and rival respect badge"
+  }
+ ]
+}

@@ -1,0 +1,401 @@
+{
+ "_doc": "Products and recipes. value = sale value for poplar, grade B, local customer; multiply by species value_mult, grade and tier multipliers. inputs are per craft; out = units produced per craft; cycle_s = seconds per craft on one machine at speed level 0. volume = delivery volume units for furniture. per_bundle = product units per cargo bundle for non-furniture deliveries.",
+ "products": [
+  {
+   "id": "log_bundle",
+   "name": "Log bundle",
+   "stage": "raw",
+   "unlock": 1,
+   "value": 6,
+   "machine": null,
+   "inputs": {},
+   "out": 1,
+   "cycle_s": 0,
+   "per_bundle": 1
+  },
+  {
+   "id": "clean_log",
+   "name": "Clean log",
+   "stage": "basic",
+   "unlock": 5,
+   "value": 7,
+   "machine": "debarker",
+   "inputs": {
+    "log_bundle": 1
+   },
+   "out": 1,
+   "cycle_s": 2,
+   "byproduct": "bark mulch (0.5 C)",
+   "per_bundle": 1
+  },
+  {
+   "id": "rough_board",
+   "name": "Rough board",
+   "stage": "basic",
+   "unlock": 5,
+   "value": 3.5,
+   "machine": "saw_bench",
+   "inputs": {
+    "clean_log": 1
+   },
+   "out": 3,
+   "cycle_s": 4,
+   "alt": {
+    "machine": "band_sawmill",
+    "out": 4,
+    "cycle_s": 3,
+    "unlock": 6
+   },
+   "per_bundle": 4
+  },
+  {
+   "id": "crate",
+   "name": "Crate",
+   "stage": "bulk",
+   "unlock": 5,
+   "value": 20,
+   "machine": "crate_bench",
+   "inputs": {
+    "rough_board": 4
+   },
+   "out": 1,
+   "cycle_s": 8,
+   "per_bundle": 2
+  },
+  {
+   "id": "pallet",
+   "name": "Pallet",
+   "stage": "bulk",
+   "unlock": 7,
+   "value": 24,
+   "machine": "pallet_station",
+   "inputs": {
+    "rough_board": 5
+   },
+   "out": 1,
+   "cycle_s": 10,
+   "per_bundle": 1
+  },
+  {
+   "id": "dried_board",
+   "name": "Dried board",
+   "stage": "prepared",
+   "unlock": 9,
+   "value": 5.5,
+   "machine": "drying_kiln",
+   "inputs": {
+    "rough_board": 60
+   },
+   "out": 60,
+   "cycle_s": 120,
+   "note": "Batch of 60",
+   "per_bundle": 4
+  },
+  {
+   "id": "planed_board",
+   "name": "Planed board",
+   "stage": "prepared",
+   "unlock": 10,
+   "value": 7.5,
+   "machine": "planer",
+   "inputs": {
+    "dried_board": 1
+   },
+   "out": 1,
+   "cycle_s": 2,
+   "per_bundle": 4
+  },
+  {
+   "id": "leg",
+   "name": "Leg (pair)",
+   "stage": "component",
+   "unlock": 11,
+   "value": 5,
+   "machine": "cnc_router",
+   "inputs": {
+    "planed_board": 1
+   },
+   "out": 2,
+   "cycle_s": 4,
+   "note": "value per leg",
+   "per_bundle": 8
+  },
+  {
+   "id": "panel",
+   "name": "Panel",
+   "stage": "component",
+   "unlock": 11,
+   "value": 19,
+   "machine": "cnc_router",
+   "inputs": {
+    "planed_board": 2
+   },
+   "out": 1,
+   "cycle_s": 6,
+   "per_bundle": 2
+  },
+  {
+   "id": "drawer_kit",
+   "name": "Drawer kit",
+   "stage": "component",
+   "unlock": 11,
+   "value": 24,
+   "machine": "cnc_router",
+   "inputs": {
+    "planed_board": 2
+   },
+   "out": 1,
+   "cycle_s": 8,
+   "extra_cost": 4,
+   "per_bundle": 2
+  },
+  {
+   "id": "frame",
+   "name": "Frame",
+   "stage": "component",
+   "unlock": 11,
+   "value": 18,
+   "machine": "joinery_bench",
+   "inputs": {
+    "planed_board": 2
+   },
+   "out": 1,
+   "cycle_s": 10,
+   "per_bundle": 2
+  },
+  {
+   "id": "shelf",
+   "name": "Shelf",
+   "stage": "component",
+   "unlock": 11,
+   "value": 9,
+   "machine": "joinery_bench",
+   "inputs": {
+    "planed_board": 1
+   },
+   "out": 1,
+   "cycle_s": 5,
+   "per_bundle": 4
+  },
+  {
+   "id": "stool",
+   "name": "Stool",
+   "stage": "entry",
+   "unlock": 12,
+   "value": 40,
+   "machine": "assembly_station",
+   "inputs": {
+    "leg": 3,
+    "shelf": 1
+   },
+   "out": 1,
+   "cycle_s": 15,
+   "volume": 1
+  },
+  {
+   "id": "small_table",
+   "name": "Small table",
+   "stage": "entry",
+   "unlock": 12,
+   "value": 70,
+   "machine": "assembly_station",
+   "inputs": {
+    "leg": 4,
+    "panel": 1
+   },
+   "out": 1,
+   "cycle_s": 20,
+   "volume": 2
+  },
+  {
+   "id": "basic_chair",
+   "name": "Chair",
+   "stage": "entry",
+   "unlock": 12,
+   "value": 85,
+   "machine": "assembly_station",
+   "inputs": {
+    "leg": 4,
+    "frame": 1,
+    "panel": 1
+   },
+   "out": 1,
+   "cycle_s": 22,
+   "volume": 1
+  },
+  {
+   "id": "bookshelf",
+   "name": "Bookshelf",
+   "stage": "home",
+   "unlock": 12,
+   "value": 100,
+   "machine": "assembly_station",
+   "inputs": {
+    "panel": 2,
+    "shelf": 4
+   },
+   "out": 1,
+   "cycle_s": 25,
+   "volume": 3
+  },
+  {
+   "id": "dining_table",
+   "name": "Dining table",
+   "stage": "home",
+   "unlock": 13,
+   "value": 140,
+   "machine": "assembly_station",
+   "inputs": {
+    "leg": 4,
+    "panel": 2,
+    "frame": 1
+   },
+   "out": 1,
+   "cycle_s": 30,
+   "volume": 4
+  },
+  {
+   "id": "bed_frame",
+   "name": "Bed frame",
+   "stage": "home",
+   "unlock": 13,
+   "value": 190,
+   "machine": "assembly_station",
+   "inputs": {
+    "leg": 4,
+    "frame": 2,
+    "panel": 2
+   },
+   "out": 1,
+   "cycle_s": 36,
+   "volume": 5
+  },
+  {
+   "id": "cabinet",
+   "name": "Cabinet",
+   "stage": "premium",
+   "unlock": 13,
+   "value": 230,
+   "machine": "assembly_station",
+   "inputs": {
+    "panel": 3,
+    "frame": 1,
+    "drawer_kit": 2
+   },
+   "out": 1,
+   "cycle_s": 40,
+   "volume": 4
+  },
+  {
+   "id": "office_desk",
+   "name": "Office desk",
+   "stage": "premium",
+   "unlock": 14,
+   "value": 200,
+   "machine": "assembly_station",
+   "inputs": {
+    "leg": 4,
+    "panel": 2,
+    "drawer_kit": 1
+   },
+   "out": 1,
+   "cycle_s": 34,
+   "volume": 4
+  },
+  {
+   "id": "sofa_frame",
+   "name": "Sofa frame",
+   "stage": "premium",
+   "unlock": 14,
+   "value": 210,
+   "machine": "assembly_station",
+   "inputs": {
+    "leg": 4,
+    "frame": 3,
+    "panel": 1
+   },
+   "out": 1,
+   "cycle_s": 36,
+   "volume": 5
+  },
+  {
+   "id": "wardrobe",
+   "name": "Wardrobe",
+   "stage": "premium",
+   "unlock": 14,
+   "value": 320,
+   "machine": "assembly_station",
+   "inputs": {
+    "panel": 4,
+    "frame": 2,
+    "drawer_kit": 2
+   },
+   "out": 1,
+   "cycle_s": 45,
+   "volume": 6
+  }
+ ],
+ "sets": [
+  {
+   "id": "dining_suite",
+   "name": "Dining suite",
+   "unlock": 15,
+   "items": {
+    "dining_table": 1,
+    "basic_chair": 6
+   },
+   "set_bonus": 0.15
+  },
+  {
+   "id": "bedroom_set",
+   "name": "Bedroom set",
+   "unlock": 15,
+   "items": {
+    "bed_frame": 1,
+    "wardrobe": 1,
+    "cabinet": 1
+   },
+   "set_bonus": 0.15
+  },
+  {
+   "id": "executive_office",
+   "name": "Executive office set",
+   "unlock": 16,
+   "items": {
+    "office_desk": 1,
+    "cabinet": 1,
+    "bookshelf": 1
+   },
+   "set_bonus": 0.15
+  }
+ ],
+ "finishing": [
+  {
+   "id": "hand_sanding",
+   "unlock": 12,
+   "effect": "C-grade items become B (inspector bench)"
+  },
+  {
+   "id": "machine_sanding",
+   "unlock": 14,
+   "effect": "60% chance of +1 grade step",
+   "cycle_s": 6,
+   "machine": "sanding_machine"
+  },
+  {
+   "id": "spray_finish",
+   "unlock": 14,
+   "effect": "x1.25 value, required for commercial and national tiers",
+   "cycle_s": 10,
+   "machine": "finishing_booth",
+   "mult": 1.25
+  },
+  {
+   "id": "packing",
+   "unlock": 12,
+   "effect": "Required for any furniture delivery; 2 C per volume unit",
+   "cycle_s": 4,
+   "machine": "packing_station"
+  }
+ ]
+}

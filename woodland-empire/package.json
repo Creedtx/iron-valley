@@ -1,0 +1,19 @@
+{
+  "name": "woodland-empire",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Woodland Empire - From Forest to Furniture. Design data, balance model and design bible for a YouTube Playables business simulation.",
+  "type": "module",
+  "scripts": {
+    "validate": "node tools/validate.mjs",
+    "simulate": "node tools/simulate.mjs",
+    "charts": "node tools/charts.mjs",
+    "bible": "node tools/validate.mjs && node tools/simulate.mjs --quiet && node tools/charts.mjs && node tools/build_bible.mjs",
+    "check": "node tools/validate.mjs && node tools/simulate.mjs --quiet"
+  },
+  "devDependencies": {
+    "docx": "^9.5.0",
+    "playwright": "^1.50.0"
+  },
+  "engines": { "node": ">=18" }
+}

@@ -1,0 +1,165 @@
+{
+ "_doc": "Research projects (desk unlocks at Level 10). time_min = active minutes. Each project unlocks something practical and is shown as a prototype at the research desk.",
+ "projects": [
+  {
+   "id": "fast_seedlings",
+   "track": "Forestry",
+   "name": "Nursery hormones",
+   "unlock": 10,
+   "cost": 6000,
+   "time_min": 3,
+   "requires": [],
+   "effect": "Tree growth +15%"
+  },
+  {
+   "id": "soil_rotation",
+   "track": "Forestry",
+   "name": "Soil rotation",
+   "unlock": 10,
+   "cost": 8000,
+   "time_min": 4,
+   "requires": [
+    "fast_seedlings"
+   ],
+   "effect": "Yield +1 bundle per tree on rotated plots"
+  },
+  {
+   "id": "harvester",
+   "track": "Harvesting",
+   "name": "Compact harvester",
+   "unlock": 11,
+   "cost": 15000,
+   "time_min": 5,
+   "requires": [],
+   "effect": "Harvest time 5 s per tree"
+  },
+  {
+   "id": "kiln_controls",
+   "track": "Machines",
+   "name": "Kiln humidity controls",
+   "unlock": 10,
+   "cost": 10000,
+   "time_min": 4,
+   "requires": [],
+   "effect": "Kiln batch 150 s to 120 s"
+  },
+  {
+   "id": "nesting_software",
+   "track": "Machines",
+   "name": "Nesting software",
+   "unlock": 11,
+   "cost": 18000,
+   "time_min": 5,
+   "requires": [],
+   "effect": "CNC uses 10% fewer planed boards"
+  },
+  {
+   "id": "precision_jigs",
+   "track": "Machines",
+   "name": "Precision jigs",
+   "unlock": 12,
+   "cost": 22000,
+   "time_min": 5,
+   "requires": [
+    "nesting_software"
+   ],
+   "effect": "+10% chance of +1 grade at assembly"
+  },
+  {
+   "id": "conveyors",
+   "track": "Factory",
+   "name": "Roller conveyors",
+   "unlock": 13,
+   "cost": 30000,
+   "time_min": 6,
+   "requires": [],
+   "effect": "Adjacent machines share buffers; no loader needed between them"
+  },
+  {
+   "id": "water_finish",
+   "track": "Factory",
+   "name": "Water-based finish",
+   "unlock": 14,
+   "cost": 35000,
+   "time_min": 6,
+   "requires": [],
+   "effect": "Finishing material cost 5% to 3%; stewardship +5"
+  },
+  {
+   "id": "route_planner",
+   "track": "Vehicles",
+   "name": "Route planner",
+   "unlock": 12,
+   "cost": 20000,
+   "time_min": 5,
+   "requires": [],
+   "effect": "Multi-drop routes; -8% trip time"
+  },
+  {
+   "id": "efficient_engines",
+   "track": "Vehicles",
+   "name": "Efficient engines",
+   "unlock": 13,
+   "cost": 28000,
+   "time_min": 6,
+   "requires": [
+    "route_planner"
+   ],
+   "effect": "-15% running cost per km"
+  },
+  {
+   "id": "negotiation",
+   "track": "Business",
+   "name": "Negotiation training",
+   "unlock": 10,
+   "cost": 9000,
+   "time_min": 3,
+   "requires": [],
+   "effect": "Trust gain +25%"
+  },
+  {
+   "id": "key_accounts",
+   "track": "Business",
+   "name": "Key accounts",
+   "unlock": 14,
+   "cost": 40000,
+   "time_min": 7,
+   "requires": [
+    "negotiation"
+   ],
+   "effect": "+1 recurring contract slot"
+  },
+  {
+   "id": "brand_studio",
+   "track": "Brand",
+   "name": "Brand studio",
+   "unlock": 14,
+   "cost": 25000,
+   "time_min": 5,
+   "requires": [],
+   "effect": "Custom logo, palette and livery editor"
+  },
+  {
+   "id": "offcut_line",
+   "track": "Stewardship",
+   "name": "Offcut products",
+   "unlock": 11,
+   "cost": 12000,
+   "time_min": 4,
+   "requires": [],
+   "effect": "Offcuts become toys and chopping boards (small income, stewardship +5)"
+  },
+  {
+   "id": "automation_cell",
+   "track": "Factory",
+   "name": "Robotic handling cell",
+   "unlock": 15,
+   "cost": 80000,
+   "time_min": 8,
+   "requires": [
+    "conveyors"
+   ],
+   "effect": "One production line runs with no loaders"
+  }
+ ]
+}

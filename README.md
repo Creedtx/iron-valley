@@ -4,6 +4,8 @@ A 1973 idle factory game in three.js: inherit grandfather's crate workshop and g
 manufacturer. This repository holds the game, the Blender Python kit that generates every 3D model, and the
 headless-Chrome test tools.
 
+> A second, separate game lives in [`woodland-empire/`](woodland-empire/README.md): design bible v2.0, design data and balance model for *Woodland Empire: From Forest to Furniture*.
+
 ## Play it on your phone (Termux)
 
 `dist/phone/` is a complete offline copy of the game: three.js, fonts and models are all local, nothing is

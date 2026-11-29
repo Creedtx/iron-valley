@@ -1,0 +1,163 @@
+{
+ "_doc": "Vehicles. capacity is in log/board bundles (or furniture volume units for delivery vehicles). speed in km per active minute on a basic road. load_min = fixed load + unload time per round trip. Vehicles wear but are never destroyed.",
+ "vehicles": [
+  {
+   "id": "hand_trolley",
+   "name": "Hand trolley",
+   "unlock": 1,
+   "price": 40,
+   "capacity": 5,
+   "cargo": "bundles",
+   "speed": null,
+   "cost_per_km": 0,
+   "load_min": 0,
+   "needs_driver": false,
+   "role": "Yard movement only"
+  },
+  {
+   "id": "donkey_cart",
+   "name": "Donkey cart",
+   "unlock": 2,
+   "price": 150,
+   "capacity": 12,
+   "cargo": "bundles",
+   "speed": 0.75,
+   "cost_per_km": 0.3,
+   "load_min": 0.4,
+   "needs_driver": false,
+   "role": "Cheap short village trips (owner or any worker leads)"
+  },
+  {
+   "id": "small_pickup",
+   "name": "Small pickup",
+   "unlock": 3,
+   "price": 450,
+   "capacity": 25,
+   "cargo": "bundles",
+   "speed": 2.4,
+   "cost_per_km": 1.0,
+   "load_min": 0.6,
+   "needs_driver": true,
+   "role": "Nearby collection and local delivery"
+  },
+  {
+   "id": "mini_flatbed",
+   "name": "Mini flatbed truck",
+   "unlock": 5,
+   "price": 1100,
+   "capacity": 60,
+   "cargo": "bundles",
+   "speed": 2.8,
+   "cost_per_km": 1.8,
+   "load_min": 0.9,
+   "needs_driver": true,
+   "role": "Regular local collection and board delivery"
+  },
+  {
+   "id": "medium_cargo",
+   "name": "Medium cargo truck",
+   "unlock": 8,
+   "price": 2600,
+   "capacity": 120,
+   "cargo": "bundles",
+   "speed": 3.0,
+   "cost_per_km": 3.0,
+   "load_min": 1.2,
+   "needs_driver": true,
+   "role": "Regional supply routes"
+  },
+  {
+   "id": "large_timber",
+   "name": "Large timber truck",
+   "unlock": 11,
+   "price": 6000,
+   "capacity": 230,
+   "cargo": "bundles",
+   "speed": 3.0,
+   "cost_per_km": 4.8,
+   "load_min": 1.6,
+   "needs_driver": true,
+   "role": "Bulk logs to the factory"
+  },
+  {
+   "id": "delivery_box",
+   "name": "Furniture box truck",
+   "unlock": 12,
+   "price": 4500,
+   "capacity": 60,
+   "cargo": "volume",
+   "speed": 3.2,
+   "cost_per_km": 2.8,
+   "load_min": 1.0,
+   "needs_driver": true,
+   "role": "Finished furniture distribution"
+  },
+  {
+   "id": "articulated",
+   "name": "Articulated fleet truck",
+   "unlock": 15,
+   "price": 18000,
+   "capacity": 240,
+   "cargo": "volume",
+   "speed": 3.6,
+   "cost_per_km": 7.0,
+   "load_min": 2.0,
+   "needs_driver": true,
+   "role": "National multi-order distribution"
+  }
+ ],
+ "road_upgrades": [
+  {
+   "id": "gravel_lane",
+   "name": "Gravel lane to Greenfield",
+   "unlock": 3,
+   "cost": 200,
+   "speed_mult": 1.15,
+   "applies": [
+    "greenfield"
+   ]
+  },
+  {
+   "id": "ridge_road",
+   "name": "Pine Ridge road",
+   "unlock": 4,
+   "cost": 500,
+   "speed_mult": 1.2,
+   "applies": [
+    "pine_ridge"
+   ]
+  },
+  {
+   "id": "river_bridge",
+   "name": "Riverbend ferry bridge",
+   "unlock": 8,
+   "cost": 2200,
+   "speed_mult": 1.3,
+   "applies": [
+    "riverbend"
+   ]
+  },
+  {
+   "id": "valley_highway",
+   "name": "Valley highway",
+   "unlock": 12,
+   "cost": 7000,
+   "speed_mult": 1.25,
+   "applies": [
+    "walnut_crossing",
+    "highland_grove",
+    "market_towns"
+   ]
+  },
+  {
+   "id": "rail_siding",
+   "name": "Rail siding",
+   "unlock": 16,
+   "cost": 25000,
+   "speed_mult": 1.5,
+   "applies": [
+    "national_network"
+   ]
+  }
+ ]
+}

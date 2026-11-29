@@ -1,0 +1,28 @@
+{
+  "_doc": "Employee roles. wage = coins per business day (5 active minutes). hire_cost = one-off signing fee. Skill 1-5: each level +10% role speed (or quality for inspectors). No hunger, fatigue, injury or welfare meters.",
+  "skill_levels": [
+    { "level": 1, "bonus": 0.00, "training_cost_x_wage": 0 },
+    { "level": 2, "bonus": 0.10, "training_cost_x_wage": 4 },
+    { "level": 3, "bonus": 0.20, "training_cost_x_wage": 8 },
+    { "level": 4, "bonus": 0.30, "training_cost_x_wage": 14 },
+    { "level": 5, "bonus": 0.40, "training_cost_x_wage": 22 }
+  ],
+  "roles": [
+    { "id": "planter",               "name": "Planter",               "unlock": 2,  "wage": 10,  "hire_cost": 40,  "uniform": "#8CC152", "job": "Plants seedlings, waters rows, auto-replants stumps",       "work_rate": "1 plot / 12 s" },
+    { "id": "woodcutter",            "name": "Woodcutter",            "unlock": 2,  "wage": 12,  "hire_cost": 48,  "uniform": "#C0392B", "job": "Harvests mature trees and stacks the logs",               "work_rate": "1 tree / 20 s (axe), 10 s (chainsaw)" },
+    { "id": "loader",                "name": "Loader",                "unlock": 3,  "wage": 10,  "hire_cost": 40,  "uniform": "#F39C12", "job": "Moves bundles between stacks, machines and vehicles",     "work_rate": "Halves vehicle load time" },
+    { "id": "driver",                "name": "Driver",                "unlock": 3,  "wage": 15,  "hire_cost": 60,  "uniform": "#2980B9", "job": "Drives one vehicle on assigned or recurring routes",      "work_rate": "1 vehicle" },
+    { "id": "yard_sorter",           "name": "Yard sorter",           "unlock": 5,  "wage": 14,  "hire_cost": 56,  "uniform": "#16A085", "job": "Sorts timber by species and grade; keeps lanes clear",    "work_rate": "+10% yard throughput, prevents mixed stacks" },
+    { "id": "machine_operator",      "name": "Machine operator",      "unlock": 5,  "wage": 22,  "hire_cost": 88,  "uniform": "#347E69", "job": "Runs one processing machine",                             "work_rate": "1 machine" },
+    { "id": "mechanic",              "name": "Mechanic",              "unlock": 7,  "wage": 28,  "hire_cost": 112, "uniform": "#7F8C8D", "job": "Services vehicles and machines before they slow down",    "work_rate": "Keeps up to 6 assets above 80% condition" },
+    { "id": "buyer",                 "name": "Buyer / procurement clerk", "unlock": 8, "wage": 32, "hire_cost": 128, "uniform": "#8E44AD", "job": "Places standing purchase orders with villages",           "work_rate": "Automates up to 3 supplier contracts" },
+    { "id": "drying_technician",     "name": "Drying technician",     "unlock": 9,  "wage": 34,  "hire_cost": 136, "uniform": "#E67E22", "job": "Runs kilns and moisture checks",                          "work_rate": "Up to 2 kilns; +1 grade step chance 20%" },
+    { "id": "production_supervisor", "name": "Production supervisor", "unlock": 10, "wage": 48,  "hire_cost": 192, "uniform": "#245B3A", "job": "Assigns workers to zones, clears blocked buffers",        "work_rate": "+10% throughput in one zone" },
+    { "id": "craftsperson",          "name": "Furniture craftsperson", "unlock": 11, "wage": 40, "hire_cost": 160, "uniform": "#C88A45", "job": "Builds components at benches and assembles furniture",    "work_rate": "1 bench or assembly station" },
+    { "id": "quality_inspector",     "name": "Quality inspector",     "unlock": 12, "wage": 44,  "hire_cost": 176, "uniform": "#F5C542", "job": "Checks finish and dimensions; catches C-grade items",      "work_rate": "Re-works C to B before dispatch" },
+    { "id": "warehouse_manager",     "name": "Warehouse manager",     "unlock": 13, "wage": 58,  "hire_cost": 232, "uniform": "#34495E", "job": "Controls stock levels and dispatch order",                "work_rate": "Auto-reserves stock for accepted orders" },
+    { "id": "sales_manager",         "name": "Sales manager",         "unlock": 14, "wage": 75,  "hire_cost": 300, "uniform": "#E56B4F", "job": "Wins and renews large customer accounts",                 "work_rate": "+1 order board slot, renews contracts" },
+    { "id": "fleet_manager",         "name": "Fleet manager",         "unlock": 15, "wage": 85,  "hire_cost": 340, "uniform": "#1F618D", "job": "Combines deliveries and schedules national routes",       "work_rate": "Multi-drop routes, -10% running cost" },
+    { "id": "general_manager",       "name": "General manager",       "unlock": 16, "wage": 140, "hire_cost": 560, "uniform": "#1B2631", "job": "Runs a whole site while the owner works on strategy",     "work_rate": "Site runs at 90% of best play while unattended" }
+  ]
+}
