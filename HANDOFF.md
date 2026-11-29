@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (28 Nov 2026, build 0.37, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
+# Handover: where Iron Valley stands (29 Nov 2026, build 0.38, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
 
 Read this first when continuing in a new session.
 
@@ -89,6 +89,49 @@ Coordinates (x east, z south; Mill Road z 14.4-17.6, north lane 15.3 = eastbound
   house x -25..-15.5, z -17.5..-8.5 (south door into the forklift yard); 11 kV plinth x -29.5..-26.3, z -15..-11; beam
   store build zone spots A [-10,-11.4] B [-22.9,0.5] C [10.6,-18.9]; gates in the back fence (x -14..-11) and the forklift
   yard's north fence; the old dairy plot x 24.6..38, z -5.5..12 (Krane bids, countdown); bus shelter x .2..2.8, z 12.7..13.9.
+
+## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
+- **One office (the user's choice):**
+  - No office block across Mill Road (`buildOfficeBlock` is no longer called).
+  - On Level 5's first morning Big Tom's crew builds an upper floor on the works office (`startWingBuild` / `finishWing`,
+    40 s, scaffolding, `S.l5.wing` 0/1/2). The floor is `buildOfficeWing` / `WING`: brick on the office walls, through
+    the roof, windows, a parapet, the "OFFICES" sign; the chimney rises through it.
+  - Priya works up there. When the owner is at his desk she is down beside it (`P.priya`), and the accounts are paid at
+    the desk.
+  - Eldon calls at the works office. The Level 7 clock tower now stands on the new floor's roof.
+  - Old saves at L5+ get the floor straight away.
+- **Forklift ramp** (L4): a steel yard ramp on the same footprint: diamond-plate deck and cleats, yellow stringers, a
+  handrail, braced legs, lip and toe plates with chevrons. The L4 start toast says Big Tom built it.
+- **Forklifts at the whistle:**
+  - `forkTask` gives no new job; an empty forklift turns for its bay.
+  - Parked, the driver climbs down and goes home: the staff dispatch now runs `closingStep` for an unseated forklift
+    driver (it never did).
+  - The same for the beam forklift (`fork8`).
+- **Ice-cream van** (L4 heat day):
+  - It drives in, parks on the far verge, and the camera's bounds reach it while it is there.
+  - The owner pays at the ring inside the gate. The van man (`M.iceMan`, traffic yields to him) crosses on the zebra
+    with a tray, and the crew and owner get a cornet on the right forearm (`handCornets`).
+  - He walks back and the van drives off. The van has a sign, an awning and a counter.
+- **L5 frontage:**
+  - The plot is concrete hardstanding with kerbs (shovelled like the yard: `userData.frontagePad`).
+  - The second mill is bolted to a concrete base with a yellow keep-clear line (raised 0.16 m).
+  - Gate leaves hang in the frontage wicket and the lorry gate and open and shut with the main gate (`M.gateLeaves`,
+    `M.frontShut` bars).
+  - The works wicket in the main front fence (`WW`, `frontFenceW` rebuilt) faces the plot's wicket across a second
+    zebra (`buildWorksCrossing`, `XC2`). There is a NAVOUT gap, and walkers have a walkway down the east side of the
+    car spot (`NAVOUT[0]` now starts at x 15). Vehicles yield on it (`roadYield`).
+  - Coil runs to the second mill go that way.
+- **Supervisor and the frontage:**
+  - Workers by the second mill count as hers.
+  - Every fifth round she looks over the frontage (`MILL2_WATCH`).
+  - When the mill runs short (`mill2Short`) she sends the nearest free loader or helper (`coilRunner`, `forceTask` =
+    `coils2`). With the coil bay empty she tells the owner to order steel, once a day.
+- **Async compile on level-up removed:** `renderer.compileAsync` threw on objects removed while it polled (the sim's
+  page error). The level-up compile is now the plain synchronous one, behind the card.
+- **Test fixes:**
+  - `level5` waits for the new floor at the end (waiting early let a 40-crate order in and broke the pair check).
+  - `layout_lint` no longer lists `officeDoor`.
+  - The office-door checks became desk checks.
 
 ## Done in build 0.37 (the fence holds; Bolt's body and habits; tests `fixes037.mjs`, `dog_shots.mjs`)
 **The bug:** at L4, Ivan (the supervisor) walked through the front fence onto the road to take a new order from the owner,

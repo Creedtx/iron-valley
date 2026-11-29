@@ -43,7 +43,7 @@ if (D.lane) { for (const [i, j] of D.lane.links) { const a = D.lane.pts[i], b = 
 // level 5: dock 2 on Ada's corner, the white lorry's bay, its gate and the wicket, the zebra, the office door, mill 2's spots
 if (D.l5) { ZONES.push(['snowman', [-7.9, 5.7, -6.9, 6.7], /^$/]); for (const m of D.more) { ZONES.push(['dock 2 ramp', m.ramp, /loading_dock/], ['dock 2 deck', m.deck, /loading_dock/]); }
   ZONES.push(['white lorry bay', [P.truck2[0] - 1.25, P.truck2[1] - 2.6, P.truck2[0] + 1.25, P.truck2[1] + 2.6], /truck|loading_dock/], ['lorry gate 2', [25.0, 18.6, 27.6, 19.8], /gate|truck/], ['zebra crossing', [4.2, 14.4, 5.8, 18.1], /zebra|road|crossing/]);
-  for (const k of ['coil2', 'coil2Ring', 'rack2Spot', 'officeDoor', 'priya', 'crossN', 'crossS']) if (P[k]) ZONES.push([`work spot ${k}`, sq(P[k]), /^$/]); }
+  for (const k of ['coil2', 'coil2Ring', 'rack2Spot', 'priya', 'crossN', 'crossS']) if (P[k]) ZONES.push([`work spot ${k}`, sq(P[k]), /^$/]); }
 // level 6: the crane's stand in the gateway (kept clear of fixed things), the new pads, June's kiosk door
 if (D.l6) { ZONES.push(['grandad tarp', [22.0, -11.45, 23.8, -10.05], /tarp6/], ['crane stand', [3.85, 7.5, 6.15, 14.0], /gate|road|zebra|fence|crane/], ['kiosk door', [4.0, 25.1, 4.8, 25.8], /^$/], ['crane set-down', [6.85, 7.75, 9.05, 12.3], /^$/]); for (const [id, at] of D.pads6) ZONES.push([`pad ${id}`, sq(at, .5), /^$/]); }
 if (D.l7) { ZONES.push(['order board ring', sq(D.ring7, .5), /^$/]); for (const [id, at] of D.pads7) ZONES.push([`pad ${id}`, sq(at, .5), /^$/]); }

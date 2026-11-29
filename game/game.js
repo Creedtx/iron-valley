@@ -618,7 +618,7 @@ function buildNav(){
   if (M.scrapOpen) pts.push([-15.0, 5.1], [-15.0, -0.45], [-16.6, 8.2], [-20.0, 8.6], [-22.6, 6.6], [-24.4, 1.2], [-20.0, -2.4], [-16.4, -2.6]);
   if (S.level === 4 && M.forkLane) pts.push(...LANE4.pts.filter(q => groundY(q[0], q[1]) < .02));
   if (S.level >= 4 && M.l4Built) pts.push(P.feed2Ring, P.forkFeed2, P.saw2Fix, P.forkPark, P.forkHome, P.stallRing, P.forkDock, P.forkStore, P.forkWh, ...(P.op2 ? [P.op2] : []), ...(P.fork2 ? [P.fork2] : []));
-  if (S.level >= 5 && M.l5Built) pts.push(P.drop2, P.coil2Ring, P.rack2Spot, P.mill2Fix, PLOTS.shop.ring, P.officeDoor, P.crossS, [P.crossS[0] + 1.1, P.office[1] + 3.3], [P.crossS[0] + 1.1, P.crossS[1] + .4], [14.6, 18.6], [14.6, 19.9], [DK2[0] - 6.0, DK2[1] - 1.2], [DK2[0] - 6.8, DK2[1] - 1.2], ...(P.pop2 ? [P.pop2] : []));   // the zebra, round the office to its door, the plot's wicket, dock 2's ramp foot
+  if (S.level >= 5 && M.l5Built) pts.push(P.drop2, P.coil2Ring, P.rack2Spot, P.mill2Fix, PLOTS.shop.ring, P.crossS, [P.crossS[0] + 1.1, P.crossS[1] + .4], [14.6, 18.6], [14.6, 19.9], [13.98, 20.9], [13.98, 23.2], [XC2, 18.7], [XC2, 13.55], [XC2, 11.9], [XC2, 9.6], [DK2[0] - 6.0, DK2[1] - 1.2], [DK2[0] - 6.8, DK2[1] - 1.2], ...(P.pop2 ? [P.pop2] : []));   // the zebra, round the office to its door, the plot's wicket, dock 2's ramp foot
   if (S.level >= 2) pts.push(P.whSpotC, P.whSpotP, P.whSpotT, P.whBuild, P.pfeedRing, P.pfix, P.prackSpot, P.coilSpot, ...(P.pop ? [P.pop] : []));
   if (S.level >= 3 && S.lv3.field) pts.push(P.tfeedRing, P.tfix, P.trackSpot, P.pressBuild, ...(P.top ? [P.top] : []));
   const lim = siteBounds(), pd = .42;
@@ -955,7 +955,7 @@ function buildWorld(){
   fence(X0, Z0, 12, Z0); M.northGate = fence(12, Z0, 15.6, Z0, 'gate'); fence(15.6, Z0, X1, Z0);
   fence(X0, Z0, X0, -4.0); M.westGap = fence(X0, -4.0, X0, 4.0, 'westGap'); M.scrapGate = fence(X0, 4.0, X0, 6.4, 'scrapGate'); M.westFence = fence(X0, 6.4, X0, Z1, 'westFenceA');
   fence(X1, Z0, X1, Z1);
-  fence(X0, Z1, G0, Z1); fence(G1, Z1, T0, Z1); M.frontFenceE = fence(T1, Z1, X1, Z1, 'frontFenceE');
+  fence(X0, Z1, G0, Z1); M.frontFenceW = fence(G1, Z1, T0, Z1, 'frontFenceW'); M.frontFenceE = fence(T1, Z1, X1, Z1, 'frontFenceE');   // (the west run is rebuilt with the works wicket at level 5)
   for (const x of [G0, G1, T0, T1]) { put(inst('env_gate_post'), x, Z1); addCol([x - .25, Z1 - .25, x + .25, Z1 + .25]); }
   const gw = std('#6e4a2c', .9);   // the two timber gate leaves, swung open
   M.gateLeaves = [];   // build 0.18: they swing shut after the last of the crew leaves at 17:00 and open again at 07:00
@@ -2177,11 +2177,11 @@ async function startLevel(n){
   // each charter starts from a clean sheet: only the reputation line can be ticked straight away
   if (n === 2) { if (!S.restored.yard) applyRestore('yard', false);   // v2.0: the back yard is cleared in the two-week skip, ready for the coil bay
     S.lv2.e0 = S.earned; S.lv2.ot0 = S.ontime; S.lv2.ps0 = S.pshipped; buildLevel2(); applyUpgradeVisuals(); sfx('level', .7); toast('Level 2: Reopened Factory. Pay for the pipe machine at its pad beside the crate machine.', 'gold'); }
-  if (n === 4) { S.lv4.e0 = S.earned; S.lv4.ot0 = S.ontime; S.lv4.forkMoved = 0; S.lv4.mixed = 0; buildLevel4(); applyUpgradeVisuals(); sfx('level', .7); toast('Level 4: Growing Enterprise. The wall to the yard is down: install the second crate machine there, and hire a forklift driver.', 'gold'); }
+  if (n === 4) { S.lv4.e0 = S.earned; S.lv4.ot0 = S.ontime; S.lv4.forkMoved = 0; S.lv4.mixed = 0; buildLevel4(); applyUpgradeVisuals(); sfx('level', .7); toast('Level 4: Growing Enterprise. Over the summer Big Tom\'s crew took the wall to the yard down and put a steel forklift ramp up the dock\'s north end. Install the second crate machine in the yard, and hire a forklift driver.', 'gold'); }
   if (n === 5 || n === 9) repaintSigns();
   if (n === 5) { const w = S.staff.find(s => s.role === 'loader' && s.name === 'Wilf') || S.staff.filter(s => s.role === 'loader').sort((a, b) => b.lv - a.lv)[0]; if (w) { w.chief = true; setTimeout(() => toast(`${w.name} ${w.sur || ''} becomes dock crew chief: he leads the loading on both docks, 10% quicker.`, 'gold'), 6000); } }
-  if (n === 5) { Object.assign(S.l5, { e0:S.earned, ot0:S.ontime, t0:S.time, nextBill:1e12, rushAt:S.time + 900, pairs:0, d2done:0, dieselL:0, daysThisWeek:0, acc:null }); buildLevel5(); applyUpgradeVisuals(); sfx('level', .7);
-    toast('Level 5: Regional Manufacturer. Snow on the yard and the new office block across Mill Road.', 'gold'); story({ kind:'eldon5' }); setTimeout(() => meet('priya'), 3500); }
+  if (n === 5) { Object.assign(S.l5, { wing:1, wingT:0, e0:S.earned, ot0:S.ontime, t0:S.time, nextBill:1e12, rushAt:S.time + 900, pairs:0, d2done:0, dieselL:0, daysThisWeek:0, acc:null }); buildLevel5(); applyUpgradeVisuals(); sfx('level', .7);
+    toast('Level 5: Regional Manufacturer. Snow on the yard. Big Tom\'s crew is putting an upper floor on the works office for the accounts.', 'gold'); story({ kind:'eldon5' }); startWingBuild(false); }
   if (n === 6) { Object.assign(S.l6, { e0:S.earned, ot0:S.l5.onTime || 0 }); buildLevel6(); applyUpgradeVisuals(); sfx('level', .7);
     toast('Level 6: Industrial Company. Spring showers. Ada Finch\'s daughter June is at the office block about the clerk\'s job; tier 2 refits are in the Machines tab.', 'gold'); setTimeout(() => { if (!S.staff.some(x => x.role === 'clerk')) story({ kind:'june' }); }, 3500); }
   if (n === 7) { Object.assign(S.l7, { e0:S.earned, ot0:S.ontime, refillAt:S.time + 2 }); buildLevel7(); applyUpgradeVisuals(); sfx('level', .7);
@@ -2749,6 +2749,7 @@ function updateOperator(c, dt){
   c.play(c.busy > 0 ? 'work' : 'idle', c.busy > 0 ? crewSpeed(c) : 1);
 }
 function loaderTask(c){
+  if (c.forceTask) { const t = c.forceTask; c.forceTask = null; return t; }   // sent by the supervisor
   if (c.st.role === 'helper') { const mach = helperOf(c);   // v2.0 12.6: one helper per machine, keeping its in-feed full
     if (mach === 'mill') return S.coilFeed + coilsFor('mill') < 2 && S.coils > 0 ? 'coils' : 'helperWait';
     if (mach === 'press') return S.tfeed + coilsFor('press') < 2 && S.coils > 0 ? 'coilsPress' : 'helperWait';
@@ -3020,6 +3021,13 @@ function inYard(p, m = .4){ const b = siteBounds(); return p.x > b[0] - m && p.x
 const ownerOnSite = () => !!owner && owner.o.visible && !trip && inYard(owner.o.position);
 // who has the new order: the owner, or (the owner away) Gus, who took the call at the phone
 function orderFrom(){ if (ownerOnSite()) return { who:'owner', c:owner }; const g = gusChar(); if (g && !S.gus.retired && g.o.visible && inYard(g.o.position)) return { who:'gus', c:g }; return null; }
+// the second mill short of steel: its feed nearly empty and no coil on its way to it
+const MILL2_WATCH = [16.4, 22.6];   // where the supervisor looks over the frontage from
+const mill2Short = () => S.l5.coil2 + coilsFor('mill2') < (S.l5.coilLeft2 > 3 ? 1 : 2) && ![...staffObj.values()].some(o => o.coilFor === 'mill2' && /coil|PFeed2/i.test(o.state || '') || o.forceTask === 'coils2');
+// the nearest of the loaders and helpers free to take coils over (empty-handed and between jobs)
+function coilRunner(){ if (S.coils <= 0) return null; let best = null, bd = 1e9; const sv = supervisor();
+  for (const w of staffObj.values()) { if (!['loader', 'helper'].includes(w.st.role) || w.stack.length || w.leaving || w.gone || w.st.posted === false || w.forceTask) continue; if (!['idle', 'helperWait', 'wait'].includes(w.state) && !((w.idleT || 0) > 1)) continue;
+    const d = sv ? dist2(sv.o, [w.o.position.x, w.o.position.z]) : 0; if (d < bd) { bd = d; best = w; } } return best; }
 function updateSupervisor(c, dt){
   if (c.state === 'follow') { updateFollow(c, dt); return; }
   if (updateBreak(c, dt)) return;
@@ -3044,11 +3052,13 @@ function updateSupervisor(c, dt){
   if (c.state === 'briefL') { const ld = staffObj.get(c.briefL); if (ld) c.faceTo([ld.o.position.x, ld.o.position.z], dt); c.play('point'); c.wait -= dt; if (c.wait <= 0) c.state = 'idle'; return; }
   if (free) {
     // with a post (level 4) she keeps to her zone: slackers and idlers outside it are not hers to chase
-    const post = S.level >= 4 && (c.st.post || (c === supervisor() && S.lv4.post)), mine = o => !post || dist2(o.o, post) < zoneR() + 1;
+    const post = S.level >= 4 && (c.st.post || (c === supervisor() && S.lv4.post)), mine = o => !post || dist2(o.o, post) < zoneR() + 1 || (mill2Ready() && dist2(o.o, P.mill2) < 5);   // the frontage is hers too (level 5)
     const f = S.faults.find(f => !f.diag && !f.supBy), slack = [...staffObj.values()].find(o => o.state === 'slack' && mine(o));
     if (f) { f.supBy = c.st.id; const sp = WHERE[f.where].spot(); c.tgt = { type:'fault', id:f.id, at:[sp[0] + .7, sp[1] + .2] }; }
     else if (S.order && S.order.ready) c.tgt = { type:'sign', at:[P.drop[0] - .2, P.drop[1] + .2] };
     else if (S.level >= 5 && S.order2 && S.order2.ready && truckB.state === 'docked') c.tgt = { type:'sign2', at:[P.drop2[0] - .2, P.drop2[1] + .3] };
+    else if (S.level >= 5 && mill2Ready() && c === supervisor() && mill2Short()) { const w = coilRunner(); if (w) c.tgt = { type:'send', id:w.st.id, at:[w.o.position.x + .7, w.o.position.z + .4] };
+      else if (S.coils <= 0 && !S.delivery && S.l5.outToldDay !== dayNo()) { S.l5.outToldDay = dayNo(); c.say = { text:'Second mill\'s out of steel and the bay\'s empty.', until:T + 3 }; toast(`${c.st.name}: the second mill is out of steel and the coil bay is empty, boss. Order coils in the office (Stock).`, 'bad'); } }
     else if (slack) c.tgt = { type:'slack', id:slack.st.id, at:[slack.o.position.x + .7, slack.o.position.z + .5] };
     else { const idler = [...staffObj.values()].find(o => o !== c && (o.idleT || 0) > 6 && !(o.talkCD > 0) && !o.talk && o.st.role !== 'supervisor' && dist2(c.o, [o.o.position.x, o.o.position.z]) < 9 && mine(o));
       c.tgt = idler ? { type:'idle', id:idler.st.id, at:[idler.o.position.x + .7, idler.o.position.z + .4] } : null; }
@@ -3061,11 +3071,12 @@ function updateSupervisor(c, dt){
     if (t.type === 'fault') { const f = faultById(t.id); if (f) diagnose(f, c); }
     if (t.type === 'sign' && S.order && S.order.ready && truck.state === 'docked') signOrder(c);
     if (t.type === 'sign2') signOrder2(c);
+    if (t.type === 'send') { const w = staffObj.get(t.id); if (w && !w.stack.length && mill2Short()) { w.forceTask = 'coils2'; c.play('point'); c.say = { text:`${w.st.name}, two coils over to the second mill. Works crossing.`, until:T + 2.6 }; w.say = { text:'Right you are.', until:T + 2 }; } }
     // a new order always goes through the owner first: the meeting outranks a chat with an idle worker
     if (t.type === 'idle' && !(S.order && !S.order.met && !S.order.briefed)) { const w = staffObj.get(t.id); if (w && !w.talk) { startTalk(c, w); c.state = 'talking'; return; } }
     c.state = 'idle'; c.st.energy = Math.max(0, c.st.energy - 2); if (breakDue(c)) startBreak(c); return; }
   // the round takes in the North field once the tool press is running, so its operator sees the supervisor too
-  if (c.state === 'idle') { const myPost = c.st.post || (c === supervisor() && S.lv4.post), route = myPost ? [myPost] : pressReady() ? [...P.patrol, [17.4, -2.4]] : P.patrol; c.pi = ((c.pi ?? -1) + 1) % route.length; goTo(c, ...route[c.pi]); c.state = 'toPatrol'; }
+  if (c.state === 'idle') { const myPost = c.st.post || (c === supervisor() && S.lv4.post), route = myPost ? (S.level >= 5 && mill2Ready() && c === supervisor() && ((c.rounds = (c.rounds || 0) + 1) % 5 === 0) ? [MILL2_WATCH] : [myPost]) : /* every fifth round a look over the frontage; otherwise her own zone */ pressReady() ? [...P.patrol, [17.4, -2.4]] : P.patrol; c.pi = ((c.pi ?? -1) + 1) % route.length; goTo(c, ...route[c.pi]); c.state = 'toPatrol'; }
   if (c.state === 'toPatrol') { if (walk(c, dt)) { c.state = 'patrolWait'; c.wait = 3.2; } return; }
   if (c.state === 'patrolWait') { c.play('inspect'); c.wait -= dt; const crew = [...staffObj.values()].filter(o => o !== c);
     let nb = null, nd = 9; for (const o of crew) { const d = dist2(c.o, [o.o.position.x, o.o.position.z]); if (d < nd) { nd = d; nb = o; } } if (nb) c.faceTo([nb.o.position.x, nb.o.position.z], dt);
@@ -3168,6 +3179,7 @@ function updateStaff(dt){
     if (c.party) { try { partyStep(c, dt); } catch(e) { c.party = null; } continue; }
     if (c.st.posted === false) { try { leadStep(c, dt); } catch(e) { recoverChar(c, e); } continue; }
     try {
+      if (r === 'forklift' && S.day && S.day.closing && !c.seated && !c.seated8 && closingStep(c, dt)) { c.idleT = 0; continue; }   // off the forklift after the whistle: home like everybody else
       if (r === 'forklift' && c !== forkDriver() && S.level >= 8) { fork8Driver(c, dt); continue; }   // the second driver runs the beam forklift
       if (r === 'forklift') { updateForkDriver(c, dt); continue; }
       if (updateNeeds(c, dt)) { c.idleT = 0; continue; }
@@ -3735,7 +3747,7 @@ function placeFolk(){
   if (M.veraBoard) M.veraBoard.visible = S.level >= 2 && S.plots.north.st === 0;
   if (S.level === 2 && whUnlocked(S) && !(S.lv2.wh >= 1)) spawnFolk('tom', P.tomL2, .3); else despawnFolk('tom');
   if (S.level >= 2 && S.plots.north.st === 0) spawnFolk('abel', P.abelL2, .2); else despawnFolk('abel');
-  if (S.level >= 5 && M.l5Built) { spawnFolk('priya', P.priya, Math.PI * .75); if (weekday() === 3 && S.level === 5) spawnFolk('eldon', [2.4, 26.4], Math.PI * .9); else despawnFolk('eldon');   // Thursday: Eldon calls at the office with his offer
+  if (S.level >= 5 && M.l5Built) { if (S.l5.wing >= 2) spawnFolk('priya', P.priya, Math.PI * .75); if (weekday() === 3 && S.level === 5) spawnFolk('eldon', [-8.6, -6.2], Math.PI * .9); else despawnFolk('eldon');   // Thursday: Eldon calls at the office with his offer
     if (S.plots.shop.st === 0) { spawnFolk('ada', [19.6, 19.6], Math.PI); spawnFolk('vera', [17.5, 19.7], Math.PI * .9); } else { despawnFolk('ada'); despawnFolk('vera'); } }
 }
 // --- story cards: full screen, pause the game, one tap to skip --------------------------------------------
@@ -4386,6 +4398,7 @@ const forkCrates = () => fork.carryType === 'crate' ? fork.stack.length : 0;
 const forkPlanks = () => fork.carryType === 'plank' ? fork.stack.length : 0;
 // what the forklift should do next
 function forkTask(){
+  if (S.day && S.day.closing) return null;   // knocking-off time: no new job, the forklift goes back to its bay
   const d2 = forkDock2Task(); if (d2) return d2;
   const o = S.order, need = o && !o.ready && truck.state === 'docked' ? Math.max(0, (o.qty || 0) - S.bed - truckCrates() - S.pallet) : 0;
   if (S.lv4.pallet2 > 0 && need > 0) return 'cratesTruck';
@@ -4402,6 +4415,10 @@ function updateForklift(dt){
   const drv = forkDriver(), c = drv && drv.seated ? drv : null;
   if (c) { const w = fork.seat.getWorldPosition(new THREE.Vector3()); c.o.position.set(w.x, w.y, w.z); c.o.rotation.y = fork.o.rotation.y + Math.PI / 2; c.play('sit'); }
   if (!c) return;
+  // the whistle: an empty forklift on its way to fetch something turns for its bay; a loaded one finishes the drop first
+  if (S.day && S.day.closing && !fork.stack.length && /^to/.test(fork.state) && fork.state !== 'toPark') { forkRoute(P.forkPark, 'toPark'); fork.liftTo = 0; fork.task = null; }
+  // parked after the whistle: the driver switches off and climbs down, and goes home with the rest
+  if (S.day && S.day.closing && fork.state === 'park' && !(fork.wait > 0)) { c.seated = false; c.state = 'idle'; c.path = null; const w = fork.seat.getWorldPosition(new THREE.Vector3()); c.o.position.set(w.x + .7, 0, w.z); c.say = { text:'Parked up for the night.', until:T + 2 }; return; }
   fork.wait -= dt * multiK(); if (fork.wait > 0) return;
   if (fork.state === 'park' || fork.state === 'idle') { const t = forkTask(); fork.task = t;
     if (t && t.startsWith('dock2:')) { const k = t.slice(6); fork.task = 'dock2'; fork.k2 = k; fork.liftTo = 0; if (k === 'p' && S.l5.rack2 > 0) forkRoute(P.forkRack2, 'toRack2'); else forkRoute(P.forkWh, 'toWh2'); return; }
@@ -4410,7 +4427,7 @@ function updateForklift(dt){
     else if (t === 'planks') { forkRoute(P.forkStore, 'toStore'); fork.liftTo = 0; }
     else if (fork.state !== 'park') { forkRoute(P.forkPark, 'toPark'); fork.liftTo = 0; }
     return; }
-  if (fork.state === 'toPark') { if (forkDrive(dt)) { fork.state = 'park'; fork.wait = 1.5; } return; }
+  if (fork.state === 'toPark') { if (forkDrive(dt)) { fork.state = 'park'; fork.wait = S.day && S.day.closing ? 0 : 1.5; } return; }
   if (updateForkDock2(dt, drv)) return;
   if (fork.state === 'toPallet2') { if (!forkDrive(dt)) return; fork.state = 'loadPallet2'; return; }
   if (fork.state === 'loadPallet2') { forkFace(P.pallet2, dt);
@@ -4447,6 +4464,7 @@ function updateForkDriver(c, dt){
   c.st.energy = 100; c.st.focus = 100; if (fork.o && !S.lv4.forkIn) { c.play('idle'); return; }   // the forklift is still on its low-loader
   if (!fork.o) { if (c.state !== 'home') { goTo(c, ...P.forkHome); c.state = 'toHome'; } if (c.state === 'toHome' && walk(c, dt)) c.state = 'home'; return; }
   if (c.seated) return;
+  if (S.day && S.day.closing) return;   // after the whistle nobody climbs back on
   if (c.state !== 'toFork') { const w = fork.seat.getWorldPosition(new THREE.Vector3()); goTo(c, w.x, w.z); c.state = 'toFork'; }
   if (walk(c, dt)) { c.seated = true; c.state = 'driving'; fork.state = 'idle'; c.say = { text:'Forklift\'s running, boss.', until:T + 2 }; }
 }
@@ -4548,10 +4566,29 @@ function buildForkLane(){
   for (const [i, j] of LANE4.links) { const a = L[i], b = L[j]; if (groundY(a[0], a[1]) > .02 || groundY(b[0], b[1]) > .02 || (a[0] > 15 && a[1] > 4) || (b[0] > 15 && b[1] > 4)) continue;
     if (Math.abs(a[1] - b[1]) < .01) { const x0 = Math.min(a[0], b[0]) - W, x1 = Math.max(a[0], b[0]) + W, len = x1 - x0; for (const o of [-W, W]) paintStrip((x0 + x1) / 2, a[1] + o, len, .07, 'x', ln); }
     else { const z0 = Math.min(a[1], b[1]) - W, z1 = Math.max(a[1], b[1]) + W, len = z1 - z0; for (const o of [-W, W]) paintStrip(a[0] + o, (z0 + z1) / 2, len, .07, 'z', ln); } }
-  // the ramp: a concrete slope from the yard up to deck height, kerbed on the west (the canopy rail is its east side)
-  const [x0, z0, x1, z1] = FORK_RAMP, len = Math.hypot(z1 - z0, LDOCK.H), ang = Math.atan2(LDOCK.H, z1 - z0);
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, .16, len), std('#9a958a', .95)); slab.position.set((x0 + x1) / 2, LDOCK.H / 2 - .06, (z0 + z1) / 2); slab.rotation.x = -ang; slab.castShadow = slab.receiveShadow = true; slab.userData.dyn = true; world.add(slab);
-  const kerb = new THREE.Mesh(new THREE.BoxGeometry(.1, .2, len), std('#e3b23c', .8)); kerb.position.set(x0 - .05, LDOCK.H / 2 + .06, (z0 + z1) / 2); kerb.rotation.x = -ang; kerb.userData.dyn = true; world.add(kerb);
+  // build 0.38: the forklift ramp is a steel yard ramp (Big Tom's crew put it up in the summer): a diamond-plate deck with
+  // anti-slip cleats, yellow channel stringers both sides that keep the wheels on, a handrail on the open side, steel legs
+  // braced under it on base plates, a hinged lip plate onto the dock deck and a toe plate at the foot, chevrons on the ends
+  const [x0, z0, x1, z1] = FORK_RAMP, H = LDOCK.H, len = Math.hypot(z1 - z0, H), ang = Math.atan2(H, z1 - z0), RW = x1 - x0, cx = (x0 + x1) / 2;
+  const R = new THREE.Group(); R.position.set(cx, 0, z0); R.rotation.x = -ang; R.userData.dyn = true; world.add(R); M.forkRampG = R;   // local z runs up the slope, local y 0 is the deck's top
+  const plateT = tex(128, 128, g => { g.fillStyle = '#7d8187'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#9aa0a6'; for (let y = 0; y < 128; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < 128; x += 16) { g.save(); g.translate(x + 4, y + 4); g.rotate(Math.PI / 4); g.fillRect(-4, -1, 8, 2.4); g.restore(); } });
+  plateT.wrapS = plateT.wrapT = THREE.RepeatWrapping; plateT.repeat.set(RW * 2, len * 2);
+  const plate = new THREE.MeshStandardMaterial({ map:plateT, color:'#ffffff', metalness:.55, roughness:.5 }), yel = std('#e3b23c', .6, .3), steel = std('#4a4f55', .6, .5);
+  const chevT = tex(128, 32, g => { g.fillStyle = '#e3b23c'; g.fillRect(0, 0, 128, 32); g.fillStyle = '#1c1c1c'; for (let x = -32; x < 160; x += 24) { g.beginPath(); g.moveTo(x, 32); g.lineTo(x + 12, 32); g.lineTo(x + 28, 0); g.lineTo(x + 16, 0); g.fill(); } });
+  const chev = new THREE.MeshStandardMaterial({ map:chevT, roughness:.6 });
+  const rb = (w, h, d, m, x, y, z, p = R) => { const b = new THREE.Mesh(BX(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; b.userData.dyn = true; p.add(b); return b; };
+  rb(RW, .05, len, plate, 0, -.025, len / 2);                                            // the deck
+  for (let z = .25; z < len - .15; z += .3) rb(RW - .1, .018, .03, steel, 0, .009, z);  // anti-slip cleats across it
+  for (const sd of [-1, 1]) { rb(.07, .2, len, yel, sd * (RW / 2 + .035), .04, len / 2); rb(.075, .06, len - .2, chev, sd * (RW / 2 + .036), .02, len / 2); }   // channel stringers, chevron-banded
+  for (let z = .35; z < len; z += .8) { const post = rb(.04, .95, .04, yel, -(RW / 2 + .05), .5, z); post.rotation.x = ang; }   // the handrail posts stand plumb
+  const rail = (y) => { const r = rb(.04, .04, len - .2, yel, -(RW / 2 + .05), y * Math.cos(ang), len / 2); r.position.z = len / 2 - y * Math.sin(ang); };   // top and knee rails, parallel to the deck
+  rail(.95); rail(.5);
+  for (const [y, z, d] of [[H + .012, z1 + .12, .3], [.012, z0 - .12, .28]]) { const m = new THREE.Mesh(BX(RW + .14, .024, d), chev); m.position.set(cx, y, z); m.receiveShadow = true; m.userData.dyn = true; world.add(m); }   // the lip plate lying on the dock deck; the toe plate on the yard
+  // legs under it, plumb, on base plates, with cross bracing between the pairs
+  for (const f of [.42, .7, .93]) { const z = z0 + (z1 - z0) * f, hgt = H * f - .06;
+    for (const sd of [-1, 1]) { const lg = new THREE.Mesh(BX(.07, hgt, .07), steel); lg.position.set(cx + sd * (RW / 2 - .05), hgt / 2, z); lg.castShadow = true; lg.userData.dyn = true; world.add(lg);
+      const bp = new THREE.Mesh(BX(.16, .02, .16), steel); bp.position.set(cx + sd * (RW / 2 - .05), .01, z); bp.userData.dyn = true; world.add(bp); }
+    if (hgt > .35) { const br = new THREE.Mesh(BX(Math.hypot(RW - .1, hgt * .8), .035, .035), steel); br.position.set(cx, hgt * .45, z); br.rotation.z = Math.atan2(hgt * .8, RW - .1); br.userData.dyn = true; br.castShadow = true; world.add(br); } }
   LDOCK.fork = FORK_RAMP; addCol([x0 - .12, z0 + .7, x0, z1], 'forkKerb');
   addCol([x0, z0 + .5, x1, z1 - .1], 'forkRamp');   // a forklift ramp, not a walkway: people use the steps at the back of the dock
   // the dock's north end opens where the ramp lands; the rest of it keeps its edge
@@ -4578,7 +4615,7 @@ const DK2 = [24.0, 22.8], CORNER = [13.5, 19.2, 28.2, 26.6];
 P.dock2 = DK2; P.truck2 = [DK2[0] + 2.25, DK2[1] + .05]; P.drop2 = [DK2[0] + .57, DK2[1] - 1.15]; P.forkDock2 = [DK2[0] - .5, DK2[1] - 1.2];
 P.mill2 = [15.5, 20.9]; P.coil2 = [14.25, 22.85]; P.coil2Ring = [14.3, 24.4]; P.mill2Fix = [15.5, 22.25];
 P.rack2 = [17.35, 24.25]; P.rack2Spot = [17.35, 23.2]; P.forkRack2 = P.rack2Spot;
-P.office = [.5, 22.0]; P.officeDoor = [.5, 25.45]; P.priya = [-1.4, 26.4]; P.crossN = [5.0, 13.9]; P.crossS = [5.0, 18.5];
+P.office = [.5, 22.0]; P.officeDoor = [.5, 25.45]; P.priya = [-10.45, -8.15]; /* Priya: beside the owner's desk in the works office when she comes down */ P.crossN = [5.0, 13.9]; P.crossS = [5.0, 18.5];
 const ARRIVE2 = samplePath([{ p:[[74, ROAD_Z + .9], [P.truck2[0] - 3.0, ROAD_Z + .9]] }, { bez:true, rev:true, p:[[P.truck2[0] - 3.0, ROAD_Z + .9], [P.truck2[0], ROAD_Z + 1.1], P.truck2] }]);
 const LEAVE2 = samplePath([{ bez:true, p:[P.truck2, [P.truck2[0], ROAD_Z - .2], [P.truck2[0] + 4.5, ROAD_Z - .9]] }, { p:[[P.truck2[0] + 4.5, ROAD_Z - .9], [80, ROAD_Z - .9]] }]);
 const truckB = { state:'away', t:0, s:0, path:null };   // the white truck at dock 2 (S.up.truck2 is an unrelated upgrade)
@@ -4734,7 +4771,10 @@ function finishMill2(fx){
   S.l5.mill2 = 2;
   if (M.mill2Scaffold) { M.mill2Scaffold.removeFromParent(); M.mill2Scaffold = null; }
   if (!M.mill2) {
-    M.mill2 = put(A.pipe_machine.scene.clone(true), ...P.mill2, 0); M.mill2.userData.dyn = true; addCol([P.mill2[0] - 1.15, P.mill2[1] - .55, P.mill2[0] + 1.15, P.mill2[1] + .55], 'mill2');
+    { const [mx, mz] = P.mill2, base = new THREE.Mesh(BX(2.9, .16, 1.6), std('#ffffff', .95, 0, { map:TX.concrete })); base.position.set(mx, .08, mz); base.castShadow = base.receiveShadow = true; base.userData.dyn = true; world.add(base); M.mill2Base = base;   // its concrete base
+      for (const [dx, dz] of [[-1.2, -.6], [1.2, -.6], [-1.2, .6], [1.2, .6]]) { const b = new THREE.Mesh(CY(.035, .06, 8), std('#5a5f63', .5, .6)); b.position.set(mx + dx, .19, mz + dz); b.userData.dyn = true; world.add(b); }   // the hold-down bolts
+      const ln = decal(new THREE.MeshLambertMaterial({ color:'#e3b23c' }), 2); for (const [w, d, x, z] of [[3.5, .08, mx, mz - 1.1], [3.5, .08, mx, mz + 1.1], [.08, 2.2, mx - 1.75, mz], [.08, 2.2, mx + 1.75, mz]]) plane(w, d, ln, x, z, .02).userData.dyn = true; }   // the keep-clear line round it
+    M.mill2 = put(A.pipe_machine.scene.clone(true), ...P.mill2, 0); M.mill2.userData.dyn = true; M.mill2.position.y = .16;   // bolted down on its base addCol([P.mill2[0] - 1.15, P.mill2[1] - .55, P.mill2[0] + 1.15, P.mill2[1] + .55], 'mill2');
     M.mill2.updateMatrixWorld(true);
     const op = M.mill2.getObjectByName('op_spot').getWorldPosition(new THREE.Vector3()); P.pop2 = [op.x, op.z];
     const pipe = findNode(M.mill2, 'pipe_out');
@@ -4845,9 +4885,11 @@ function ownerL5(dt){
   if (r2) { r2.g.visible = truckB.state === 'docked';
     if (S.order2 && S.order2.ready && near(o, P.drop2, .75)) { sign2T += dt; r2.prog.visible = true; setArc(r2, sign2T); if (sign2T >= 1) { sign2T = 0; signOrder2(owner); } }
     else { sign2T = Math.max(0, sign2T - dt * 2); r2.prog.visible = sign2T > 0; setArc(r2, sign2T); } }
-  // the office block's door: stand in its ring and the office opens (the desk inside, Priya at hers)
-  const atDoor = near(o, P.officeDoor, .6);
-  if (atDoor && !owner.atDoor && !cardOpen && !officeOpen) { if (!S.met.priya) meet('priya'); openOffice(S.level >= 5 ? 'finance' : null); }
+  // build 0.38: Priya works upstairs over the works office; when the owner is at his desk she has come down with the ledger
+  const pr = folk.get('priya'), atDeskNow = S.l5.wing >= 2 && Math.hypot(o.position.x - P.deskRing[0], o.position.z - P.deskRing[1]) < 2.6 && !trip;
+  if (pr) { pr.o.visible = atDeskNow; if (atDeskNow) { pr.o.position.set(P.priya[0], 0, P.priya[1]); pr.faceTo([o.position.x, o.position.z], dt); pr.play('idle'); } }
+  if (atDeskNow && !S.met.priya && !cardOpen) meet('priya');
+  const atDoor = false;
   owner.atDoor = atDoor;
 }
 
@@ -4872,7 +4914,10 @@ function buildLevel5(){
   const GW = [14.05, 15.15], GL = [24.75, 27.85];   // the crew's wicket and the lorry gate in the north fence
   run(cx0, cz0, GW[0], cz0, 'c5n1'); run(GW[1], cz0, GL[0], cz0, 'c5n2'); run(GL[1], cz0, cx1, cz0, 'c5n3'); run(cx0, cz0, cx0, cz1, 'c5w'); run(cx0, cz1, cx1, cz1, 'c5s'); run(cx1, cz0, cx1, cz1, 'c5e');
   for (const x of [GW[0], GW[1], GL[0], GL[1]]) { put(inst('env_gate_post'), x, cz0, 0).userData.dyn = true; addCol([x - .2, cz0 - .2, x + .2, cz0 + .2]); }
-  const gravel = plane(cx1 - cx0 - .3, cz1 - cz0 - .3, decal(std('#ffffff', 1, 0, { map:TX.asphalt }), 1), (cx0 + cx1) / 2, (cz0 + cz1) / 2, .006); gravel.userData.dyn = true;
+  // build 0.38: the plot is laid as concrete hardstanding like the yard (it was a thin skin of tarmac), kerbed inside the fence
+  { const ct = TX.concrete.clone(); ct.needsUpdate = true; ct.repeat.set((cx1 - cx0) / 2.6, (cz1 - cz0) / 2.6); const slab = new THREE.Mesh(BX(cx1 - cx0 - .3, .1, cz1 - cz0 - .3), std('#ffffff', .95, 0, { map:ct })); slab.position.set((cx0 + cx1) / 2, -.04, (cz0 + cz1) / 2); slab.receiveShadow = true; slab.userData.dyn = true; slab.userData.frontagePad = true; world.add(slab); M.frontPad = slab;
+    const kerb = std('#b9b3a6', .9); for (const [x0, z0, x1, z1] of [[cx0 + .15, cz1 - .3, cx1 - .15, cz1 - .15], [cx0 + .15, cz0 + .3, cx0 + .3, cz1 - .3], [cx1 - .3, cz0 + .3, cx1 - .15, cz1 - .3]]) { const k = new THREE.Mesh(BX(x1 - x0, .12, z1 - z0), kerb); k.position.set((x0 + x1) / 2, .06, (z0 + z1) / 2); k.castShadow = k.receiveShadow = true; k.userData.dyn = true; world.add(k); } }
+  buildFrontageGates(cz0, GW, GL); buildWorksCrossing();
   const paint = decal(new THREE.MeshLambertMaterial({ color:'#d9a12e' }), 2);
   for (const x of [GL[0] + .1, GL[1] - .1]) plane(.12, cz1 - cz0 - .4, paint, x, (cz0 + cz1) / 2, .02).userData.dyn = true;   // the lorry bay's lines
   // --- dock 2: the same raised side dock as dock 1, its ramp down the west side, the lorry on its east face
@@ -4890,13 +4935,14 @@ function buildLevel5(){
   paintTruck(M.truck2, '#eceae4');
   const d = makeChar('worker', 0, 0, { parts:['hat_cap', 'hair_short'], cols:{ suit:'#4a4f57', hat:'#b3261e', skin:pick(SKINS), hair:pick(HAIRS), shirt:pick(SHIRTS) } });
   d.o.children.filter(x => x.isMesh && x.geometry.type === 'PlaneGeometry').forEach(x => x.removeFromParent()); M.truck2.add(d.o); d.o.position.set(1.42, .56, .42); d.faceNow(Math.PI / 2); d.play('sit'); parkedLamps(M.truck2);
-  // --- the office block across Mill Road, its door and windows facing the yard's camera; the zebra crossing to it
-  buildOfficeBlock(); buildZebra();
+  // build 0.38: no office block across Mill Road; the works office gets an upper floor (built on the first morning); the
+  // zebra stays, the public crossing at the works gate
+  buildZebra(); if (!S.l5.wing) S.l5.wing = 2; if (S.l5.wing >= 2) buildOfficeWing(); else startWingBuild(false);
   if (M.roadBoard) M.roadBoard.visible = false;   // the 'second dock' board comes down: dock 2 is built
   M.shopSign = plotSign(PLOTS.shop.sign, 'Corner plot', 'Ada Finch · Valley Estates', '#2f5a3a'); if (plotSt('shop') >= 1) M.shopSign.userData.sold.visible = true; M.ring('shop', ...PLOTS.shop.ring, '#6fa6d6', .55);
-  M.ring('office', ...P.officeDoor, '#6fa6d6', .6);
   // walkers keep to the crossing: the road is no place to walk, except on the zebra
-  NAVOUT.length = 1; NAVOUT.push([-70, 14.05, 4.15, 18.35], [5.85, 14.05, 80, 18.35]);
+  NAVOUT.length = 1; NAVOUT.push([-70, 14.05, 4.15, 18.35], [5.85, 14.05, XC2 - .8, 18.35], [XC2 + .8, 14.05, 80, 18.35]);   // walkers cross Mill Road on a zebra only (the office one, the works one)
+  NAVOUT[0] = [15.0, 9.97, 22.45, 12.45];   // the lorries' corner, leaving a walkway down the east side of the car spot to the works wicket
   if (S.l5.mill2 >= 2) finishMill2(false); else if (S.l5.mill2 === 1) startMill2Build(false);
   if (S.order2) { truckB.state = 'docked'; const q = pathAt(ARRIVE2, ARRIVE2.len); M.truck2.position.set(q.x, 0, q.z); M.truck2.rotation.y = q.yaw; M.truck2.visible = true; addCol(truck2Box(), 'truck2'); }
   syncBed2(); rebuildNav();
@@ -4904,6 +4950,33 @@ function buildLevel5(){
 const truck2Box = () => [P.truck2[0] - 1.15, P.truck2[1] - 3.2, P.truck2[0] + 1.15, P.truck2[1] + 3.2];
 // The works' new office block (built in the time skip before Level 5): two storeys of brown brick, a flat roof behind a
 // parapet, steel windows in rows, a porch over the door. Its face is to the south, towards the yard's camera.
+// build 0.38: the works office's upper floor: brown brick on the office's walls, up through the workshop roof (its ridge is
+// at 6.2 m), steel windows in rows, a parapet and a felt roof, the works' name on the front. The chimney rises through it.
+const WING = { x0:-12.2, x1:-7.3, z0:-10.75, z1:-6.3, y0:4.0, y1:7.6 }, WING_BUILD = 40;
+function startWingBuild(fx){ S.l5.wing = Math.max(1, S.l5.wing || 0); S.l5.wingT = S.l5.wingT || 0;
+  if (!M.wingScaffold) { const g = new THREE.Group(), tube = std('#8a8f94', .5, .6), plank = std('#a07848', .9); g.userData.dyn = true; world.add(g); M.wingScaffold = g;
+    for (let x = WING.x0 - .3; x <= WING.x1 + .35; x += 1.2) for (const z of [WING.z1 + .35, WING.z1 + 1.0]) { const p = new THREE.Mesh(CY(.04, WING.y1 + .8, 6), tube); p.position.set(x, (WING.y1 + .8) / 2, z); p.castShadow = true; g.add(p); }
+    for (const y of [1.5, 3.0, 4.5, 6.0, 7.5]) { for (const z of [WING.z1 + .35, WING.z1 + 1.0]) { const r = new THREE.Mesh(BX(WING.x1 - WING.x0 + .8, .05, .05), tube); r.position.set((WING.x0 + WING.x1) / 2, y, z); g.add(r); }
+      const b = new THREE.Mesh(BX(WING.x1 - WING.x0 + .8, .05, .6), plank); b.position.set((WING.x0 + WING.x1) / 2, y + .03, WING.z1 + .68); b.castShadow = true; g.add(b); } }
+  if (!M.wingBuilder && S.l5.wing === 1) M.wingBuilder = makeBuilder([-9.6, -5.4], -95);
+  if (fx) { toast('Big Tom\'s crew is putting an upper floor on the works office.', 'good'); sfx('buy'); } }
+function finishWing(fx){ S.l5.wing = 2; if (M.wingScaffold) { M.wingScaffold.removeFromParent(); M.wingScaffold = null; } buildOfficeWing(); placeFolk();
+  if (fx) { toast('The upper floor is up. Priya Nair, the accountant, has her desk there: she comes down to yours with the ledger.', 'gold'); sfx('level', .5); if (!S.met.priya) setTimeout(() => meet('priya'), 1500); } }
+function buildOfficeWing(){ if (M.officeWing) return; const { x0, x1, z0, z1, y0, y1 } = WING, W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, g = new THREE.Group(); g.userData.dyn = true; world.add(g); M.officeWing = g;
+  const brickT = tex(256, 256, (c, w, h) => { c.fillStyle = '#7d4a33'; c.fillRect(0, 0, w, h); for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) { const o = y % 2 ? 16 : 0; c.fillStyle = `hsl(${14 + Math.random() * 8}, ${38 + Math.random() * 12}%, ${28 + Math.random() * 9}%)`; c.fillRect(x * 32 + o + 1, y * 16 + 1, 30, 14); } });
+  brickT.wrapS = brickT.wrapT = THREE.RepeatWrapping; brickT.repeat.set(2.5, 2);
+  const brick = new THREE.MeshStandardMaterial({ map:brickT, roughness:.92 }), stone = std('#c9c0aa', .9), dark = std('#2b2f33', .5, .2), frame = std('#2e3236', .5, .4), glass = new THREE.MeshStandardMaterial({ color:'#5d7584', roughness:.15, metalness:.4, emissive:'#1e2a33', emissiveIntensity:.3 });
+  const bx = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(BX(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; g.add(b); return b; };
+  bx(W, y1 - y0, D, brick, cx, (y0 + y1) / 2, cz);                         // the brick floor on the office's walls
+  bx(W + .2, .16, D + .2, stone, cx, y0 + .08, cz);                         // its sill course
+  bx(W + .25, .4, D + .25, stone, cx, y1 + .1, cz); bx(W - .3, .1, D - .3, dark, cx, y1 + .3, cz);   // parapet coping, the felt roof
+  const win = (x, y, z, face) => { const d = face === 'z' ? [1.0, 1.0, .06] : [.06, 1.0, 1.0]; bx(...d, frame, x, y, z); const gl = face === 'z' ? [.86, .86, .05] : [.05, .86, .86]; bx(...gl, glass, face === 'z' ? x : x - .03, y, face === 'z' ? z + .03 : z); };
+  for (const x of [cx - 1.55, cx, cx + 1.55]) { win(x, 6.85, z1 + .02, 'z'); bx(1.12, .08, .16, stone, x, 6.32, z1 + .08); }   // three windows on the front, over the ridge
+  for (const z of [z0 + 1.2, z0 + 3.0]) win(x0 - .02, 5.6, z, 'x');                       // two on the gable end
+  for (const x of [cx - 1.2, cx + 1.2]) win(x, 5.6, z0 - .05, 'z');                        // and on the back
+  const sign = board(textTex([[signName().toUpperCase() + ' · OFFICES', 54, 46], ['EST. 1921', 26, 92, 500]], 1024, 120, { bg:'#2f3a22', fg:'#ece2c6', border:'#c9a24a', bw:8 }), 4.2, .5); sign.position.set(cx, y1 - .2, z1 + .14); g.add(sign);
+  const pipe = new THREE.Mesh(CY(.05, y1, 8), dark); pipe.position.set(x0 + .12, y1 / 2, z1 + .1); g.add(pipe);           // the downpipe to the yard
+}
 function buildOfficeBlock(){
   if (M.officeBlock) return; const [ox, oz] = P.office, W = 8.0, D = 5.4, H = 6.3, g = new THREE.Group(); g.position.set(ox, 0, oz); g.userData.dyn = true; world.add(g);
   const brickT = tex(256, 256, (c, w, h) => { c.fillStyle = '#7d4a33'; c.fillRect(0, 0, w, h); for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) { const o = y % 2 ? 16 : 0; c.fillStyle = `hsl(${14 + Math.random() * 8}, ${38 + Math.random() * 12}%, ${28 + Math.random() * 9}%)`; c.fillRect(x * 32 + o + 1, y * 16 + 1, 30, 14); } }, true);
@@ -4917,7 +4990,8 @@ function buildOfficeBlock(){
   for (const [y, n] of [[1.75, 6], [4.75, 6]]) for (let i = 0; i < n; i++) { const x = -W / 2 + .85 + i * (W - 1.7) / (n - 1); if (y < 3 && Math.abs(x) < .8) continue;
     box(1.0, 1.25, .06, frame, x, y, D / 2 + .02); box(.86, 1.11, .05, glass, x, y, D / 2 + .05); box(.04, 1.11, .04, frame, x, y, D / 2 + .08); box(1.12, .08, .16, stone, x, y - .7, D / 2 + .08);
     box(1.0, 1.25, .06, frame, x, y, -D / 2 - .02); box(.86, 1.11, .05, glass, x, y, -D / 2 - .05); }
-  box(1.3, 2.3, .08, std('#3a2a1c', .7), 0, 1.5, D / 2 + .03); box(.06, 2.1, .02, std('#c9a24a', .3, .8), 0, 1.5, D / 2 + .08);   // the double door
+  box(1.2, 2.2, .03, std('#141010', .9), 0, 1.45, D / 2 + .012);   // the hall behind the door, dark
+  M.officeDoorLeaf = [box(1.3, 2.3, .08, std('#3a2a1c', .7), 0, 1.5, D / 2 + .03), box(.06, 2.1, .02, std('#c9a24a', .3, .8), 0, 1.5, D / 2 + .08)];   // the double door
   box(2.1, .12, 1.3, stone, 0, 2.85, D / 2 + .65); for (const x of [-.95, .95]) box(.1, 2.6, .1, dark, x, 1.5, D / 2 + 1.25);     // the porch
   box(2.4, .15, .9, stone, 0, .1, D / 2 + .5);                                // the step
   const sign = board(textTex([[signName().toUpperCase() + ' · OFFICES', 54, 46], ['EST. 1921 · MILL ROAD', 26, 92, 500]], 1024, 120, { bg:'#2f3a22', fg:'#ece2c6', border:'#c9a24a', bw:8 }), 5.4, .64); sign.position.set(0, 3.0, D / 2 + .14); g.add(sign); M.officeSign = sign;
@@ -4937,6 +5011,34 @@ function buildZebra(){
     addCol([x - .1, z - .1, x + .1, z + .1]); }
   M.zebra = g;
 }
+// build 0.38: the frontage's gates (a wicket for the crew, a pair of leaves for the lorry gate) hang on its brick posts and
+// open and shut with the works' main gate; the works wicket in the main front fence faces the plot's wicket across Mill
+// Road, joined by a zebra, so the crew carry coils over to the second mill the short way and on a crossing
+const XC2 = 14.45, WW = [13.85, 15.1];   // the wicket's east post is the lorry gate's own pillar
+function gateLeaf(x, z, w, open, shut, mat){ const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = open; g.userData.dyn = true; world.add(g);
+  const n = Math.max(2, Math.round(w / .38)), bw = w / n; for (let k = 0; k < n; k++) { const b = new THREE.Mesh(BX(bw - .02, 1.55, .06), mat); b.position.set(bw * (k + .5), .85, 0); b.castShadow = true; g.add(b); }
+  for (const y of [.35, 1.35]) { const r = new THREE.Mesh(BX(w, .1, .08), std('#4a3424', .9)); r.position.set(w / 2, y, .05); g.add(r); }
+  const br = new THREE.Mesh(BX(Math.hypot(w, 1.0), .09, .07), std('#4a3424', .9)); br.position.set(w / 2, .85, .06); br.rotation.z = Math.atan2(1.0, w); g.add(br);
+  M.gateLeaves.push({ g, open, shut }); return g; }
+function buildFrontageGates(cz0, GW, GL){ if (M.frontGates) return; M.frontGates = true; const gw = std('#7a5a3a', .85);
+  gateLeaf(GW[0] + .22, cz0, (GW[1] - GW[0]) - .44, -1.25, 0, gw);                                              // the wicket swings in onto the plot
+  const half = ((GL[1] - GL[0]) - .44) / 2; gateLeaf(GL[0] + .22, cz0, half, -1.3, 0, gw); gateLeaf(GL[1] - .22, cz0, half, Math.PI + 1.3, Math.PI, gw);   // the lorry gate's pair
+  M.frontShut = [[GW[0] + .2, cz0 - .12, GW[1] - .2, cz0 + .12], [GL[0] + .2, cz0 - .12, GL[1] - .2, cz0 + .12]]; }
+function buildWorksCrossing(){ if (M.zebra2) return; const g = new THREE.Group(); g.userData.dyn = true; world.add(g); M.zebra2 = g; const Z1 = SITE.z1;
+  // the works wicket: the west run of the front fence is rebuilt either side of it, with brick posts and a gate leaf
+  if (M.frontFenceW) { for (const f of M.frontFenceW) f.visible = false; COL.delete('frontFenceW'); }
+  const plank = (x0, x1) => { const len = x1 - x0, n = Math.max(1, Math.round(len / 2.4)); for (let i = 0; i < n; i++) { const f = put(inst('site_plank_fence'), lerp(x0, x1, (i + .5) / n), Z1, 0); f.scale.x = len / n / 2.4; f.userData.dyn = true; } addCol([x0 - .1, Z1 - .1, x1 + .1, Z1 + .1], 'frontFenceW' + (x0 < 10 ? 'a' : 'b')); };
+  plank(7.0, WW[0] - .2);
+  for (const x of [WW[0]]) { put(inst('env_gate_post'), x, Z1, 0).userData.dyn = true; addCol([x - .2, Z1 - .2, x + .2, Z1 + .2], 'wwPost' + x); }
+  gateLeaf(WW[0] + .22, Z1, (WW[1] - WW[0]) - .44, 1.25, 0, std('#6b4a2e', .85));   // it swings in, into the yard
+  M.frontShut = [...(M.frontShut || []), [WW[0] + .2, Z1 - .12, WW[1] - .2, Z1 + .12]];
+  // the zebra and its two Belisha beacons (the north one off the walkway, the south one by the plot's fence)
+  const white = decal(new THREE.MeshLambertMaterial({ color:'#efeae0' }), 3), x0 = XC2 - .75, x1 = XC2 + .75;
+  for (let z = ROAD_Z - 1.75; z < ROAD_Z + 1.75; z += .5) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, .28), white); m.rotation.x = -Math.PI / 2; m.position.set(XC2, .012, z + .14); m.renderOrder = 3; g.add(m); }
+  for (const [x, z] of [[x0 - .35, ROAD_Z - 2.15], [x1 + .45, ROAD_Z + 2.15]]) { const pole = new THREE.Group(); pole.position.set(x, 0, z); g.add(pole);
+    for (let i = 0; i < 6; i++) { const sg = new THREE.Mesh(CY(.05, .4, 10), std(i % 2 ? '#efeae0' : '#1c1c1c', .6)); sg.position.y = .2 + i * .4; sg.castShadow = true; pole.add(sg); }
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), new THREE.MeshStandardMaterial({ color:'#f0a03a', emissive:'#ff9a1a', emissiveIntensity:1.2, roughness:.3 })); globe.position.y = 2.55; pole.add(globe); (M.beacons ||= []).push(globe); addCol([x - .1, z - .1, x + .1, z + .1]); }
+  rebuildNav(); }
 function openShopPlot(fx){
   if (M.shopSign) M.shopSign.userData.sold.visible = true;
   if (fx) toast('The corner shop plot is yours. Ada moves to the bench by the gate when level 6 builds the new office there.', 'gold');
@@ -4944,7 +5046,7 @@ function openShopPlot(fx){
 function updateLevel5(dt){
   if (S.level < 5 || !M.l5Built) return;
   if (M.beacons) for (const b of M.beacons) b.material.emissiveIntensity = (T % 1.1) < .6 ? 1.4 : .15;
-  runBuilder('mill2Builder', P.mill2, S.l5, 'mill2T', MILL2_BUILD, finishMill2, dt);
+  runBuilder('mill2Builder', P.mill2, S.l5, 'mill2T', MILL2_BUILD, finishMill2, dt); runBuilder('wingBuilder', [-9.7, -8.5], S.l5, 'wingT', WING_BUILD, finishWing, dt);
   meterDiesel(dt); updateTruckB(dt); updateMill2(dt);
   if (S.order2) S.order2.time += dt;
   // dock 2's phone line opens once the first bill is behind the owner (or two minutes in)
@@ -5473,7 +5575,7 @@ function sidingHtml(c){ return c.step === 'applied' ? `<div class="who"><img alt
   : `<div class="note" style="letter-spacing:.14em;text-transform:uppercase;color:#6b5d47">By hand, from the Railway Board</div><h3 style="margin:6px 0">Siding approved</h3><p>Your application for a private siding at the Iron Valley works is approved. Construction is put in hand for the spring; Valley Belle trains will serve it.</p><div class="stamp">Approved · reputation +2</div><button class="btn primary" data-next type="button" style="width:100%;margin-top:10px;min-height:44px">Splendid</button>`; }
 // ---- the works clock tower on the office block ----------------------------------------------------------------------
 function buildClockTower(){
-  if (M.clockTower) return; const [ox, oz] = P.office, g = new THREE.Group(); g.position.set(ox, 6.3, oz + .4); g.userData.dyn = true;
+  if (M.clockTower) return; const g = new THREE.Group(); g.position.set((WING.x0 + WING.x1) / 2 + .8, WING.y1, (WING.z0 + WING.z1) / 2 + .6); g.userData.dyn = true;   // on the offices' roof
   const brick = std('#7d4a33', .9), stone = std('#c9c0aa', .9), roof = std('#3f5a4a', .5, .4);
   const b = new THREE.Mesh(BX(1.5, 2.4, 1.5), brick); b.position.y = 1.2; b.castShadow = true; g.add(b); const cap = new THREE.Mesh(BX(1.7, .15, 1.7), stone); cap.position.y = 2.45; g.add(cap);
   const sp = new THREE.Mesh(new THREE.ConeGeometry(1.15, 1.4, 4), roof); sp.rotation.y = Math.PI / 4; sp.position.y = 3.2; sp.castShadow = true; g.add(sp);
@@ -5668,13 +5770,14 @@ function fork8Route(){ const k = S.l8.pad, a = [(BED[0] + BED[2]) / 2, BED[3] + 
   return [a, [-26.0, -7.4], [-29.0, -6.8], [PADS8.C[0] + 2.4, PADS8.C[1]]]; }
 function fork8Driver(c, dt){
   if (!fork8.o) { c.play('idle'); return; }
-  if (!c.seated8) { if (c.state !== 'toFork8') { goTo(c, fork8.o.position.x + .9, fork8.o.position.z); c.state = 'toFork8'; } if (walk(c, dt)) { c.seated8 = true; c.state = 'driving8'; c.say = { text:'Beam truck\'s running, boss.', until:T + 2 }; } return; }
+  if (!c.seated8) { if (S.day && S.day.closing) return; if (c.state !== 'toFork8') { goTo(c, fork8.o.position.x + .9, fork8.o.position.z); c.state = 'toFork8'; } if (walk(c, dt)) { c.seated8 = true; c.state = 'driving8'; c.say = { text:'Beam truck\'s running, boss.', until:T + 2 }; } return; }
   c.o.position.set(fork8.o.position.x, .45, fork8.o.position.z); c.o.rotation.y = fork8.o.rotation.y + Math.PI / 2; c.play('sit');
 }
 function updateFork8(dt){
   const L = S.l8, drv = staffOf('forklift').find(c => c.seated8); if (L.pad && M.store8 && !fork8.o) { fork8.o = put(inst('l4_forklift'), ...fork8Route()[0], 0); fork8.o.userData.dyn = true; fork8.state = 'park'; }
   if (!L.pad || !M.store8 || !drv) return;
   const route = fork8Route(), spd = 2.6 * (1 + [0, .15, .3, .5][Math.min(3, S.up.fork || 0)]);
+  if (fork8.state === 'park' && S.day && S.day.closing) { drv.seated8 = false; drv.state = 'idle'; drv.o.position.set(fork8.o.position.x + .7, 0, fork8.o.position.z); return; }   // parked at the whistle: he climbs down
   if (fork8.state === 'park') { if (L.bed >= 2 && L.store < storeCap8) { fork8.load = Math.min(2, L.bed); L.bed -= fork8.load; syncBeams(); fork8.state = 'go'; fork8.i = 1; sfx('clank', .3); } return; }
   const dir = fork8.state === 'go' ? 1 : -1, tgt = route[fork8.i], p = fork8.o.position, dx = tgt[0] - p.x, dz = tgt[1] - p.z, d = Math.hypot(dx, dz);
   if (d < .05) { fork8.i += dir; if (fork8.i >= route.length) { L.store += fork8.load; fork8.load = 0; syncBeams(); fork8.state = 'back'; fork8.i = route.length - 2; } else if (fork8.i < 0) { fork8.state = 'park'; } return; }
@@ -6040,7 +6143,7 @@ function objective(){
     if ((L.refits || 0) < 3 && !R) { const k = Object.keys(REFIT).find(k => REFIT[k].has() && tierOf(k) < 2); if (k && S.cash >= REFIT[k].price) return { t:'Choose a machine for its tier 2 refit (office, Machines)', at:P.deskRing, alert:true }; }
     if (L.insp === 1) return { t:'Mr Hollins, the factory inspector, is walking the yard', at:insp6 ? [insp6.o.position.x, insp6.o.position.z] : null }; }
   if (S.level >= 5 && M.l5Built) { const o2 = S.order2, A = S.l5;
-    if (A.acc && !A.acc.paid && S.cash >= A.acc.total) return { t:`Pay the week's accounts (${fmt(A.acc.total)}) at the office block`, at:P.officeDoor, alert:!!A.acc.missed };
+    if (A.acc && !A.acc.paid && S.cash >= A.acc.total) return { t:`Pay the week's accounts (${fmt(A.acc.total)}) at your desk: Priya comes down with the ledger`, at:P.deskRing, alert:!!A.acc.missed };
     if (o2 && o2.ready && truckB.state === 'docked' && !hasRole('supervisor')) return { t:'Dock 2 is loaded: sign the note on its deck', at:P.drop2 };
     if (S.plots.shop.st === 0) { const ps = plotBeat('shop'); if (ps) return ps; }
     if (S.plots.shop.st >= 1 && !A.mill2) return { t:`Install the second pipe mill on Ada's corner plot: stand on its pad (${fmt(MILL2_PRICE)})`, at:[15.5, 22.4], alert:S.cash >= MILL2_PRICE };
@@ -6173,7 +6276,7 @@ const sprites = [], spritePool = [];
 let warmN = 0;
 function warmShaders(wait){ try { while (spritePool.length < 24) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map:TX.dot, transparent:true, depthWrite:false })); m.userData.v = new THREE.Vector3(); m.visible = false; scene.add(m); spritePool.push(m); }
     buildTracks(); findRoofs(); snowPatch(); warmN++;
-    if (!wait && renderer.compileAsync) return renderer.compileAsync(scene, cam).catch(() => {}); renderer.compile(scene, cam); } catch(e) { console.warn('[iv] warm', e); } }
+    renderer.compile(scene, cam);   /* at load and behind the level-up card: compileAsync could trip on an object removed while it polled */ } catch(e) { console.warn('[iv] warm', e); } }
 function sprite(col, x, y, z, vx, vy, vz, life, size, grav = 0, add = false){
   if (sprites.length > 160) return;
   let m = spritePool.pop();
@@ -6356,7 +6459,7 @@ function updateLabels(){
     if (S.level >= 5 && M.l5Built) {
       if (M.mill2 || S.l5.mill2) { const r = mill2Reason().label; lab('mill2', mtag('mill2', r), P.mill2[0], 1.85, P.mill2[1]); }
       if (M.rack2) lab('rack2', `<div class="mtag"><b>Dock 2 pipes ${S.l5.rack2}/${RACK2_CAP}</b>for the white truck</div>`, P.rack2[0], 1.75, P.rack2[1]);
-      if (M.officeBlock) lab('office', `<div class="mtag"><b>Office block</b>Priya Nair · the accounts · stand at the door</div>`, P.officeDoor[0], 1.2, P.officeDoor[1] + .3);
+      if (M.officeWing) lab('office', `<div class="mtag"><b>Offices upstairs</b>Priya Nair · the accounts at your desk</div>`, (WING.x0 + WING.x1) / 2, WING.y1 + .5, WING.z1);
       if (S.order2 && S.order2.ready && truckB.state === 'docked') lab('sign2', `<div class="pad">${icon('sign', '#e8ab2c')}<b>Sign</b>${hasRole('supervisor') ? 'Supervisor signs' : 'Dock 2 · stand here'}</div>`, P.drop2[0], .5, P.drop2[1] - .4);
       else if (S.order2 && truckB.state === 'docked') lab('dock2', `<div class="mtag"><b>Dock 2: loading</b>${['c', 'p', 't'].filter(k => want2(S.order2, k)).map(k => `${S.order2.l[k]}/${want2(S.order2, k)} ${{ c:'crates', p:'pipes', t:'tools' }[k]}`).join(' · ')}</div>`, P.dock2[0], 3.4, P.dock2[1]);
     }
@@ -6523,7 +6626,7 @@ const gateSwinging = () => !!M.gateLeaves && M.gateLeaves.some(L => Math.abs(L.g
 function updateGates(dt){
   if (!M.gateLeaves) return; const want = gateShut();
   for (const L of M.gateLeaves) { const to = want ? L.shut : L.open, d = to - L.g.rotation.y; if (Math.abs(d) < .002) { L.g.rotation.y = to; continue; } L.g.rotation.y += Math.sign(d) * Math.min(Math.abs(d), dt * 1.0); }
-  if (want && !COL.has('gateShut')) addCol([3.0, SITE.z1 - .12, 7.0, SITE.z1 + .12], 'gateShut'); else if (!want && COL.has('gateShut')) COL.delete('gateShut');
+  if (want && !COL.has('gateShut')) { addCol([3.0, SITE.z1 - .12, 7.0, SITE.z1 + .12], 'gateShut'); (M.frontShut || []).forEach((b, i) => addCol(b, 'gateShut' + i)); } else if (!want && COL.has('gateShut')) { COL.delete('gateShut'); (M.frontShut || []).forEach((b, i) => COL.delete('gateShut' + i)); }
 }
 function updateDay(dt){
   if (!S.day) S.day = { n:dayNo(), at:daySnap(), lunch:-1, back:-1, best:null, book:[] };
@@ -6654,7 +6757,7 @@ function closingStep(c, dt){
   if (!(S.day && S.day.closing)) return false;
   if (c.gone) return true;
   if (!c.leaving) {
-    if (c.st.role === 'forklift' || c.stack.length || c.trolley || (c.tplanks && c.tplanks.length) || c.state === 'fixing') return false;   // finish what is in hand first
+    if ((c.st.role === 'forklift' && (c.seated || c.seated8)) || c.stack.length || c.trolley || (c.tplanks && c.tplanks.length) || c.state === 'fixing') return false;   // finish what is in hand first
     if (c.lunch) { if (c.lunch === 'eat') standUp(c); c.lunch = null; c.lunchI = undefined; }
     releaseCart(c); c.state = 'leave'; if (cartHome(c, dt)) return true;
     if (S.day.closing.shut) { c.gone = true; c.o.visible = false; return true; }   // done after the gates were shut: out by the wicket door, the day book is already open
@@ -7386,10 +7489,13 @@ function otherVehicles(V){ const out = [];
 function roadYield(a, path, s, look, V){
   if (!gateFree(V, path, s, look)) { V.yieldT = T; V.queueFor = 'gate'; return true; }
   const ahead = pathAt(path, Math.min(path.len, s + look)), bx = ahead.x - a.x, bz = ahead.z - a.z, L2 = bx * bx + bz * bz || 1, half = V === CAR ? .9 : 1.2;   // half its width; a person's width is added below
-  const people = [...staffObj.values(), ...folk.values(), ...(walker ? [walker.c] : []), ...(V !== CAR && owner && owner.o.visible ? [owner] : [])];   // Bolt keeps out of the lorries' and the car's way himself (boltDodge)
+  const people = [...staffObj.values(), ...folk.values(), ...(walker ? [walker.c] : []), ...(M.iceMan && M.iceMan.o.visible ? [M.iceMan] : []), ...(V !== CAR && owner && owner.o.visible ? [owner] : [])];   // Bolt keeps out of the lorries' and the car's way himself (boltDodge)
   const east = bx > 0, front = a.x + (east ? 1 : -1) * (V === CAR ? 2.2 : 4.2);
   const nearGate = a.z > 13.4 && (east ? front > -3 && front < 2.6 : front < 13 && front > 7.4);
   if (nearGate && people.some(c => c.o.visible && !c.gone && c.o.position.x > 2.2 && c.o.position.x < 7.8 && c.o.position.z > 13.4 && c.o.position.z < 16.6)) { V.yieldT = T; return true; }
+  // the works zebra (level 5): anybody on it, or stepping off the kerb onto it, and the vehicle stops short of it
+  const near2 = !!M.zebra2 && a.z > 13.4 && (east ? front > XC2 - 5.5 && front < XC2 + 1 : front < XC2 + 5.5 && front > XC2 - 1);
+  if (near2 && people.some(c => c.o.visible && !c.gone && c.o.position.x > XC2 - 1 && c.o.position.x < XC2 + 1 && c.o.position.z > 13.4 && c.o.position.z < 18.9)) { V.yieldT = T; return true; }
   // another vehicle in the way along its path (the car stopped at the gate, a lorry in front): stop behind it
   const own = V === CAR ? 2.0 : 3.3, ownHalf = V === CAR ? .85 : 1.15;   // a vehicle in the other lane, going the other way, passes
   for (const [W, m, back, front, wh] of otherVehicles(V)) { const still = W.queueFor === 'gate' && gateHolder === V, pad = still ? .15 : .8;   // waiting for us to clear the gateway: it will not move
@@ -7945,7 +8051,7 @@ function snowPatch(){
   const site = [SITE.x0 - .5, SITE.z0 - .5, SITE.x1 + .5, SITE.z1 + .5], bb = new THREE.Box3();
   scene.traverse(o => { if (!o.isMesh || o.userData.noSnow) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of ms) { if (!m || m.userData.snow || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial) || m.transparent && m.opacity < .9) continue;
-      bb.setFromObject(o); const yard = bb.max.y < .08 && bb.min.x > site[0] - 30 && (bb.max.x - bb.min.x) * (bb.max.z - bb.min.z) > 3 && (bb.min.x + bb.max.x) / 2 > site[0] && (bb.min.x + bb.max.x) / 2 < site[2] && (bb.min.z + bb.max.z) / 2 > site[1] && (bb.min.z + bb.max.z) / 2 < site[3];
+      bb.setFromObject(o); const yard = !!o.userData.frontagePad || bb.max.y < .08 && bb.min.x > site[0] - 30 && (bb.max.x - bb.min.x) * (bb.max.z - bb.min.z) > 3 && (bb.min.x + bb.max.x) / 2 > site[0] && (bb.min.x + bb.max.x) / 2 < site[2] && (bb.min.z + bb.max.z) / 2 > site[1] && (bb.min.z + bb.max.z) / 2 < site[3];
       m.userData.snow = yard ? 'y' : 'a'; const U = yard ? SNOW_YARD : SNOW_U;
       m.onBeforeCompile = sh => { sh.uniforms.uSnow = U; sh.uniforms.uRoofR = ROOF_R; sh.uniforms.uRoofY = ROOF_Y; sh.uniforms.uRoofN = ROOF_N;
         sh.vertexShader = 'varying vec3 vSnowW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  { vec4 sw = vec4(transformed, 1.0);\n  #ifdef USE_INSTANCING\n  sw = instanceMatrix * sw;\n  #endif\n  vSnowW = (modelMatrix * sw).xyz; }');
@@ -7993,18 +8099,47 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
 // the 07:00 wireless: one line of forecast, and for the day book a line about tomorrow (big weather is always forecast)
 function wxForecastToast(){ const t = wxSummary(calDay()); toast(`The wireless at seven: "${t}."`, ''); }
 // heat wave joy (17.5): the ice-cream van stops at the gate; buy the crew ice creams for $10 and they work 5% faster today
-function iceCreamVan(){ S.day.ice = { n:dayNo(), bought:false }; toast('The ice-cream van stops at the gate, chimes playing. Buy the crew a round ($10): 5% faster for the rest of the day. Stand at the van.', 'gold');
-  for (const [i, f] of [[0, 659], [1, 784], [2, 880], [3, 784], [4, 659]]) tone(f, .16, 'triangle', .03, i * .18); }
-// the van stands on the far verge across Mill Road with its chimes; the owner buys at the ring inside the gate
-const ICE_AT = [6.3, 11.55];
+function iceCreamVan(){ S.day.ice = { n:dayNo(), bought:false }; toast('Chimes on Mill Road: the ice-cream van pulls onto the verge across the road. Buy the crew a round ($10, stand at the ring inside the gate): 5% faster for the rest of the day.', 'gold'); }
+// build 0.38: the van drives in along Mill Road with its chimes and pulls onto the far verge; the yard's view reaches it
+// while it is there. The owner pays at the ring inside the gate; the ice-cream man crosses on the zebra with a tray, and
+// the crew (and the owner) have a cornet in hand for a while; then he walks back and the van drives off with a last tune
+const ICE_AT = [6.3, 11.55], ICE_PARK = [9.6, ROAD_Z + 3.9], ICE_GATE = [5.0, 12.95];
+const ICE_WALK = () => [[ICE_PARK[0] - 1.6, ICE_PARK[1] - 1.3], [P.crossS ? P.crossS[0] : 5, ROAD_Z + 2.6], [5.0, ROAD_Z - 2.4], ICE_GATE];
+function chime(n = 5, v = .03){ for (const [i, f] of [[0, 659], [1, 784], [2, 880], [3, 784], [4, 659], [5, 587], [6, 659]].slice(0, n)) tone(f, .16, 'triangle', v, i * .18); }
 function updateIce(dt){
-  const ic = S.day && S.day.ice && S.day.ice.n === dayNo() ? S.day.ice : null, show = !!ic && !ic.bought && !(S.day && S.day.closing) && dayMin() < 520;
-  if (show && !M.iceVan) buildIceVan(); if (M.iceVan) M.iceVan.visible = show; if (M.rings && M.rings.ice) M.rings.ice.g.visible = show;
-  if (!show) return; if (Math.random() < dt * .03) for (const [i, f] of [[0, 659], [1, 784], [2, 880]]) tone(f, .14, 'triangle', .02, i * .17);
-  if (near(owner.o, ICE_AT, .6) && ownerStill() && S.cash >= 10) { ic.t = (ic.t || 0) + dt; setArc(M.rings.ice, ic.t / .8);
-    if (ic.t > .8) { ic.bought = true; S.cash -= 10; sfx('buy'); toast('Ice creams all round ($10). The crew works 5% faster for the rest of the day.', 'good'); for (const c of staffObj.values()) c.say = { text:pick(['Cheers, boss!', 'Lovely.', 'Strawberry for me!']), until:T + 2.4 }; save(); } }
-  else if (ic.t) { ic.t = 0; setArc(M.rings.ice, 0); }
+  const ic = S.day && S.day.ice && S.day.ice.n === dayNo() ? S.day.ice : null, want = !!ic && !(S.day && S.day.closing) && dayMin() < 520 && !ic.left;
+  if ((want || (M.iceVan && M.iceVan.visible)) && !M.iceVan) buildIceVan();
+  const V = M.iceVan; if (!V) return; const u = V.userData;
+  // the van: in from the east along the far lane, onto the verge; away to the west when it is done
+  if (want && !u.st) { u.st = 'in'; V.visible = true; V.position.set(ROAD_X - 2, 0, ROAD_Z + 1.2); V.rotation.y = Math.PI; chime(7); }
+  if (u.st === 'in') { const p = V.position, tx = ICE_PARK[0] + 2.5; if (p.x > tx) p.x -= Math.min(p.x - tx, dt * 7); else { p.z += (ICE_PARK[1] - p.z) * Math.min(1, dt * 2); p.x += (ICE_PARK[0] - p.x) * Math.min(1, dt * 2); if (Math.abs(p.z - ICE_PARK[1]) < .05) { u.st = 'parked'; } } }
+  if (u.st === 'parked' && (!want || ic.done)) { u.st = 'out'; chime(3, .025); }
+  if (u.st === 'out') { const p = V.position; p.z += (ROAD_Z + 1.2 - p.z) * Math.min(1, dt * 2); p.x -= dt * 7; if (p.x < -ROAD_X) { V.visible = false; u.st = null; if (ic) ic.left = true; } }
+  if (M.rings && M.rings.ice) M.rings.ice.g.visible = u.st === 'parked' && ic && !ic.bought;
+  if (u.st === 'parked' && Math.random() < dt * .03) chime(3, .02);
+  // the owner buys at the ring inside the gate
+  if (u.st === 'parked' && ic && !ic.bought) {
+    if (near(owner.o, ICE_AT, .6) && ownerStill() && S.cash >= 10) { ic.t = (ic.t || 0) + dt; setArc(M.rings.ice, ic.t / .8);
+      if (ic.t > .8) { ic.bought = true; S.cash -= 10; sfx('buy'); toast('Ice creams all round ($10). The van man brings a tray across: the crew works 5% faster for the rest of the day.', 'good'); iceManGo(); save(); } }
+    else if (ic.t) { ic.t = 0; setArc(M.rings.ice, 0); } }
+  // the ice-cream man with his tray: across on the zebra, the cornets handed over at the gate, back to his van
+  const man = M.iceMan; if (man && man.o.visible) { const done = walk(man, dt);
+    if (done && man.state === 'over') { man.state = 'hand'; man.wait = 2.2; man.play('point'); man.faceTo(ICE_AT); handCornets(); man.say = { text:pick(['Strawberry, vanilla, choc ice...', 'Mind it doesn\'t drip!', 'Lovely day for it.']), until:T + 2.4 }; }
+    else if (man.state === 'hand') { man.wait -= dt; if (man.wait <= 0) { man.state = 'back'; man.path = ICE_WALK().reverse().slice(1).concat([[ICE_PARK[0] - .8, ICE_PARK[1] - .9]]); man.tray.visible = false; } }
+    else if (done && man.state === 'back') { man.o.visible = false; ic.done = true; } }
+  // cornets in hand: eaten down over a minute and a half
+  for (const c of [...staffObj.values(), owner]) { const k = c && c.cornet; if (!k) continue; k.t -= dt; k.g.scale.setScalar(clamp(k.t / 20, .35, 1)); if (k.t <= 0) { k.g.removeFromParent(); c.cornet = null; } }
 }
+function iceManGo(){ if (!M.iceMan) { const c = makeChar('worker', ICE_PARK[0] - .8, ICE_PARK[1] - .9, { parts:['hat_cap'], cols:{ suit:'#f2efe6', hat:'#f2efe6', shirt:'#d9798f', skin:pick(SKINS), hair:pick(HAIRS) } });
+    const tray = new THREE.Group(); const t0 = new THREE.Mesh(BX(.36, .03, .26), std('#c9c2b4', .5, .3)); tray.add(t0); for (let i = 0; i < 6; i++) { const k = cornetMesh(i); k.scale.setScalar(.6); k.position.set(-.12 + (i % 3) * .12, .03, -.06 + Math.floor(i / 3) * .12); tray.add(k); }
+    tray.position.set(.32, .85, 0); c.o.add(tray); c.tray = tray; c.name = 'Ice-cream man'; c.st = { id:-5, name:'Ice-cream man', role:'visitor', energy:100, focus:100, lv:1 }; M.iceMan = c; }
+  const c = M.iceMan; c.o.visible = true; c.tray.visible = true; c.o.position.set(ICE_PARK[0] - .8, 0, ICE_PARK[1] - .9); c.state = 'over'; c.path = ICE_WALK(); c.goal = ICE_GATE; c.wd = null; }
+function cornetMesh(i){ const g = new THREE.Group(); const cone = new THREE.Mesh(new THREE.ConeGeometry(.035, .11, 10), std('#d8a85a', .8)); cone.rotation.x = Math.PI; cone.position.y = -.02; g.add(cone);
+  const sc = new THREE.Mesh(new THREE.SphereGeometry(.04, 10, 8), std(['#f4e8cf', '#e7a2b4', '#7a4a2e'][i % 3], .6)); sc.position.y = .045; g.add(sc); if (i % 2 === 0) { const f = new THREE.Mesh(BX(.012, .06, .012), std('#5a3a20', .7)); f.position.set(.015, .085, 0); f.rotation.z = -.4; g.add(f); } return g; }
+// each of the crew (and the owner) gets a cornet in the right hand
+function handCornets(){ let i = 0; for (const c of [...staffObj.values(), owner]) { if (!c || !c.o.visible || c.cornet) continue; let arm = null; c.o.traverse(b => { if (b.isBone && b.name === 'forearmR') arm = b; }); if (!arm) continue;
+    const g = cornetMesh(i++); g.position.set(0, .2, .02); g.userData.noSnow = true; arm.add(g); c.cornet = { g, t:90 }; if (c !== owner) c.say = { text:pick(['Cheers, boss!', 'Lovely.', 'Strawberry for me!', 'Ta very much.']), until:T + 2.4 }; }
+  sfx('pick', .6); }
 function buildIceVan(){
   const g = new THREE.Group(), cream = new THREE.MeshStandardMaterial({ color:'#f1e8d2', roughness:.6 }), pink = new THREE.MeshStandardMaterial({ color:'#d9798f', roughness:.6 }), dark = new THREE.MeshStandardMaterial({ color:'#22252a', roughness:.8 }), glass = new THREE.MeshStandardMaterial({ color:'#5a7080', roughness:.2, metalness:.3 });
   const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; g.add(b); return b; };
@@ -8013,7 +8148,11 @@ function buildIceVan(){
   for (const [x, z] of [[-1.3, .78], [-1.3, -.78], [1.6, .78], [1.6, -.78]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .22, 14), dark); w.rotation.x = Math.PI / 2; w.position.set(x, .34, z); g.add(w); }
   const cone = new THREE.Mesh(new THREE.ConeGeometry(.22, .6, 12), new THREE.MeshStandardMaterial({ color:'#d8a85a' })); cone.rotation.x = Math.PI; cone.position.set(-.3, 2.35, 0); g.add(cone);
   const scoop = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), pink); scoop.position.set(-.3, 2.7, 0); g.add(scoop);
-  g.position.set(9.6, 0, ROAD_Z + 3.9); g.rotation.y = Math.PI; g.userData.dyn = true; world.add(g); M.iceVan = g;
+  // the side facing the works: its signboard and a striped awning over the serving hatch
+  const sgn = board(textTex([['ICES', 64, 50], ['Valley Dairy', 22, 72, 500]], 256, 84, { bg:'#f1e8d2', fg:'#c2405e', border:'#d9798f', bw:6 }), 1.3, .43); sgn.position.set(-.4, 2.0, .89); g.add(sgn);
+  const awT = tex(64, 16, c => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#f4f1ea' : '#d9798f'; c.fillRect(i * 8, 0, 8, 16); } }); const aw = new THREE.Mesh(BX(1.8, .03, .55), new THREE.MeshStandardMaterial({ map:awT, roughness:.7 })); aw.position.set(-.4, 1.86, 1.12); aw.rotation.x = .35; aw.castShadow = true; g.add(aw);
+  box(1.7, .05, .3, cream, -.4, 1.08, 1.0);   // the counter under the hatch
+  g.position.set(ICE_PARK[0], 0, ICE_PARK[1]); g.rotation.y = Math.PI; g.userData.dyn = true; g.visible = false; world.add(g); M.iceVan = g;
   if (!M.rings.ice) M.ring('ice', ...ICE_AT, '#f2a3b8', .55); }
 const iceK = () => S.day && S.day.ice && S.day.ice.bought && S.day.ice.n === dayNo() ? 1.05 : 1;
 
@@ -8129,7 +8268,8 @@ function placeCam(dt){
   Object.assign(cam, { left:-viewW / 2, right:viewW / 2, top:viewH / 2, bottom:-viewH / 2, near:Math.max(1, CAM_DIST - reach), far:CAM_DIST + reach }); cam.updateProjectionMatrix();
   if (!placeCam.hud || T - placeCam.hudT > 1) { placeCam.hudT = T; const ob = $('obj').getBoundingClientRect(), db = $('dock').getBoundingClientRect(); placeCam.hud = [clamp(ob.bottom / h, 0, .45), clamp(1 - db.top / h, 0, .2)]; if ($('toasts').children.length) placeToasts(); }   // the banner's height changes with its text
   const D = viewH / Math.sin(CAM_EL), span = (lo, hi, v, half) => { const a = lo + half, b = hi - half; return a > b ? (a + b) / 2 : clamp(v, a, b); };
-  const sb = siteBounds(); if (S.l8 && S.l8.zonesShown && !S.l8.pad) sb[0] = Math.min(sb[0], PADS8.C[0] - 2);   // choosing the beam store's zone: all three in view
+  const sb = siteBounds(); if (S.l8 && S.l8.zonesShown && !S.l8.pad) sb[0] = Math.min(sb[0], PADS8.C[0] - 2);
+  if (M.iceVan && M.iceVan.visible) sb[3] = Math.max(sb[3], ICE_PARK[1] + 1.6);   // the ice-cream van on the far verge stays in view   // choosing the beam store's zone: all three in view
   const tx = span(Math.min(M.scrapOpen ? -27 : SITE.x0 - 1.5, sb[0] - 1.5), Math.max(SITE.x1 + 3, sb[1] + 3), S.gus.party >= 2 ? partySpot()[0] : owner.o.position.x, viewW / 2), tz = span(Math.min(S.lv3.field ? -22.5 : SITE.z0 - 2.5, sb[2] - 2.5) - placeCam.hud[0] * D, Math.max(ROAD_Z + 2.6, sb[3] + 2.5) + placeCam.hud[1] * D, (S.gus.party >= 2 ? partySpot()[1] : owner.o.position.z) - (aspect < 1 ? 1.1 : .6), D / 2);   // the farewell party holds the camera   // the North field extends the site northwards
   if (camLock) { camPos.x = camLock[0]; camPos.z = camLock[1]; } else { camPos.x += (tx - camPos.x) * Math.min(1, dt * 5); camPos.z += (tz - camPos.z) * Math.min(1, dt * 5); }
   const qk = typeof quake === 'number' && quake > 0 && !REDUCED ? quake : 0, qx = qk ? Math.sin(T * 47) * qk * .05 : 0, qz = qk ? Math.cos(T * 53) * qk * .04 : 0;   // the crane's thud shakes the view a little
@@ -8246,7 +8386,7 @@ async function boot(){
   // a new game opens on the grandfather's letter, then Gus at the gates
   if (!S.letter) { S.letter = true; story({ kind:'letter' }); meet('gus'); save(); }
   else { loginCalendar(); restoreNight(); }
-  window.__iv = { boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, ICE_AT, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, LUNCH_SPOTS, LDOCK, previewL2Layout, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
+  window.__iv = { finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, ICE_AT, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, LUNCH_SPOTS, LDOCK, previewL2Layout, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
     COL, NAV, findPath, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
 }
 boot().catch(e => { $('loading').innerHTML = `<div style="padding:24px;color:#aab0b7">The workshop could not load: ${e.message}</div>`; console.error(e); });
