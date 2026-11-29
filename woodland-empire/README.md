@@ -13,8 +13,12 @@ Python, and headless Playables checks.
 
 | Path | Contents |
 |---|---|
-| `docs/Woodland_Empire_Game_Design_Bible_v2.0.docx` | **The design bible, v2.0 (Enterprise Edition).** 42 chapters in six parts: strategy, systems, progression, presentation, technology, production. |
+| `game/` | **Level 1, playable** (three.js, deterministic simulation, English/Urdu/Hindi, Playables-ready). See `game/README.md`. |
+| `docs/Woodland_Empire_Game_Design_Bible_v2.1.docx` | **The design bible, v2.1.** 42 chapters in six parts: strategy, systems, progression, presentation, technology, production. v2.1 adds what building Level 1 taught us. |
+| `docs/level1_traceability.md` | Every Level 1 requirement mapped to code and to the test that checks it. |
+| `docs/screenshots/level1/` | Screenshots from the browser tests. |
 | `docs/reference/…v1.0.docx` | The original v1.0 bible, kept so changes can be traced. |
+| `tests/` | Simulation unit tests (`npm test`). |
 | `docs/figures/` | Charts used in the bible (PNG and SVG), generated from the balance model. |
 | `data/*.json` | **Source of truth** for every number: trees, villages, vehicles, roads, employees, machines, products and recipes, levels, events, research, economy constants. |
 | `src/sim/model.mjs` | Economy formulas and the balance model. The simulator and the bible builder use it, and the game will too. |
@@ -22,16 +26,21 @@ Python, and headless Playables checks.
 | `tools/simulate.mjs` | Runs the balance model for all 16 levels and checks that each lands in its 20–30 minute window. Writes `reports/`. |
 | `tools/charts.mjs` | Renders the bible's figures with the pre-installed Playwright Chromium. |
 | `tools/build_bible.mjs` | Regenerates the .docx from the data and the model output. |
+| `tools/e2e_level1.mjs` | Headless-browser checks: full Level 1, save/reload, Playables lifecycle, phone layout. |
+| `tools/package.mjs` | Builds the Playables bundle into `dist/` (not committed). |
 | `reports/balance_report.md` | The latest balance results. |
 
 ## Commands
 
-Needs Node 18 or newer. `docx` and `playwright` are only needed to rebuild the document and figures.
+Needs Node 18 or newer. `npm install` brings three.js, esbuild and docx. The browser checks use the Playwright and Chromium already installed on the machine.
 
 ```bash
 cd woodland-empire
 npm install            # only if docx / playwright are not already installed
-npm run check          # validate data + balance model (exit code 1 on any failure)
+npm run check          # data + balance model + simulation tests (exit code 1 on any failure)
+npm run serve          # then open http://localhost:8090/game/ to play Level 1
+npm run e2e            # headless-browser checks (49)
+npm run package        # Playables bundle in dist/
 npm run bible          # validate, simulate, draw figures, rebuild the .docx
 ```
 
@@ -44,13 +53,13 @@ npm run bible          # validate, simulate, draw figures, rebuild the .docx
 
 ## Current balance (reference player)
 
-All 16 levels pass. The full campaign takes about 411 active minutes for a reference player
-and about 579 for a casual one. Casual players run over 30 minutes from Level 2 onward (27–41 minutes per level). The
+All 16 levels pass the balance model. Level 1 is also calibrated against the real simulation: a bot player
+finishes it in 16–17.5 minutes, matching the model's optimiser profile. Casual players run over 30 minutes from Level 2 onward (27–41 minutes per level). The
 bible's Chapter 18 explains how assist features close that gap, and that playtests must confirm it.
 See `reports/balance_report.md`.
 
 ## Status
 
-Pre-production. The numbers are proposed starting values that pass the balance model; they
-must be confirmed in playtests. The next build step is the Level 1 prototype
-(plot → grow → harvest → sell), described in the bible's roadmap (Chapter 36).
+Level 1 is built and passes every automated check. The numbers for Levels 2–16 are still model
+values and must be confirmed the same way as each level is built. Level 2 (Greenfield village, the
+donkey cart, the first employees) is next.

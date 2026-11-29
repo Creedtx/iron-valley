@@ -5,21 +5,10 @@
 // every running cost. It is deliberately simple and transparent so designers can read the
 // numbers; it does not replace playtesting. The game's own economy code should import the
 // formula helpers from here so the bible, the simulator and the game never drift apart.
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-export function loadData(dir) {
-  const j = (f) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
-  const economy = j('economy.json');
-  const trees = j('trees.json');
-  const villages = j('villages.json');
-  const vehicles = j('vehicles.json');
-  const employees = j('employees.json');
-  const machines = j('machines.json');
-  const products = j('products.json');
-  const levels = j('levels.json');
-  const events = j('events.json');
-  const research = j('research.json');
+// This module is browser-safe (no Node imports); file loading lives in load.mjs.
+/** Index raw design data (the parsed contents of data/*.json, keyed by file stem) for lookups. Browser-safe. */
+export function indexData(raw) {
+  const { economy, trees, villages, vehicles, employees, machines, products, levels, events, research } = raw;
   const byId = (arr) => Object.fromEntries(arr.map((x) => [x.id, x]));
   const product = byId(products.products);
   for (const s of products.sets) {
@@ -136,7 +125,7 @@ export function evaluateLevel(d, L) {
   }
   const h = ref.harvest || {};
   const hs = e.harvest_seconds;
-  const harvestCap = (h.player ? 60 / hs.hand_tool : 0)
+  const harvestCap = (h.player ? 60 / (hs.hand_tool + (e.owner?.overhead_s_per_tree || 0)) : 0)
     + (h.woodcutters || 0) * 60 / hs[h.tool || 'woodcutter_axe'];
   if (ownTreesPerMin > 0 && harvestCap < ownTreesPerMin) {
     const f = harvestCap / ownTreesPerMin;

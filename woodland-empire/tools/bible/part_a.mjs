@@ -10,6 +10,7 @@ export function frontMatter(doc, d, bal, meta) {
     ['Supersedes', 'Version 1.0 - "Advanced Game Design Bible", 21 sections (kept in docs/reference/ for traceability)'],
     ['Platform', 'YouTube Playables (primary), mobile and desktop web (secondary)'],
     ['Source of truth', 'Design data in woodland-empire/data/*.json. Every number table in this document is generated from that data by tools/build_bible.mjs; edit the data, not the tables.'],
+    ['Implementation', 'Level 1 playable: woodland-empire/game (three.js, deterministic 10 Hz simulation, EN/UR/HI). Verified by unit tests (tests/), a bot playthrough against the balance model, and headless browser checks including the Playables lifecycle (tools/e2e_level1.mjs).'],
     ['Validation', `tools/validate.mjs: design data OK. tools/simulate.mjs: ${bal.filter((r) => !r.issues.length).length}/${bal.length} levels inside their pacing window.`],
     ['Audience', 'Game design, engineering, art, audio, QA, production and stakeholders'],
     ['Classification', 'Internal - pre-production design document'],
@@ -17,7 +18,8 @@ export function frontMatter(doc, d, bal, meta) {
   doc.h2('Revision history');
   doc.table(['Version', 'Date', 'Summary'], [
     ['1.0', '-', 'First-pass concept bible: pillars, 16-level outline, systems overview, art and technical principles. Prices, rates and timings left as untested proposals.'],
-    [meta.version, meta.date, 'Enterprise revision: full gap analysis of v1.0 and every inconsistency fixed; narrative and cast; complete numeric economy (prices, wages, throughput, recipes, formulas); per-level specifications with targets; balance model with pacing proof; FTUE script; endgame (Empire Mode, Legacy); research tree; achievements; accessibility, localisation, analytics, architecture, save integrity, performance budgets; Playables lifecycle; team, roadmap, QA, risk, compliance and governance.'],
+    ['2.0', '2026-11-29', 'Enterprise revision: full gap analysis of v1.0 and every inconsistency fixed; narrative and cast; complete numeric economy (prices, wages, throughput, recipes, formulas); per-level specifications with targets; balance model with pacing proof; FTUE script; endgame (Empire Mode, Legacy); research tree; achievements; accessibility, localisation, analytics, architecture, save integrity, performance budgets; Playables lifecycle; team, roadmap, QA, risk, compliance and governance.'],
+    [meta.version, meta.date, 'Level 1 implemented (woodland-empire/game). Changes found by building and playtesting it with a bot: hand harvest 15 s → 8 s; owner overhead (walking, planting, stacking) of 10 s per tree added to the balance model, calibrated from the simulation; Level 1 target 550 → 450 C; work is tap-to-queue instead of hold-to-work; a felled tree\'s logs are stacked before the next queued job; FTUE and layout updated to match the build.'],
   ], [1, 1.2, 7]);
   doc.h2('How to read this document');
   doc.bullets([
@@ -114,7 +116,7 @@ export function partA(doc, d, bal) {
     'No permanent loss of land, workers, vehicles or machines - from events, debt, neglect or missed log-ins.',
     'No hunger, fatigue, injury or welfare meters on employees.',
     'No bankruptcy: cash cannot block progress (emergency loan, Chapter 14).',
-    'No constant tapping: hold-to-work, one-tap commands, queues and auto-haul.',
+    'No constant tapping: one-tap commands that queue work, optional hold-to-repeat, and auto-haul.',
     'No streak punishment: missing a day loses nothing already earned.',
     'Inventory always readable: species, quantity, grade, capacity, destination.',
   ]);
@@ -122,7 +124,7 @@ export function partA(doc, d, bal) {
   doc.h1('Audience & Market Positioning');
   doc.h2('Player personas');
   doc.table(['Persona', 'Who', 'Wants', 'Design answer'], [
-    ['Sana, the snacker', 'Plays in 3-minute gaps on a phone while watching YouTube', 'Instant progress, no reading', 'Objective card, hold-to-work, offline summary, big tap targets'],
+    ['Sana, the snacker', 'Plays in 3-minute gaps on a phone while watching YouTube', 'Instant progress, no reading', 'Objective card, tap-to-queue work, offline summary, big tap targets'],
     ['Imran, the builder', 'Enjoys watching a business grow; plays 20-40 minutes', 'Satisfying expansion, visible scale', 'Level transformations, showroom collection, brand editor'],
     ['Leila, the optimiser', 'Factory-game veteran; spreadsheets for fun', 'Bottlenecks, ratios, efficiency', 'Statistics panel, machine time-sharing, research, Empire leagues'],
     ['Family co-viewer', 'Parent and child playing together', 'Kind tone, nothing scary', 'No violence, no gambling, gentle humour, readable icons'],

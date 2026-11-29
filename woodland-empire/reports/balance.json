@@ -3,32 +3,34 @@
   "level": 1,
   "name": "The First Woodlot",
   "product": "Log bundle",
-  "supply": 16,
-  "units": 16,
+  "supply": 13.333333333333334,
+  "units": 13.333333333333334,
   "bottleneck": "log supply",
-  "revenue": 96,
-  "net": 56,
+  "revenue": 80,
+  "net": 46.666666666666664,
   "costs": {
-   "material": 40,
+   "material": 33.333333333333336,
    "vehicles": 0,
    "wages": 0,
    "power": 0,
    "consumables": 0
   },
   "capex": 160,
-  "target": 550,
+  "target": 450,
   "times": {
-   "casual": 27.212244897959188,
-   "reference": 19.67857142857143,
-   "optimiser": 15.742857142857144
+   "casual": 27.7734693877551,
+   "reference": 20.071428571428573,
+   "optimiser": 16.057142857142857
   },
   "window": [
    18,
    22
   ],
   "issues": [],
-  "suggested_target": 550,
-  "notes": []
+  "suggested_target": 450,
+  "notes": [
+   "harvest-limited (3.3 of 4.0 trees/min)"
+  ]
  },
  {
   "level": 2,
@@ -233,11 +235,11 @@
    "consumables": 0
   },
   "capex": 13224,
-  "target": 8900,
+  "target": 8800,
   "times": {
-   "casual": 37.00549326219614,
-   "reference": 26.087458239880977,
-   "optimiser": 20.67806217369524
+   "casual": 36.885237009881024,
+   "reference": 26.005703321060324,
+   "optimiser": 20.613525642445484
   },
   "window": [
    24,

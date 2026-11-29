@@ -4,7 +4,8 @@
 // Usage: node tools/validate.mjs
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadData, needs } from '../src/sim/model.mjs';
+import { needs } from '../src/sim/model.mjs';
+import { loadData } from '../src/sim/load.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const d = loadData(process.env.WE_DATA || join(root, 'data'));
@@ -65,6 +66,8 @@ for (const L of d.levels.levels) {
   for (const item of Object.keys(needs(d, r.product, r.alts || []))) use('products', item, `recipe of ${r.product}`);
   const tier = d.economy.customer_tiers[r.tier || 'local'];
   if (!tier) err(`L${n}: unknown tier ${r.tier}`); else if (tier.unlock > n) err(`L${n}: tier ${r.tier} unlocks at L${tier.unlock}`);
+  if (L.objectives && L.objectives.length !== L.milestones.length) err(`L${n}: ${L.objectives.length} objectives for ${L.milestones.length} milestones`);
+  if (L.objectives) { const fin = L.objectives[L.objectives.length - 1]; if (fin.type !== 'net' || fin.qty !== L.target_net) err(`L${n}: final objective must be net ${L.target_net}`); }
   for (const c of L.capex) if (c.id) {
     const kind = Object.keys(tables).find((k) => tables[k][c.id]);
     if (!kind) err(`L${n} capex: unknown id ${c.id}`); else use(kind, c.id, 'capex');

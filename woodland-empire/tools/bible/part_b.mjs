@@ -9,7 +9,7 @@ export function partB(doc, d) {
   // ---------------------------------------------------------------- loops
   doc.h1('Core Loops');
   doc.table(['Loop', 'Time scale', 'Player does', 'Reward'], [
-    ['Moment-to-moment', '5-30 s', 'Tap a tree, hold to harvest, drag a worker to a job pad, tap a truck to dispatch', 'Logs pop out, coins fly to the HUD, a worker cheers'],
+    ['Moment-to-moment', '5-30 s', 'Tap a tree to queue the harvest, drag a worker to a job pad, tap a truck to dispatch', 'Logs pop out, coins fly to the HUD, a worker cheers'],
     ['Session', '2-5 min', 'Clear the order board, restock from a village, place one upgrade', 'An order completes; a bar fills; one new thing on screen'],
     ['Level', '20-30 min', '4-6 milestones then a profit target', 'Transformation scene; new region or building; mentor line'],
     ['Campaign', '~7 h', '16 levels across four acts', 'From plot to national brand'],
@@ -44,14 +44,15 @@ export function partB(doc, d) {
   doc.table(['Action', 'Touch', 'Mouse', 'Keyboard', 'Gamepad (MAY)'], [
     ['Move owner', 'Tap ground / virtual stick', 'Click ground', 'WASD / arrows', 'Left stick'],
     ['Interact', 'Tap highlighted object', 'Click', 'E / Space', 'A'],
-    ['Work (harvest, load)', 'Hold on object', 'Hold click', 'Hold E', 'Hold A'],
+    ['Work (plant, water, harvest)', 'Tap object (job is queued)', 'Click', 'Tab to target, Enter', 'A'],
+    ['Plant a whole row', '"Plant row" button', 'Button', 'Button', 'Button'],
     ['Pan camera', 'Two-finger drag', 'Right-drag / edge', 'Q / E rotate disabled; arrows with Shift', 'Right stick'],
     ['Zoom', 'Pinch', 'Wheel', '+ / -', 'Triggers'],
     ['Assign worker', 'Drag worker to job pad, or job card', 'Drag', 'Job card (Tab to cycle)', 'Job card'],
     ['Open panel', 'HUD buttons', 'HUD buttons', '1-9', 'Shoulder buttons'],
     ['Back / close', 'X or swipe down', 'Esc / right-click', 'Esc', 'B'],
   ], [1.7, 2.2, 1.7, 1.9, 1.3]);
-  doc.p('Rules: tap targets at least 44 × 44 CSS px; no precision drags (pads snap within 1.5 tiles); every hold action can be switched to a toggle (Chapter 27).');
+  doc.p('Rules: tap targets at least 44 × 44 CSS px; no precision drags (pads snap within 1.5 tiles); work is tap-to-queue, so no action needs a sustained hold (Chapter 27). The owner works through the queue; a felled tree\'s logs are stacked before the next job.');
 
   // ---------------------------------------------------------------- forestry
   doc.h1('Trees & Sustainable Forestry');

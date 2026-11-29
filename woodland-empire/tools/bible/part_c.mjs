@@ -55,14 +55,14 @@ export function partC(doc, d, bal, figDir) {
   doc.table(['Time', 'Beat', 'Player action', 'Success signal'], [
     ['0:00', 'Loading screen: Badshah the donkey chewing; tip line', 'None (first frame under 3 s)', 'Progress bar moves'],
     ['0:05', 'Camera drifts over Sabz Vadi to an overgrown plot', 'Tap to skip', 'Ustad Karim waves'],
-    ['0:15', '"Let\'s clear this and plant." Pointer on a seedling crate', 'Tap seedling crate, tap plot', 'Seedling pops in with soil puff'],
-    ['0:30', 'Plant the rest of the row (quick-plant shown after 2)', 'Tap plots or hold to plant row', '12 seedlings planted, growth rings visible'],
+    ['0:05', '"Let\'s clear this and plant." Pointer and gold ring on an empty plot', 'Tap the plot (10 C)', 'Owner walks over; seedling pops in with soil puff'],
+    ['0:20', '"Plant row" button pulses after 2 plants', 'Tap Plant row (queues every empty plot in the row)', '12 seedlings planted'],
     ['0:55', 'Water a young tree (optional)', 'Tap watering can', 'Sparkle, growth ring speeds up'],
-    ['1:10', 'One pre-grown mature poplar glows gold', 'Hold on the tree', 'Tree leans, falls softly, 4 logs pop out'],
+    ['1:10', 'Grandmother\'s old poplar glows gold', 'Tap the tree', 'Owner chops (8 s), tree falls softly, 4 bundles drop; owner stacks them (2 per trip by hand)'],
     ['1:20', 'Gate buyer Bilal arrives', 'Tap logs, tap buyer', 'First sale, coins fly to HUD (first reward under 90 s)'],
     ['1:40', 'Objective card introduced; shows next goal', 'Tap the card', 'Card expands with "show me"'],
     ['2:00-4:00', 'Trees mature; player harvests and sells freely', 'Harvest, sell', 'Cash passes 150 C'],
-    ['4:00', 'Shop opens: hand trolley', 'Buy trolley', 'Trolley appears; carrying 5 logs at once'],
+    ['4:00', 'Shop button pulses once 12 trees are planted and cash ≥ 40 C', 'Buy trolley', 'Trolley follows the owner; a whole tree (5 bundles capacity) in one trip'],
     ['5:00', 'Second tree row offered', 'Buy, plant 6 more', 'Plot visibly larger'],
     ['6:00-9:00', 'Free play towards the 550 C target; mentor tips only if idle 20 s', 'Plant, harvest, sell', 'Target bar fills'],
     ['~10:00', 'Save prompt hidden; autosave toast "Saved"', 'None', 'Player can leave with progress kept'],
@@ -101,7 +101,7 @@ export function partC(doc, d, bal, figDir) {
     'Steady state only: it does not simulate the ramp inside a level. setup_min absorbs the ramp and is a guess to be measured.',
     'One main product per level; real players mix products. The order generator keeps mixes close to the reference.',
     'Player attention (walking, tapping) is folded into the efficiency profiles.',
-    'Next step: a discrete-time simulation with scripted player bots, run in CI, using the same formulas.',
+    '**Level 1 calibration (v2.1):** the real simulation with a bot player took 31.5 minutes where the model said 19.7, because the owner walks, plants and stacks between harvests. Hand harvest was cut from 15 s to 8 s, logs are stacked before the next job, and the model now adds a measured 10 s of owner overhead per tree. The attentive bot finishes in 16-17.5 minutes, matching the model\'s optimiser profile (16.1). The same bot-calibration loop applies to every level as it is built.',
   ]);
   doc.h2('Playtest validation plan');
   doc.table(['Round', 'When', 'Players', 'Question', 'Pass'], [

@@ -144,11 +144,24 @@
   "optimiser": 0.8
  },
  "harvest_seconds": {
-  "hand_tool": 15,
+  "hand_tool": 8,
   "woodcutter_axe": 20,
   "chainsaw": 10,
   "compact_harvester": 5
  },
  "service_cost_per_trip_pct": 0.002,
- "delivered_order_premium": 1.15
+ "delivered_order_premium": 1.15,
+ "owner": {
+  "hand_carry": 2,
+  "action_s": {
+   "plant": 1.5,
+   "water": 1.5,
+   "pickup": 0.4,
+   "drop": 0.4
+  },
+  "stump_s": 20,
+  "buyer_walk_s": 3,
+  "overhead_s_per_tree": 10,
+  "_calibration": "overhead_s_per_tree = owner walking, planting and stacking per tree, measured by the Level 1 bot (tests/bot_level1.test.js); the balance model adds it to hand_tool."
+ }
 }

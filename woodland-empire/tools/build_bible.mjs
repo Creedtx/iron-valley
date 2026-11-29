@@ -8,7 +8,7 @@ import { frontMatter, contents, partA } from './bible/part_a.mjs';
 import { partB, partB2 } from './bible/part_b.mjs';
 import { partC } from './bible/part_c.mjs';
 import { partD, partE, partF, appendices } from './bible/part_d.mjs';
-import { loadData } from '../src/sim/model.mjs';
+import { loadData } from '../src/sim/load.mjs';
 
 const {
   Document, Packer, Paragraph, TextRun, AlignmentType, Header, Footer, PageNumber, LevelFormat,
@@ -19,7 +19,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const d = loadData(join(root, 'data'));
 const bal = JSON.parse(readFileSync(join(root, 'reports', 'balance.json'), 'utf8'));
 const figDir = join(root, 'docs', 'figures');
-const meta = { version: '2.0', status: 'Proposed baseline for pre-production', date: new Date().toISOString().slice(0, 10) };
+const meta = { version: '2.1', status: 'Baseline for production - Level 1 implemented', date: new Date().toISOString().slice(0, 10) };
 const out = join(root, 'docs', `Woodland_Empire_Game_Design_Bible_v${meta.version}.docx`);
 
 function content(doc) {

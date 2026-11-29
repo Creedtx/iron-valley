@@ -3,7 +3,8 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadData, evaluateLevel, checkLevel } from '../src/sim/model.mjs';
+import { evaluateLevel, checkLevel } from '../src/sim/model.mjs';
+import { loadData } from '../src/sim/load.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const d = loadData(process.env.WE_DATA || join(root, 'data'));

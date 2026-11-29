@@ -51,7 +51,7 @@
     22
    ],
    "setup_min": 7,
-   "target_net": 550,
+   "target_net": 450,
    "story": "Grandmother's old plot at the edge of Sabz Vadi village is overgrown. Ustad Karim, a retired carpenter, lends the owner a hand saw and twelve poplar seedlings.",
    "core_lesson": "Plant, grow, harvest, sell.",
    "milestones": [
@@ -60,7 +60,7 @@
     "Harvest 4 mature poplars by hand",
     "Sell 10 log bundles to the village buyer at the gate",
     "Buy the hand trolley and a second tree row",
-    "Final: earn 550 C net profit"
+    "Final: earn 450 C net profit"
    ],
    "unlocks": {
     "trees": [
@@ -84,7 +84,8 @@
     },
     {
      "label": "Second tree row (6 plots)",
-     "cost": 120
+     "cost": 120,
+     "key": "row2"
     }
    ],
    "reference": {
@@ -97,7 +98,45 @@
     "product": "log_bundle",
     "tier": "local"
    },
-   "mentor_line": "Every big tree was a seedling someone believed in."
+   "mentor_line": "Every big tree was a seedling someone believed in.",
+   "objectives": [
+    {
+     "id": "plant",
+     "type": "plant",
+     "species": "poplar",
+     "qty": 12
+    },
+    {
+     "id": "water",
+     "type": "water",
+     "qty": 1,
+     "optional": true
+    },
+    {
+     "id": "harvest",
+     "type": "harvest",
+     "qty": 4
+    },
+    {
+     "id": "sell",
+     "type": "sell",
+     "item": "log_bundle",
+     "qty": 10
+    },
+    {
+     "id": "expand",
+     "type": "buy",
+     "keys": [
+      "hand_trolley",
+      "row2"
+     ]
+    },
+    {
+     "id": "final",
+     "type": "net",
+     "qty": 450
+    }
+   ]
   },
   {
    "level": 2,
@@ -750,7 +789,7 @@
     28
    ],
    "setup_min": 8,
-   "target_net": 8900,
+   "target_net": 8800,
    "story": "Captain Noor runs timber down the river from Riverbend: cheapest logs in the valley, if the ferry bridge is built.",
    "core_lesson": "Smarter buying.",
    "milestones": [
@@ -759,7 +798,7 @@
     "Hire a buyer and sign 2 standing purchase orders",
     "Build large covered storage",
     "Reach Trusted with any village",
-    "Final: earn 8,900 C net profit"
+    "Final: earn 8,800 C net profit"
    ],
    "unlocks": {
     "villages": [
