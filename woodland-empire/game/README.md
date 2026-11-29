@@ -12,9 +12,21 @@ formulas from `../src/sim`), then open `/game/`:
 
 ```bash
 cd woodland-empire
-npm run serve                     # python3 -m http.server 8090
+npm run serve                     # python3 tools/serve.py 8090
 # open http://localhost:8090/game/            (add ?debug for telemetry in the console)
 ```
+
+### On an Android phone (Termux)
+
+```bash
+pkg update && pkg install -y python git                     # one time
+git clone -b ccr-3feaa1fc-tc44q0 https://github.com/Creedtx/iron-valley.git
+cd iron-valley/woodland-empire
+python tools/serve.py                                        # leave Termux running
+```
+
+Open Chrome on the same phone at **http://localhost:8090/game/**. Update later with
+`git pull` in `iron-valley`. The save lives in Chrome and survives updates.
 
 ## Controls
 
