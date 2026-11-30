@@ -11,6 +11,39 @@ from . import core
 from . import textures as T
 
 
+def text(body, mat, loc, size, max_width):
+    """Lettering as real geometry (Blender's built-in font), facing -Y, centred on loc."""
+    import bpy
+    cu = bpy.data.curves.new('lettering', 'FONT')
+    cu.body = body
+    cu.align_x = 'CENTER'
+    cu.align_y = 'CENTER'
+    cu.size = size
+    cu.extrude = 0.004
+    o = bpy.data.objects.new('lettering', cu)
+    core.link(o)
+    bpy.context.view_layer.update()
+    w = o.dimensions.x
+    if w > max_width:
+        cu.size = size * max_width / w
+    o.rotation_euler = (math.pi / 2, 0, 0)
+    o.location = loc
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.convert(target='MESH')
+    o = bpy.context.view_layer.objects.active
+    o.data.materials.clear()
+    o.data.materials.append(mat)
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    uvl = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for l in f.loops:
+            l[uvl].uv = (0.5, 0.5)
+    bm.to_mesh(o.data); bm.free()
+    return core.clean(o)
+
+
 class Mats:
     """All prop materials, built once."""
 
@@ -40,7 +73,10 @@ class Mats:
         self.paint_coral = core.pbr('paint_coral', (0.85, 0.36, 0.18, 1), rough=0.55)
         self.dial = core.pbr('scale_dial', (0.95, 0.94, 0.9, 1), rough=0.3)
         self.glass = core.pbr('glass_dark', (0.1, 0.14, 0.16, 1), rough=0.05, metal=0.2)
-        self.mud = core.pbr('mud_plaster', (0.72, 0.58, 0.42, 1), rough=0.95)
+        st, stn = T.stone(256, 40)
+        pa, pan = T.plaster(512, 41)
+        self.stone = core.pbr('field_stone', base_tex=img('field_stone', tb(st), (256, 256)), normal_tex=img('field_stone_n', tb(stn), (256, 256), 'Non-Color'), rough=0.9)
+        self.mud = core.pbr('mud_plaster', base_tex=img('mud_plaster', tb(pa), (512, 512)), normal_tex=img('mud_plaster_n', tb(pan), (512, 512), 'Non-Color'), rough=0.95)
         self.lime = core.pbr('lime_wash', (0.9, 0.88, 0.8, 1), rough=0.9)
         self.handle_wood = core.pbr('handle_wood', (0.45, 0.3, 0.16, 1), rough=0.6)
         self.can = core.pbr('can_green', (0.2, 0.45, 0.3, 1), rough=0.4, metal=0.6)
@@ -48,15 +84,38 @@ class Mats:
         self.seedling_leaf = None  # set by build from the poplar leaves
 
 
-def log(bm, start, end, radius, sides=12, rng=None):
-    """One log: bark tube with end-grain caps (material index 0 = bark, 1 = end grain)."""
+def log(bm, start, end, radius, sides=14, rng=None, knots=2):
+    """One log: irregular bark tube (radial noise, a slight bend, branch knots) with end-grain caps
+    (material index 0 = bark, 1 = end grain)."""
     a, b = Vector(start), Vector(end)
-    n = 4
-    pts = [a.lerp(b, i / n) for i in range(n + 1)]
-    radii = [radius * (1.0 + (rng.uniform(-0.04, 0.04) if rng else 0)) for _ in pts]
+    n = 6
+    bend = Vector((rng.uniform(-0.01, 0.01), 0, rng.uniform(-0.01, 0.01))) if rng else Vector()
+    pts = [a.lerp(b, i / n) + bend * math.sin(math.pi * i / n) for i in range(n + 1)]
+    radii = [radius * (1.0 + (rng.uniform(-0.03, 0.03) if rng else 0)) * (1.02 - 0.04 * i / n) for i in range(n + 1)]
     faces, caps = core.tube(bm, pts, radii, sides, cap_start=True, cap_end=True, uv_v_scale=0.8, uv_u_repeat=2)
     for c in caps:
         c.material_index = 1
+    if rng:
+        side_verts = {v for f in faces for v in f.verts}
+        axis = (b - a).normalized()
+        for v in side_verts:
+            t = (v.co - a).dot(axis)
+            centre = a + axis * t
+            d = v.co - centre
+            if d.length > 1e-6:
+                v.co = centre + d * (1 + rng.uniform(-0.035, 0.035))
+        for _ in range(knots):
+            t = rng.uniform(0.2, 0.8)
+            ang = rng.uniform(0, 2 * math.pi)
+            centre = a.lerp(b, t)
+            for v in side_verts:
+                d = v.co - (a + axis * (v.co - a).dot(axis))
+                if d.length < 1e-6:
+                    continue
+                dirn = d.normalized()
+                ref = Vector((math.cos(ang), 0, math.sin(ang))) if abs(axis.y) > 0.9 else Vector((0, math.cos(ang), math.sin(ang)))
+                w = max(0.0, dirn.dot(ref)) ** 12 * max(0.0, 1 - abs((v.co - centre).dot(axis)) / (radius * 0.8))
+                v.co += dirn * radius * 0.22 * w
     return faces, caps
 
 
@@ -130,80 +189,155 @@ def plot(m, name='plot', size=2.4, seed=4):
 
 
 def shed(m, name='shed'):
-    """Plank tool shed (4 x 3 m) with a corrugated tin lean-to roof, door, window and sign board."""
+    """Board-and-gap tool shed (4 x 3 m): stone footing, corner posts, individual vertical boards,
+    lean-to corrugated roof on purlins with fascia, braced plank door with strap hinges and latch,
+    four-pane window with sill, painted name board with lettering. Front faces -Y."""
+    rng = core.rng(77)
     parts = []
     W, D, H = 4.0, 3.0, 2.3
+    # stone footing
     bm = bmesh.new()
-    t = 0.06
-    for (cx, cy, sx, sy, h) in [(0, -D / 2, W, t, H + 0.35), (0, D / 2, W, t, H), (-W / 2, 0, t, D, H), (W / 2, 0, t, D, H)]:
-        core.box(bm, (cx, cy, h / 2), (sx, sy, h), uv_scale=0.45)
-    parts.append(core.mesh_object('walls', bm, m.planks))
-    # gable fill on the side walls (lean-to: front higher)
+
+    def course(y0, y1, x0, x1, along_x):
+        nonlocal bm
+        pos = x0
+        while pos < x1:
+            L = rng.uniform(0.32, 0.5)
+            c = min(pos + L / 2, x1)
+            if along_x:
+                core.box(bm, (c, (y0 + y1) / 2, 0.08), (min(L, x1 - pos) - 0.02, 0.26, 0.18 + rng.uniform(-0.03, 0.03)), rot_z=rng.uniform(-0.04, 0.04), uv_scale=1.5)
+            else:
+                core.box(bm, ((y0 + y1) / 2, c, 0.08), (0.26, min(L, x1 - pos) - 0.02, 0.18 + rng.uniform(-0.03, 0.03)), rot_z=rng.uniform(-0.04, 0.04), uv_scale=1.5)
+            pos += L
+    course(-D / 2 - 0.05, -D / 2 + 0.15, -W / 2 - 0.1, W / 2 + 0.1, True)
+    course(D / 2 - 0.15, D / 2 + 0.05, -W / 2 - 0.1, W / 2 + 0.1, True)
+    course(-W / 2 - 0.05, -W / 2 + 0.15, -D / 2 + 0.15, D / 2 - 0.15, False)
+    course(W / 2 - 0.15, W / 2 + 0.05, -D / 2 + 0.15, D / 2 - 0.15, False)
+    parts.append(core.bevel_mesh(core.mesh_object('footing', bm, m.stone), 0.03, 2))
+    # boards: front (-Y) taller for the lean-to roof
     bm = bmesh.new()
-    for x in (-W / 2, W / 2):
-        a = bm.verts.new((x, -D / 2, H)); b = bm.verts.new((x, D / 2, H)); c = bm.verts.new((x, -D / 2, H + 0.35))
-        bm.faces.new((a, b, c))
-    core.box_uv(bm, bm.faces, 0.45)
-    parts.append(core.mesh_object('gable', bm, m.planks))
-    parts[-1].data.materials[0].use_backface_culling = False
-    # corrugated roof: sine profile across x
+    bw, t = 0.19, 0.025
+    def wall(axis, fixed, length, h0, h1, door=None, window=None):
+        nb = int(length / (bw + 0.012))
+        for i in range(nb):
+            u = -length / 2 + (i + 0.5) * length / nb
+            hh = h0 + (h1 - h0) * (i + 0.5) / nb if axis == 'y' else h0
+            if door and door[0] < u < door[1]:
+                continue
+            w = bw * rng.uniform(0.92, 1.0)
+            if axis == 'x':
+                segs = [(0.17, hh)] if not (window and window[0] < u < window[1]) else [(0.17, window[2]), (window[3], hh)]
+                for z0, z1 in segs:
+                    core.box(bm, (u, fixed, (z0 + z1) / 2), (w, t, z1 - z0), uv_scale=0.45)
+            else:
+                core.box(bm, (fixed, u, (0.17 + hh) / 2), (t, w, hh - 0.17), uv_scale=0.45)
+    wall('x', -D / 2, W, H + 0.35, H + 0.35, door=(0.12, 1.08), window=(-1.55, -0.65, 1.1, 1.75))
+    wall('x', D / 2, W, H, H)
+    wall('y', -W / 2, D, H + 0.35, H)
+    wall('y', W / 2, D, H + 0.35, H)
+    boards = core.mesh_object('boards', bm, m.planks)
+    core.bevel_mesh(boards, 0.004, 1)
+    parts.append(boards)
+    # corner posts and top plates
     bm = bmesh.new()
-    nx, ny = 60, 2
+    for cx in (-W / 2, W / 2):
+        for cy, hh in ((-D / 2, H + 0.35), (D / 2, H)):
+            core.box(bm, (cx, cy, (0.17 + hh) / 2), (0.1, 0.1, hh - 0.17), uv_scale=0.8)
+    parts.append(core.bevel_mesh(core.mesh_object('posts', bm, m.bark), 0.01, 2))
+    # purlins and fascia under the roof
+    bm = bmesh.new()
+    for y in (-D / 2 - 0.15, 0, D / 2 + 0.15):
+        z = H + 0.35 - (y + D / 2 + 0.3) / (D + 0.6) * 0.42
+        core.box(bm, (0, y, z - 0.01), (W + 0.5, 0.08, 0.1), uv_scale=0.8)
+    parts.append(core.bevel_mesh(core.mesh_object('purlins', bm, m.planks), 0.008, 1))
+    # corrugated roof: sine profile across x, overhanging
+    bm = bmesh.new()
+    nx, ny = 64, 2
     rw, rd = W + 0.5, D + 0.6
     grid = {}
     for i in range(nx + 1):
         for j in range(ny + 1):
-            x = (i / nx - 0.5) * rw
-            y = (j / ny - 0.5) * rd
-            z = H + 0.35 - (y + rd / 2) / rd * 0.42 + 0.025 * math.sin(i / nx * math.pi * 2 * 24) + 0.03
-            grid[i, j] = bm.verts.new((x, y, z))
+            xx = (i / nx - 0.5) * rw
+            yy = (j / ny - 0.5) * rd
+            zz = H + 0.35 - (yy + rd / 2) / rd * 0.42 + 0.02 * math.sin(i / nx * math.pi * 2 * 26) + 0.06
+            grid[i, j] = bm.verts.new((xx, yy, zz))
     uv = bm.loops.layers.uv.verify()
     for i in range(nx):
         for j in range(ny):
             f = bm.faces.new((grid[i, j], grid[i, j + 1], grid[i + 1, j + 1], grid[i + 1, j]))
             for l in f.loops:
                 l[uv].uv = (l.vert.co.x * 0.8, l.vert.co.y * 0.8)
-    roof = core.mesh_object('roof', bm, m.tin, smooth=True)
     m.tin.use_backface_culling = False
-    parts.append(roof)
-    # door, window, sign
-    bm = bmesh.new(); core.box(bm, (0.6, -D / 2 - 0.04, 0.95), (0.9, 0.04, 1.9), uv_scale=0.6)
-    parts.append(core.mesh_object('door', bm, m.paint_green))
-    bm = bmesh.new(); core.box(bm, (-1.1, -D / 2 - 0.035, 1.4), (0.8, 0.03, 0.6))
-    parts.append(core.mesh_object('window', bm, m.glass))
+    parts.append(core.mesh_object('roof', bm, m.tin, smooth=True))
+    # door: vertical planks, Z brace, strap hinges, latch
     bm = bmesh.new()
-    for (cx, cz, sx, sz) in [(-1.1, 1.72, 0.92, 0.06), (-1.1, 1.08, 0.92, 0.06), (-1.56, 1.4, 0.06, 0.7), (-0.64, 1.4, 0.06, 0.7), (-1.1, 1.4, 0.04, 0.6)]:
-        core.box(bm, (cx, -D / 2 - 0.05, cz), (sx, 0.05, sz))
-    parts.append(core.mesh_object('window_frame', bm, m.paint_cream))
-    bm = bmesh.new(); core.box(bm, (-0.3, -D / 2 - 0.045, 2.35), (1.9, 0.04, 0.32))
-    parts.append(core.mesh_object('sign', bm, m.paint_green))
-    bm = bmesh.new(); core.box(bm, (0.95, -D / 2 - 0.09, 0.95), (0.05, 0.05, 0.05))
-    parts.append(core.mesh_object('door_knob', bm, m.brass))
+    for k in range(5):
+        core.box(bm, (0.17 + k * 0.18, -D / 2 - 0.015, 1.02), (0.17, 0.03, 1.9), uv_scale=0.6)
+    for z in (0.4, 1.65):
+        core.box(bm, (0.53, -D / 2 - 0.045, z), (0.9, 0.03, 0.12), uv_scale=0.6)
+    door = core.mesh_object('door', bm, m.paint_green)
+    core.bevel_mesh(door, 0.004, 1)
+    parts.append(door)
+    bm = bmesh.new()
+    brace = Matrix.Translation((0.53, -D / 2 - 0.045, 1.02)) @ Matrix.Rotation(math.atan2(1.25, 0.8), 4, 'Y') @ Matrix.Diagonal((1.45, 0.03, 0.11, 1))
+    bmesh.ops.create_cube(bm, size=1.0, matrix=brace)
+    core.box_uv(bm, bm.faces, 0.6)
+    parts.append(core.mesh_object('door_brace', bm, m.paint_green))
+    bm = bmesh.new()
+    for z in (0.4, 1.65):
+        core.box(bm, (0.35, -D / 2 - 0.065, z), (0.5, 0.008, 0.05))
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.018, radius2=0.018, depth=0.1, matrix=Matrix.Translation((0.11, -D / 2 - 0.06, z)))
+    core.box(bm, (0.95, -D / 2 - 0.07, 1.05), (0.12, 0.01, 0.03))
+    parts.append(core.mesh_object('ironwork', bm, m.iron_dark, smooth=True))
+    # window: glass, frame with mullions, sill
+    bm = bmesh.new(); core.box(bm, (-1.1, -D / 2 + 0.0, 1.425), (0.9, 0.012, 0.65))
+    parts.append(core.mesh_object('glass', bm, m.glass))
+    bm = bmesh.new()
+    for (cx, cz, sx, sz) in [(-1.1, 1.77, 0.98, 0.06), (-1.1, 1.08, 0.98, 0.06), (-1.57, 1.425, 0.06, 0.72), (-0.63, 1.425, 0.06, 0.72), (-1.1, 1.425, 0.035, 0.66), (-1.1, 1.425, 0.9, 0.035)]:
+        core.box(bm, (cx, -D / 2 - 0.03, cz), (sx, 0.05, sz))
+    core.box(bm, (-1.1, -D / 2 - 0.06, 1.04), (1.1, 0.12, 0.04))
+    parts.append(core.bevel_mesh(core.mesh_object('window_frame', bm, m.paint_cream), 0.006, 1))
+    # name board with lettering
+    bm = bmesh.new(); core.box(bm, (-0.3, -D / 2 - 0.04, 2.38), (2.0, 0.04, 0.34))
+    parts.append(core.bevel_mesh(core.mesh_object('sign', bm, m.paint_green), 0.008, 1))
+    parts.append(text('WOODLOT  &  SAW', m.paint_cream, (-0.3, -D / 2 - 0.062, 2.38), 0.17, 1.8))
     return core.join(parts, name)
 
 
 def fence_segment(m, name='fence_segment', length=2.0):
-    """2 m split-rail segment: one post at the start, two rails (repeat along a path in three.js)."""
+    """2 m split-rail segment: a round post at the start, two hewn rails (repeat along a path)."""
     bm = bmesh.new()
-    core.box(bm, (0, 0, 0.5), (0.11, 0.11, 1.0), uv_scale=1.2)
-    for z in (0.38, 0.78):
-        core.box(bm, (length / 2, 0, z), (length + 0.08, 0.06, 0.09), uv_scale=1.2)
-    return core.mesh_object(name, bm, m.bark)
+    core.tube(bm, [Vector((0, 0, -0.05)), Vector((0, 0, 1.02))], [0.065, 0.058], 10, cap_end=True, uv_v_scale=1)
+    rails = bmesh.new()
+    for z in (0.4, 0.8):
+        core.box(rails, (length / 2, 0, z), (length + 0.12, 0.07, 0.1), uv_scale=1.2)
+    r = core.mesh_object('rails', rails, m.bark)
+    core.bevel_mesh(r, 0.012, 2)
+    post = core.mesh_object('post', bm, m.bark, smooth=True)
+    return core.join([post, r], name)
 
 
 def gate(m, name='gate'):
+    """Timber gateway: two round posts, a cross beam with knee braces, and a painted name board."""
     parts = []
     bm = bmesh.new()
     for x in (-1.7, 1.7):
-        core.box(bm, (x, 0, 1.1), (0.2, 0.2, 2.2), uv_scale=1)
-    core.box(bm, (0, 0, 2.05), (3.8, 0.16, 0.18), uv_scale=1)
-    parts.append(core.mesh_object('posts', bm, m.bark))
-    bm = bmesh.new(); core.box(bm, (0, -0.1, 2.45), (2.0, 0.05, 0.42))
-    parts.append(core.mesh_object('board', bm, m.paint_green))
+        core.tube(bm, [Vector((x, 0, -0.1)), Vector((x, 0, 2.25))], [0.12, 0.105], 12, cap_end=True, uv_v_scale=0.8)
+    parts.append(core.mesh_object('posts', bm, m.bark, smooth=True))
     bm = bmesh.new()
-    for (cx, cz, sx, sz) in [(0, 2.67, 2.06, 0.04), (0, 2.23, 2.06, 0.04), (-1.01, 2.45, 0.04, 0.48), (1.01, 2.45, 0.04, 0.48)]:
+    core.box(bm, (0, 0, 2.1), (3.9, 0.16, 0.18), uv_scale=1)
+    parts.append(core.bevel_mesh(core.mesh_object('beam', bm, m.bark), 0.015, 2))
+    bm = bmesh.new()
+    for sx in (1, -1):
+        core.tube(bm, [Vector((sx * 1.62, 0, 1.6)), Vector((sx * 1.2, 0, 2.02))], [0.04, 0.04], 8, cap_start=True, cap_end=True)
+    parts.append(core.mesh_object('braces', bm, m.bark, smooth=True))
+    bm = bmesh.new(); core.box(bm, (0, -0.1, 2.48), (2.0, 0.05, 0.44))
+    parts.append(core.bevel_mesh(core.mesh_object('board', bm, m.paint_green), 0.01, 2))
+    bm = bmesh.new()
+    for (cx, cz, sx, sz) in [(0, 2.71, 2.08, 0.04), (0, 2.25, 2.08, 0.04), (-1.02, 2.48, 0.04, 0.5), (1.02, 2.48, 0.04, 0.5)]:
         core.box(bm, (cx, -0.13, cz), (sx, 0.03, sz))
     parts.append(core.mesh_object('board_frame', bm, m.paint_cream))
+    parts.append(text('SABZ VADI TIMBER', m.paint_cream, (0, -0.128, 2.48), 0.2, 1.8))
     return core.join(parts, name)
 
 
@@ -258,6 +392,15 @@ def weighing_scale(m, name='weighing_scale'):
     parts.append(core.mesh_object('dial_face', bf, m.dial))
     bn = bmesh.new(); core.box(bn, (0.04, -0.035, 1.42), (0.09, 0.004, 0.01), rot_z=0)
     needle = core.mesh_object('needle', bn, m.iron_dark)
+    bt = bmesh.new()
+    for k in range(16):  # dial graduations
+        a = math.radians(-120 + 240 * k / 15)
+        L = 0.022 if k % 5 == 0 else 0.012
+        r0 = 0.105
+        cx, cz = math.sin(a) * (r0 - L / 2), 1.4 + math.cos(a) * (r0 - L / 2)
+        bmesh.ops.create_cube(bt, size=1.0, matrix=Matrix.Translation((cx, -0.034, cz)) @ Matrix.Rotation(-a, 4, 'Y') @ Matrix.Diagonal((0.003, 0.002, L, 1)))
+    core.box_uv(bt, bt.faces, 1)
+    parts.append(core.mesh_object('ticks', bt, m.iron_dark))
     needle.rotation_euler = (0, math.radians(-35), 0)
     parts.append(needle)
     # sling: rope cradle under the hook
@@ -294,27 +437,54 @@ def seedling_crate(m, leaves_mat, name='seedling_crate', seed=7):
 
 
 def village_house(m, name='village_house', seed=8):
-    """Single-storey mud-plaster house with a flat roof, parapet, wooden door and a lime-washed band."""
+    """Single-storey mud-plaster house: stone plinth, plastered walls, lime-washed parapet and band,
+    projecting roof beams, timber door frame and double door, shuttered windows, two steps."""
     rng = core.rng(seed)
     parts = []
     W, D, H = 6.0, 4.5, 3.0
-    bm = bmesh.new(); core.box(bm, (0, 0, H / 2), (W, D, H), uv_scale=0.5)
-    parts.append(core.mesh_object('walls', bm, m.mud))
-    bm = bmesh.new(); core.box(bm, (0, 0, H + 0.2), (W + 0.1, D + 0.1, 0.4), uv_scale=0.5)
-    parts.append(core.mesh_object('parapet', bm, m.lime))
-    bm = bmesh.new(); core.box(bm, (0, 0, 0.25), (W + 0.12, D + 0.12, 0.5), uv_scale=0.5)
-    parts.append(core.mesh_object('plinth', bm, m.lime))
-    bm = bmesh.new(); core.box(bm, (0.8, -D / 2 - 0.04, 1.1), (1.1, 0.06, 2.1), uv_scale=0.8)
-    parts.append(core.mesh_object('door', bm, m.planks))
+    bm = bmesh.new(); core.box(bm, (0, 0, H / 2 + 0.25), (W, D, H - 0.5), uv_scale=0.35)
+    parts.append(core.bevel_mesh(core.mesh_object('walls', bm, m.mud), 0.05, 3))
+    bm = bmesh.new(); core.box(bm, (0, 0, 0.25), (W + 0.16, D + 0.16, 0.5), uv_scale=1.2)
+    parts.append(core.bevel_mesh(core.mesh_object('plinth', bm, m.stone), 0.04, 2))
     bm = bmesh.new()
-    for x in (-1.6, 2.3):
-        core.box(bm, (x, -D / 2 - 0.03, 1.7), (0.7, 0.04, 0.7))
+    core.box(bm, (0, 0, H + 0.2), (W + 0.12, D + 0.12, 0.4), uv_scale=0.5)
+    parts.append(core.bevel_mesh(core.mesh_object('parapet', bm, m.lime), 0.03, 2))
+    bm = bmesh.new()
+    for z in (2.25,):
+        core.box(bm, (0, -D / 2 - 0.01, z), (W + 0.02, 0.03, 0.12), uv_scale=0.5)
+    parts.append(core.mesh_object('band', bm, m.lime))
+    # door: frame + two leaves
+    bm = bmesh.new()
+    for (cx, cz, sx, sz) in [(0.8, 2.33, 1.4, 0.14), (0.15, 1.2, 0.12, 2.3), (1.45, 1.2, 0.12, 2.3)]:
+        core.box(bm, (cx, -D / 2 - 0.05, cz), (sx, 0.12, sz), uv_scale=1)
+    parts.append(core.bevel_mesh(core.mesh_object('door_frame', bm, m.bark), 0.012, 2))
+    bm = bmesh.new()
+    for cx in (0.47, 1.13):
+        core.box(bm, (cx, -D / 2 - 0.02, 1.27), (0.62, 0.05, 2.04), uv_scale=0.7)
+    parts.append(core.bevel_mesh(core.mesh_object('door', bm, m.planks), 0.006, 1))
+    # windows with shutters
+    bm = bmesh.new()
+    for x in (-1.6, 2.4):
+        core.box(bm, (x, -D / 2 + 0.01, 1.75), (0.7, 0.03, 0.7))
     parts.append(core.mesh_object('windows', bm, m.glass))
-    # roof beams poking out (vigas)
+    bm = bmesh.new()
+    for x in (-1.6, 2.4):
+        for sx in (-1, 1):
+            core.box(bm, (x + sx * 0.55, -D / 2 - 0.04, 1.75), (0.36, 0.04, 0.78), rot_z=sx * 0.25, uv_scale=0.8)
+        core.box(bm, (x, -D / 2 - 0.06, 1.36), (0.86, 0.14, 0.06))
+    parts.append(core.bevel_mesh(core.mesh_object('shutters', bm, m.paint_green), 0.006, 1))
+    # steps
+    bm = bmesh.new()
+    core.box(bm, (0.8, -D / 2 - 0.35, 0.12), (1.6, 0.4, 0.24), uv_scale=1.2)
+    core.box(bm, (0.8, -D / 2 - 0.65, 0.05), (1.8, 0.3, 0.1), uv_scale=1.2)
+    parts.append(core.bevel_mesh(core.mesh_object('steps', bm, m.stone), 0.02, 2))
+    # projecting roof beams (vigas)
     bm = bmesh.new()
     for i in range(7):
         x = -W / 2 + 0.4 + i * (W - 0.8) / 6
-        core.tube(bm, [Vector((x, -D / 2 - 0.35, H - 0.15)), Vector((x, -D / 2 + 0.1, H - 0.15))], [0.07, 0.07], 8, cap_start=True, cap_end=True)
+        core.tube(bm, [Vector((x, -D / 2 - 0.4, H - 0.12)), Vector((x, -D / 2 + 0.1, H - 0.12))], [0.075, 0.075], 10, cap_start=True, cap_end=True)
     beams = core.mesh_object('beams', bm, [m.bark, m.end], smooth=True)
     parts.append(beams)
     return core.join(parts, name)
+
+

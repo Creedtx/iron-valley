@@ -18,7 +18,7 @@ const PILE_MAX = 36;
 export const QUALITY = {
   low: { pixelRatio: 1, shadows: false, shadowSize: 0, grass: 0, background: 18 },
   medium: { pixelRatio: 1.5, shadows: true, shadowSize: 1024, grass: 5000, background: 36 },
-  high: { pixelRatio: 2, shadows: true, shadowSize: 2048, grass: 14000, background: 60 },
+  high: { pixelRatio: 2, shadows: true, shadowSize: 2048, grass: 10000, background: 60 },
 };
 export function autoQuality() {
   const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 600;
@@ -29,12 +29,22 @@ export function autoQuality() {
 }
 
 // Shared wind uniforms; every foliage, bark and grass material reads them.
-const WIND = { uTime: { value: 0 }, uStrength: { value: 1 } };
+const WIND = { uTime: { value: 0 }, uStrength: { value: 1 }, uSunView: { value: new THREE.Vector3(0, 1, 0) } };
 
-function addWind(material, { amp = 0.06, flutter = 0, height = 8, instanced = false } = {}) {
+function addWind(material, { amp = 0.06, flutter = 0, height = 8, instanced = false, translucent = /leaves/i.test(material.name) } = {}) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = WIND.uTime;
     shader.uniforms.uStrength = WIND.uStrength;
+    shader.uniforms.uSunView = WIND.uSunView;
+    if (translucent) {
+      // Leaves let sunlight through: faces turned away from the sun glow with their own colour.
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uSunView;')
+        .replace('#include <opaque_fragment>', `
+          float leafBack = max(0.0, dot(-normal, uSunView));
+          outgoingLight += diffuseColor.rgb * pow(leafBack, 1.5) * 0.55;
+          #include <opaque_fragment>`);
+    }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uStrength;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -48,7 +58,7 @@ function addWind(material, { amp = 0.06, flutter = 0, height = 8, instanced = fa
           ${flutter ? `transformed += normal * sin(uTime * 7.0 + position.x * 9.0 + position.y * 5.0) * ${flutter.toFixed(3)} * uStrength;` : ''}
         }`);
   };
-  material.customProgramCacheKey = () => `wind-${amp}-${flutter}-${height}-${instanced}`;
+  material.customProgramCacheKey = () => `wind-${amp}-${flutter}-${height}-${instanced}-${translucent}`;
   return material;
 }
 
@@ -473,6 +483,7 @@ export class View {
     this.time += dt;
     WIND.uTime.value = this.time;
     WIND.uStrength.value = this.reducedMotion ? 0.25 : 1;
+    WIND.uSunView.value.copy(this.sunDir).transformDirection(this.camera.matrixWorldInverse);
     // Trees per stage (instanced), plots, stumps, markers
     for (const s of Object.values(this.treeSets)) s.begin();
     this.plots.begin(); this.stumps.begin();

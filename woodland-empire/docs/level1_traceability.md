@@ -22,7 +22,7 @@ verified. Test names refer to `tests/level1.test.js` (unit) and `tools/e2e_level
 | Ch. 27 | 44 px targets, text scale 100-150%, reduced motion, high contrast, no colour-only info | `index.html` CSS, `applyPrefs()` | e2e: tap targets, text-size preference |
 | Ch. 28 | English only (v2.2), all text in one string table | `i18n/strings.js` | e2e: English even when the platform reports ur-PK |
 | Ch. 9, 14 (v2.2) | US dollars; logs sold by weight ($/kg x bundle kg), Bilal's scale | `pricePerKg()`, sell command, `data/trees.json` | unit: 400 kg -> $24; e2e: sale event kg x $0.06 |
-| Ch. 23 (v2.2) | Blender-generated models within budget; modelled bundle weight matches data | `blender/build.py` | asset build exit code, reports/assets.md |
+| Ch. 23 (v2.2-2.3) | Blender-generated models: real-world size, triangles, materials, UVs, baked AO, clips and nodes per `data/art/asset_specs.json`; bundle weight matches data | `blender/build.py`, `blender/welib/qa.py` | asset build exit code (0 issues), reports/assets.md |
 | Ch. 32 (v2.2) | Render budget <= 150K triangles, <= 120 draw calls; quality tiers | `render/scene.js` QUALITY, instancing | e2e: measured at medium and low |
 | Ch. 25 | Audio after first gesture, follows platform mute | `audio/sfx.js` | e2e: mute and unmute |
 | Ch. 29 | Deterministic 10 Hz simulation separate from rendering | `sim/*` (no DOM imports) | unit: command replay gives identical state |

@@ -18,7 +18,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 import bpy  # noqa: E402
-from welib import core, tree, human, props, render, textures as T  # noqa: E402
+from welib import core, tree, human, props, render, qa, textures as T  # noqa: E402
 
 OUT_MODELS = os.path.join(ROOT, 'game', 'assets', 'models')
 OUT_TEX = os.path.join(ROOT, 'game', 'assets', 'textures')
@@ -26,7 +26,9 @@ RENDERS = os.path.join(ROOT, 'docs', 'renders')
 RENDER = '--renders' in sys.argv
 
 # Budgets (triangles per node) - bible Ch. 23, revised in v2.2 for the realistic art pass.
-BUDGET = {'tree_lod0': 6000, 'tree_lod1': 2000, 'person': 9000, 'prop': 6000, 'building': 8000, 'file_mib': 4.0, 'total_mib': 12.0}
+BUDGET = {'file_mib': 4.0, 'total_mib': 12.0}  # per-asset budgets live in data/art/asset_specs.json
+SPECS = json.load(open(os.path.join(ROOT, 'data', 'art', 'asset_specs.json')))
+AO_DISTANCE = {'tree': 1.4, 'person': 0.12, 'prop': 0.35, 'building': 1.2}
 
 trees_data = json.load(open(os.path.join(ROOT, 'data', 'trees.json')))
 SPECIES = {s['id']: s for s in trees_data['species']}
@@ -34,14 +36,31 @@ SPECIES = {s['id']: s for s in trees_data['species']}
 report = {'assets': [], 'files': {}, 'issues': [], 'blender': bpy.app.version_string}
 
 
-def note(obj, kind, file):
-    tris = core.tri_count(obj) + sum(core.tri_count(c) for c in obj.children_recursive)
-    report['assets'].append({'name': obj.name, 'kind': kind, 'tris': tris, 'file': file,
-                             'materials': sorted({m.name for o in [obj, *obj.children_recursive] if o.type == 'MESH' for m in o.data.materials if m})})
-    limit = BUDGET.get(kind)
-    if limit and tris > limit:
-        report['issues'].append(f'{obj.name}: {tris} triangles > {kind} budget {limit}')
-    return tris
+def note(obj, kind, file, animations=None):
+    """QA the asset against its spec (size, triangles, UVs, AO, materials, clips, children)."""
+    spec = SPECS['assets'].get(obj.name)
+    if spec is None:
+        report['issues'].append(f'{obj.name}: no entry in data/art/asset_specs.json')
+        spec = {}
+    m, issues = qa.check(obj, spec, SPECS['defaults'], animations)
+    report['assets'].append({'name': obj.name, 'kind': spec.get('kind', kind), 'tris': m['tris'], 'file': file, 'size_m': m['size_m'],
+                             'budget': spec.get('tris'), 'materials': m['materials'], 'checks': 'pass' if not issues else 'FAIL'})
+    report['issues'] += issues
+    return m['tris']
+
+
+def bake(objs, kind, together=False):
+    """Bake AO per asset (others hidden so stacked assets do not shadow each other)."""
+    dist = AO_DISTANCE[kind]
+    groups = [objs] if together else [[o] for o in objs]
+    every = [m for o in objs for m in ([o] + list(o.children_recursive)) if m.type == 'MESH']
+    for g in groups:
+        meshes = [m for o in g for m in ([o] + list(o.children_recursive)) if m.type == 'MESH']
+        for m in every:
+            m.hide_render = m not in meshes
+        core.bake_ao(meshes, samples=32, distance=dist)
+    for m in every:
+        m.hide_render = False
 
 
 def export(objs, fname, animations=False):
@@ -74,14 +93,17 @@ def build_trees():
     objs = []
     for st in ('seedling', 'young', 'growing', 'mature'):
         o = tree.poplar(f'poplar_{st}', st, seed=5, bark=bark, leaves=leaves)
-        note(o, 'tree_lod0', 'trees.glb'); objs.append(o)
+        objs.append(o)
     o = tree.poplar('poplar_mature_lod1', 'mature', seed=5, lod=1, bark=bark, leaves=leaves)
-    note(o, 'tree_lod1', 'trees.glb'); objs.append(o)
+    objs.append(o)
     o = tree.poplar('poplar_old', 'mature', seed=19, height=9.6, bark=bark, leaves=leaves, old=True)
-    note(o, 'tree_lod0', 'trees.glb'); objs.append(o)
+    objs.append(o)
     for i, seed in enumerate((31, 47, 63)):  # background variants
         o = tree.poplar(f'poplar_bg{i}', 'mature', seed=seed, lod=1, height=8.5 + i, bark=bark, leaves=leaves)
-        note(o, 'tree_lod1', 'trees.glb'); objs.append(o)
+        objs.append(o)
+    bake(objs, 'tree')
+    for o in objs:
+        note(o, 'tree', 'trees.glb')
     export(objs, 'trees.glb')
     if RENDER:
         for i, o in enumerate(objs[:4] + [objs[5]]):
@@ -104,7 +126,14 @@ def build_people():
         core.reset()
         m = props.Mats()
         ao, parts = human.person(key, look, m.handle_wood, m.steel, m.can)
-        note(ao, 'person', f'{key}.glb')
+        # Bake and measure in the rest pose: the NLA clips would otherwise stack (arms up from 'cheer').
+        for tr in ao.animation_data.nla_tracks:
+            tr.mute = True
+        bpy.context.view_layer.update()
+        bake(parts, 'person', together=True)
+        note(ao, 'person', f'{key}.glb', animations={a.name for a in bpy.data.actions})
+        for tr in ao.animation_data.nla_tracks:
+            tr.mute = False
         export([ao], f'{key}.glb', animations=True)
         rigs[key] = (ao, parts)
         if RENDER:
@@ -132,8 +161,10 @@ def build_props():
     for o, kind in [(b, 'prop'), (props.stump(m), 'prop'), (props.plot(m), 'prop'), (props.shed(m), 'building'),
                     (props.fence_segment(m), 'prop'), (props.gate(m), 'prop'), (props.trolley(m), 'prop'),
                     (props.weighing_scale(m), 'prop'), (props.seedling_crate(m, leaves), 'prop'), (props.village_house(m), 'building')]:
-        note(o, kind, 'props.glb')
         objs.append(o)
+    for o in objs:
+        bake([o], 'building' if SPECS['assets'].get(o.name, {}).get('kind') == 'building' else 'prop')
+        note(o, 'prop', 'props.glb')
     export(objs, 'props.glb')
     if RENDER:
         layout = {'log_bundle': (-3.5, 0), 'stump': (-2.2, 1.2), 'plot': (0, 3.2), 'shed': (3.5, 4.5), 'fence_segment': (-5.5, 2.5), 'gate': (-6.5, 6),
@@ -171,8 +202,8 @@ def main():
     with open(os.path.join(ROOT, 'reports', 'assets.json'), 'w') as f:
         json.dump(report, f, indent=1)
     lines = ['# Woodland Empire - asset build report', '', f'Generated by `blender/build.py` with Blender {report["blender"]} in {report["seconds"]} s.', '',
-             '| Asset | Kind | Triangles | File |', '|---|---|---|---|']
-    lines += [f'| {a["name"]} | {a["kind"]} | {a["tris"]:,} | {a["file"]} |' for a in report['assets']]
+             '| Asset | Kind | Size X x Y x Z (m) | Triangles | Budget | File | QA |', '|---|---|---|---|---|---|---|']
+    lines += [f'| {a["name"]} | {a["kind"]} | {" x ".join(str(v) for v in a["size_m"])} | {a["tris"]:,} | {a["budget"] or "-":,} | {a["file"]} | {a["checks"]} |' for a in report['assets']]
     lines += ['', '| File | Size |', '|---|---|'] + [f'| {k} | {v / 1024:,.0f} KiB |' for k, v in sorted(report['files'].items())]
     lb = report.get('log_bundle')
     lines += ['', f'Total: {total / 1048576:.2f} MiB.', '']

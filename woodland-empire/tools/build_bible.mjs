@@ -20,7 +20,7 @@ const d = loadData(join(root, 'data'));
 const bal = JSON.parse(readFileSync(join(root, 'reports', 'balance.json'), 'utf8'));
 const assets = (() => { try { return JSON.parse(readFileSync(join(root, 'reports', 'assets.json'), 'utf8')); } catch { return null; } })();
 const figDir = join(root, 'docs', 'figures');
-const meta = { version: '2.2', status: 'Baseline for production - dollars by weight, realistic art', date: new Date().toISOString().slice(0, 10) };
+const meta = { version: '2.3', status: 'Baseline for production - realistic models with a quality gate', date: new Date().toISOString().slice(0, 10) };
 const out = join(root, 'docs', `Woodland_Empire_Game_Design_Bible_v${meta.version}.docx`);
 
 function content(doc) {

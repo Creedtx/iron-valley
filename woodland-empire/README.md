@@ -14,10 +14,11 @@ Python, and headless Playables checks.
 | Path | Contents |
 |---|---|
 | `game/` | **Level 1, playable**: three.js with realistic Blender-built models, deterministic simulation, English, money in US dollars with timber sold by weight, Playables-ready. See `game/README.md`. |
-| `blender/` | **Asset pipeline**: Python in Blender 4.5 generates every tree, person, prop and texture. See `blender/README.md`. |
+| `blender/` | **Asset pipeline**: Python in Blender 4.5 generates every tree, person, prop and texture, bakes AO, and checks each model against `data/art/asset_specs.json`. See `blender/README.md`. |
+| `data/art/asset_specs.json` | **Model contract**: real-world size per axis, triangle budget, materials, AO, clips and nodes for every asset. |
 | `game/assets/` | Built models (GLB) and ground textures (WebP). |
 | `docs/renders/` | Cycles preview renders from the asset build. |
-| `docs/Woodland_Empire_Game_Design_Bible_v2.2.docx` | **The design bible, v2.2.** 42 chapters in six parts: strategy, systems, progression, presentation, technology, production. v2.2: US dollars, timber by weight, English only, realistic art pass. |
+| `docs/Woodland_Empire_Game_Design_Bible_v2.3.docx` | **The design bible, v2.2.** 42 chapters in six parts: strategy, systems, progression, presentation, technology, production. v2.3: realistic model pass with an automated model quality gate. |
 | `docs/level1_traceability.md` | Every Level 1 requirement mapped to code and to the test that checks it. |
 | `docs/screenshots/level1/` | Screenshots from the browser tests. |
 | `docs/reference/…v1.0.docx` | The original v1.0 bible, kept so changes can be traced. |

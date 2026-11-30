@@ -330,3 +330,120 @@ def rope(size=128, seed=10):
 def to_blender(arr):
     """Flatten for bpy image.pixels (bottom row first)."""
     return np.ascontiguousarray(arr[::-1]).ravel()
+
+
+# ----------------------------------------------------------------------------- people (v2)
+def skin(size=512, seed=30, tone=(160, 110, 80)):
+    """Skin: low-frequency mottling (redder cheeks/ears read through vertex AO), fine pore normal."""
+    w = h = size
+    n1 = value_noise(w, h, (6, 6), seed, 4)
+    n2 = value_noise(w, h, (48, 48), seed + 1, 2)
+    base = np.array(srgb(tone), np.float32)
+    red = np.array(srgb((tone[0] + 18, max(0, tone[1] - 8), max(0, tone[2] - 6))), np.float32)
+    col = base * (0.94 + 0.08 * n1[..., None]) * (1 - 0.25 * (n1[..., None] > 0.62)) + red * 0.25 * (n1[..., None] > 0.62)
+    pores = (n2 - 0.5) * 0.6
+    rough = np.clip(0.5 + 0.15 * n2, 0, 1)
+    return rgba(col), normal_from_height(pores.astype(np.float32), 0.6), roughness_map(rough)
+
+
+def eye(size=256, seed=31, iris=(92, 62, 36)):
+    """Eyeball texture mapped with the iris at the +Y pole of a UV sphere (v = 1 at the top row)."""
+    w = h = size
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    v = 1 - y / h  # 1 at the pole
+    col = np.ones((h, w, 3), np.float32) * np.array(srgb((236, 232, 224)), np.float32)
+    vein = value_noise(w, h, (16, 8), seed, 3)
+    col[..., 1] -= 0.06 * (vein > 0.7) * (v < 0.8)
+    col[..., 2] -= 0.06 * (vein > 0.7) * (v < 0.8)
+    ring = v > 0.86
+    n = value_noise(w, h, (32, 4), seed + 2, 3)
+    irisc = np.array(srgb(iris), np.float32) * (0.7 + 0.6 * n[..., None])
+    col[ring] = irisc[ring]
+    limbal = (v > 0.855) & (v < 0.87)
+    col[limbal] = np.array(srgb((40, 28, 20)), np.float32)
+    col[v > 0.95] = np.array(srgb((10, 8, 8)), np.float32)
+    return rgba(col)
+
+
+def hair(size=256, seed=32, color=(26, 20, 16)):
+    """Short dark hair: fine directional strands (u across, v along the strand)."""
+    w = h = size
+    n = value_noise(w, h, (64, 4), seed, 3)
+    col = np.array(srgb(color), np.float32) * (0.7 + 0.6 * n[..., None])
+    rough = np.clip(0.45 + 0.3 * n, 0, 1)
+    return rgba(col), normal_from_height((n * 0.8).astype(np.float32), 2.0), roughness_map(rough)
+
+
+def embroidery(size=512, seed=33, base=(240, 234, 214), threads=((168, 40, 36), (198, 152, 52), (40, 86, 120))):
+    """Topi embroidery: geometric bands (diamonds and chevrons) in coloured thread on cream cotton."""
+    w = h = size
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    col = np.ones((h, w, 3), np.float32) * np.array(srgb(base), np.float32)
+    hgt = np.zeros((h, w), np.float32)
+    u, v = x / w, y / h
+    bands = [(0.12, 0.30, 0), (0.38, 0.62, 1), (0.70, 0.88, 2)]
+    for (v0, v1, ti) in bands:
+        inband = (v > v0) & (v < v1)
+        lv = (v - v0) / (v1 - v0)
+        # diamonds repeating around the cap
+        du = np.abs(((u * 24) % 1.0) - 0.5) * 2
+        dv = np.abs(lv - 0.5) * 2
+        diamond = (du + dv) < 0.85
+        inner = (du + dv) < 0.4
+        mask = inband & diamond
+        col[mask] = np.array(srgb(threads[ti]), np.float32)
+        col[inband & inner] = np.array(srgb(threads[(ti + 1) % 3]), np.float32)
+        hgt[mask] = 0.6
+    stitches = (np.sin(x * 2.5) * np.sin(y * 2.5)) * 0.15
+    col *= (0.92 + stitches[..., None] * 0.3)
+    return rgba(col), normal_from_height((hgt + stitches).astype(np.float32), 1.5)
+
+
+def cloth(size=512, seed=34, color=(226, 220, 198), folds=6, fold_strength=1.0):
+    """Cotton with weave and soft vertical folds (u around the body, v down the garment)."""
+    w = h = size
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    weave = 0.5 + 0.25 * np.sin(x * 1.7) + 0.25 * np.sin(y * 1.7)
+    n = value_noise(w, h, (folds, 2), seed, 3)
+    fold = np.sin((x / w) * 2 * math.pi * folds + n * 3.0) * (0.4 + 0.6 * (y / h))
+    col = np.array(srgb(color), np.float32) * (0.9 + 0.06 * weave[..., None] + 0.06 * fold[..., None] * fold_strength)
+    hgt = weave * 0.08 + fold * 0.6 * fold_strength
+    rough = np.clip(0.85 + 0.05 * weave, 0, 1)
+    return rgba(col), normal_from_height(hgt.astype(np.float32), 2.0), roughness_map(rough)
+
+
+def leather(size=256, seed=35, color=(92, 56, 32)):
+    w = h = size
+    n = value_noise(w, h, (24, 24), seed, 4)
+    col = np.array(srgb(color), np.float32) * (0.8 + 0.4 * n[..., None])
+    return rgba(col), normal_from_height((n * 0.5).astype(np.float32), 1.5)
+
+
+def stone(size=256, seed=40):
+    """Rough field stone (footings, steps)."""
+    w = h = size
+    n1 = value_noise(w, h, (6, 6), seed, 5)
+    n2 = value_noise(w, h, (32, 32), seed + 1, 2)
+    col = lerp_color(n1, srgb((118, 112, 102)), srgb((176, 168, 152)))
+    col *= (0.85 + 0.3 * n2[..., None])
+    lichen = np.clip((value_noise(w, h, (5, 5), seed + 2, 3) - 0.66) * 5, 0, 1)
+    col = col * (1 - lichen[..., None] * 0.6) + np.array(srgb((150, 150, 90)), np.float32) * lichen[..., None] * 0.6
+    return rgba(col), normal_from_height((n1 * 0.6 + n2 * 0.4).astype(np.float32), 3.0)
+
+
+def plaster(size=512, seed=41, color=(184, 150, 112)):
+    """Hand-smoothed mud plaster with straw flecks, trowel swirls and a damp band at the base."""
+    w = h = size
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    n1 = value_noise(w, h, (8, 8), seed, 5)
+    swirl = 0.5 + 0.5 * np.sin((x * 0.9 + y * 0.4) / w * 2 * math.pi * 9 + n1 * 8)
+    col = np.array(srgb(color), np.float32) * (0.88 + 0.12 * n1[..., None] + 0.05 * swirl[..., None])
+    rg = _rng(seed)
+    for _ in range(900):
+        cx, cy, L, a = rg.uniform(0, w), rg.uniform(0, h), rg.uniform(3, 9), rg.uniform(0, math.pi)
+        for s in range(int(L)):
+            px, py = int(cx + math.cos(a) * s) % w, int(cy + math.sin(a) * s) % h
+            col[py, px] = np.array(srgb((214, 190, 120)), np.float32)
+    damp = np.clip((y / h - 0.82) * 5, 0, 1)
+    col *= (1 - 0.3 * damp[..., None])
+    return rgba(col), normal_from_height((n1 * 0.5 + swirl * 0.2).astype(np.float32), 2.0)

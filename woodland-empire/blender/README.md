@@ -30,20 +30,46 @@ Outputs:
 | `docs/renders/*.png` | Cycles preview renders |
 | `reports/assets.md`, `assets.json` | Triangles per asset, file sizes, budget check |
 
-The build exits with code 1 when an asset breaks its triangle budget, a file is too big, or
-the modelled log bundle's weight (its real wood volume x density) drifts more than 10% from
-`data/trees.json`. Logs sell by the kilogram, so the model has to hold what the data says.
+## Quality gate
+
+`data/art/asset_specs.json` is the contract for every model. The build measures each asset in
+its rest pose and exits with code 1 when any check fails:
+
+| Check | Why |
+|---|---|
+| Bounding box per axis within a real-world range | A person is 1.68-1.82 m, the shed 4-5.2 m wide, a log bundle 1.15-1.35 m long |
+| Triangles within budget | Frame-rate budget on phones (bible Ch. 32) |
+| Materials within limit | Each material is a draw call per instance |
+| UVs on every mesh, no zero-area faces | Textures and normal maps need them; degenerate faces break shading |
+| Ambient occlusion baked | The game relies on it for depth |
+| Required animation clips and child nodes | `scene.js` plays `walk`, `chop`... and toggles `<name>_axe` / `<name>_can` |
+| Log bundle weight (wood volume x density) within 10% of `data/trees.json` | Logs sell by the kilogram |
+
+Results go to `reports/assets.md` (size, triangles, budget and PASS/FAIL per asset).
+
+## Realism techniques
+
+- **People:** only visible anatomy is modelled (head, neck, hands, feet); clothes are separate
+  shells, so nothing pokes through when the rig bends. The head is sculpted from a sphere with
+  procedural offsets, the nose, lips, ears, brows and beard are lofted shapes, and the eyes are
+  textured spheres with lids. Hands have a palm and five three-segment fingers.
+- **Ambient occlusion:** baked in Cycles into a linear float colour layer per model, exported
+  as `COLOR_0`; three.js multiplies it into the base colour.
+- **Bevels:** hard edges on timber, stone and metal are bevelled (with weighted normals) so they
+  catch highlights.
+- **Lettering:** sign text is real geometry from Blender's built-in font.
 
 ## Code
 
 | Module | Does |
 |---|---|
 | `welib/core.py` | Scene reset, PBR materials, mesh builders (box, tube, card), GLB export |
-| `welib/textures.py` | Procedural textures in numpy: bark, leaf atlas, end grain, planks, soil, grass, path, fabric, tin, rope, plus normal maps |
+| `welib/textures.py` | Procedural textures in numpy: bark, leaf atlas, end grain, planks, soil, grass, path, cotton with folds, skin, eyes, hair, embroidery, leather, stone, mud plaster, tin, rope, plus normal maps |
 | `welib/tree.py` | Lombardy poplar generator: trunk, branches, leaf cards, growth stages, LODs |
-| `welib/human.py` | Body from a joint graph (Skin modifier), head, clothes, 17-bone rig, distance weights, keyframed animations |
+| `welib/human.py` | Sculpted head, hands, sandalled feet, separate garments, 17-bone rig, per-garment distance weights, keyframed animations |
 | `welib/props.py` | Logs, bundle, stump, plot, shed, fence, gate, trolley, weighing scale, crate, village house |
 | `welib/render.py` | Cycles preview setup (Nishita sky, sun, ground) |
+| `welib/qa.py` | Measures each asset and checks it against `data/art/asset_specs.json` |
 
 Characters face -Y in Blender, which becomes +Z in glTF and three.js. Node names are the
 contract with `game/src/render/scene.js`; keep them when changing a model.
