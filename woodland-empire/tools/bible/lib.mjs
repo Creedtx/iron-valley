@@ -178,6 +178,18 @@ export class Doc {
     this.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [new TextRun({ text: `Figure ${this.fig}. `, bold: true, font: FONT, size: 18, color: COLORS.green }), ...runs(caption, { size: 18, color: COLORS.ink2 })] }));
     return this;
   }
+  /** Several images side by side in one figure (each w x h pixels). */
+  figures(paths, caption, w = 300, h = 300) {
+    this.fig += 1;
+    const kids = [];
+    paths.forEach((p, i) => {
+      if (i) kids.push(new TextRun({ text: '   ' }));
+      kids.push(new ImageRun({ type: 'png', data: readFileSync(p), transformation: { width: w, height: h }, altText: { title: caption, description: caption, name: `figure${this.fig}_${i}` } }));
+    });
+    this.push(new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 120 }, children: kids }));
+    this.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [new TextRun({ text: `Figure ${this.fig}. `, bold: true, font: FONT, size: 18, color: COLORS.green }), ...runs(caption, { size: 18, color: COLORS.ink2 })] }));
+    return this;
+  }
   pageBreak() { this.push(new Paragraph({ children: [new PageBreak()] })); return this; }
 }
 

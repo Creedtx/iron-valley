@@ -58,9 +58,9 @@
     "Plant 12 poplar seedlings",
     "Water a young tree (optional boost)",
     "Harvest 4 mature poplars by hand",
-    "Sell 10 log bundles to the village buyer at the gate",
+    "Sell 1,000 kg of logs to the village buyer at the gate",
     "Buy the hand trolley and a second tree row",
-    "Final: earn 450 C net profit"
+    "Final: earn $450 net profit"
    ],
    "unlocks": {
     "trees": [
@@ -121,7 +121,8 @@
      "id": "sell",
      "type": "sell",
      "item": "log_bundle",
-     "qty": 10
+     "qty": 1000,
+     "unit": "kg"
     },
     {
      "id": "expand",
@@ -155,7 +156,7 @@
     "Lead the donkey cart to Greenfield and back",
     "Plant the first 8 pine trees",
     "Sell a mixed load of 40 bundles",
-    "Final: earn 1,200 C net profit"
+    "Final: earn $1,200 net profit"
    ],
    "unlocks": {
     "trees": [
@@ -238,7 +239,7 @@
     "Accept 3 delivery orders from the order board",
     "Pave the gravel lane to Greenfield",
     "Complete a delivery that arrives on time",
-    "Final: earn 1,500 C net profit"
+    "Final: earn $1,500 net profit"
    ],
    "unlocks": {
     "vehicles": [
@@ -334,7 +335,7 @@
     "Plant 12 eucalyptus",
     "Open the Pine Ridge route and build the ridge road",
     "Fulfil an order that mixes two species",
-    "Final: earn 1,900 C net profit"
+    "Final: earn $1,900 net profit"
    ],
    "unlocks": {
     "trees": [
@@ -439,7 +440,7 @@
     "Hire machine operators for both",
     "Cut 60 rough boards",
     "Make and sell 20 crates",
-    "Final: earn 3,600 C net profit"
+    "Final: earn $3,600 net profit"
    ],
    "unlocks": {
     "machines": [
@@ -562,7 +563,7 @@
     "Plant 10 oak trees",
     "Cut 200 rough boards with the band saw",
     "Complete 2 builder contracts",
-    "Final: earn 4,600 C net profit"
+    "Final: earn $4,600 net profit"
    ],
    "unlocks": {
     "trees": [
@@ -675,7 +676,7 @@
     "Sign a recurring pallet contract",
     "Keep every vehicle above 60% condition for one business day",
     "Deliver to the first regional customer",
-    "Final: earn 6,800 C net profit"
+    "Final: earn $6,800 net profit"
    ],
    "unlocks": {
     "machines": [
@@ -798,7 +799,7 @@
     "Hire a buyer and sign 2 standing purchase orders",
     "Build large covered storage",
     "Reach Trusted with any village",
-    "Final: earn 8,800 C net profit"
+    "Final: earn $8,800 net profit"
    ],
    "unlocks": {
     "villages": [
@@ -933,7 +934,7 @@
     "Dry 200 boards",
     "Deliver an A-grade order",
     "Preview Walnut Crossing (stock card only)",
-    "Final: earn 13,000 C net profit"
+    "Final: earn $13,000 net profit"
    ],
    "unlocks": {
     "machines": [
@@ -1057,7 +1058,7 @@
     "Hire a production supervisor and set work zones",
     "Open the research desk and complete one project",
     "Open Walnut Crossing and plant walnut",
-    "Final: earn 26,000 C net profit"
+    "Final: earn $26,000 net profit"
    ],
    "unlocks": {
     "trees": [
@@ -1192,7 +1193,7 @@
     "Buy a large timber truck",
     "Make 100 panels",
     "Complete a hardwood component contract",
-    "Final: earn 27,000 C net profit"
+    "Final: earn $27,000 net profit"
    ],
    "unlocks": {
     "machines": [
@@ -1332,7 +1333,7 @@
     "Hire a quality inspector",
     "Buy the furniture box truck",
     "Open the showroom corner and sell 20 small tables",
-    "Final: earn 45,000 C net profit"
+    "Final: earn $45,000 net profit"
    ],
    "unlocks": {
     "machines": [
@@ -1483,7 +1484,7 @@
     "Build the premium hall and hire a warehouse manager",
     "Produce 10 cabinets and 5 bed frames",
     "Win a hotel or office contract",
-    "Final: earn 100,000 C net profit"
+    "Final: earn $100,000 net profit"
    ],
    "unlocks": {
     "trees": [
@@ -1632,7 +1633,7 @@
     "Hire a sales manager",
     "Open the showroom",
     "Beat Steelbark to the retail contract (quality and on-time score)",
-    "Final: earn 160,000 C net profit"
+    "Final: earn $160,000 net profit"
    ],
    "unlocks": {
     "machines": [
@@ -1785,7 +1786,7 @@
     "Install the automatic pallet wrapper",
     "Ship 10 dining suites to 3 cities",
     "Plant cherry for the blossom range",
-    "Final: earn 260,000 C net profit"
+    "Final: earn $260,000 net profit"
    ],
    "unlocks": {
     "trees": [
@@ -1943,7 +1944,7 @@
     "Open the flagship showroom and headquarters",
     "Ship 5 bedroom sets in teak",
     "Reach reputation 90 (Household Name)",
-    "Final: earn 450,000 C net profit, then Empire Mode opens"
+    "Final: earn $450,000 net profit, then Empire Mode opens"
    ],
    "unlocks": {
     "villages": [

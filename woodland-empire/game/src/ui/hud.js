@@ -1,6 +1,6 @@
 // DOM HUD and panels (bible Ch. 26). Reads view data, sends player intents through callbacks.
-import { t, fmtNum, fmtTime, LANGS, getLang } from '../i18n/strings.js';
-import { objectiveProgress, objectiveTarget, levelNet, pileTotal, unitPrice, carryCapacity } from '../sim/sim.js';
+import { t, fmtNum, fmtTime, fmtMoney, fmtPerKg, fmtKg } from '../i18n/strings.js';
+import { objectiveProgress, objectiveTarget, levelNet, pileTotal, pricePerKg, pileKg, carryCapacity } from '../sim/sim.js';
 import { seasonOf } from '../sim/world.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -45,8 +45,8 @@ export class Hud {
   }
 
   translate() {
-    document.documentElement.lang = getLang();
-    document.documentElement.dir = LANGS[getLang()].dir;
+    document.documentElement.lang = 'en';
+    document.documentElement.dir = 'ltr';
     this.root.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     this.$('settingsBtn').setAttribute('aria-label', t('btn.settings'));
     this.lastKey = '';
@@ -55,8 +55,8 @@ export class Hud {
   // ------------------------------------------------------------ per-frame (throttled)
   render(state, view) {
     const w = this.world;
-    this.$('cashV').textContent = `${fmtNum(state.cash)} C`;
-    this.$('perMin').textContent = t('hud.perMin', { v: `${view.perMin >= 0 ? '+' : ''}${fmtNum(view.perMin)} C` });
+    this.$('cashV').textContent = fmtMoney(state.cash);
+    this.$('perMin').textContent = t('hud.perMin', { v: `${view.perMin >= 0 ? '+' : ''}${fmtMoney(view.perMin)}` });
     this.$('levelName').textContent = t('hud.level', { n: state.level, name: t(`level.${state.level}.name`) });
     const topH = this.$('topbar').getBoundingClientRect().bottom;
     this.$('objective').style.top = `${Math.round(topH + 8)}px`;
@@ -66,7 +66,7 @@ export class Hud {
     const pct = Math.min(100, (net / fin.qty) * 100);
     this.$('levelBar').querySelector('i').style.width = `${pct}%`;
     this.$('levelBar').setAttribute('aria-valuenow', Math.round(pct));
-    this.$('levelText').textContent = t('hud.target', { v: `${fmtNum(net)} C`, target: `${fmtNum(fin.qty)} C` });
+    this.$('levelText').textContent = t('hud.target', { v: fmtMoney(net), target: fmtMoney(fin.qty) });
     const se = seasonOf(w, state.tick);
     this.$('day').textContent = t('hud.day', { d: se.day + 1, season: t(`season.${se.season}`) });
     // Objective card
@@ -75,17 +75,17 @@ export class Hud {
     if (cur) {
       const idx = objs.indexOf(cur);
       this.$('objCheck').textContent = String(idx + 1);
-      this.$('objText').textContent = t(`obj.${cur.id}`, { n: fmtNum(cur.qty ?? 0) });
-      this.$('objProg').textContent = t('obj.progress', { p: fmtNum(objectiveProgress(w, state, cur)), t: fmtNum(objectiveTarget(cur)) });
+      this.$('objText').textContent = this.objLabel(cur);
+      this.$('objProg').textContent = this.objProgress(state, cur);
     } else {
       this.$('objCheck').textContent = '✓'; this.$('objText').textContent = t('obj.done'); this.$('objProg').textContent = '';
     }
-    this.$('objList').innerHTML = objs.map((o) => `<div class="${state.lvl.doneObj?.[o.id] ? 'done' : ''}">${esc(t(`obj.${o.id}`, { n: fmtNum(o.qty ?? 0) }))} · ${fmtNum(objectiveProgress(w, state, o))}/${fmtNum(objectiveTarget(o))}</div>`).join('');
+    this.$('objList').innerHTML = objs.map((o) => `<div class="${state.lvl.doneObj?.[o.id] ? 'done' : ''}">${esc(this.objLabel(o))} · ${esc(this.objProgress(state, o))}</div>`).join('');
     // Bottom actions
     const pile = pileTotal(state);
     const canSell = state.buyer.state === 'present' && pile > 0;
     this.$('btnSell').hidden = !canSell;
-    this.$('sellLbl').textContent = `${t('btn.sell')} (${pile})`;
+    this.$('sellLbl').textContent = `${t('btn.sell')} (${fmtKg(pileKg(w, state))})`;
     this.$('btnPlantRow').hidden = !(view.plantRow && (state.stats.planted + state.queue.filter((j) => j.k === 'plant').length >= 1 || view.highlight === 'plantRow'));
     this.$('btnCancel').hidden = state.queue.filter((j) => j.k !== 'pickup').length < 2;
     for (const [id, key] of [['btnShop', 'shop'], ['btnPlantRow', 'plantRow'], ['objective', 'objective']]) this.$(id).classList.toggle('pulse', view.highlight === key);
@@ -96,6 +96,17 @@ export class Hud {
     } else this.$('mentor').hidden = true;
     if (this.sheetOpen === 'sell') this.fillSell(state);
     if (this.sheetOpen === 'shop') this.fillShop(state);
+  }
+
+  objLabel(o) {
+    return t(`obj.${o.id}`, { n: fmtNum(o.qty ?? 0), money: fmtMoney(o.qty ?? 0) });
+  }
+  objProgress(state, o) {
+    const w = this.world;
+    const p = objectiveProgress(w, state, o), tg = objectiveTarget(o);
+    if (o.type === 'net') return t('obj.progress', { p: fmtMoney(p), t: fmtMoney(tg) });
+    if (o.unit === 'kg') return t('obj.progress', { p: fmtKg(p), t: fmtKg(tg) });
+    return t('obj.progress', { p: fmtNum(p), t: fmtNum(tg) });
   }
 
   pointer(screen) {
@@ -119,7 +130,7 @@ export class Hud {
   coin(from, amount) {
     if (!from) return;
     const el = document.createElement('div');
-    el.className = 'coin'; el.textContent = `+${fmtNum(amount)} C`;
+    el.className = 'coin'; el.textContent = `+${fmtMoney(amount)}`;
     el.style.left = `${from.x}px`; el.style.top = `${from.y}px`;
     document.body.appendChild(el);
     const to = this.$('cashV').getBoundingClientRect();
@@ -153,13 +164,13 @@ export class Hud {
     const body = this.$('sheet').querySelector('#shopBody');
     if (!body) return;
     const seed = w.d.species.poplar.seedling_cost;
-    const rows = [`<div class="item"><span class="ico">🌱</span><div class="d"><b>${esc(t('shop.seedling'))}</b><small>${esc(t('shop.seedlingDesc', { c: seed }))}</small></div></div>`];
+    const rows = [`<div class="item"><span class="ico">🌱</span><div class="d"><b>${esc(t('shop.seedling'))}</b><small>${esc(t('shop.seedlingDesc', { c: fmtMoney(seed) }))}</small></div></div>`];
     const icons = { hand_trolley: '🛒', row2: '🌳' };
     for (const item of Object.values(w.shop)) {
       const owned = !!state.owned[item.key];
       const desc = t(`shop.${item.key}Desc`, { n: item.key === 'hand_trolley' ? w.d.vehicle.hand_trolley.capacity : 6 });
       rows.push(`<div class="item"><span class="ico">${icons[item.key] || '📦'}</span><div class="d"><b>${esc(t(`shop.${item.key}`))}</b><small>${esc(desc)}</small></div>
-        <button class="btn" data-buy="${item.key}" ${owned || state.cash < item.cost ? 'disabled' : ''}>${owned ? esc(t('btn.owned')) : `${esc(t('btn.buy'))} · ${fmtNum(item.cost)} C`}</button></div>`);
+        <button class="btn" data-buy="${item.key}" ${owned || state.cash < item.cost ? 'disabled' : ''}>${owned ? esc(t('btn.owned')) : `${esc(t('btn.buy'))} · ${fmtMoney(item.cost)}`}</button></div>`);
     }
     const html = rows.join('');
     if (body.dataset.html !== html) {
@@ -173,8 +184,10 @@ export class Hud {
     const body = this.$('sheet').querySelector('#sellBody');
     if (!body) return;
     const n = pileTotal(state);
+    const kg = pileKg(this.world, state);
+    const perKg = pricePerKg(this.world, 'poplar');
     const html = n > 0
-      ? `<p>${esc(t('sell.body', { n, p: unitPrice(this.world, 'poplar') }))}</p><div class="seg"><button class="btn ghost" data-sell="1">${esc(t('btn.sellOne'))}</button><button class="btn" data-sell="all">${esc(t('btn.sellAll', { n }))}</button></div>`
+      ? `<p>${esc(t('sell.body', { n, kg: fmtKg(kg), price: fmtPerKg(perKg) }))}</p><p class="muted">${esc(t('sell.total', { money: fmtMoney(kg * perKg) }))}</p><div class="seg"><button class="btn ghost" data-sell="1">${esc(t('btn.sellOne'))}</button><button class="btn" data-sell="all">${esc(t('btn.sellAll', { kg: fmtKg(kg) }))}</button></div>`
       : `<p class="muted">${esc(t('sell.empty'))}</p>`;
     if (body.dataset.html !== html) {
       body.innerHTML = html; body.dataset.html = html;
@@ -186,7 +199,7 @@ export class Hud {
     const p = this.a.prefs();
     const seg = (key, opts) => `<div class="seg">${opts.map(([v, label]) => `<button data-pref="${key}" data-v="${v}" aria-pressed="${String(p[key]) === String(v)}">${esc(label)}</button>`).join('')}</div>`;
     this.openSheet('settings', `${this.head('settings.title')}
-      <div class="row"><span>${esc(t('settings.language'))}</span>${seg('lang', Object.entries(LANGS).map(([k, v]) => [k, v.name]))}</div>
+      <div class="row"><span>${esc(t('settings.quality'))}</span>${seg('quality', [['auto', t('quality.auto')], ['low', t('quality.low')], ['medium', t('quality.medium')], ['high', t('quality.high')]])}</div>
       <div class="row"><span>${esc(t('settings.sfx'))}</span>${seg('sfx', [[0, t('settings.off')], [0.4, '40%'], [0.8, '80%']])}</div>
       <div class="row"><span>${esc(t('settings.text'))}</span>${seg('text', [[1, '100%'], [1.25, '125%'], [1.5, '150%']])}</div>
       <div class="row"><span>${esc(t('settings.motion'))}</span>${seg('motion', [['full', t('settings.off')], ['reduced', t('settings.on')]])}</div>
@@ -205,11 +218,11 @@ export class Hud {
     this.openSheet('complete', `<h2 id="sheetTitle">${esc(t('complete.title', { n: state.level }))}<button data-close aria-label="${esc(t('btn.close'))}">✕</button></h2>
       <p class="center"><b>${esc(t(`level.${state.level}.name`))}</b></p>
       <div class="stats">
-        <div><small>${esc(t('complete.earned'))}</small><b>${fmtNum(levelNet(state))} C</b></div>
+        <div><small>${esc(t('complete.earned'))}</small><b>${fmtMoney(state.lvl.doneNet ?? levelNet(state))}</b></div>
         <div><small>${esc(t('complete.time'))}</small><b>${esc(fmtTime(minutes * 60))}</b></div>
         <div><small>${esc(t('complete.planted'))}</small><b>${fmtNum(state.stats.planted)}</b></div>
         <div><small>${esc(t('complete.harvested'))}</small><b>${fmtNum(state.stats.harvested)}</b></div>
-        <div><small>${esc(t('complete.sold'))}</small><b>${fmtNum(state.stats.sold)}</b></div>
+        <div><small>${esc(t('complete.sold'))}</small><b>${fmtKg(state.stats.soldKg || 0)}</b></div>
       </div>
       <div class="item"><span class="ico">${MENTOR_SVG}</span><div class="d"><b>${esc(t('mentor.name'))}</b><small>“${esc(t('mentor.l1'))}”</small></div></div>
       <p class="muted center">${esc(t('complete.next'))}</p>

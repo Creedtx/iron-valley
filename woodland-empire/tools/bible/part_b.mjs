@@ -57,7 +57,7 @@ export function partB(doc, d) {
   // ---------------------------------------------------------------- forestry
   doc.h1('Trees & Sustainable Forestry');
   doc.p('Trees are the emotional and visual heart of the early game. They are renewable assets the player plans, not a resource pile.');
-  doc.table(['Species', 'Opens', 'Seedling', 'Grows in', 'Yield', 'Value x', 'Class', 'Look', 'Role'], d.trees.species.map((s) => [s.name, `L${s.unlock}`, `${s.seedling_cost} C`, `${s.growth_min} min`, `${s.yield} bundles`, `x${s.value_mult}`, cap(s.class), s.look, s.role]), [1.1, 0.6, 0.8, 0.8, 0.8, 0.7, 0.9, 2, 2], { caption: 'Tree species (data/trees.json). "Value x" multiplies the value of everything made from that species.', size: 16 });
+  doc.table(['Species', 'Opens', 'Seedling', 'Grows in', 'Yield', 'Bundle', 'Log price', 'Value x', 'Role'], d.trees.species.map((s) => [s.name, `L${s.unlock}`, `$${s.seedling_cost}`, `${s.growth_min} min`, `${s.yield} bundles`, `${s.bundle_kg} kg`, `$${s.price_per_kg.toFixed(3)}/kg`, `x${s.value_mult}`, s.role]), [1.1, 0.6, 0.8, 0.8, 0.8, 0.7, 0.9, 0.6, 2.4], { caption: 'Tree species (data/trees.json). "Value x" multiplies the value of everything made from that species.', size: 16 });
   doc.h2('Growth');
   doc.table(['Stage', 'From', 'Presentation'], d.trees.growth_stages.map((g) => [cap(g.stage), g.from_pct === null ? 'after harvest' : `${g.from_pct}%`, g.note]), [1.4, 1.2, 6]);
   doc.bullets([
@@ -94,7 +94,8 @@ export function partB(doc, d) {
   doc.h1('Village Trading & Procurement');
   doc.p('The player is a timber trader before owning a factory. Villages are a second supply line with different prices, distances and personalities.');
   doc.h2('Price rule');
-  doc.p(`**Buy price per bundle** = log value (6 C) × species value x × village price factor × (1 - bulk discount) × (1 - trust discount). Bulk discount: ${e.bulk_discounts.map((b) => `${b.discount * 100}% from ${b.min_qty} bundles`).join(', ')}. Villages sell at 62-74% of market value; hauling and time eat the rest of the margin, so trading is a steady low-margin business and processing is where the money grows.`);
+  doc.p('**Timber sells by weight.** A log bundle of each species has a fixed weight (poplar 100 kg: seven 19 cm logs, 1.2 m long, 0.22 m3 at 450 kg/m3) and a market price per kg. Buyers weigh every load on a scale and pay weight × price per kg. The Blender build checks that the modelled bundle really holds the weight the data says (within 10%).');
+  doc.p(`**Buy price per bundle** = bundle kg × price per kg × village price factor × (1 - bulk discount) × (1 - trust discount). Bulk discount: ${e.bulk_discounts.map((b) => `${b.discount * 100}% from ${b.min_qty} bundles`).join(', ')}. Villages sell at 62-74% of market value; hauling and time eat the rest of the margin, so trading is a steady low-margin business and processing is where the money grows.`);
   doc.h2('Supplier trust');
   doc.table(['Tier', 'Trust from', 'Discount', 'Benefit'], e.trust_tiers.map((t) => [cap(t.id), t.min, `${t.discount * 100}%`, t.benefit]), [1.5, 1.2, 1.2, 4.5]);
   doc.bullets([
@@ -105,7 +106,7 @@ export function partB(doc, d) {
 
   // ---------------------------------------------------------------- logistics
   doc.h1('Vehicles, Routes & Deliveries');
-  doc.table(['Vehicle', 'Opens', 'Price', 'Capacity', 'Speed km/min', 'C per km', 'Load min', 'Driver', 'Role'], d.vehicles.vehicles.map((v) => [v.name, `L${v.unlock}`, fmt(v.price), `${v.capacity} ${v.cargo === 'volume' ? 'volume' : 'bundles'}`, v.speed ?? 'yard', v.cost_per_km, v.load_min, v.needs_driver ? 'Yes' : 'No', v.role]), [1.5, 0.6, 0.8, 1, 0.8, 0.7, 0.7, 0.6, 2.2], { caption: 'Vehicles (data/vehicles.json). Capacities are game units, not real payloads.', size: 16 });
+  doc.table(['Vehicle', 'Opens', 'Price', 'Capacity', 'Speed km/min', '$ per km', 'Load min', 'Driver', 'Role'], d.vehicles.vehicles.map((v) => [v.name, `L${v.unlock}`, fmt(v.price), `${v.capacity} ${v.cargo === 'volume' ? 'volume' : 'bundles'}`, v.speed ?? 'yard', v.cost_per_km, v.load_min, v.needs_driver ? 'Yes' : 'No', v.role]), [1.5, 0.6, 0.8, 1, 0.8, 0.7, 0.7, 0.6, 2.2], { caption: 'Vehicles (data/vehicles.json). Capacities are game units, not real payloads.', size: 16 });
   doc.h2('Travel time');
   const gp = d.vehicle.small_pickup, gf = d.village.greenfield;
   doc.p(`**Round trip (min)** = 2 × km ÷ (speed × road multiplier) + load time. Example: small pickup to Greenfield = 2 × ${gf.km} ÷ (${gp.speed} × 1.15) + ${gp.load_min} = ${fmt1(tripMinutes(gp, gf.km, 1.15))} active minutes.`);
@@ -136,7 +137,7 @@ export function partB(doc, d) {
   // ---------------------------------------------------------------- workforce
   doc.h1('Employees & Management');
   doc.p(`Employees are visible people with clear jobs. Wages are paid per business day (${e.business_day_minutes} active minutes). No hunger, fatigue, bathroom, injury or morale meters.`);
-  doc.table(['Role', 'Opens', 'Wage / day', 'Hire fee', 'Job', 'Work rate'], d.employees.roles.map((r) => [r.name, `L${r.unlock}`, `${r.wage} C`, `${r.hire_cost} C`, r.job, r.work_rate]), [1.6, 0.6, 0.8, 0.8, 3.2, 2.2], { caption: 'Employee roles (data/employees.json).', size: 16 });
+  doc.table(['Role', 'Opens', 'Wage / day', 'Hire fee', 'Job', 'Work rate'], d.employees.roles.map((r) => [r.name, `L${r.unlock}`, `$${r.wage}`, `$${r.hire_cost}`, r.job, r.work_rate]), [1.6, 0.6, 0.8, 0.8, 3.2, 2.2], { caption: 'Employee roles (data/employees.json).', size: 16 });
   doc.h2('Skills and training');
   doc.table(['Skill level', 'Role bonus', 'Training cost'], d.employees.skill_levels.map((s) => [s.level, `+${s.bonus * 100}%`, s.training_cost_x_wage ? `${s.training_cost_x_wage} × daily wage` : '-']), [2, 2, 3]);
   doc.h2('Work assignment rules');
@@ -151,7 +152,7 @@ export function partB(doc, d) {
 
   // ---------------------------------------------------------------- factory
   doc.h1('Timber Yard, Processing & Factory');
-  doc.table(['Machine', 'Opens', 'Price', 'Power C/min', 'Operator', 'Pad', 'Look'], d.machines.machines.map((m) => [m.name, `L${m.unlock}`, fmt(m.price), m.power, d.role[m.operator].name, m.footprint, m.look]), [1.7, 0.6, 0.8, 0.8, 1.5, 0.6, 3], { caption: 'Machines (data/machines.json).', size: 16 });
+  doc.table(['Machine', 'Opens', 'Price', 'Power $/min', 'Operator', 'Pad', 'Look'], d.machines.machines.map((m) => [m.name, `L${m.unlock}`, fmt(m.price), m.power, d.role[m.operator].name, m.footprint, m.look]), [1.7, 0.6, 0.8, 0.8, 1.5, 0.6, 3], { caption: 'Machines (data/machines.json).', size: 16 });
   doc.h2('Factory rules');
   doc.bullets([
     'Machines sit on pads on a 2 m grid. Vehicle lanes are 2 tiles wide, walkways 1 tile. Pads snap; illegal spots glow red with the reason.',
@@ -169,18 +170,18 @@ export function partB(doc, d) {
   const rows = d.products.products.map((p) => {
     const inputs = Object.entries(p.inputs).map(([k, q]) => `${q} ${d.product[k].name.toLowerCase()}`).join(' + ') || 'harvest or purchase';
     const alt = p.alt ? `\nalt: ${d.machine[p.alt.machine].name}, ${p.alt.out} out, ${p.alt.cycle_s} s` : '';
-    return [p.name, cap(p.stage), `L${p.unlock}`, inputs, p.machine ? d.machine[p.machine].name + alt : '-', p.cycle_s ? `${p.cycle_s} s` : '-', p.out, `${p.value} C`, p.volume ?? (p.per_bundle ? `${p.per_bundle}/bundle` : '-')];
+    return [p.name, cap(p.stage), `L${p.unlock}`, inputs, p.machine ? d.machine[p.machine].name + alt : '-', p.cycle_s ? `${p.cycle_s} s` : '-', p.out, `$${p.value}`, p.volume ?? (p.per_bundle ? `${p.per_bundle}/bundle` : '-')];
   });
   doc.table(['Product', 'Stage', 'Opens', 'Inputs (per craft)', 'Machine', 'Cycle', 'Out', 'Base value', 'Volume'], rows, [1.2, 0.9, 0.6, 2.1, 1.9, 0.6, 0.5, 0.8, 0.8], { caption: 'Recipes (data/products.json). Base value is for poplar, grade B, local customer.', size: 15 });
   doc.h2('Furniture sets');
-  doc.table(['Set', 'Opens', 'Contents', 'Set bonus', 'Base value'], d.products.sets.map((s) => [s.name, `L${s.unlock}`, Object.entries(s.items).map(([k, q]) => `${q} ${d.product[k].name.toLowerCase()}`).join(', '), `+${s.set_bonus * 100}%`, `${fmt(baseValue(d, s.id))} C`]), [1.6, 0.7, 3.6, 1, 1.2]);
+  doc.table(['Set', 'Opens', 'Contents', 'Set bonus', 'Base value'], d.products.sets.map((s) => [s.name, `L${s.unlock}`, Object.entries(s.items).map(([k, q]) => `${q} ${d.product[k].name.toLowerCase()}`).join(', '), `+${s.set_bonus * 100}%`, `$${fmt(baseValue(d, s.id))}`]), [1.6, 0.7, 3.6, 1, 1.2]);
   doc.h2('Logs per product');
   const showcase = ['crate', 'pallet', 'planed_board', 'small_table', 'basic_chair', 'dining_table', 'cabinet', 'wardrobe'];
   doc.table(['Product', 'Logs per unit (band saw)', 'Base value', 'Value per log', 'Volume'], showcase.map((id) => {
     const n = needs(d, id, ['rough_board']);
-    return [d.product[id].name, fmt1(n.log_bundle), `${fmt(baseValue(d, id))} C`, `${fmt1(baseValue(d, id) / n.log_bundle)} C`, volumeOf(d, id) || '-'];
+    return [d.product[id].name, fmt1(n.log_bundle), `$${fmt(baseValue(d, id))}`, `$${fmt1(baseValue(d, id) / n.log_bundle)}`, volumeOf(d, id) || '-'];
   }), [2, 2, 1.5, 1.5, 1]);
-  doc.p('A raw log is worth 6 C; the same log as a table is worth about 70 C before species, grade, tier and finish multipliers. That ladder is the long-term reason to build the factory.');
+  doc.p('A raw log is worth $6; the same log as a table is worth about $70 before species, grade, tier and finish multipliers. That ladder is the long-term reason to build the factory.');
   doc.h2('Quality grades');
   doc.table(['Grade', 'Value x', 'How it is reached'], [
     ['C', `x${e.grade_multipliers.C}`, 'Mixed or wet stock, no inspector. An inspector re-works C to B before dispatch.'],
@@ -207,7 +208,7 @@ export function partB2(doc, d) {
   ], [1, 1]);
   doc.h2('Core constants');
   doc.kv([
-    ['Starting cash / reputation', `${e.starting_cash} C / ${e.starting_reputation}`],
+    ['Starting cash / reputation', `$${e.starting_cash} / ${e.starting_reputation}`],
     ['Business day', `${e.business_day_minutes} active minutes`],
     ['Grade multipliers', Object.entries(e.grade_multipliers).map(([k, v]) => `${k} x${v}`).join(', ')],
     ['Customer tiers', Object.entries(e.customer_tiers).map(([k, v]) => `${cap(k)} x${v.mult} (L${v.unlock}+)`).join(', ')],
@@ -215,9 +216,9 @@ export function partB2(doc, d) {
     ['Distance bonus', `+${e.distance_bonus_per_km * 100}% per km, capped at x${e.distance_bonus_cap}`],
     ['Rush orders', `x${e.rush_multiplier}`],
     ['Finishing', 'x1.25 value; material cost 5% of value'],
-    ['Packaging / drawer hardware', `${e.packaging_cost_per_volume} C per volume unit / ${e.hardware_cost_per_drawer_kit} C per drawer kit`],
+    ['Packaging / drawer hardware', `$${e.packaging_cost_per_volume} per volume unit / $${e.hardware_cost_per_drawer_kit} per drawer kit`],
     ['Offline progress', `From L${e.offline.unlock_level}; ${e.offline.efficiency * 100}% of online net rate; capped at ${e.offline.cap_minutes} minutes`],
-    ['Emergency loan', `If cash < ${e.emergency_loan.trigger_cash_below} C and nothing to sell: Ustad Karim lends ${e.emergency_loan.amount} C, repaid at ${e.emergency_loan.repay_pct_of_sales * 100}% of sales, no interest`],
+    ['Emergency loan', `If cash < $${e.emergency_loan.trigger_cash_below} and nothing to sell: Ustad Karim lends $${e.emergency_loan.amount}, repaid at ${e.emergency_loan.repay_pct_of_sales * 100}% of sales, no interest`],
   ]);
   doc.h2('Formulas');
   doc.code([

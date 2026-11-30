@@ -8,7 +8,7 @@ import { serialize, deserialize } from './sim/save.js';
 import { createPlatform } from './platform/platform.js';
 import { Telemetry } from './platform/telemetry.js';
 import { Sfx } from './audio/sfx.js';
-import { setLang, pickLang, t, fmtTime, fmtNum } from './i18n/strings.js';
+import { t, fmtTime, fmtMoney, fmtKg, fmtPerKg } from './i18n/strings.js';
 import { Hud } from './ui/hud.js';
 import { Ftue } from './ui/ftue.js';
 
@@ -35,20 +35,14 @@ let speed = Number(params.get('speed')) || 1; // test hook: fast-forward in debu
 const netSamples = [];
 let ftueView = null;
 let lastProgressTick = 0, lastProgressKey = '';
-let prefs = { lang: 'en', sfx: 0.8, text: 1, motion: 'full', contrast: 'normal' };
+let prefs = { sfx: 0.8, text: 1, motion: 'full', contrast: 'normal', quality: 'auto' };
 
 // ------------------------------------------------------------------ boot
 async function boot() {
-  progress(0.15);
-  const { View } = await import('./render/scene.js');
-  progress(0.5);
-  const canvas = document.getElementById('game');
-  view = new View(canvas, world, {});
-  resize();
-  state = newGame(world, 1);
-  view.update(state, 1, 0); // first frame behind the loading screen
+  // The loading screen is the first frame: tell the platform at once (bible Ch. 30).
   platform.firstFrameReady();
-  progress(0.65);
+  progress(0.05);
+  state = newGame(world, 1);
   // Load the save (always awaited before any save).
   let loadedWall = 0;
   try {
@@ -56,11 +50,17 @@ async function boot() {
     const loaded = deserialize(str);
     if (loaded) { state = loaded.state; lastSaved = str; loadedWall = loaded.wall; }
   } catch (e) { platform.logError?.(e); }
-  progress(0.85);
-  // Preferences: saved prefs, else platform language.
+  progress(0.1);
+  // Preferences saved with the game (older saves may still carry a language; it is ignored).
   const savedPrefs = state.flags.prefs || safeJson(platform.prefs.get());
-  if (savedPrefs) prefs = { ...prefs, ...savedPrefs };
-  else prefs.lang = pickLang(await platform.language());
+  if (savedPrefs) { const { lang, ...rest } = savedPrefs; prefs = { ...prefs, ...rest }; }
+  const forced = params.get('quality');
+  const { View, autoQuality, QUALITY } = await import('./render/scene.js');
+  const quality = QUALITY[forced] ? forced : QUALITY[prefs.quality] ? prefs.quality : autoQuality();
+  const canvas = document.getElementById('game');
+  view = new View(canvas, world, { quality });
+  resize();
+  await view.load((p) => progress(0.15 + p * 0.8));
   applyPrefs();
   hud = new Hud(document.getElementById('app'), world, actions);
   ftue = new Ftue(world, telemetry);
@@ -71,8 +71,9 @@ async function boot() {
   sfx.setPlatformEnabled(platform.audioEnabled());
   platform.onAudioChange((on) => sfx.setPlatformEnabled(on));
   window.addEventListener('resize', resize);
+  view.update(state, 1, 0); // compile shaders and draw the world behind the loading screen
   progress(1);
-  telemetry.track('session_start', { level: state.level, build: BUILD, platform: platform.name, resumed: !!lastSaved, play_minutes: Math.round(state.tick / TICK_HZ / 60) });
+  telemetry.track('session_start', { level: state.level, build: BUILD, platform: platform.name, resumed: !!lastSaved, quality, play_minutes: Math.round(state.tick / TICK_HZ / 60) });
   if (!state.lvl.started) { state.lvl.started = true; telemetry.track('level_start', { level: state.level }); }
   const loading = document.getElementById('loading');
   loading.classList.add('hide');
@@ -93,6 +94,7 @@ function frame(now) {
   lastT = now;
   frames++;
   telemetry.frame(dtMs);
+  if (frames % 600 === 0) telemetry.track('render_info', view.info());
   acc += (dtMs / 1000) * speed;
   let steps = 0;
   const maxSteps = speed > 1 ? 2000 : 10;
@@ -172,7 +174,7 @@ function handleEvents(events) {
         break;
       case 'level_complete':
         sfx.play('level');
-        telemetry.track('level_complete', { level: e.level, minutes_active: +e.minutes.toFixed(2), net_earned: levelNet(state) });
+        telemetry.track('level_complete', { level: e.level, minutes_active: +e.minutes.toFixed(2), net_earned: state.lvl.doneNet ?? levelNet(state) });
         save('level');
         setTimeout(() => hud.openComplete(state, e.minutes), 900);
         break;
@@ -196,14 +198,14 @@ function run(cmd, { quiet = false } = {}) {
       sfx.play('coin');
       const [x, z] = world.map.buyer_spot.pos;
       hud.coin(view.project(x, 2, z, innerWidth, innerHeight), e.amount);
-      hud.toast(t('toast.sold', { n: e.qty, v: fmtNum(e.amount) }), true);
-      telemetry.track('sale', { product: 'log_bundle', qty: e.qty, amount: e.amount, level: state.level });
+      hud.toast(t('toast.sold', { kg: fmtKg(e.kg), price: fmtPerKg(e.perKg), money: fmtMoney(e.amount) }), true);
+      telemetry.track('sale', { product: 'log_bundle', qty: e.qty, kg: e.kg, usd: e.amount, level: state.level });
       save('sale');
     }
     if (e.type === 'bought') {
       sfx.play('buy');
       hud.toast(t('toast.bought', { item: t(`shop.${e.key}`) }), true);
-      telemetry.track('purchase', { item_id: e.key, cost: e.cost, cash_after: state.cash });
+      telemetry.track('purchase', { item_id: e.key, usd: e.cost, cash_after: state.cash });
       save('purchase');
     }
     if (e.type === 'queued') sfx.play('tap');
@@ -254,11 +256,13 @@ const actions = {
     else { const pl = world.plots.find((x) => ['empty', 'young'].includes(plotView(world, state, x.id).state)); p = pl ? [pl.x, pl.z] : [0, 0]; }
     if (p) view.focus(p[0], p[1]);
   },
-  setPref: (k, v) => {
+  setPref: async (k, v) => {
     prefs[k] = ['sfx', 'text'].includes(k) ? Number(v) : v;
     applyPrefs();
     hud.translate();
-    save('prefs');
+    await save('prefs');
+    // Graphics quality rebuilds the renderer, so it takes effect on a reload.
+    if (k === 'quality' && v !== view.qualityName) location.reload();
   },
   reset: () => {
     state = newGame(world, 1);
@@ -271,7 +275,6 @@ const actions = {
 };
 
 function applyPrefs() {
-  setLang(prefs.lang);
   sfx.setVolume(prefs.sfx);
   document.documentElement.style.setProperty('--scale', prefs.text);
   document.documentElement.dataset.motion = prefs.motion;
@@ -441,6 +444,8 @@ function exposeTestHooks(loadedWall) {
     pileTotal: () => pileTotal(state),
     audio: () => ({ ctx: sfx.ctx?.state || 'none', platformOn: sfx.platformOn, volume: sfx.volume }),
     hud: () => hud,
+    renderInfo: () => view.info(),
+    camera: (x, z, dist) => { view.focus(x, z); if (dist) view.cam.targetDist = dist; },
   };
 }
 

@@ -81,10 +81,18 @@ export function trustDiscount(e, tierId) {
   return t ? t.discount : 0;
 }
 
-/** Order payout formula used by the order board. */
+/** Logs are priced by weight: value of one bundle in dollars = bundle_kg x price_per_kg. */
+export function logValue(d, species) {
+  const s = d.species[species];
+  return s.bundle_kg * s.price_per_kg;
+}
+export const bundleKg = (d, species) => d.species[species].bundle_kg;
+
+/** Order payout formula used by the order board. Logs pay by weight; processed goods by species value. */
 export function orderPayout(d, { product, qty, species = 'poplar', grade = 'B', tier = 'local', rush = false, km = 0, finished = false }) {
   const e = d.economy;
-  return baseValue(d, product) * qty * d.species[species].value_mult * e.grade_multipliers[grade]
+  const unit = product === 'log_bundle' ? logValue(d, species) : baseValue(d, product) * d.species[species].value_mult;
+  return unit * qty * e.grade_multipliers[grade]
     * e.customer_tiers[tier].mult * (rush ? e.rush_multiplier : 1) * distanceBonus(e, km)
     * (finished ? 1.25 : 1);
 }
@@ -148,7 +156,7 @@ export function evaluateLevel(d, L) {
     vehicleCostPerMin += trips * 2 * vil.km * v.cost_per_km;
     serviceCostPerMin += trips * v.price * e.service_cost_per_trip_pct;
     const s = d.species[b.species];
-    const price = d.product.log_bundle.value * s.value_mult * vil.price_factor
+    const price = logValue(d, b.species) * vil.price_factor
       * (1 - bulkDiscount(e, v.capacity)) * (1 - trustDiscount(e, b.trust || 'stranger'));
     streams.push({ source: `${vil.name} ${s.name} by ${v.name} x${b.count}`, species: b.species, perMin,
       costPerBundle: price, kind: 'bought', limit: haul > perMin ? 'village stock' : 'haulage' });
@@ -220,12 +228,15 @@ export function evaluateLevel(d, L) {
   const dist = ref.delivery ? 1 + (e.delivered_order_premium * distanceBonus(e, ref.delivery.km) - 1) * deliveredShare : 1;
   const procLogs = prod === 'log_bundle' ? supply : units * logsPerUnit;
   const avgMult = (list, total) => list.reduce((a, s) => a + s.perMin * d.species[s.species].value_mult, 0) / (total || 1);
+  const avgLog = (list, total) => list.reduce((a, s) => a + s.perMin * logValue(d, s.species), 0) / (total || 1);
   const procMult = avgMult(prod === 'log_bundle' ? streams : procStreams, prod === 'log_bundle' ? supply : procSupply);
-  const productRevenue = units * baseValue(d, prod) * procMult * tier * grade * finishMult * dist;
+  const unitValue = prod === 'log_bundle' ? avgLog(streams, supply) : baseValue(d, prod) * procMult;
+  const productRevenue = units * unitValue * tier * grade * finishMult * dist;
   // Logs not processed are sold raw at the gate (local tier, grade B), if the level allows it.
   const surplusLogs = Math.max(0, supply - procLogs);
-  const rawMult = surplusLogs > 0 ? (avgMult(streams, supply) * supply - procMult * procLogs) / surplusLogs : 0;
-  const surplusRevenue = ref.sell_surplus_raw === false ? 0 : surplusLogs * d.product.log_bundle.value * rawMult;
+  const procLogValue = avgLog(prod === 'log_bundle' ? streams : procStreams, prod === 'log_bundle' ? supply : procSupply);
+  const rawValue = surplusLogs > 0 ? (avgLog(streams, supply) * supply - procLogValue * procLogs) / surplusLogs : 0;
+  const surplusRevenue = ref.sell_surplus_raw === false ? 0 : surplusLogs * rawValue;
   const revenue = productRevenue + surplusRevenue;
 
   // 6. Costs

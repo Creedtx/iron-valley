@@ -158,3 +158,21 @@ test('migrations run in order and refuse unknown versions', () => {
   assert.throws(() => migrate({ v: 0 }, {}, 1));
   assert.throws(() => migrate({ v: 2 }, {}, 1));
 });
+
+test('logs are sold by weight in US dollars', async () => {
+  const { pricePerKg, pileKg, bundleKg } = await import('../game/src/sim/sim.js');
+  const w = world(); const s = newGame(w);
+  assert.equal(RAW.economy.currency.code, 'USD');
+  assert.equal(bundleKg(w, 'poplar'), 100);
+  assert.ok(Math.abs(pricePerKg(w, 'poplar') - 0.06) < 1e-9);
+  command(w, s, { type: 'harvest', plot: 'old' });
+  until(w, s, () => pileTotal(s) === 4 && s.buyer.state === 'present', 120);
+  assert.equal(pileKg(w, s), 400);
+  const r = command(w, s, { type: 'sell', qty: 'all' });
+  const sold = r.events.find((e) => e.type === 'sold');
+  assert.equal(sold.kg, 400);
+  assert.equal(sold.amount, 24);
+  const obj = w.level.objectives.find((o) => o.type === 'sell');
+  assert.equal(obj.unit, 'kg');
+  assert.equal(s.lvl.counts['sell_kg:log_bundle'], 400);
+});

@@ -99,6 +99,10 @@ for (const m of d.machines.machines) if (!d.role[m.operator]) err(`machine ${m.i
 for (const m of d.machines.machines) if (d.role[m.operator].unlock > m.unlock) err(`machine ${m.id} (L${m.unlock}) staffed by ${m.operator} (L${d.role[m.operator].unlock})`);
 
 // 5. Villages, events, research
+for (const s of d.trees.species) {
+  if (!(s.bundle_kg > 0 && s.price_per_kg > 0)) err(`tree ${s.id}: needs bundle_kg and price_per_kg (logs sell by weight)`);
+  else if (Math.abs(s.bundle_kg * s.price_per_kg - 6 * s.value_mult) > 0.05) err(`tree ${s.id}: bundle value ${(s.bundle_kg * s.price_per_kg).toFixed(2)} USD drifts from 6 x value_mult`);
+}
 for (const v of d.villages.villages) for (const sp of v.species) {
   if (!d.species[sp]) err(`village ${v.id}: unknown species ${sp}`);
 }

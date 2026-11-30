@@ -20,7 +20,7 @@ export function partC(doc, d, bal, figDir) {
   doc.h1('The Sixteen-Level Campaign');
   doc.p('Each level teaches one primary business idea, adds a limited set of supporting features and ends with a visible transformation. A level is complete when every milestone is done and the level\'s **net profit target** is reached. Net profit counts only what is earned during that level, after running costs; spending on the level\'s required purchases is the player\'s choice of timing.');
   doc.table(['Act', 'Levels', 'Player identity', 'Visual scale'], d.levels.acts.map((a) => [`${a.act} - ${a.name}`, `${a.levels[0]}-${a.levels[1]}`, a.identity, a.scale]), [1.8, 0.8, 2.6, 3.6]);
-  doc.table(['Lvl', 'Name', 'Lesson', 'Main product', 'Target', 'Window', 'Model ref.'], d.levels.levels.map((L, i) => [L.level, L.name, L.core_lesson, bal[i].product, `${fmt(L.target_net)} C`, `${L.design_minutes[0]}-${L.design_minutes[1]} min`, `${fmt1(bal[i].times.reference)} min`]), [0.5, 2, 2.3, 1.3, 1.1, 1, 1], { caption: 'Campaign overview. "Model ref." is the balance model\'s completion time for a reference player.' });
+  doc.table(['Lvl', 'Name', 'Lesson', 'Main product', 'Target', 'Window', 'Model ref.'], d.levels.levels.map((L, i) => [L.level, L.name, L.core_lesson, bal[i].product, `$${fmt(L.target_net)}`, `${L.design_minutes[0]}-${L.design_minutes[1]} min`, `${fmt1(bal[i].times.reference)} min`]), [0.5, 2, 2.3, 1.3, 1.1, 1, 1], { caption: 'Campaign overview. "Model ref." is the balance model\'s completion time for a reference player.' });
   doc.h2('Level template');
   doc.numbers([
     'Opening scene (15-30 s, skippable): a character brings the opportunity.',
@@ -35,16 +35,16 @@ export function partC(doc, d, bal, figDir) {
     const r = bal[i];
     const ref = L.reference;
     const crew = Object.entries(ref.workers || {}).map(([k, v]) => `${v} ${d.role[k].name.toLowerCase()}`).join(', ') || 'Owner only';
-    const capex = L.capex.map((c) => `${c.label || ((c.count || 1) > 1 ? `${c.count} × ` : '') + (d.machine[c.id]?.name || d.vehicle[c.id]?.name || d.role[c.id]?.name || d.road[c.id]?.name)} (${fmt(capexCostSafe(d, c))} C)`).join('; ');
+    const capex = L.capex.map((c) => `${c.label || ((c.count || 1) > 1 ? `${c.count} × ` : '') + (d.machine[c.id]?.name || d.vehicle[c.id]?.name || d.role[c.id]?.name || d.road[c.id]?.name)} ($${fmt(capexCostSafe(d, c))})`).join('; ');
     doc.h2(`Level ${L.level} - ${L.name}`);
     doc.p(`__${L.story}__`, { keepNext: true });
     doc.kv([
       ['Core lesson', L.core_lesson],
       ['Milestones', L.milestones.map((m, j) => `${j + 1}. ${m}`).join('\n')],
       ['Unlocks', listUnlocks(d, L.unlocks)],
-      ['Required purchases', `${capex}\nTotal ${fmt(r.capex)} C`],
+      ['Required purchases', `${capex}\nTotal $${fmt(r.capex)}`],
       ['Reference crew', crew],
-      ['Model result', `Sells ${r.product.toLowerCase()} · ${fmt1(r.supply)} log bundles/min in · bottleneck: ${r.bottleneck} · revenue ${fmt(r.revenue)} C/min · net ${fmt(r.net)} C/min\nCompletion: casual ${fmt1(r.times.casual)} · reference ${fmt1(r.times.reference)} · optimiser ${fmt1(r.times.optimiser)} min (window ${L.design_minutes[0]}-${L.design_minutes[1]})`],
+      ['Model result', `Sells ${r.product.toLowerCase()} · ${fmt1(r.supply)} log bundles/min in · bottleneck: ${r.bottleneck} · revenue $${fmt(r.revenue)}/min · net $${fmt(r.net)}/min\nCompletion: casual ${fmt1(r.times.casual)} · reference ${fmt1(r.times.reference)} · optimiser ${fmt1(r.times.optimiser)} min (window ${L.design_minutes[0]}-${L.design_minutes[1]})`],
       ['Mentor line', `"${L.mentor_line}"`],
     ], [1.3, 5]);
   }
@@ -55,16 +55,16 @@ export function partC(doc, d, bal, figDir) {
   doc.table(['Time', 'Beat', 'Player action', 'Success signal'], [
     ['0:00', 'Loading screen: Badshah the donkey chewing; tip line', 'None (first frame under 3 s)', 'Progress bar moves'],
     ['0:05', 'Camera drifts over Sabz Vadi to an overgrown plot', 'Tap to skip', 'Ustad Karim waves'],
-    ['0:05', '"Let\'s clear this and plant." Pointer and gold ring on an empty plot', 'Tap the plot (10 C)', 'Owner walks over; seedling pops in with soil puff'],
+    ['0:05', '"Let\'s clear this and plant." Pointer and gold ring on an empty plot', 'Tap the plot ($10)', 'Owner walks over; seedling pops in with soil puff'],
     ['0:20', '"Plant row" button pulses after 2 plants', 'Tap Plant row (queues every empty plot in the row)', '12 seedlings planted'],
     ['0:55', 'Water a young tree (optional)', 'Tap watering can', 'Sparkle, growth ring speeds up'],
     ['1:10', 'Grandmother\'s old poplar glows gold', 'Tap the tree', 'Owner chops (8 s), tree falls softly, 4 bundles drop; owner stacks them (2 per trip by hand)'],
     ['1:20', 'Gate buyer Bilal arrives', 'Tap logs, tap buyer', 'First sale, coins fly to HUD (first reward under 90 s)'],
     ['1:40', 'Objective card introduced; shows next goal', 'Tap the card', 'Card expands with "show me"'],
-    ['2:00-4:00', 'Trees mature; player harvests and sells freely', 'Harvest, sell', 'Cash passes 150 C'],
-    ['4:00', 'Shop button pulses once 12 trees are planted and cash ≥ 40 C', 'Buy trolley', 'Trolley follows the owner; a whole tree (5 bundles capacity) in one trip'],
+    ['2:00-4:00', 'Trees mature; player harvests and sells freely', 'Harvest, sell', 'Cash passes $150'],
+    ['4:00', 'Shop button pulses once 12 trees are planted and cash ≥ $40', 'Buy trolley', 'Trolley follows the owner; a whole tree (5 bundles capacity) in one trip'],
     ['5:00', 'Second tree row offered', 'Buy, plant 6 more', 'Plot visibly larger'],
-    ['6:00-9:00', 'Free play towards the 550 C target; mentor tips only if idle 20 s', 'Plant, harvest, sell', 'Target bar fills'],
+    ['6:00-9:00', 'Free play towards the $450 target; mentor tips only if idle 20 s', 'Plant, harvest, sell', 'Target bar fills'],
     ['~10:00', 'Save prompt hidden; autosave toast "Saved"', 'None', 'Player can leave with progress kept'],
   ], [0.8, 3.2, 2.4, 2.6]);
   doc.bullets([

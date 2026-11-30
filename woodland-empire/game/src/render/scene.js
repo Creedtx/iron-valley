@@ -1,148 +1,395 @@
-// The three.js view of the simulation. It reads state, never writes it (bible Ch. 29).
-import * as THREE from '../../vendor/three.module.min.js';
-import {
-  PAL, mat, makeTree, makeStump, makeLogBundle, makePlot, makePerson, makeTrolley, makeShed, makeCrate,
-  makeGate, makeFence, makeBackgroundTree, makeMarker, makeDrop,
-} from './meshes.js';
+// The three.js view of the simulation (bible Ch. 23-24, 32). It reads state and never writes it.
+// Realistic pass: Blender-generated GLB models, physically based materials, ACES tone mapping,
+// an atmospheric sky that also lights the scene (PMREM environment), soft shadows, wind on trees
+// and grass, skinned and animated people. Repeated things are instanced to keep draw calls low.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { stageOf } from '../sim/world.js';
 import { pileTotal } from '../sim/sim.js';
 
 const YAW = Math.PI / 4;            // 45°
 const PITCH = (50 * Math.PI) / 180; // 50°
 const FOV = 30;
+const STAGES = ['seedling', 'young', 'growing', 'mature'];
+const PILE_MAX = 36;
+
+export const QUALITY = {
+  low: { pixelRatio: 1, shadows: false, shadowSize: 0, grass: 0, background: 18 },
+  medium: { pixelRatio: 1.5, shadows: true, shadowSize: 1024, grass: 5000, background: 36 },
+  high: { pixelRatio: 2, shadows: true, shadowSize: 2048, grass: 14000, background: 60 },
+};
+export function autoQuality() {
+  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 600;
+  const cores = navigator.hardwareConcurrency || 4;
+  const mem = navigator.deviceMemory || 4;
+  if (mobile) return cores >= 8 && mem >= 6 ? 'medium' : 'low';
+  return cores >= 8 ? 'high' : 'medium';
+}
+
+// Shared wind uniforms; every foliage, bark and grass material reads them.
+const WIND = { uTime: { value: 0 }, uStrength: { value: 1 } };
+
+function addWind(material, { amp = 0.06, flutter = 0, height = 8, instanced = false } = {}) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = WIND.uTime;
+    shader.uniforms.uStrength = WIND.uStrength;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uStrength;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        {
+          vec3 base = ${instanced ? 'vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2])' : 'vec3(modelMatrix[3][0], 0.0, modelMatrix[3][2])'};
+          float phase = base.x * 0.37 + base.z * 0.21;
+          float h = clamp(position.y / ${height.toFixed(1)}, 0.0, 1.5);
+          float sway = sin(uTime * 1.3 + phase) * 0.6 + sin(uTime * 2.1 + phase * 1.7) * 0.4;
+          transformed.x += sway * ${amp.toFixed(3)} * h * h * uStrength;
+          transformed.z += cos(uTime * 1.1 + phase) * ${(amp * 0.6).toFixed(3)} * h * h * uStrength;
+          ${flutter ? `transformed += normal * sin(uTime * 7.0 + position.x * 9.0 + position.y * 5.0) * ${flutter.toFixed(3)} * uStrength;` : ''}
+        }`);
+  };
+  material.customProgramCacheKey = () => `wind-${amp}-${flutter}-${height}-${instanced}`;
+  return material;
+}
+
+/** Instanced copy of every mesh inside a glTF node (one InstancedMesh per mesh/material). */
+class InstancedModel {
+  constructor(node, count, { wind = null, castShadow = true, receiveShadow = true } = {}) {
+    this.group = new THREE.Group();
+    this.meshes = [];
+    node.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(node.matrixWorld).invert();
+    node.traverse((o) => {
+      if (!o.isMesh) return;
+      const geo = o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      const m = o.material.clone();
+      if (wind) addWind(m, { ...wind(m), instanced: true });
+      const im = new THREE.InstancedMesh(geo, m, count);
+      im.castShadow = castShadow; im.receiveShadow = receiveShadow;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.count = 0;
+      im.frustumCulled = false;
+      this.group.add(im);
+      this.meshes.push(im);
+    });
+    this.count = 0;
+  }
+  begin() { this.count = 0; }
+  push(matrix) { for (const m of this.meshes) m.setMatrixAt(this.count, matrix); this.count++; }
+  end() { for (const m of this.meshes) { m.count = this.count; m.instanceMatrix.needsUpdate = true; } }
+}
+
+function prepareMaterial(m) {
+  if (!m) return;
+  if (m.userData?.alpha_clip || /leaves|seedling/i.test(m.name) || (m.map && m.transparent)) {
+    m.alphaTest = 0.5; m.transparent = false; m.side = THREE.DoubleSide; m.depthWrite = true;
+  }
+  if (m.map) m.map.anisotropy = 4;
+}
 
 export class View {
-  constructor(canvas, world, { reducedMotion = false } = {}) {
+  constructor(canvas, world, { reducedMotion = false, quality = 'medium' } = {}) {
     this.world = world;
     this.reducedMotion = reducedMotion;
+    this.qualityName = quality;
+    this.q = QUALITY[quality];
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.q.pixelRatio));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 0.95;
+    this.renderer.shadowMap.enabled = this.q.shadows;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(PAL.sky);
-    this.scene.fog = new THREE.Fog(PAL.sky, 70, 140);
-    this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 300);
-    const m = world.map;
-    this.cam = { x: 3.5, z: 2.5, dist: 50, targetDist: 48, minDist: 12, maxDist: 70 };
-    this.bounds = m.bounds;
+    this.scene.background = new THREE.Color(0xbcd7e6);
+    this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 600);
+    this.cam = { x: 3.5, z: 2.5, dist: 44, targetDist: 44, minDist: 10, maxDist: 75 };
+    this.bounds = world.map.bounds;
     this.particles = [];
     this.fallers = [];
     this.time = 0;
-    this.buildLights();
+    this.raycaster = new THREE.Raycaster();
+    this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this.ready = false;
+  }
+
+  // ------------------------------------------------------------ loading
+  async load(onProgress = () => {}) {
+    const loader = new GLTFLoader();
+    // Relative to the page, so the same code works from game/ and from the packaged bundle.
+    const base = new URL('assets/', document.baseURI).href;
+    const files = ['trees.glb', 'props.glb', 'owner.glb', 'bilal.glb'];
+    let done = 0;
+    const gl = await Promise.all(files.map((f) => loader.loadAsync(`${base}models/${f}`).then((g) => { onProgress(++done / (files.length + 2)); return g; })));
+    const tl = new THREE.TextureLoader();
+    const tex = async (n, srgb) => {
+      const t = await tl.loadAsync(`${base}textures/${n}`);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
+    const [grass, grassN, path, pathN] = await Promise.all([tex('grass.webp', true), tex('grass_n.webp'), tex('path.webp', true), tex('path_n.webp')]);
+    onProgress((files.length + 1) / (files.length + 2));
+    this.assets = { trees: gl[0], props: gl[1], owner: gl[2], bilal: gl[3], grass, grassN, path, pathN };
+    for (const g of gl) {
+      g.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        prepareMaterial(o.material);
+        o.castShadow = true; o.receiveShadow = true;
+      });
+    }
+    this.buildSky();
     this.buildGround();
     this.buildStatic();
     this.buildDynamic();
-    this.raycaster = new THREE.Raycaster();
-    this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this.buildPeople();
+    this.ready = true;
+    onProgress(1);
   }
 
-  buildLights() {
-    const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x7aa05a, 1.25);
-    const sun = new THREE.DirectionalLight(0xfff3dd, 2.1);
-    sun.position.set(-18, 30, 14);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 22, bottom: -22, near: 1, far: 80 });
-    sun.shadow.bias = -0.0008;
-    this.scene.add(hemi, sun);
+  node(gltf, name) {
+    const n = gltf.scene.getObjectByName(name);
+    if (!n) throw new Error(`model ${name} is missing from the asset build`);
+    return n;
+  }
+
+  buildSky() {
+    const sky = new Sky();
+    sky.scale.setScalar(4000);
+    const u = sky.material.uniforms;
+    u.turbidity.value = 4; u.rayleigh.value = 1.4; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82;
+    this.sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 42), THREE.MathUtils.degToRad(215));
+    u.sunPosition.value.copy(this.sunDir);
+    this.scene.add(sky);
+    // Image-based lighting from the same sky.
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const envScene = new THREE.Scene();
+    const sky2 = new Sky();
+    sky2.scale.setScalar(1000);
+    for (const [k, v] of Object.entries(u)) if (sky2.material.uniforms[k]) sky2.material.uniforms[k].value = v.value?.clone ? v.value.clone() : v.value;
+    envScene.add(sky2);
+    this.scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+    this.scene.environmentIntensity = 0.55;
+    this.scene.fog = new THREE.Fog(0xcfe0e6, 90, 260);
+    const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
+    sun.castShadow = this.q.shadows;
+    if (this.q.shadows) {
+      sun.shadow.mapSize.set(this.q.shadowSize, this.q.shadowSize);
+      Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 26, bottom: -26, near: 5, far: 160 });
+      sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
+    }
+    this.scene.add(sun, sun.target);
+    this.scene.add(new THREE.HemisphereLight(0xdfefff, 0x5d7a3a, 0.35));
+    this.sun = sun;
   }
 
   buildGround() {
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240, 1, 1), mat(PAL.grass));
+    const a = this.assets;
+    a.grass.repeat.set(70, 70); a.grassN.repeat.set(70, 70);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ map: a.grass, normalMap: a.grassN, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 1 }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     this.scene.add(ground);
-    // Lane from the gate to the village
     const m = this.world.map;
+    const pathMat = (rx, ry) => {
+      const t = a.path.clone(); t.repeat.set(rx, ry); t.needsUpdate = true;
+      const n = a.pathN.clone(); n.repeat.set(rx, ry); n.needsUpdate = true;
+      return new THREE.MeshStandardMaterial({ map: t, normalMap: n, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 });
+    };
     const [[ax, az], [bx, bz]] = m.lane;
-    const len = Math.hypot(bx - ax, bz - az) + 40;
-    const lane = new THREE.Mesh(new THREE.PlaneGeometry(len, 3.2), mat(PAL.path));
+    const len = Math.hypot(bx - ax, bz - az) + 60;
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(len, 3.4), pathMat(len / 4, 1));
     lane.rotation.x = -Math.PI / 2; lane.rotation.z = -Math.atan2(bz - az, bx - ax);
-    lane.position.set(ax + (bx - ax) / 2 + 14, 0.02, az + (bz - az) / 2 + 4); lane.receiveShadow = true;
+    const dir = new THREE.Vector2(bx - ax, bz - az).normalize();
+    lane.position.set(ax + dir.x * (len / 2 - 1), 0.02, az + dir.y * (len / 2 - 1)); lane.receiveShadow = true;
     this.scene.add(lane);
-    // Yard patch around the shed and pile
-    const yard = new THREE.Mesh(new THREE.CircleGeometry(4.2, 12), mat(0xd9c48f));
-    yard.rotation.x = -Math.PI / 2; yard.position.set(m.log_pile.pos[0] + 1.8, 0.015, m.log_pile.pos[1] - 2.6); yard.receiveShadow = true;
+    const yard = new THREE.Mesh(new THREE.CircleGeometry(4.6, 24), pathMat(2.5, 2.5));
+    yard.rotation.x = -Math.PI / 2; yard.position.set(m.log_pile.pos[0] + 1.6, 0.025, m.log_pile.pos[1] - 2.6); yard.receiveShadow = true;
     this.scene.add(yard);
+    this.buildGrass();
+  }
+
+  /** Instanced grass clumps with wind, kept off the plots, yard, lane and shed. */
+  buildGrass() {
+    const n = this.q.grass;
+    if (!n) return;
+    const blades = 3, pos = [], col = [];
+    for (let b = 0; b < blades; b++) {
+      const a = (b / blades) * Math.PI;
+      const dx = Math.cos(a) * 0.05, dz = Math.sin(a) * 0.05, h = 0.32 + b * 0.05, lean = 0.06;
+      pos.push(-dx, 0, -dz, dx, 0, dz, lean * Math.cos(a + 1), h, lean * Math.sin(a + 1));
+      col.push(0.035, 0.075, 0.012, 0.035, 0.075, 0.012, 0.16, 0.26, 0.05); // linear colours: dark base, light tip
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    // Normals point up so blades shade like the ground they grow from (no bright back faces).
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length / 3).fill([0, 1, 0]).flat(), 3));
+    const mat = addWind(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 }), { amp: 0.12, height: 0.4, instanced: true });
+    const im = new THREE.InstancedMesh(geo, mat, n);
+    im.receiveShadow = true;
+    const m = this.world.map;
+    let seed = 99;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const blocked = (x, z) => (Math.abs(x) < 9.6 && z > -4.8 && z < 4.8)
+      || Math.hypot(x - m.log_pile.pos[0] - 1.6, z - m.log_pile.pos[1] + 2.6) < 5
+      || (x > m.shed.pos[0] - 2.6 && x < m.shed.pos[0] + 2.6 && z > m.shed.pos[1] - 2 && z < m.shed.pos[1] + 2)
+      || (x > 10 && z > 2 && Math.abs((z - 4.5) - (x - 12) * 0.375) < 2.4);
+    let i = 0;
+    for (let tries = 0; i < n && tries < n * 4; tries++) {
+      const r = 3 + Math.pow(rnd(), 0.8) * 42, a = rnd() * Math.PI * 2;
+      const x = 2 + Math.cos(a) * r, z = Math.sin(a) * r;
+      if (blocked(x, z)) continue;
+      const k = 0.7 + rnd() * 0.8;
+      im.setMatrixAt(i++, mtx.compose(p.set(x, 0, z), q.setFromAxisAngle(up, rnd() * Math.PI), s.set(k, k * (0.8 + rnd() * 0.5), k)));
+    }
+    im.count = i;
+    this.scene.add(im);
   }
 
   buildStatic() {
     const m = this.world.map;
-    const shed = makeShed(); shed.position.set(m.shed.pos[0], 0, m.shed.pos[1]); this.scene.add(shed);
-    this.crate = makeCrate(); this.crate.position.set(m.seedling_crate.pos[0], 0, m.seedling_crate.pos[1]); this.scene.add(this.crate);
-    const gate = makeGate(); gate.position.set(m.gate.pos[0], 0, m.gate.pos[1]); gate.rotation.y = Math.PI / 2 - 0.35; this.scene.add(gate);
+    const P = this.assets.props;
+    const place = (name, x, z, ry = 0, s = 1) => { const o = this.node(P, name).clone(); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(s); this.scene.add(o); return o; };
+    place('shed', m.shed.pos[0], m.shed.pos[1], 0);
+    place('seedling_crate', m.seedling_crate.pos[0], m.seedling_crate.pos[1], 0.3);
+    place('gate', m.gate.pos[0], m.gate.pos[1], -Math.PI / 2 - 0.35);
+    place('weighing_scale', m.buyer_spot.pos[0] + 1.3, m.buyer_spot.pos[1] - 0.6, 0.4);
+    for (let i = 0; i < 4; i++) place('village_house', 36 + i * 9, 14 + (i % 2) * 8, Math.PI + 0.35 + i * 0.1, 1);
+    // Fence along the woodlot boundary (instanced 2 m segments).
     const b = m.bounds;
-    this.scene.add(makeFence([[m.gate.pos[0] - 0.4, m.gate.pos[1] - 1.8], [b.maxX - 3, b.minZ + 2], [b.minX + 2, b.minZ + 2], [b.minX + 2, b.maxZ - 2], [m.gate.pos[0] - 1.6, b.maxZ - 2]]));
-    // Background: hills and trees outside the plot (deterministic placement)
+    const path = [[m.gate.pos[0] - 0.4, m.gate.pos[1] - 2], [b.maxX - 3, b.minZ + 2], [b.minX + 2, b.minZ + 2], [b.minX + 2, b.maxZ - 2], [m.gate.pos[0] - 1.6, b.maxZ - 2]];
+    const segs = [];
+    for (let i = 0; i < path.length - 1; i++) {
+      const [ax, az] = path[i], [bx, bz] = path[i + 1];
+      const len = Math.hypot(bx - ax, bz - az), n = Math.round(len / 2);
+      for (let k = 0; k < n; k++) segs.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, -Math.atan2(bz - az, bx - ax), len / n / 2]);
+    }
+    const fence = new InstancedModel(this.node(P, 'fence_segment'), segs.length);
+    const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    fence.begin();
+    for (const [x, z, ry, sx] of segs) fence.push(mtx.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, ry), new THREE.Vector3(sx, 1, 1)));
+    fence.end();
+    this.scene.add(fence.group);
+    // Windbreak rows of poplars around the fields, as on real farms.
+    const T = this.assets.trees;
+    const bgNodes = [0, 1, 2].map((i) => new InstancedModel(this.node(T, `poplar_bg${i}`), 80, { wind: (mm) => ({ amp: 0.09, flutter: /leaves/.test(mm.name) ? 0.025 : 0, height: 9 }) }));
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 70; i++) {
-      const a = rnd() * Math.PI * 2, r = 26 + rnd() * 40;
-      const x = Math.cos(a) * r + 2, z = Math.sin(a) * r - 4;
-      if (x > 14 && z > 2 && z < 16) continue; // keep the lane clear
-      const t = makeBackgroundTree(rnd() < 0.45 ? 'pine' : rnd() < 0.5 ? 'orchard' : 'round', 0.8 + rnd() * 0.9);
-      t.position.set(x, 0, z); this.scene.add(t);
+    bgNodes.forEach((nd) => nd.begin());
+    const rows = [[[-30, -22], [38, -22]], [[-30, -22], [-30, 26]], [[-24, 30], [8, 30]]];
+    let count = 0;
+    for (const [[ax, az], [bx, bz]] of rows) {
+      const len = Math.hypot(bx - ax, bz - az);
+      for (let d = 0; d < len && count < this.q.background; d += 3.2 + rnd() * 1.4) {
+        const x = ax + ((bx - ax) * d) / len + (rnd() - 0.5), z = az + ((bz - az) * d) / len + (rnd() - 0.5);
+        const s = 0.85 + rnd() * 0.35;
+        bgNodes[count % 3].push(mtx.compose(new THREE.Vector3(x, 0, z), q.setFromAxisAngle(up, rnd() * 6.28), new THREE.Vector3(s, s, s)));
+        count++;
+      }
     }
+    bgNodes.forEach((nd) => { nd.end(); this.scene.add(nd.group); });
+    // Distant hills
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x4f7a45, roughness: 1 });
     for (let i = 0; i < 9; i++) {
-      const hill = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat(i % 2 ? PAL.forest : 0x3f8a52));
+      const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), hillMat);
       const a = -Math.PI * 0.95 + i * 0.25;
-      hill.scale.set(18 + (i % 3) * 6, 8 + (i % 4) * 3, 14);
-      hill.position.set(Math.cos(a) * 95, -2, Math.sin(a) * 85 - 10);
+      hill.scale.set(40 + (i % 3) * 12, 14 + (i % 4) * 5, 30);
+      hill.position.set(Math.cos(a) * 190, -4, Math.sin(a) * 170 - 20);
       this.scene.add(hill);
-    }
-    // Village roofs along the lane (Sabz Vadi)
-    for (let i = 0; i < 5; i++) {
-      const h = new THREE.Group();
-      const w = new THREE.Mesh(new THREE.BoxGeometry(3, 2.2, 3), mat([PAL.cream, 0xf6d7a7, 0xe9f1d0][i % 3])); w.position.y = 1.1; w.castShadow = true;
-      const r = new THREE.Mesh(new THREE.ConeGeometry(2.5, 1.4, 4), mat([PAL.coral, PAL.teal, 0xd9534f][i % 3])); r.position.y = 2.9; r.rotation.y = Math.PI / 4;
-      h.add(w, r); h.position.set(34 + i * 5, 0, 13 + (i % 2) * 6); this.scene.add(h);
     }
   }
 
   buildDynamic() {
-    const w = this.world;
-    this.plotViews = w.plots.map((p, i) => {
-      const g = new THREE.Group(); g.position.set(p.x, 0, p.z);
-      const open = makePlot(false), locked = makePlot(true);
-      const tree = makeTree('poplar', i); tree.visible = false;
-      const stump = makeStump(); stump.visible = false;
-      const marker = makeMarker(); marker.position.y = 5.4; marker.visible = false;
-      const droplet = makeDrop(); droplet.position.y = 2.6; droplet.visible = false;
-      g.add(open, locked, tree, stump, marker, droplet);
+    const w = this.world, T = this.assets.trees, P = this.assets.props;
+    const n = w.plots.length;
+    const wind = (mm) => ({ amp: 0.07, flutter: /leaves/.test(mm.name) ? 0.02 : 0, height: 7.6 });
+    this.treeSets = Object.fromEntries(STAGES.map((st) => [st, new InstancedModel(this.node(T, `poplar_${st}`), n, { wind })]));
+    for (const s of Object.values(this.treeSets)) this.scene.add(s.group);
+    this.plots = new InstancedModel(this.node(P, 'plot'), n, { castShadow: false });
+    this.scene.add(this.plots.group);
+    this.stumps = new InstancedModel(this.node(P, 'stump'), n + 1);
+    this.scene.add(this.stumps.group);
+    this.bundles = new InstancedModel(this.node(P, 'log_bundle'), PILE_MAX + 24);
+    this.scene.add(this.bundles.group);
+    // "For sale" posts on plots not yet bought
+    const signMat = new THREE.MeshStandardMaterial({ color: 0xf3e7c9, roughness: 0.8 });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.9 });
+    this.signs = w.plots.map((p) => {
+      const g = new THREE.Group();
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, 0.08), postMat); post.position.y = 0.5;
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.04), signMat); board.position.y = 0.95;
+      post.castShadow = board.castShadow = true;
+      g.add(post, board); g.position.set(p.x + 0.8, 0, p.z + 0.8); g.rotation.y = 0.6;
       this.scene.add(g);
-      return { g, open, locked, tree, stump, marker, droplet, scale: 0, pop: 0, lastStage: null };
+      return g;
     });
     const m = w.map;
-    this.oldTree = makeTree('poplar', 99); this.oldTree.scale.setScalar(1.25);
-    this.oldTree.position.set(m.old_tree.pos[0], 0, m.old_tree.pos[1]); this.scene.add(this.oldTree);
-    this.oldMarker = makeMarker(); this.oldMarker.position.set(m.old_tree.pos[0], 6.6, m.old_tree.pos[1]); this.scene.add(this.oldMarker);
-    this.oldStump = makeStump(); this.oldStump.scale.setScalar(1.3); this.oldStump.position.copy(this.oldTree.position); this.oldStump.visible = false; this.scene.add(this.oldStump);
-    this.owner = makePerson({ shirt: PAL.teal, hat: PAL.cream }); this.scene.add(this.owner);
-    this.trolley = makeTrolley(); this.trolley.visible = false; this.scene.add(this.trolley);
-    this.buyer = makePerson({ shirt: 0x2980b9, trousers: 0xe9e2cf, hat: 0xffffff, cap: true }); this.buyer.visible = false; this.scene.add(this.buyer);
-    this.pileBundles = [];
-    for (let i = 0; i < 40; i++) {
-      const b = makeLogBundle(); b.visible = false;
-      const layer = Math.floor(i / 8), k = i % 8;
-      b.position.set(m.log_pile.pos[0] + (k % 4) * 0.62 - 0.9, layer * 0.48, m.log_pile.pos[1] + Math.floor(k / 4) * 1.15 - 0.6);
-      this.scene.add(b); this.pileBundles.push(b);
-    }
-    this.dropViews = new Map();
-    this.ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.08, 6, 32), mat(PAL.gold, { emissive: 0x806000 }));
-    this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.12; this.ring.visible = false; this.scene.add(this.ring);
+    this.oldTree = this.node(T, 'poplar_old').clone();
+    this.oldTree.position.set(m.old_tree.pos[0], 0, m.old_tree.pos[1]);
+    this.oldTree.traverse((o) => { if (o.isMesh) o.material = addWind(o.material.clone(), { amp: 0.08, flutter: /leaves/.test(o.material.name) ? 0.02 : 0, height: 9.6 }); });
+    this.scene.add(this.oldTree);
+    this.trolley = this.node(P, 'hand_trolley').clone();
+    this.trolley.visible = false;
+    this.trolleyLoad = this.node(P, 'log_bundle').clone();
+    this.trolleyLoad.position.set(0, 0.45, 0); this.trolleyLoad.rotation.y = Math.PI / 2; this.trolleyLoad.scale.setScalar(0.8);
+    this.trolley.add(this.trolleyLoad);
+    this.scene.add(this.trolley);
+    // Markers: gold leaf over mature trees, water drop over thirsty young trees, FTUE ring
+    const gold = new THREE.MeshStandardMaterial({ color: 0xf5c542, emissive: 0x8a6400, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3 });
+    const water = new THREE.MeshStandardMaterial({ color: 0x69c6e8, emissive: 0x1f6d8a, emissiveIntensity: 0.5, roughness: 0.1, transparent: true, opacity: 0.9 });
+    this.markers = w.plots.map(() => { const mk = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), gold); mk.visible = false; this.scene.add(mk); return mk; });
+    this.drops = w.plots.map(() => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), water); d.scale.y = 1.4; d.visible = false; this.scene.add(d); return d; });
+    this.oldMarker = new THREE.Mesh(new THREE.OctahedronGeometry(0.34), gold);
+    this.oldMarker.position.set(m.old_tree.pos[0], 10.6, m.old_tree.pos[1]); this.scene.add(this.oldMarker);
+    this.ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.07, 8, 48), gold);
+    this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.15; this.ring.visible = false; this.scene.add(this.ring);
+    this.scratch = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) };
     this.prevOwner = null;
+  }
+
+  buildPeople() {
+    const make = (gltf) => {
+      const root = SkeletonUtils.clone(gltf.scene);
+      const mixer = new THREE.AnimationMixer(root);
+      const actions = {};
+      for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+      root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      const find = (suffix) => { let f = null; root.traverse((o) => { if (!f && o.name.endsWith(suffix)) f = o; }); return f; };
+      const person = { root, mixer, actions, current: null, axe: find('_axe'), can: find('_can') };
+      if (person.axe) person.axe.visible = false;
+      if (person.can) person.can.visible = false;
+      this.scene.add(root);
+      return person;
+    };
+    this.owner = make(this.assets.owner);
+    this.buyer = make(this.assets.bilal);
+    this.buyer.root.visible = false;
+    this.ownerLoad = this.node(this.assets.props, 'log_bundle').clone();
+    this.ownerLoad.scale.setScalar(0.5);
+    this.ownerLoad.visible = false;
+    this.scene.add(this.ownerLoad);
+    this.play(this.owner, 'idle');
+    this.play(this.buyer, 'idle');
+  }
+
+  play(person, name, fade = 0.25) {
+    if (person.current === name || !person.actions[name]) return;
+    const next = person.actions[name];
+    next.reset().setEffectiveWeight(1).fadeIn(fade).play();
+    if (person.current) person.actions[person.current].fadeOut(fade);
+    person.current = name;
+    if (person.axe) person.axe.visible = name === 'chop';
+    if (person.can) person.can.visible = name === 'water';
   }
 
   resize(w, h) {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    // Fit the woodlot width on narrow (portrait) screens.
     const hfov = 2 * Math.atan(Math.tan((FOV * Math.PI) / 360) * this.camera.aspect);
-    // Portrait phones cannot fit the whole woodlot; frame the plots and let the player pan.
     const fit = Math.min(95, 19 / Math.tan(hfov / 2));
-    this.cam.maxDist = Math.max(70, fit + 10);
-    this.cam.targetDist = this.cam.dist = Math.min(this.cam.maxDist, Math.max(50, fit));
+    this.cam.maxDist = Math.max(75, fit + 10);
+    this.cam.targetDist = this.cam.dist = Math.min(this.cam.maxDist, Math.max(44, fit));
     if (this.camera.aspect < 0.8) { this.cam.x = 1.5; this.cam.z = 0.5; }
   }
 
@@ -151,32 +398,31 @@ export class View {
   zoom(factor) { this.cam.targetDist = Math.min(this.cam.maxDist, Math.max(this.cam.minDist, this.cam.targetDist * factor)); }
   focus(x, z) { this.cam.fx = x; this.cam.fz = z; }
   clampCam() { const b = this.bounds; this.cam.x = Math.min(b.maxX, Math.max(b.minX, this.cam.x)); this.cam.z = Math.min(b.maxZ, Math.max(b.minZ, this.cam.z)); }
-  /** Screen-space drag (pixels) to world pan along the camera's ground axes. */
   dragPan(dxPx, dyPx, heightPx) {
     const worldPerPx = (2 * this.cam.dist * Math.tan((FOV * Math.PI) / 360)) / heightPx;
-    const rx = Math.cos(YAW), rz = -Math.sin(YAW); // camera right on the ground
-    const fx = -Math.sin(YAW), fz = -Math.cos(YAW); // camera forward on the ground
-    this.pan((-dxPx * rx + dyPx * fx / Math.sin(PITCH)) * worldPerPx, (-dxPx * rz + dyPx * fz / Math.sin(PITCH)) * worldPerPx);
+    const rx = Math.cos(YAW), rz = -Math.sin(YAW);
+    const fx = -Math.sin(YAW), fz = -Math.cos(YAW);
+    this.pan((-dxPx * rx + (dyPx * fx) / Math.sin(PITCH)) * worldPerPx, (-dxPx * rz + (dyPx * fz) / Math.sin(PITCH)) * worldPerPx);
   }
   updateCamera(dt) {
     const c = this.cam;
-    if (c.fx !== undefined) { c.x += (c.fx - c.x) * Math.min(1, dt * 3); c.z += (c.fz - c.z) * Math.min(1, dt * 3); if (Math.hypot(c.fx - c.x, c.fz - c.z) < 0.05) c.fx = c.fz = undefined; }
+    if (c.fx !== undefined) {
+      c.x += (c.fx - c.x) * Math.min(1, dt * 3); c.z += (c.fz - c.z) * Math.min(1, dt * 3);
+      if (Math.hypot(c.fx - c.x, c.fz - c.z) < 0.05) c.fx = c.fz = undefined;
+    }
     c.dist += (c.targetDist - c.dist) * Math.min(1, dt * 8);
-    // Fog follows the zoom so distant framing never hides the woodlot.
-    this.scene.fog.near = c.dist + 25; this.scene.fog.far = c.dist + 110;
     const h = Math.sin(PITCH) * c.dist, r = Math.cos(PITCH) * c.dist;
     this.camera.position.set(c.x + Math.sin(YAW) * r, h, c.z + Math.cos(YAW) * r);
     this.camera.lookAt(c.x, 0, c.z);
+    // keep the shadow frustum on what the camera sees
+    if (this.sun) { this.sun.target.position.set(c.x, 0, c.z); this.sun.position.copy(this.sunDir).multiplyScalar(70).add(this.sun.target.position); }
   }
-
-  /** Screen point (CSS px) -> ground point {x, z}. */
   pick(px, py, w, h) {
     const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
     const p = new THREE.Vector3();
     return this.raycaster.ray.intersectPlane(this.groundPlane, p) ? { x: p.x, z: p.z } : null;
   }
-  /** World point -> screen (CSS px), or null if behind the camera. */
   project(x, y, z, w, h) {
     const v = new THREE.Vector3(x, y, z).project(this.camera);
     if (v.z > 1) return null;
@@ -185,132 +431,144 @@ export class View {
 
   // ------------------------------------------------------------ effects
   burst(x, y, z, color, n = 8, spread = 1.2, up = 2) {
+    if (!this.ready) return;
     if (this.reducedMotion) n = Math.ceil(n / 3);
     for (let i = 0; i < n; i++) {
-      const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.08 + Math.random() * 0.06, 0), mat(color, { transparent: true }));
+      const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05 + Math.random() * 0.05, 0), new THREE.MeshStandardMaterial({ color, roughness: 1, transparent: true }));
       p.position.set(x, y, z);
       this.scene.add(p);
       this.particles.push({ m: p, vx: (Math.random() - 0.5) * spread * 2, vy: up * (0.5 + Math.random()), vz: (Math.random() - 0.5) * spread * 2, life: 0.9 + Math.random() * 0.4 });
     }
   }
-  fell(x, z, scale, dir) {
-    const t = makeTree('poplar', 1); t.scale.setScalar(scale); t.position.set(x, 0, z);
+  fell(x, z, name, dir) {
+    const t = this.node(this.assets.trees, name).clone();
+    t.position.set(x, 0, z);
     this.scene.add(t);
     this.fallers.push({ m: t, t: 0, dir });
   }
-
   onEvent(e, state) {
+    if (!this.ready) return;
     const w = this.world;
     const P = (id) => w.plots[id];
     switch (e.type) {
-      case 'planted': { const p = P(e.plot); this.burst(p.x, 0.2, p.z, PAL.soil, 10, 0.8, 2); this.plotViews[e.plot].pop = 1; break; }
-      case 'watered': { const p = P(e.plot); this.burst(p.x, 1.5, p.z, PAL.water, 10, 0.6, 1); break; }
-      case 'stage': this.plotViews[e.plot].pop = 1; break;
+      case 'planted': { const p = P(e.plot); this.burst(p.x, 0.2, p.z, 0x6e4528, 10, 0.8, 2); break; }
+      case 'watered': { const p = P(e.plot); this.burst(p.x, 1.0, p.z, 0x69c6e8, 12, 0.5, 1); break; }
       case 'felled': {
         const [x, z] = e.plot === 'old' ? w.map.old_tree.pos : [P(e.plot).x, P(e.plot).z];
-        this.fell(x, z, e.plot === 'old' ? 1.25 : 1, Math.atan2(x - state.owner.x, z - state.owner.z));
-        this.burst(x, 0.6, z, PAL.leaf, 14, 1.6, 2.5);
+        this.fell(x, z, e.plot === 'old' ? 'poplar_old' : 'poplar_mature', Math.atan2(x - state.owner.x, z - state.owner.z));
+        this.burst(x, 1.0, z, 0x5f9a3a, 16, 1.6, 2.5);
         break;
       }
-      case 'stacked': { const [x, z] = w.map.log_pile.pos; this.burst(x, 0.8, z, 0xe8c58f, 6, 0.6, 1.5); break; }
+      case 'stacked': { const [x, z] = w.map.log_pile.pos; this.burst(x, 0.8, z, 0xd8b98a, 6, 0.6, 1.5); break; }
+      case 'sold': this.play(this.buyer, 'cheer'); this.cheerUntil = this.time + 1.6; break;
       default: break;
     }
   }
 
   // ------------------------------------------------------------ per-frame update
   update(state, alpha, dt, ui = {}) {
+    if (!this.ready) return;
     const w = this.world;
+    const S = this.scratch;
     this.time += dt;
-    const sway = this.reducedMotion ? 0 : 1;
-    // Plots and trees
+    WIND.uTime.value = this.time;
+    WIND.uStrength.value = this.reducedMotion ? 0.25 : 1;
+    // Trees per stage (instanced), plots, stumps, markers
+    for (const s of Object.values(this.treeSets)) s.begin();
+    this.plots.begin(); this.stumps.begin();
     w.plots.forEach((pd, i) => {
-      const v = this.plotViews[i], p = state.plots[i];
-      v.open.visible = p.open; v.locked.visible = !p.open;
-      v.open.getObjectByName('weeds').visible = p.open && !p.sp && !p.stump && !state.stats.planted;
-      v.stump.visible = p.stump > 0;
-      v.tree.visible = !!p.sp;
+      const p = state.plots[i];
+      this.signs[i].visible = !p.open;
+      if (p.open) this.plots.push(S.m.compose(S.v.set(pd.x, 0, pd.z), S.q.identity(), S.s.set(1, 1, 1)));
+      if (p.stump > 0) this.stumps.push(S.m.compose(S.v.set(pd.x, 0, pd.z), S.q.setFromAxisAngle(S.up, i), S.s.set(1, 1, 1)));
+      let showMarker = false, showDrop = false;
       if (p.sp) {
-        const target = 0.16 + 0.84 * Math.pow(p.prog, 0.85);
-        v.scale += (target - v.scale) * Math.min(1, dt * 6);
-        const popS = v.pop > 0 ? 1 + Math.sin(v.pop * Math.PI) * 0.15 : 1;
-        v.pop = Math.max(0, v.pop - dt * 2.5);
-        v.tree.scale.setScalar(v.scale * popS);
-        v.tree.rotation.z = Math.sin(this.time * 1.3 + i) * 0.025 * sway * v.scale;
-        const crown = v.tree.getObjectByName('crown');
-        crown.material = mat(p.prog >= 1 ? PAL.poplar : p.prog > 0.55 ? 0x9ccc5a : 0xb7e07a);
         const stage = stageOf(w, p.prog);
-        v.marker.visible = stage === 'mature';
-        v.marker.position.y = 5.2 + Math.sin(this.time * 3 + i) * 0.15 * sway;
-        v.marker.rotation.y = this.time * 2;
-        v.droplet.visible = stage === 'young' && p.wStage !== 'young';
-        v.droplet.position.y = 2.1 + Math.sin(this.time * 4 + i) * 0.12 * sway;
-      } else { v.scale = 0; v.marker.visible = false; v.droplet.visible = false; }
+        const span = { seedling: [0, 0.2], young: [0.2, 0.55], growing: [0.55, 1], mature: [1, 1] }[stage];
+        const k = span[1] > span[0] ? (p.prog - span[0]) / (span[1] - span[0]) : 1;
+        const sc = stage === 'mature' ? 1 : 0.72 + 0.28 * k;
+        this.treeSets[stage].push(S.m.compose(S.v.set(pd.x, 0.06, pd.z), S.q.setFromAxisAngle(S.up, i * 1.7), S.s.set(sc, sc, sc)));
+        showMarker = stage === 'mature';
+        showDrop = stage === 'young' && p.wStage !== 'young';
+      }
+      const mk = this.markers[i];
+      mk.visible = showMarker;
+      if (showMarker) { mk.position.set(pd.x, 8.6 + Math.sin(this.time * 3 + i) * 0.2, pd.z); mk.rotation.y = this.time * 2; }
+      const dr = this.drops[i];
+      dr.visible = showDrop;
+      if (showDrop) dr.position.set(pd.x, 3.0 + Math.sin(this.time * 4 + i) * 0.12, pd.z);
     });
-    // Old tree
-    const ot = state.oldTree;
+    const ot = state.oldTree, m = w.map;
     this.oldTree.visible = ot.state === 'mature';
     this.oldMarker.visible = ot.state === 'mature';
-    this.oldMarker.position.y = 6.6 + Math.sin(this.time * 3) * 0.15 * sway; this.oldMarker.rotation.y = this.time * 2;
-    this.oldStump.visible = ot.state === 'stump';
-    this.oldTree.rotation.z = Math.sin(this.time * 1.1) * 0.02 * sway;
-    // Owner (interpolated between sim ticks)
+    this.oldMarker.position.y = 10.6 + Math.sin(this.time * 3) * 0.2; this.oldMarker.rotation.y = this.time * 2;
+    if (ot.state === 'stump') this.stumps.push(S.m.compose(S.v.set(m.old_tree.pos[0], 0, m.old_tree.pos[1]), S.q.identity(), S.s.set(1.4, 1.2, 1.4)));
+    for (const s of Object.values(this.treeSets)) s.end();
+    this.plots.end(); this.stumps.end();
+    // Log bundles: pile by the shed (3 wide, 2 deep, layered) and drops under felled trees
+    this.bundles.begin();
+    const total = Math.min(PILE_MAX, pileTotal(state));
+    for (let i = 0; i < total; i++) {
+      const layer = Math.floor(i / 6), k = i % 6;
+      const x = m.log_pile.pos[0] - 0.65 + (k % 3) * 0.65 + (layer % 2) * 0.1, z = m.log_pile.pos[1] - 0.65 + Math.floor(k / 3) * 1.3;
+      this.bundles.push(S.m.compose(S.v.set(x, layer * 0.5, z), S.q.identity(), S.s.set(1, 1, 1)));
+    }
+    for (const d of state.drops) {
+      const sc = 0.7 + 0.08 * Math.min(4, d.qty);
+      this.bundles.push(S.m.compose(S.v.set(d.x, 0, d.z), S.q.setFromAxisAngle(S.up, d.id * 0.9), S.s.set(sc, sc, sc)));
+    }
+    this.bundles.end();
+    // Owner: interpolated position, animation by job
     const o = state.owner;
     const prev = this.prevOwner || { x: o.x, z: o.z };
     const ox = prev.x + (o.x - prev.x) * alpha, oz = prev.z + (o.z - prev.z) * alpha;
-    this.owner.position.set(ox, 0, oz);
+    const R = this.owner.root;
+    R.position.set(ox, 0, oz);
+    let dr = o.dir - R.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+    R.rotation.y += dr * Math.min(1, dt * 10);
     const moving = Math.hypot(o.x - prev.x, o.z - prev.z) > 0.001;
-    const desired = o.dir;
-    let dr = desired - this.owner.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
-    this.owner.rotation.y += dr * Math.min(1, dt * 10);
-    const working = o.job && o.t > 0 && ['harvest', 'harvest_old', 'plant', 'water'].includes(o.job.k);
-    const bob = moving ? Math.abs(Math.sin(this.time * 10)) * 0.08 : 0;
-    this.owner.getObjectByName('body').position.y = 0.85 + bob;
-    this.owner.getObjectByName('head').position.y = 1.42 + bob;
-    this.owner.getObjectByName('hat').position.y = 1.62 + bob;
-    const tool = this.owner.getObjectByName('tool');
-    tool.visible = !!working && (o.job.k === 'harvest' || o.job.k === 'harvest_old');
-    tool.rotation.x = working ? Math.sin(this.time * 12) * 0.9 : 0;
-    const armR = this.owner.getObjectByName('armR');
-    armR.rotation.x = working ? Math.sin(this.time * 12) * 0.9 : moving ? Math.sin(this.time * 10) * 0.5 : 0;
-    this.owner.getObjectByName('armL').rotation.x = moving ? -Math.sin(this.time * 10) * 0.5 : 0;
+    const working = o.job && o.t > 0 ? o.job.k : null;
     const hasTrolley = !!state.owned.hand_trolley;
-    this.trolley.visible = hasTrolley;
-    this.owner.getObjectByName('load').visible = !!o.carry && !hasTrolley;
-    if (hasTrolley) {
-      const back = 1.0;
-      const tx = ox - Math.sin(this.owner.rotation.y) * back, tz = oz - Math.cos(this.owner.rotation.y) * back;
-      this.trolley.position.set(tx, 0, tz);
-      this.trolley.rotation.y = this.owner.rotation.y + Math.PI / 2;
-      this.trolley.getObjectByName('load').visible = !!o.carry;
+    let anim = 'idle';
+    if (working === 'harvest' || working === 'harvest_old') anim = 'chop';
+    else if (working === 'plant') anim = 'plant';
+    else if (working === 'water') anim = 'water';
+    else if (moving) anim = hasTrolley ? 'push' : o.carry ? 'carry' : 'walk';
+    else if (o.carry && !hasTrolley) anim = 'carry';
+    this.play(this.owner, anim);
+    this.owner.mixer.update(anim === 'carry' && !moving ? 0 : dt);
+    this.ownerLoad.visible = !!o.carry && !hasTrolley;
+    if (this.ownerLoad.visible) {
+      const a = R.rotation.y;
+      this.ownerLoad.position.set(ox - Math.cos(a) * 0.2, 1.5, oz + Math.sin(a) * 0.2);
+      this.ownerLoad.rotation.set(0, a, 0);
     }
-    // Buyer
-    const m = w.map;
-    const b = state.buyer;
-    this.buyer.visible = b.state !== 'away';
+    this.trolley.visible = hasTrolley;
+    if (hasTrolley) {
+      const a = R.rotation.y;
+      this.trolley.position.set(ox + Math.sin(a) * 1.35, 0, oz + Math.cos(a) * 1.35);
+      this.trolley.rotation.y = a + Math.PI / 2;
+      this.trolleyLoad.visible = !!o.carry;
+    }
+    // Bilal walks in, waits at the scale, waves while there are logs to sell
+    const b = state.buyer, B = this.buyer.root;
+    B.visible = b.state !== 'away';
     if (b.state === 'walking') {
       const k = 1 - b.t / w.e.owner.buyer_walk_s;
-      this.buyer.position.set(m.buyer_enter_from[0] + (m.buyer_spot.pos[0] - m.buyer_enter_from[0]) * k, 0, m.buyer_enter_from[1] + (m.buyer_spot.pos[1] - m.buyer_enter_from[1]) * k);
-      this.buyer.rotation.y = Math.atan2(m.buyer_spot.pos[0] - m.buyer_enter_from[0], m.buyer_spot.pos[1] - m.buyer_enter_from[1]);
+      B.position.set(m.buyer_enter_from[0] + (m.buyer_spot.pos[0] - m.buyer_enter_from[0]) * k, 0, m.buyer_enter_from[1] + (m.buyer_spot.pos[1] - m.buyer_enter_from[1]) * k);
+      B.rotation.y = Math.atan2(m.buyer_spot.pos[0] - m.buyer_enter_from[0], m.buyer_spot.pos[1] - m.buyer_enter_from[1]);
+      this.play(this.buyer, 'walk');
     } else if (b.state === 'present') {
-      this.buyer.position.set(m.buyer_spot.pos[0], 0, m.buyer_spot.pos[1]);
-      this.buyer.rotation.y = Math.atan2(ox - m.buyer_spot.pos[0], oz - m.buyer_spot.pos[1]);
-      this.buyer.getObjectByName('armR').rotation.z = pileTotal(state) > 0 ? -1.2 - Math.sin(this.time * 6) * 0.4 * sway : 0;
+      B.position.set(m.buyer_spot.pos[0], 0, m.buyer_spot.pos[1]);
+      const want = Math.atan2(ox - m.buyer_spot.pos[0], oz - m.buyer_spot.pos[1]);
+      let d2 = want - B.rotation.y; d2 = Math.atan2(Math.sin(d2), Math.cos(d2)); B.rotation.y += d2 * Math.min(1, dt * 4);
+      if (!(this.cheerUntil > this.time)) this.play(this.buyer, pileTotal(state) > 0 ? 'wave' : 'idle');
     }
-    // Pile and drops
-    const total = pileTotal(state);
-    this.pileBundles.forEach((pb, i) => { pb.visible = i < total; });
-    const seen = new Set();
-    for (const d of state.drops) {
-      seen.add(d.id);
-      let v = this.dropViews.get(d.id);
-      if (!v) { v = makeLogBundle(); v.position.set(d.x, 0, d.z); v.rotation.y = d.id; this.scene.add(v); this.dropViews.set(d.id, v); }
-      v.scale.setScalar(0.6 + 0.1 * d.qty);
-    }
-    for (const [id, v] of this.dropViews) if (!seen.has(id)) { this.scene.remove(v); this.dropViews.delete(id); }
+    this.buyer.mixer.update(dt);
     // FTUE ring
     if (ui.ring) {
       this.ring.visible = true; this.ring.position.x = ui.ring.x; this.ring.position.z = ui.ring.z;
-      this.ring.scale.setScalar(1 + Math.sin(this.time * 4) * 0.12 * sway);
+      this.ring.scale.setScalar(1 + Math.sin(this.time * 4) * (this.reducedMotion ? 0 : 0.1));
     } else this.ring.visible = false;
     // Particles and falling trees
     for (const p of this.particles) {
@@ -318,17 +576,20 @@ export class View {
       p.m.position.x += p.vx * dt; p.m.position.y = Math.max(0.05, p.m.position.y + p.vy * dt); p.m.position.z += p.vz * dt;
       p.m.material.opacity = Math.max(0, Math.min(1, p.life));
     }
-    this.particles = this.particles.filter((p) => { if (p.life > 0) return true; this.scene.remove(p.m); p.m.geometry.dispose(); return false; });
+    this.particles = this.particles.filter((p) => { if (p.life > 0) return true; this.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); return false; });
     for (const f of this.fallers) {
       f.t += dt;
-      const k = Math.min(1, f.t / 0.9);
+      const k = Math.min(1, f.t / 1.1);
       f.m.rotation.order = 'YXZ'; f.m.rotation.y = f.dir; f.m.rotation.x = (Math.PI / 2) * k * k;
-      if (f.t > 1.2) f.m.position.y -= dt * 3;
+      if (f.t > 1.4) f.m.position.y -= dt * 4;
     }
-    this.fallers = this.fallers.filter((f) => { if (f.t < 2) return true; this.scene.remove(f.m); return false; });
+    this.fallers = this.fallers.filter((f) => { if (f.t < 2.4) return true; this.scene.remove(f.m); return false; });
     this.updateCamera(dt);
     this.renderer.render(this.scene, this.camera);
   }
-  /** Call once per sim tick before step() so the owner can be interpolated. */
   beforeTick(state) { this.prevOwner = { x: state.owner.x, z: state.owner.z }; }
+  info() {
+    const i = this.renderer.info;
+    return { triangles: i.render.triangles, calls: i.render.calls, textures: i.memory.textures, geometries: i.memory.geometries, quality: this.qualityName };
+  }
 }

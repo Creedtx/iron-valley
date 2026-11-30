@@ -4,6 +4,8 @@
 import { DT, TICK_HZ, stageOf, seasonOf } from './world.js';
 import { orderPayout } from '../../../src/sim/model.mjs';
 
+export const SALE_ROUNDING = 100; // dollars are kept in cents
+
 export const SAVE_VERSION = 1;
 
 export function newGame(world, seed = 1) {
@@ -37,7 +39,13 @@ export const levelNet = (s) => s.lvl.income - s.lvl.spend;
 const plotDef = (world, id) => world.plots[id];
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 export const carryCapacity = (world, s) => (s.owned.hand_trolley ? world.d.vehicle.hand_trolley.capacity : world.e.owner.hand_carry);
+/** Gate price of logs in dollars per kg (grade B, local customer). */
+export const pricePerKg = (world, species) => orderPayout(world.d, { product: 'log_bundle', qty: 1, species, grade: 'B', tier: 'local' }) / world.d.species[species].bundle_kg;
+/** Dollar value of one bundle (= its weight x the price per kg). */
 export const unitPrice = (world, species) => orderPayout(world.d, { product: 'log_bundle', qty: 1, species, grade: 'B', tier: 'local' });
+export const bundleKg = (world, species) => world.d.species[species].bundle_kg;
+/** Total weight of the log pile in kg. */
+export const pileKg = (world, s) => Object.entries(s.pile).reduce((a, [sp, n]) => a + n * bundleKg(world, sp), 0);
 
 export function plotView(world, s, id) {
   const p = s.plots[id];
@@ -151,12 +159,17 @@ export function command(world, s, cmd) {
       const have = sp ? s.pile[sp] || 0 : 0;
       const qty = cmd.qty === 'all' ? have : Math.min(cmd.qty || 1, have);
       if (qty <= 0) return fail('nothing_to_sell');
-      const amount = Math.round(unitPrice(world, sp) * qty);
+      // Bilal weighs the logs and pays by the kilogram.
+      const kg = qty * bundleKg(world, sp);
+      const perKg = pricePerKg(world, sp);
+      const amount = Math.round(kg * perKg * SALE_ROUNDING) / SALE_ROUNDING;
       s.pile[sp] -= qty;
-      s.cash += amount; s.lvl.income += amount;
-      s.stats.sold += qty; s.stats.earned += amount;
+      s.cash = Math.round((s.cash + amount) * SALE_ROUNDING) / SALE_ROUNDING;
+      s.lvl.income = Math.round((s.lvl.income + amount) * SALE_ROUNDING) / SALE_ROUNDING;
+      s.stats.sold += qty; s.stats.soldKg = (s.stats.soldKg || 0) + kg; s.stats.earned += amount;
       count(s, 'sell:log_bundle', qty);
-      ev.push({ type: 'sold', species: sp, qty, amount });
+      count(s, 'sell_kg:log_bundle', kg);
+      ev.push({ type: 'sold', species: sp, qty, kg, perKg, amount });
       break;
     }
     case 'buy': {
@@ -320,7 +333,7 @@ export function objectiveProgress(world, s, obj) {
     case 'plant': return Math.min(obj.qty, c[`plant:${obj.species}`] || 0);
     case 'water': return Math.min(obj.qty, c.water || 0);
     case 'harvest': return Math.min(obj.qty, c.harvest || 0);
-    case 'sell': return Math.min(obj.qty, c[`sell:${obj.item}`] || 0);
+    case 'sell': return Math.min(obj.qty, c[`${obj.unit === 'kg' ? 'sell_kg' : 'sell'}:${obj.item}`] || 0);
     case 'buy': return obj.keys.filter((k) => s.owned[k]).length;
     case 'net': return Math.max(0, Math.min(obj.qty, levelNet(s)));
     default: return 0;
@@ -344,7 +357,7 @@ function checkObjectives(world, s) {
     }
   }
   if (!s.lvl.done && world.level.objectives.every((o) => o.optional || s.lvl.doneObj[o.id])) {
-    s.lvl.done = true; s.lvl.doneTick = s.tick;
+    s.lvl.done = true; s.lvl.doneTick = s.tick; s.lvl.doneNet = levelNet(s);
     ev.push({ type: 'level_complete', level: s.level, minutes: (s.tick - s.lvl.startTick) / TICK_HZ / 60 });
   }
   return ev;

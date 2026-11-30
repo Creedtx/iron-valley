@@ -2,7 +2,7 @@
 //   node tools/e2e_level1.mjs [--shots]
 // Serves woodland-empire/ itself, then checks: boot and FTUE, a full Level 1 played through the
 // real UI hooks at high speed, save and reload, the YouTube Playables lifecycle against a stand-in
-// SDK (same rules as Iron Valley's tools/playables_check.mjs), language/RTL, phone portrait, and
+// SDK (same rules as Iron Valley's tools/playables_check.mjs), dollars by weight, render budgets, phone portrait, and
 // that the game makes no outside network requests. --shots writes docs/screenshots/level1/*.png.
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -83,14 +83,14 @@ try {
     const t0 = Date.now();
     await page.waitForFunction(() => window.__we && window.__we.running() && !document.getElementById('loading'), null, { timeout: 60000 });
     check(true, `boots to a running game in ${((Date.now() - t0) / 1000).toFixed(1)} s (software GL)`);
-    check(await page.evaluate(() => __we.state.cash === 250 && __we.state.level === 1), 'fresh game: Level 1, 250 C');
-    await page.waitForTimeout(400);
-    check(await page.evaluate(() => !!document.querySelector('#mentor:not([hidden])')), 'mentor bubble shows the FTUE intro');
+    check(await page.evaluate(() => __we.state.cash === 250 && __we.state.level === 1), 'fresh game: Level 1, $250');
+    const mentor = await page.waitForFunction(() => !!document.querySelector('#mentor:not([hidden])'), null, { timeout: 15000 }).then(() => true, () => false);
+    check(mentor, 'mentor bubble shows the FTUE intro');
     await shot(page, '01_start');
     // Tap the first plot through the real tap -> intent path
     await page.evaluate(() => { const p = __we.world.plots[0]; __we.tap(p.x, p.z); });
     check(await page.evaluate(() => __we.state.queue.some((j) => j.k === 'plant') || __we.state.owner.job?.k === 'plant'), 'tapping an empty plot queues planting');
-    check(await page.evaluate(() => __we.state.cash === 240), 'seedling charged (10 C)');
+    check(await page.evaluate(() => __we.state.cash === 240), 'seedling charged ($10)');
     // Screen tap on the canvas lands on a plot
     const pt = await page.evaluate(() => { const p = __we.world.plots[1]; return __we.project(p.x, p.z); });
     await page.mouse.click(pt.x, pt.y);
@@ -99,10 +99,17 @@ try {
     await shot(page, '02_planting');
     await page.evaluate(PLAY);
     const s = await page.evaluate(() => ({ done: __we.state.lvl.done, net: __we.state.lvl.income - __we.state.lvl.spend, min: __we.state.lvl.doneTick / 600 }));
-    check(s.done, `Level 1 completed through the page in ${s.min.toFixed(1)} game minutes (net ${s.net} C)`);
+    check(s.done, `Level 1 completed through the page in ${s.min.toFixed(1)} game minutes (net $${s.net})`);
     await page.waitForTimeout(1500);
     check(await page.evaluate(() => __we.hud().sheetOpen === 'complete'), 'level-complete card opens');
+    // Render budget (bible Ch. 32) with the full woodlot on screen, after the level.
+    const info = await page.evaluate(() => __we.renderInfo());
+    check(info.triangles <= 150000 && info.calls <= 120, `render budget at ${info.quality} (incl. shadow pass): ${info.triangles} triangles (<= 150K), ${info.calls} draw calls (<= 120)`);
+
     await shot(page, '04_complete');
+    const sale = await page.evaluate(() => __we.telemetry.events.find((e) => e.name === 'sale'));
+    check(sale && sale.kg > 0 && Math.abs(sale.usd - sale.kg * 0.06) < 0.01, `logs sold by weight in dollars (${sale?.kg} kg -> $${sale?.usd})`);
+    check(await page.evaluate(() => /^\$[\d,.]+/.test(document.getElementById('cashV').textContent)), 'HUD shows cash in US dollars');
     const tel = await page.evaluate(() => __we.telemetry.events.map((e) => e.name));
     for (const n of ['session_start', 'level_start', 'ftue_step', 'milestone_complete', 'sale', 'purchase', 'level_complete']) check(tel.includes(n), `telemetry event ${n}`);
     // Save and reload
@@ -143,8 +150,7 @@ try {
     await page.waitForTimeout(300);
     const saves = await page.evaluate(() => window.__yt.saves);
     check(saves.length > 0 && saves.every((x) => !x.beforeLoad), `saveData only after loadData (${saves.length} saves)`);
-    check(await page.evaluate(() => document.documentElement.dir === 'rtl' && document.documentElement.lang === 'ur'), 'platform language ur-PK -> Urdu, right-to-left');
-    if (label === 'source') await shot(page, '05_urdu_rtl');
+    check(await page.evaluate(() => document.documentElement.lang === 'en' && document.documentElement.dir === 'ltr'), 'English only, whatever language the platform reports (ur-PK here)');
     const f0 = await page.evaluate(() => { window.__yt.pause(); return __we.frames(); });
     await page.waitForTimeout(600);
     const f1 = await page.evaluate(() => __we.frames());
@@ -162,21 +168,23 @@ try {
     await ctx.close();
   }
 
-  // ---------------------------------------------------------------- phone portrait + Hindi + accessibility prefs
+  // ---------------------------------------------------------------- phone portrait + accessibility prefs + low quality
   {
     const { ctx, page, errors } = await open({ ...devices['Pixel 7'] });
-    await page.goto(`${base}?debug`);
+    await page.goto(`${base}?debug&quality=low`);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await page.waitForFunction(() => window.__we && window.__we.running() && !document.getElementById('loading'), null, { timeout: 60000 });
-    await page.evaluate(() => { __we.hud().a.setPref('lang', 'hi'); __we.hud().a.setPref('text', 1.25); });
+    const lowInfo = await page.evaluate(() => __we.renderInfo());
+    check(lowInfo.quality === 'low' && lowInfo.triangles <= 100000 && lowInfo.calls <= 80, `low quality on a phone: ${lowInfo.triangles} triangles, ${lowInfo.calls} draw calls`);
+    await page.evaluate(() => { __we.hud().a.setPref('text', 1.25); });
     await page.waitForTimeout(500);
-    check(await page.evaluate(() => document.documentElement.lang === 'hi' && getComputedStyle(document.documentElement).getPropertyValue('--scale').trim() === '1.25'), 'language and text size preferences apply');
+    check(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--scale').trim() === '1.25'), 'text size preference applies');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     check(overflow, 'no horizontal overflow on a phone in portrait');
     const small = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent && (b.getBoundingClientRect().height < 44 || b.getBoundingClientRect().width < 44)).map((b) => b.id || b.textContent.trim()));
     check(small.length === 0, `tap targets at least 44 px (${small.join(', ')})`);
-    await shot(page, '06_phone_hindi');
+    await shot(page, '06_phone');
     check(errors.length === 0, `no page errors (${errors.slice(0, 3).join(' | ')})`);
     await ctx.close();
   }

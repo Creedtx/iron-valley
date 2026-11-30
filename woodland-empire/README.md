@@ -13,8 +13,11 @@ Python, and headless Playables checks.
 
 | Path | Contents |
 |---|---|
-| `game/` | **Level 1, playable** (three.js, deterministic simulation, English/Urdu/Hindi, Playables-ready). See `game/README.md`. |
-| `docs/Woodland_Empire_Game_Design_Bible_v2.1.docx` | **The design bible, v2.1.** 42 chapters in six parts: strategy, systems, progression, presentation, technology, production. v2.1 adds what building Level 1 taught us. |
+| `game/` | **Level 1, playable**: three.js with realistic Blender-built models, deterministic simulation, English, money in US dollars with timber sold by weight, Playables-ready. See `game/README.md`. |
+| `blender/` | **Asset pipeline**: Python in Blender 4.5 generates every tree, person, prop and texture. See `blender/README.md`. |
+| `game/assets/` | Built models (GLB) and ground textures (WebP). |
+| `docs/renders/` | Cycles preview renders from the asset build. |
+| `docs/Woodland_Empire_Game_Design_Bible_v2.2.docx` | **The design bible, v2.2.** 42 chapters in six parts: strategy, systems, progression, presentation, technology, production. v2.2: US dollars, timber by weight, English only, realistic art pass. |
 | `docs/level1_traceability.md` | Every Level 1 requirement mapped to code and to the test that checks it. |
 | `docs/screenshots/level1/` | Screenshots from the browser tests. |
 | `docs/reference/…v1.0.docx` | The original v1.0 bible, kept so changes can be traced. |
@@ -32,14 +35,15 @@ Python, and headless Playables checks.
 
 ## Commands
 
-Needs Node 18 or newer. `npm install` brings three.js, esbuild and docx. The browser checks use the Playwright and Chromium already installed on the machine.
+Needs Node 18 or newer (and Python 3.11 only to rebuild models). `npm install` brings three.js, esbuild and docx. The browser checks use the Playwright and Chromium already installed on the machine.
 
 ```bash
 cd woodland-empire
-npm install            # only if docx / playwright are not already installed
+npm install            # three.js, esbuild, docx
+npm run assets         # rebuild every 3D model in Blender (needs Python 3.11; see blender/README.md)
 npm run check          # data + balance model + simulation tests (exit code 1 on any failure)
 npm run serve          # then open http://localhost:8090/game/ to play Level 1
-npm run e2e            # headless-browser checks (49)
+npm run e2e            # headless-browser checks (53)
 npm run package        # Playables bundle in dist/
 npm run bible          # validate, simulate, draw figures, rebuild the .docx
 ```

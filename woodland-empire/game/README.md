@@ -3,7 +3,7 @@
 Level 1 of the game is playable, as specified in the Game Design Bible v2.1:
 *The First Woodlot*. Plant poplars, water them, cut grandmother's old tree, stack the logs,
 sell them to Bilal at the gate, buy the hand trolley and a second row of plots, and earn
-450 C of net profit.
+$450 of net profit. Money is in US dollars and logs sell by weight ($0.06 per kg for poplar).
 
 ## Run it
 
@@ -51,7 +51,8 @@ lives in Chrome and survives updates.
 ```
 game/
   index.html             loading screen, HUD styles (high contrast, text scale, RTL)
-  vendor/three.module.min.js   three.js r170 (MIT, see three.LICENSE)
+  vendor/three.module.min.js   three.js r170 (MIT, see three.LICENSE) + addons (GLTFLoader, Sky, SkeletonUtils)
+  assets/                built GLB models and textures (from blender/)
   src/
     main.js              boot order, fixed-step loop, input, save cadence, glue
     generated/defs.js    data/*.json as a module (npm run defs) - never edit by hand
@@ -62,7 +63,7 @@ game/
       bot.js             scripted player for tests and balance calibration
     render/              three.js view: procedural low-poly models, camera, effects
     ui/                  HUD, panels, FTUE state machine
-    i18n/strings.js      English, Urdu (RTL), Hindi
+    i18n/strings.js      English string table, $ and kg formatting
     audio/sfx.js         synthesised Web Audio effects, follows platform mute
     platform/            Playables SDK / web adapter, telemetry
 ```
@@ -71,14 +72,16 @@ game/
   the same ticks always give the same state, and a test replays a full level to prove it.
 - Every number comes from `data/*.json` through `generated/defs.js`. The prices, growth times
   and targets in the game are the same ones as in the bible tables.
-- The 3D models are built in code for now. The Blender pipeline from the bible (Ch. 23) will
-  replace them, keeping the same node names.
+- The 3D models are built by Python in Blender (`blender/`, `npm run assets`) and loaded as GLB.
+  Rendering uses physically based materials, ACES tone mapping, sky lighting, soft shadows, wind
+  on trees and grass, and instancing. Settings > Graphics picks Auto, Low, Medium or High; add
+  `?quality=low|medium|high` to the URL to force a tier.
 
 ## Tests
 
 ```bash
-npm test                         # 13 simulation tests, including the bot playthrough and save checks
-node tools/e2e_level1.mjs        # 49 headless-browser checks (add --shots for screenshots)
+npm test                         # 14 simulation tests, including the bot playthrough and save checks
+node tools/e2e_level1.mjs        # 53 headless-browser checks (add --shots for screenshots)
 node tools/package.mjs           # Playables bundle in dist/playables + zip, bundle rules
 ```
 
@@ -91,7 +94,6 @@ outside network requests.
 
 ## Known limits of this build
 
-- Urdu and Hindi strings are first drafts and need review by native speakers (bible Ch. 39).
 - There is no music yet, only synthesised effects.
 - `game.js` in the bundle is 646 KiB, above the 512 KiB per-file SHOULD. three.js is most of that, so tree-shaking it is the next step.
 - Level 2 is not built. After Level 1 the player can keep playing in the woodlot.
