@@ -1,17 +1,16 @@
-"""Rigged, animated people - v2 (realistic pass).
+"""Rigged, animated people - v3 (realistic, neutral workwear).
 
 Visible anatomy is modelled; hidden anatomy is not (no body under the clothes, so nothing can
 poke through when the rig bends):
-  * head: sculpted from a sphere (cranium, brow ridge, eye sockets, cheekbones, jaw, chin),
-    modelled nose with nostril wings, upper and lower lips, ears, eyeballs with an iris texture,
-    upper eyelids, eyebrows, short hair cap, optional beard and moustache;
-  * neck, hands with a palm and five three-segment fingers, feet in leather sandals;
-  * garments as their own shells: kurta (torso, side-slit skirt, sleeves with cuffs, band collar,
-    button placket), baggy shalwar gathered at the ankle, optional waistcoat, embroidered topi or
-    cloth cap.
-Everything is skinned to the same 17-bone rig as v1 with distance-based weights restricted per
-garment, so the v1 animations (idle, walk, chop, plant, water, carry, push, wave, cheer) still
-apply. The character faces -Y in Blender (+Z in glTF / three.js). Height 1.72 m.
+  * head: sculpted from a sphere (cranium, brow ridge, eye sockets, cheekbones, nasolabial folds,
+    philtrum, jaw, chin), modelled nose with nostril wings, lips, ears, eyeballs with an iris
+    texture, upper and lower lids, lashes, brows, scalp hair plus strand-card hair;
+  * neck, bare forearms below rolled sleeves, hands with a palm and five three-segment fingers;
+  * clothes from garments.py: plaid or twill work shirt, jeans or work trousers with a belt,
+    leather work boots, optional baseball cap.
+Neutral by design: no religious, national or political symbols. Everything is skinned to the
+same 17-bone rig with per-garment weights; nine animation clips. Faces -Y in Blender (+Z in
+glTF / three.js). Height about 1.75 m.
 """
 import math
 
@@ -21,6 +20,7 @@ from mathutils import Vector, Matrix, Euler
 
 from . import core
 from . import textures as T
+from . import garments as G
 
 JOINTS = {
     'pelvis': (0, 0, 0.96), 'waist': (0, 0.005, 1.10), 'chest': (0, 0.0, 1.30), 'neck': (0, 0.01, 1.50), 'head': (0, 0.0, 1.60),
@@ -49,35 +49,18 @@ def J(name):
 def _materials(look):
     img, tb = core.image, T.to_blender
     n = look['name']
-    sk, skn, skr = T.skin(512, look.get('seed', 1) + 30, SKIN_TONES[look['skin']])
-    ku, kun, _ = T.cloth(512, look.get('seed', 1) + 31, look['kurta'], folds=7)
-    sh, shn, _ = T.cloth(256, look.get('seed', 1) + 32, look['shalwar'], folds=10, fold_strength=1.4)
+    sk, skn, _ = T.skin(512, look.get('seed', 1) + 30, SKIN_TONES[look['skin']])
     ey = T.eye(256, 31, look.get('iris', (92, 62, 36)))
-    ha, han, har = T.hair(256, 32)
-    le, len_ = T.leather(256, 35)
+    ha, han, _ = T.hair(256, 32, look.get('hair_color', (42, 30, 22)))
+    tone = SKIN_TONES[look['skin']]
     m = {
         'skin': core.pbr(f'skin_{n}', base_tex=img(f'skin_{n}', tb(sk), (512, 512)), normal_tex=img(f'skin_{n}_n', tb(skn), (512, 512), 'Non-Color'),
                          rough=0.5, normal_strength=0.4),
-        'kurta': core.pbr(f'kurta_{n}', base_tex=img(f'kurta_{n}', tb(ku), (512, 512)), normal_tex=img(f'kurta_{n}_n', tb(kun), (512, 512), 'Non-Color'),
-                          rough=0.88, double=True, normal_strength=0.8),
-        'shalwar': core.pbr(f'shalwar_{n}', base_tex=img(f'shalwar_{n}', tb(sh), (256, 256)), normal_tex=img(f'shalwar_{n}_n', tb(shn), (256, 256), 'Non-Color'),
-                            rough=0.9, double=True, normal_strength=1.0),
         'eye': core.pbr('eyeball', base_tex=img('eyeball', tb(ey), (256, 256)), rough=0.12),
-        'hair': core.pbr('hair_dark', base_tex=img('hair_dark', tb(ha), (256, 256)), normal_tex=img('hair_dark_n', tb(han), (256, 256), 'Non-Color'), rough=0.55),
-        'lips': core.pbr(f'lips_{n}', (SKIN_TONES[look['skin']][0] / 255 * 0.55, SKIN_TONES[look['skin']][1] / 255 * 0.36, SKIN_TONES[look['skin']][2] / 255 * 0.36, 1), rough=0.4),
-        'leather': core.pbr('sandal_leather', base_tex=img('sandal_leather', tb(le), (256, 256)), normal_tex=img('sandal_leather_n', tb(len_), (256, 256), 'Non-Color'), rough=0.6),
-
-        'button': core.pbr('button_horn', (0.16, 0.12, 0.08, 1), rough=0.25),
+        'hair': core.pbr(f'hair_{n}', base_tex=img(f'hair_{n}', tb(ha), (256, 256)), normal_tex=img(f'hair_{n}_n', tb(han), (256, 256), 'Non-Color'), rough=0.55),
+        'lips': core.pbr(f'lips_{n}', (tone[0] / 255 * 0.62, tone[1] / 255 * 0.4, tone[2] / 255 * 0.4, 1), rough=0.4),
     }
-    if look.get('cap', 'topi') == 'topi':
-        em, emn = T.embroidery(512, 33)
-        m['cap'] = core.pbr('topi_embroidered', base_tex=img('topi_embroidered', tb(em), (512, 512)), normal_tex=img('topi_embroidered_n', tb(emn), (512, 512), 'Non-Color'), rough=0.8)
-    else:
-        cp, cpn, cpr = T.cloth(256, 36, look['cap_color'], folds=4, fold_strength=0.4)
-        m['cap'] = core.pbr(f'cap_{n}', base_tex=img(f'cap_{n}', tb(cp), (256, 256)), normal_tex=img(f'cap_{n}_n', tb(cpn), (256, 256), 'Non-Color'), rough=0.9)
-    if 'vest' in look:
-        ve, ven, _ = T.cloth(256, 37, look['vest'], folds=5, fold_strength=0.5)
-        m['vest'] = core.pbr(f'vest_{n}', base_tex=img(f'vest_{n}', tb(ve), (256, 256)), normal_tex=img(f'vest_{n}_n', tb(ven), (256, 256), 'Non-Color'), rough=0.75, double=True)
+    m.update(G.materials(look, img, tb))
     return m
 
 
@@ -130,6 +113,18 @@ def _head(m, look):
             d = math.hypot(x - sx * 0.05, z + 0.012)
             if front > 0.3 and d < 0.03:
                 y -= 0.006 * (1 - d / 0.03)
+        # nasolabial folds (from the nose wings to the mouth corners) and the philtrum groove
+        for sx in (1, -1):
+            d = abs((x - sx * 0.026) - (z + 0.045) * sx * 0.45)
+            if front > 0.75 and -0.07 < z < -0.03 and d < 0.006:
+                y += 0.0025 * (1 - d / 0.006)
+        if front > 0.85 and -0.052 < z < -0.04 and abs(x) < 0.006:
+            y += 0.0015
+        # temples slightly hollow
+        for sx in (1, -1):
+            d = math.hypot(x - sx * 0.07, z - 0.03)
+            if d < 0.025 and front > 0.1:
+                x -= sx * 0.003 * (1 - d / 0.025)
         v.co = HC + Vector((x, y, z))
     parts.append(core.mesh_object('skull', bm, m['skin'], smooth=True))
     # nose: bridge to tip with nostril wings
@@ -171,6 +166,14 @@ def _head(m, look):
         bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=0.0128, matrix=Matrix.Translation(HC + Vector((sx * 0.032, -0.0775, 0.0125))))
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < HC.z + 0.0155 or f.calc_center_median().y > HC.y - 0.077], context='FACES')
         parts.append(core.mesh_object(f'lid{sx}', bm, m['skin'], smooth=True))
+        bm = bmesh.new()  # lower lid
+        bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=0.0124, matrix=Matrix.Translation(HC + Vector((sx * 0.032, -0.0772, 0.0118))))
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > HC.z + 0.0075 or f.calc_center_median().y > HC.y - 0.079], context='FACES')
+        parts.append(core.mesh_object(f'lowlid{sx}', bm, m['skin'], smooth=True))
+        bm = bmesh.new()  # upper lashes: a thin dark strip along the lid edge
+        pts = [HC + Vector((sx * 0.032 + 0.0105 * math.cos(math.radians(a)), -0.0855 - 0.004 * math.sin(math.radians(a)) * 0, 0.0155 + 0.0035 * math.sin(math.radians(a)))) for a in (180, 135, 90, 45, 0)]
+        core.loft(bm, pts, [(0.0008, 0.0016)] * 5, 4, side_hint=(0, 0, 1), cap_start=True, cap_end=True)
+        parts.append(core.mesh_object(f'lash{sx}', bm, m['hair'], smooth=True))
         bm = bmesh.new()
         pts = [HC + Vector((sx * (0.016 + 0.034 * t), -0.088 + 0.012 * t * t, 0.033 + 0.006 * math.sin(math.pi * t))) for t in (0, 0.25, 0.5, 0.75, 1.0)]
         core.loft(bm, pts, [(0.0035, 0.0018), (0.004, 0.002), (0.0038, 0.002), (0.003, 0.0016), (0.0015, 0.001)], 6, side_hint=(0, 0, 1), cap_start=True, cap_end=True)
@@ -186,41 +189,11 @@ def _head(m, look):
         v.co = HC + Vector((x, y + 0.002, z + 0.002))
     hairline = lambda c: (c.z - HC.z) > 0.045 - 0.09 * max(0.0, (c.y - HC.y) / 0.103) + (0.02 if (c.y - HC.y) < -0.06 else 0)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if not hairline(f.calc_center_median()) or (f.calc_center_median().z - HC.z) < -0.045], context='FACES')
+    _smooth_border(bm, HC + Vector((0, 0.002, 0.002)), (0.083 * 1.03, 0.103, 0.122), iterations=10)
     parts.append(core.mesh_object('hair', bm, m['hair'], smooth=True))
-    if look.get('beard'):
-        bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=56, v_segments=36, radius=1.0)
-        for v in bm.verts:
-            x, y, z = v.co.x * 0.08, v.co.y * 0.1, v.co.z * 0.12
-            if z < -0.02:
-                k = min(1.0, (-0.02 - z) / 0.1)
-                x *= 1.0 - 0.25 * k
-                if y < 0:
-                    y -= 0.014 * k
-            v.co = HC + Vector((x, y, z))
-        def beard_keep(c):
-            rz, ry, side = c.z - HC.z, c.y - HC.y, min(1.0, abs(c.x) / 0.07)
-            below = rz < -0.066 + 0.07 * side ** 2            # under the lips at the front, up to the sideburns at the sides
-            mouth = abs(c.x) < 0.024 and rz > -0.074 and ry < -0.05
-            return below and ry < 0.025 and not mouth and rz > -0.135
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not beard_keep(f.calc_center_median())], context='FACES')
-        _smooth_border(bm, HC, (0.08, 0.1, 0.12), iterations=8)
-        parts.append(core.mesh_object('beard', bm, m['hair'], smooth=True))
-        bm = bmesh.new()
-        pts = [HC + Vector((x, -0.094 + 0.01 * (abs(x) / 0.026) ** 2, -0.047 - 0.006 * (abs(x) / 0.026) ** 2)) for x in (-0.026, -0.013, 0, 0.013, 0.026)]
-        core.loft(bm, pts, [(0.002, 0.003), (0.005, 0.004), (0.006, 0.004), (0.005, 0.004), (0.002, 0.003)], 6, side_hint=(0, 0, 1), cap_start=True, cap_end=True)
-        parts.append(core.mesh_object('moustache', bm, m['hair'], smooth=True))
-    # cap
-    bm = bmesh.new()
-    if look.get('cap', 'topi') == 'topi':
-        pts = [HC + Vector((0, 0.004, 0.058)), HC + Vector((0, 0.004, 0.1)), HC + Vector((0, 0.004, 0.128))]
-        core.loft(bm, pts, [(0.086, 0.104), (0.087, 0.105), (0.084, 0.102)], 32, side_hint=(1, 0, 0), cap_end=True, uv_v_scale=7)
-    else:
-        bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=10, radius=1.0, matrix=Matrix.Translation(HC + Vector((0, 0.004, 0.07))) @ Matrix.Diagonal((0.092, 0.112, 0.06, 1)))
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < HC.z + 0.065], context='FACES')
-        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(HC + Vector((0, -0.112, 0.068))) @ Matrix.Rotation(0.25, 4, 'X') @ Matrix.Diagonal((0.15, 0.06, 0.008, 1)))
-        core.box_uv(bm, bm.faces, 6)
-    parts.append(core.mesh_object('cap', bm, m['cap'], smooth=True))
+    if look.get('cap'):
+        parts.append(G.cap(m, HC))
+    parts.append(G.hair_cards(m, HC, count=150 if not look.get('cap') else 90, seed=look.get('seed', 1) + 7, under_cap=bool(look.get('cap'))))
     # neck (skinned, not rigid)
     bm = bmesh.new()
     pts = [Vector((0, 0.012, 1.40)), Vector((0, 0.01, 1.47)), Vector((0, 0.004, 1.54)), Vector((0, 0.0, 1.585))]
@@ -230,7 +203,7 @@ def _head(m, look):
     return head, neck
 
 
-# ----------------------------------------------------------------------------- hands and feet
+# ----------------------------------------------------------------------------- hands
 def _hand(m, side):
     """Relaxed hand in local space (wrist at origin, fingers down -Z, palm facing +X for the left
     hand), then placed on the wrist and aimed along the forearm."""
@@ -261,132 +234,6 @@ def _hand(m, side):
     if side == 'L':
         o.data.flip_normals()
     return o
-
-
-def _foot(m, side):
-    """Bare foot (top visible) in a leather sandal: sole, toe strap, ankle strap."""
-    sx = 1 if side == 'L' else -1
-    ank, toe = J(f'ankle.{side}'), J(f'toe.{side}')
-    bm = bmesh.new()
-    pts = [ank + Vector((0, 0.035, -0.02)), ank + Vector((0, 0.0, -0.035)), ank.lerp(toe, 0.5) + Vector((0, 0, -0.03)), toe + Vector((0, -0.01, -0.012)), toe + Vector((0, -0.035, -0.016))]
-    core.loft(bm, pts, [(0.03, 0.032), (0.036, 0.036), (0.042, 0.024), (0.044, 0.016), (0.03, 0.01)], 12, side_hint=(1, 0, 0), cap_start=True, cap_end=True)
-    foot = core.mesh_object(f'foot_{side}', bm, m['skin'], smooth=True)
-    for v in foot.data.vertices:
-        v.co.z = max(v.co.z, 0.008)
-    bm = bmesh.new()
-    c = ank.lerp(toe, 0.45)
-    core.loft(bm, [Vector((c.x, ank.y + 0.06, 0.004)), Vector((c.x, c.y, 0.004)), Vector((c.x, toe.y - 0.05, 0.004))], [(0.042, 0.004), (0.05, 0.004), (0.044, 0.004)], 14, side_hint=(1, 0, 0), cap_start=True, cap_end=True)
-    sole = core.mesh_object(f'sole_{side}', bm, m['leather'], smooth=True)
-    bm = bmesh.new()
-    for (cy, cz, ra, rb) in ((toe.y + 0.015, 0.02, 0.046, 0.024), (ank.y - 0.005, 0.045, 0.04, 0.042)):
-        pts = [Vector((c.x + 0.05 * math.cos(a), cy, cz + 0.032 * math.sin(a))) for a in [math.radians(t) for t in range(0, 181, 30)]]
-        core.loft(bm, pts, [(0.009, 0.0035)] * len(pts), 6, side_hint=(0, 1, 0), cap_start=True, cap_end=True)
-    strap = core.mesh_object(f'strap_{side}', bm, m['leather'], smooth=True)
-    return core.join([foot, sole, strap], f'foot_{side}')
-
-
-# ----------------------------------------------------------------------------- garments
-TORSO = [  # z, half-width, half-depth, y offset  (kurta shell, ~2 cm off the body)
-    (0.55, 0.245, 0.17, 0.0), (0.66, 0.225, 0.155, 0.0), (0.80, 0.205, 0.142, 0.0), (0.92, 0.192, 0.135, 0.005),
-    (1.04, 0.176, 0.126, 0.004), (1.14, 0.182, 0.13, -0.004), (1.26, 0.196, 0.138, -0.01), (1.34, 0.198, 0.134, -0.01),
-    (1.40, 0.178, 0.118, 0.0), (1.44, 0.15, 0.1, 0.004), (1.47, 0.1, 0.08, 0.008), (1.485, 0.072, 0.07, 0.01),
-]
-
-
-def resample(sections, step=0.02):
-    """Linear resampling of (z, a, b, y) sections so cuts and slits get smooth edges."""
-    out = [sections[0]]
-    for s0, s1 in zip(sections, sections[1:]):
-        n = max(1, int(round((s1[0] - s0[0]) / step)))
-        for i in range(1, n + 1):
-            t = i / n
-            out.append(tuple(a + (b - a) * t for a, b in zip(s0, s1)))
-    return out
-
-
-def _kurta(m):
-    parts = []
-    bm = bmesh.new()
-    sec = resample(TORSO, 0.03)
-    pts = [Vector((0, s[3], s[0])) for s in sec]
-    faces, _, rings = core.loft(bm, pts, [(s[1], s[2]) for s in sec], 40, uv_v_scale=1.2)
-    # side slits from the hem up to the hip
-    kill = []
-    for f in faces:
-        c = f.calc_center_median()
-        if c.z < 0.80 and abs(c.x) > 0.17 and abs(c.y) < 0.05:
-            kill.append(f)
-    bmesh.ops.delete(bm, geom=kill, context='FACES')
-    parts.append(core.mesh_object('kurta_body', bm, m['kurta'], smooth=True))
-    # band collar
-    bm = bmesh.new()
-    core.loft(bm, [Vector((0, 0.01, 1.478)), Vector((0, 0.01, 1.51))], [(0.074, 0.072), (0.07, 0.068)], 28, uv_v_scale=8)
-    parts.append(core.mesh_object('collar', bm, m['kurta'], smooth=True))
-    # placket + buttons
-    bm = bmesh.new()
-    core.box(bm, (0, -0.132, 1.36), (0.03, 0.006, 0.2), uv_scale=4)
-    parts.append(core.mesh_object('placket', bm, m['kurta']))
-    bm = bmesh.new()
-    for z in (1.43, 1.37, 1.31):
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.006, radius2=0.006, depth=0.004, matrix=Matrix.Translation((0, -0.137, z)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
-    parts.append(core.mesh_object('buttons', bm, m['button'], smooth=True))
-    # sleeves
-    sleeves = []
-    for side in ('L', 'R'):
-        sx = 1 if side == 'L' else -1
-        sh, el, wr = J(f'shoulder.{side}'), J(f'elbow.{side}'), J(f'wrist.{side}')
-        arc = [Vector((sx * x, 0.008, z)) for x, z in ((0.11, 1.385), (0.145, 1.4), (0.175, 1.398), (0.198, 1.385), (0.214, 1.36), (0.224, 1.33))]
-        pts = arc + [sh.lerp(el, 0.55), el, el.lerp(wr, 0.6), wr + (wr - el).normalized() * 0.005]
-        radii = [(0.055, 0.055), (0.058, 0.057), (0.059, 0.058), (0.06, 0.058), (0.06, 0.058), (0.059, 0.057), (0.057, 0.055), (0.055, 0.053), (0.051, 0.049), (0.046, 0.044)]
-        bm = bmesh.new()
-        core.loft(bm, pts, radii, 18, side_hint=(0, 1, 0), cap_start=True, uv_v_scale=2)
-        sl = core.mesh_object(f'sleeve_{side}', bm, m['kurta'], smooth=True)
-        bm = bmesh.new()
-        core.loft(bm, [wr - (wr - el).normalized() * 0.03, wr + (wr - el).normalized() * 0.008], [(0.049, 0.047), (0.048, 0.046)], 18, side_hint=(0, 0, 1), uv_v_scale=8)
-        cuff = core.mesh_object(f'cuff_{side}', bm, m['kurta'], smooth=True)
-        sleeves.append(core.join([sl, cuff], f'sleeve_{side}'))
-    return core.join(parts, 'kurta'), sleeves
-
-
-def _shalwar(m):
-    legs = []
-    for side in ('L', 'R'):
-        sx = 1 if side == 'L' else -1
-        hip, knee, ank = J(f'hip.{side}'), J(f'knee.{side}'), J(f'ankle.{side}')
-        pts = [Vector((sx * 0.085, 0.0, 1.02)), hip, hip.lerp(knee, 0.5), knee, knee.lerp(ank, 0.5), ank + Vector((0, 0, 0.06)), ank + Vector((0, 0, 0.03)), ank + Vector((0, 0, 0.015))]
-        radii = [(0.12, 0.12), (0.13, 0.13), (0.128, 0.126), (0.118, 0.116), (0.1, 0.098), (0.07, 0.068), (0.052, 0.05), (0.05, 0.048)]
-        bm = bmesh.new()
-        core.loft(bm, pts, radii, 22, side_hint=(1, 0, 0), uv_v_scale=1.2)
-        legs.append(core.mesh_object(f'shalwar_{side}', bm, m['shalwar'], smooth=True))
-    return core.join(legs, 'shalwar')
-
-
-def _vest(m):
-    """Open-front waistcoat: each ring spans only the closed part, so the V edge is exact."""
-    sec = resample([(0.90, 0.21, 0.15, 0.0), (1.04, 0.194, 0.142, 0.004), (1.14, 0.2, 0.146, -0.004), (1.26, 0.212, 0.153, -0.01), (1.34, 0.214, 0.15, -0.01),
-                    (1.40, 0.193, 0.133, 0.0), (1.44, 0.163, 0.114, 0.004), (1.47, 0.11, 0.092, 0.008)], 0.015)
-    bm = bmesh.new()
-    uv = bm.loops.layers.uv.verify()
-    cols = 48
-    rings = []
-    for z, ra, rb, yo in sec:
-        k = min(1.0, max(0.0, (z - 1.0) / 0.47))
-        gap = math.radians(8 + 52 * k ** 1.3)          # half-angle of the opening at the front
-        a0, a1 = -math.pi / 2 + gap, -math.pi / 2 + 2 * math.pi - gap
-        rings.append([bm.verts.new((math.cos(a0 + (a1 - a0) * i / cols) * ra, yo + math.sin(a0 + (a1 - a0) * i / cols) * rb, z)) for i in range(cols + 1)])
-    for r in range(len(rings) - 1):
-        for i in range(cols):
-            f = bm.faces.new((rings[r][i], rings[r][i + 1], rings[r + 1][i + 1], rings[r + 1][i]))
-            for l, (u, v) in zip(f.loops, ((i / cols, r / len(rings)), ((i + 1) / cols, r / len(rings)), ((i + 1) / cols, (r + 1) / len(rings)), (i / cols, (r + 1) / len(rings)))):
-                l[uv].uv = (u * 3, v * 2)
-    # armholes: drop the side panels between chest and shoulder
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.calc_center_median().x) > 0.14 and 1.27 < f.calc_center_median().z < 1.48 and abs(f.calc_center_median().y) < 0.075], context='FACES')
-    v = core.mesh_object('vest_body', bm, m['vest'], smooth=True)
-    bm = bmesh.new()
-    for z in (1.16, 1.07, 0.98):
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.007, radius2=0.007, depth=0.004, matrix=Matrix.Translation((0.028, -0.148, z)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
-    bt = core.mesh_object('vest_buttons', bm, m['button'], smooth=True)
-    return core.join([v, bt], 'vest')
 
 
 # ----------------------------------------------------------------------------- rig
@@ -572,26 +419,27 @@ def person(name, look, wood_mat, metal_mat, can_mat):
     """Build one rigged character; returns (armature object, list of mesh parts)."""
     m = _materials(look)
     head, neck = _head(m, look)
-    kurta, sleeves = _kurta(m)
-    shalwar = _shalwar(m)
+    shirt, sleeves = G.shirt(m, J)
+    forearms = [G.forearm(m['skin'], J, side, roll) for (_, roll), side in zip(sleeves, ('L', 'R'))]
+    trousers, belt = G.trousers(m, J)
     hands = [_hand(m, 'L'), _hand(m, 'R')]
-    feet = [_foot(m, 'L'), _foot(m, 'R')]
-    vest = _vest(m) if 'vest' in look else None
+    boots = [G.boot(m, J, 'L'), G.boot(m, J, 'R')]
     ao = _armature(name)
-    torso_bones = {'root', 'spine', 'chest', 'neck', 'thigh.L', 'thigh.R', 'upper_arm.L', 'upper_arm.R'}
-    _skin_to(kurta, ao, allow=torso_bones)
-    if vest:
-        _skin_to(vest, ao, allow=torso_bones)
-    for s, side in zip(sleeves, ('L', 'R')):
-        _skin_to(s, ao, allow={'chest', f'upper_arm.{side}', f'forearm.{side}'}, torso_guard=False)
-    _skin_to(shalwar, ao, allow={'root', 'thigh.L', 'thigh.R', 'shin.L', 'shin.R'})
+    torso_bones = {'root', 'spine', 'chest', 'neck', 'upper_arm.L', 'upper_arm.R'}
+    _skin_to(shirt, ao, allow=torso_bones)
+    _skin_to(belt, ao, allow={'root', 'spine'})
+    for (sl, _), side in zip(sleeves, ('L', 'R')):
+        _skin_to(sl, ao, allow={'chest', f'upper_arm.{side}', f'forearm.{side}'}, torso_guard=False)
+    for fa, side in zip(forearms, ('L', 'R')):
+        _skin_to(fa, ao, allow={f'forearm.{side}', f'hand.{side}'}, torso_guard=False)
+    _skin_to(trousers, ao, allow={'root', 'spine', 'thigh.L', 'thigh.R', 'shin.L', 'shin.R'})
     for h, side in zip(hands, ('L', 'R')):
         _skin_to(h, ao, allow={f'hand.{side}', f'forearm.{side}'}, torso_guard=False)
-    for f, side in zip(feet, ('L', 'R')):
-        _skin_to(f, ao, allow={f'foot.{side}', f'shin.{side}'})
+    for b, side in zip(boots, ('L', 'R')):
+        _skin_to(b, ao, allow={f'foot.{side}', f'shin.{side}'})
     _skin_to(neck, ao, allow={'chest', 'neck', 'head'})
     _skin_to(head, ao, rigid='head')
-    parts = [head, neck, kurta, *sleeves, shalwar, *hands, *feet] + ([vest] if vest else [])
+    parts = [head, neck, shirt, *[sl for sl, _ in sleeves], *forearms, trousers, belt, *hands, *boots]
     for p in parts:
         p.name = f'{name}_{p.name}'
     ax = axe(wood_mat, metal_mat)
@@ -609,5 +457,5 @@ def person(name, look, wood_mat, metal_mat, can_mat):
         pb.rotation_euler = (0, 0, 0)
         pb.location = (0, 0, 0)
     ao['character'] = name
-    ao['height_m'] = 1.72
+    ao['height_m'] = 1.75
     return ao, parts + [ax, can]

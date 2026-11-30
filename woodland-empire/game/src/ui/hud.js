@@ -4,7 +4,7 @@ import { objectiveProgress, objectiveTarget, levelNet, pileTotal, pricePerKg, pi
 import { seasonOf } from '../sim/world.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const MENTOR_SVG = '<svg class="face" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#F3E7C9"/><circle cx="20" cy="22" r="11" fill="#c68a5e"/><path d="M9 20 q11 -14 22 0 z" fill="#fff"/><path d="M12 25 q8 12 16 0 q-8 5 -16 0z" fill="#e8e8e8"/><circle cx="16" cy="21" r="1.4" fill="#222"/><circle cx="24" cy="21" r="1.4" fill="#222"/></svg>';
+const MENTOR_SVG = '<svg class="face" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#E8EEF2"/><path d="M8 38 q12 -10 24 0 z" fill="#8C3B32"/><circle cx="20" cy="20" r="10.5" fill="#c68a5e"/><path d="M9.5 18 q1 -10 10.5 -10 q9.5 0 10.5 10 q-2 -5 -10.5 -5.5 q-8.5 0.5 -10.5 5.5 z" fill="#B8B8B4"/><circle cx="16" cy="20" r="2.6" fill="none" stroke="#3a3a3a" stroke-width="1"/><circle cx="24" cy="20" r="2.6" fill="none" stroke="#3a3a3a" stroke-width="1"/><path d="M18.6 20 h2.8" stroke="#3a3a3a" stroke-width="1"/><circle cx="16" cy="20" r="0.9" fill="#222"/><circle cx="24" cy="20" r="0.9" fill="#222"/><path d="M16 25.5 q4 3 8 0" stroke="#7a4a35" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>';
 
 export class Hud {
   constructor(root, world, actions) {

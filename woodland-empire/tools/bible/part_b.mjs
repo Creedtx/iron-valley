@@ -218,7 +218,7 @@ export function partB2(doc, d) {
     ['Finishing', 'x1.25 value; material cost 5% of value'],
     ['Packaging / drawer hardware', `$${e.packaging_cost_per_volume} per volume unit / $${e.hardware_cost_per_drawer_kit} per drawer kit`],
     ['Offline progress', `From L${e.offline.unlock_level}; ${e.offline.efficiency * 100}% of online net rate; capped at ${e.offline.cap_minutes} minutes`],
-    ['Emergency loan', `If cash < $${e.emergency_loan.trigger_cash_below} and nothing to sell: Ustad Karim lends $${e.emergency_loan.amount}, repaid at ${e.emergency_loan.repay_pct_of_sales * 100}% of sales, no interest`],
+    ['Emergency loan', `If cash < $${e.emergency_loan.trigger_cash_below} and nothing to sell: Old Ben lends $${e.emergency_loan.amount}, repaid at ${e.emergency_loan.repay_pct_of_sales * 100}% of sales, no interest`],
   ]);
   doc.h2('Formulas');
   doc.code([

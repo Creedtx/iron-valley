@@ -156,49 +156,53 @@
   {
    "name": "owner",
    "kind": "person",
-   "tris": 11682,
+   "tris": 11264,
    "file": "owner.glb",
    "size_m": [
-    0.655,
-    0.35,
-    1.753
+    0.625,
+    0.318,
+    1.757
    ],
-   "budget": 18000,
+   "budget": 12000,
    "materials": [
-    "button_horn",
+    "belt_leather",
+    "boots_owner",
+    "buckle_brass",
+    "button_plain",
     "eyeball",
-    "hair_dark",
-    "kurta_owner",
+    "hair_cards_owner",
+    "hair_owner",
     "lips_owner",
-    "sandal_leather",
-    "shalwar_owner",
+    "shirt_owner",
     "skin_owner",
-    "topi_embroidered"
+    "trousers_owner"
    ],
    "checks": "pass"
   },
   {
-   "name": "bilal",
+   "name": "buyer",
    "kind": "person",
-   "tris": 16168,
-   "file": "bilal.glb",
+   "tris": 11540,
+   "file": "buyer.glb",
    "size_m": [
-    0.655,
-    0.35,
-    1.755
+    0.625,
+    0.318,
+    1.763
    ],
-   "budget": 18000,
+   "budget": 12000,
    "materials": [
-    "button_horn",
-    "cap_bilal",
+    "belt_leather",
+    "boots_buyer",
+    "buckle_brass",
+    "button_plain",
+    "cap_buyer",
     "eyeball",
-    "hair_dark",
-    "kurta_bilal",
-    "lips_bilal",
-    "sandal_leather",
-    "shalwar_bilal",
-    "skin_bilal",
-    "vest_bilal"
+    "hair_buyer",
+    "hair_cards_buyer",
+    "lips_buyer",
+    "shirt_buyer",
+    "skin_buyer",
+    "trousers_buyer"
    ],
    "checks": "pass"
   },
@@ -256,7 +260,7 @@
   {
    "name": "shed",
    "kind": "building",
-   "tris": 11170,
+   "tris": 6794,
    "file": "props.glb",
    "size_m": [
     4.5,
@@ -295,7 +299,7 @@
   {
    "name": "gate",
    "kind": "prop",
-   "tris": 2610,
+   "tris": 2418,
    "file": "props.glb",
    "size_m": [
     3.9,
@@ -394,9 +398,9 @@
  ],
  "files": {
   "trees.glb": 1213612,
-  "owner.glb": 1211812,
-  "bilal.glb": 1366812,
-  "props.glb": 1987488,
+  "owner.glb": 1381356,
+  "buyer.glb": 1313912,
+  "props.glb": 1511464,
   "textures/grass.webp": 42506,
   "textures/grass_n.webp": 88736,
   "textures/path.webp": 13690,
@@ -409,6 +413,6 @@
   "modelled_kg": 102.2,
   "data_kg": 100
  },
- "total_bytes": 5945754,
- "seconds": 108.0
+ "total_bytes": 5586374,
+ "seconds": 108.6
 }

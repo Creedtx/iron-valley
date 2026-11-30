@@ -24,7 +24,7 @@ Outputs:
 | Path | What |
 |---|---|
 | `game/assets/models/trees.glb` | Poplar seedling, young, growing, mature (+ LOD1), grandmother's old tree, 3 windbreak variants |
-| `game/assets/models/owner.glb`, `bilal.glb` | Rigged characters with animations idle, walk, chop, plant, water, carry, push, wave, cheer; axe and watering can on the right hand |
+| `game/assets/models/owner.glb`, `buyer.glb` | Rigged characters with animations idle, walk, chop, plant, water, carry, push, wave, cheer; axe and watering can on the right hand |
 | `game/assets/models/props.glb` | Log bundle (100 kg), stump, plot, shed, fence segment, gate, hand trolley, weighing scale, seedling crate, village house |
 | `game/assets/textures/*.webp` | Tiling grass and dirt-lane textures with normal maps |
 | `docs/renders/*.png` | Cycles preview renders |
@@ -64,7 +64,7 @@ Results go to `reports/assets.md` (size, triangles, budget and PASS/FAIL per ass
 | Module | Does |
 |---|---|
 | `welib/core.py` | Scene reset, PBR materials, mesh builders (box, tube, card), GLB export |
-| `welib/textures.py` | Procedural textures in numpy: bark, leaf atlas, end grain, planks, soil, grass, path, cotton with folds, skin, eyes, hair, embroidery, leather, stone, mud plaster, tin, rope, plus normal maps |
+| `welib/textures.py` | Procedural textures in numpy: bark, leaf atlas, end grain, planks, soil, grass, path, cotton with folds, plaid, denim, twill, skin, eyes, hair, hair strands, leather, stone, mud plaster, tin, rope, plus normal maps |
 | `welib/tree.py` | Lombardy poplar generator: trunk, branches, leaf cards, growth stages, LODs |
 | `welib/human.py` | Sculpted head, hands, sandalled feet, separate garments, 17-bone rig, per-garment distance weights, keyframed animations |
 | `welib/props.py` | Logs, bundle, stump, plot, shed, fence, gate, trolley, weighing scale, crate, village house |

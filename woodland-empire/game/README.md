@@ -2,7 +2,7 @@
 
 Level 1 of the game is playable, as specified in the Game Design Bible v2.1:
 *The First Woodlot*. Plant poplars, water them, cut grandmother's old tree, stack the logs,
-sell them to Bilal at the gate, buy the hand trolley and a second row of plots, and earn
+sell them to Leo at the gate, buy the hand trolley and a second row of plots, and earn
 $450 of net profit. Money is in US dollars and logs sell by weight ($0.06 per kg for poplar).
 
 ## Run it
@@ -40,7 +40,7 @@ lives in Chrome and survives updates.
 |---|---|---|
 | Plant / water / harvest | Tap the plot or tree (the job is added to the owner's queue) | Tab to a target, Enter |
 | Plant a whole row | **Plant row** button | Button |
-| Sell logs | Tap Bilal, the log pile or **Sell logs** | 2 |
+| Sell logs | Tap Leo, the log pile or **Sell logs** | 2 |
 | Shop | **Shop** button or the seedling crate | 1 |
 | Walk | Tap the ground | Arrows / WASD |
 | Pan / zoom | Drag, two-finger drag, pinch, mouse wheel | + / - |

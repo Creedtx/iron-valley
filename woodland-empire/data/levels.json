@@ -52,7 +52,7 @@
    ],
    "setup_min": 7,
    "target_net": 450,
-   "story": "Grandmother's old plot at the edge of Sabz Vadi village is overgrown. Ustad Karim, a retired carpenter, lends the owner a hand saw and twelve poplar seedlings.",
+   "story": "Grandmother's old plot at the edge of Green Valley village is overgrown. Old Ben, a retired carpenter, lends the owner a hand saw and twelve poplar seedlings.",
    "core_lesson": "Plant, grow, harvest, sell.",
    "milestones": [
     "Plant 12 poplar seedlings",
@@ -148,11 +148,11 @@
    ],
    "setup_min": 7,
    "target_net": 1200,
-   "story": "Auntie Saira of Greenfield has pine logs to spare and a stubborn donkey called Badshah.",
+   "story": "Aunt Rosa of Greenfield has pine logs to spare and a stubborn donkey called Duke.",
    "core_lesson": "Own-grown plus purchased timber.",
    "milestones": [
     "Hire a planter and a woodcutter",
-    "Meet Auntie Saira and buy 12 pine bundles",
+    "Meet Aunt Rosa and buy 12 pine bundles",
     "Lead the donkey cart to Greenfield and back",
     "Plant the first 8 pine trees",
     "Sell a mixed load of 40 bundles",
@@ -327,7 +327,7 @@
    ],
    "setup_min": 8,
    "target_net": 1900,
-   "story": "Logs are piling up in a muddle. Gul Khan of Pine Ridge will only sell eucalyptus to a yard that can store it properly.",
+   "story": "Logs are piling up in a muddle. Gus Miller of Pine Ridge will only sell eucalyptus to a yard that can store it properly.",
    "core_lesson": "Inventory and supplier choice.",
    "milestones": [
     "Buy the east land plot and build 3 storage lanes",
@@ -432,7 +432,7 @@
    ],
    "setup_min": 8,
    "target_net": 3600,
-   "story": "Ustad Karim's old saw bench is rusting in his shed. 'Boards sell for more than logs, and crates sell for more than boards.'",
+   "story": "Old Ben's old saw bench is rusting in his shed. 'Boards sell for more than logs, and crates sell for more than boards.'",
    "core_lesson": "Logs become higher-value goods.",
    "milestones": [
     "Build the workshop shed",
@@ -555,7 +555,7 @@
    ],
    "setup_min": 8,
    "target_net": 4600,
-   "story": "Master Idris of Oak Hamlet sells oak only to people who respect it. The builders in town need beams by the cartload.",
+   "story": "Master Ivo of Oak Hamlet sells oak only to people who respect it. The builders in town need beams by the cartload.",
    "core_lesson": "Processing at volume.",
    "milestones": [
     "Build the sawmill hall and install the band sawmill",
@@ -791,7 +791,7 @@
    ],
    "setup_min": 8,
    "target_net": 8800,
-   "story": "Captain Noor runs timber down the river from Riverbend: cheapest logs in the valley, if the ferry bridge is built.",
+   "story": "Captain Nora runs timber down the river from Riverbend: cheapest logs in the valley, if the ferry bridge is built.",
    "core_lesson": "Smarter buying.",
    "milestones": [
     "Build the Riverbend ferry bridge",
@@ -1325,7 +1325,7 @@
    ],
    "setup_min": 9,
    "target_net": 45000,
-   "story": "The first chair. Ustad Karim sits in it, rocks once, and nods. The town wants a hundred more.",
+   "story": "The first chair. Old Ben sits in it, rocks once, and nods. The town wants a hundred more.",
    "core_lesson": "First finished furniture.",
    "milestones": [
     "Build the assembly hall with 2 assembly stations",
@@ -1476,7 +1476,7 @@
    ],
    "setup_min": 9,
    "target_net": 100000,
-   "story": "Elder Farida's highland cooperative grows teak sustainably and sells only to partners who replant.",
+   "story": "Elder Freya's highland cooperative grows teak sustainably and sells only to partners who replant.",
    "core_lesson": "Premium production and stock control.",
    "milestones": [
     "Open Highland Grove (stewardship 60+ for partner tier)",

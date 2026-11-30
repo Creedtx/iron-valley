@@ -117,9 +117,14 @@ def build_trees():
 def build_people():
     core.reset()
     m = props.Mats()
+    # Neutral everyday workwear (bible Ch. 4-5): no religious, national or political symbols.
     looks = {
-        'owner': dict(name='owner', skin='medium', kurta=(226, 220, 198), shalwar=(226, 220, 198), cap='topi', cap_color=(244, 240, 226), seed=3),
-        'bilal': dict(name='bilal', skin='medium', kurta=(84, 120, 168), shalwar=(84, 120, 168), vest=(58, 50, 42), cap='flat', cap_color=(96, 86, 74), beard=True, seed=5),
+        'owner': dict(name='owner', skin='medium', seed=3, hair_color=(46, 32, 24),
+                      shirt=dict(plaid=True, base=(150, 40, 38), stripe=(38, 32, 34), accent=(214, 196, 160)),
+                      trousers=dict(denim=True, color=(50, 72, 110)), boots=(96, 62, 38)),
+        'buyer': dict(name='buyer', skin='deep', seed=5, hair_color=(24, 20, 18), iris=(60, 40, 26),
+                      shirt=dict(plaid=True, base=(64, 96, 140), stripe=(26, 36, 60), accent=(206, 206, 200)),
+                      trousers=dict(denim=False, color=(168, 148, 108)), boots=(62, 44, 32), cap=(40, 54, 82)),
     }
     rigs = {}
     for key, look in looks.items():

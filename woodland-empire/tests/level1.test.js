@@ -66,7 +66,7 @@ test('cannot plant without cash; queued plants refund on cancel', () => {
   assert.ok(s.cash >= 5);
 });
 
-test('felling the old tree drops 4 bundles, the owner stacks them, Bilal arrives, sale pays 6 C each', () => {
+test('felling the old tree drops 4 bundles, the owner stacks them, Leo arrives, sale pays 6 C each', () => {
   const w = world(); const s = newGame(w);
   assert.equal(command(w, s, { type: 'sell', qty: 1 }).reason, 'no_buyer');
   command(w, s, { type: 'harvest', plot: 'old' });

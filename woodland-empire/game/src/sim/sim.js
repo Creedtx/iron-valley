@@ -159,7 +159,7 @@ export function command(world, s, cmd) {
       const have = sp ? s.pile[sp] || 0 : 0;
       const qty = cmd.qty === 'all' ? have : Math.min(cmd.qty || 1, have);
       if (qty <= 0) return fail('nothing_to_sell');
-      // Bilal weighs the logs and pays by the kilogram.
+      // Leo weighs the logs and pays by the kilogram.
       const kg = qty * bundleKg(world, sp);
       const perKg = pricePerKg(world, sp);
       const amount = Math.round(kg * perKg * SALE_ROUNDING) / SALE_ROUNDING;

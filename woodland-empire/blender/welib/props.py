@@ -1,5 +1,5 @@
 """Props and buildings for the woodlot: logs, bundles, stump, shed, fence, gate, trolley, seedling
-crate, the weighing scale Bilal uses (timber sells by the kilogram), plots and a village house.
+crate, the weighing scale Leo the buyer uses (timber sells by the kilogram), plots and a village house.
 Sizes are real-world metres.
 """
 import math
@@ -213,7 +213,7 @@ def shed(m, name='shed'):
     course(D / 2 - 0.15, D / 2 + 0.05, -W / 2 - 0.1, W / 2 + 0.1, True)
     course(-W / 2 - 0.05, -W / 2 + 0.15, -D / 2 + 0.15, D / 2 - 0.15, False)
     course(W / 2 - 0.15, W / 2 + 0.05, -D / 2 + 0.15, D / 2 - 0.15, False)
-    parts.append(core.bevel_mesh(core.mesh_object('footing', bm, m.stone), 0.03, 2))
+    parts.append(core.bevel_mesh(core.mesh_object('footing', bm, m.stone), 0.025, 1))
     # boards: front (-Y) taller for the lean-to roof
     bm = bmesh.new()
     bw, t = 0.19, 0.025
@@ -235,8 +235,7 @@ def shed(m, name='shed'):
     wall('x', D / 2, W, H, H)
     wall('y', -W / 2, D, H + 0.35, H)
     wall('y', W / 2, D, H + 0.35, H)
-    boards = core.mesh_object('boards', bm, m.planks)
-    core.bevel_mesh(boards, 0.004, 1)
+    boards = core.mesh_object('boards', bm, m.planks)  # the gaps between boards carry the detail; no bevel needed
     parts.append(boards)
     # corner posts and top plates
     bm = bmesh.new()
@@ -337,7 +336,7 @@ def gate(m, name='gate'):
     for (cx, cz, sx, sz) in [(0, 2.71, 2.08, 0.04), (0, 2.25, 2.08, 0.04), (-1.02, 2.48, 0.04, 0.5), (1.02, 2.48, 0.04, 0.5)]:
         core.box(bm, (cx, -0.13, cz), (sx, 0.03, sz))
     parts.append(core.mesh_object('board_frame', bm, m.paint_cream))
-    parts.append(text('SABZ VADI TIMBER', m.paint_cream, (0, -0.128, 2.48), 0.2, 1.8))
+    parts.append(text('GREEN VALLEY TIMBER', m.paint_cream, (0, -0.128, 2.48), 0.2, 1.8))
     return core.join(parts, name)
 
 
@@ -371,7 +370,7 @@ def trolley(m, name='hand_trolley'):
 
 
 def weighing_scale(m, name='weighing_scale'):
-    """Tripod with a hanging spring dial scale and a timber sling - Bilal weighs every load."""
+    """Tripod with a hanging spring dial scale and a timber sling - Leo the buyer weighs every load."""
     parts = []
     bm = bmesh.new()
     top = Vector((0, 0, 2.1))

@@ -13,7 +13,7 @@
    "price_factor": 0.7,
    "stock": 40,
    "refresh_per_min": 15,
-   "elder": "Auntie Saira, orchard keeper",
+   "elder": "Aunt Rosa, orchard keeper",
    "personality": "Friendly, small loads, never runs short of poplar"
   },
   {
@@ -28,7 +28,7 @@
    "price_factor": 0.68,
    "stock": 80,
    "refresh_per_min": 22,
-   "elder": "Gul Khan, ridge forester",
+   "elder": "Gus Miller, ridge forester",
    "personality": "Haggler; rewards bulk buyers"
   },
   {
@@ -42,7 +42,7 @@
    "price_factor": 0.72,
    "stock": 60,
    "refresh_per_min": 12,
-   "elder": "Master Idris, old carpenter",
+   "elder": "Master Ivo, old carpenter",
    "personality": "Proud of quality; trust grows with A-grade orders"
   },
   {
@@ -59,7 +59,7 @@
    "price_factor": 0.62,
    "stock": 250,
    "refresh_per_min": 70,
-   "elder": "Captain Noor, river trader",
+   "elder": "Captain Nora, river trader",
    "personality": "Cheapest bulk, long road, ferry bridge upgrade"
   },
   {
@@ -74,7 +74,7 @@
    "price_factor": 0.72,
    "stock": 60,
    "refresh_per_min": 26,
-   "elder": "Mira and Daud, twin growers",
+   "elder": "Mia and Dan, twin growers",
    "personality": "Seasonal; autumn harvest festival discounts"
   },
   {
@@ -89,7 +89,7 @@
    "price_factor": 0.74,
    "stock": 80,
    "refresh_per_min": 18,
-   "elder": "Elder Farida, highland cooperative",
+   "elder": "Elder Freya, highland cooperative",
    "personality": "Sustainability-minded; partner tier needs stewardship 60+"
   },
   {

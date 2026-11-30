@@ -14,14 +14,14 @@ verified. Test names refer to `tests/level1.test.js` (unit) and `tools/e2e_level
 | Ch. 14 | Purchases are not running costs; seedlings are | `lvl.spend` vs capex in `command()` | unit: purchases leave net at 0 |
 | Ch. 16 | 6 milestones, final target $450 net | `data/levels.json` objectives, `checkObjectives()` | unit: bot completes; e2e: level completed in page |
 | Ch. 16 | Design window 18-22 min | balance model + bot | unit: bot within window and within 25% of the model |
-| Ch. 17 | FTUE: intro, plant, plant row, water, old tree, stack, Bilal, card, trolley | `ui/ftue.js` | e2e: mentor shown, ftue_step telemetry |
+| Ch. 17 | FTUE: intro, plant, plant row, water, old tree, stack, Leo, card, trolley | `ui/ftue.js` | e2e: mentor shown, ftue_step telemetry |
 | Ch. 7 | Camera 50° pitch, 45° yaw, FOV 30°, pan bounds, pinch/wheel zoom | `render/scene.js` | e2e screenshots (desktop, phone) |
 | Ch. 7 | Touch, mouse and keyboard controls | `main.js` bindInput() | e2e: click on a plot plants it |
 | Ch. 26 | HUD: cash and $/min, level bar, objective card with "show me", bottom actions, toasts | `ui/hud.js`, `index.html` | e2e screenshots |
 | Ch. 26 | Confirm only irreversible actions | reset needs two taps; no other confirms | manual |
 | Ch. 27 | 44 px targets, text scale 100-150%, reduced motion, high contrast, no colour-only info | `index.html` CSS, `applyPrefs()` | e2e: tap targets, text-size preference |
 | Ch. 28 | English only (v2.2), all text in one string table | `i18n/strings.js` | e2e: English even when the platform reports ur-PK |
-| Ch. 9, 14 (v2.2) | US dollars; logs sold by weight ($/kg x bundle kg), Bilal's scale | `pricePerKg()`, sell command, `data/trees.json` | unit: 400 kg -> $24; e2e: sale event kg x $0.06 |
+| Ch. 9, 14 (v2.2) | US dollars; logs sold by weight ($/kg x bundle kg), Leo's scale | `pricePerKg()`, sell command, `data/trees.json` | unit: 400 kg -> $24; e2e: sale event kg x $0.06 |
 | Ch. 23 (v2.2-2.3) | Blender-generated models: real-world size, triangles, materials, UVs, baked AO, clips and nodes per `data/art/asset_specs.json`; bundle weight matches data | `blender/build.py`, `blender/welib/qa.py` | asset build exit code (0 issues), reports/assets.md |
 | Ch. 32 (v2.2) | Render budget <= 150K triangles, <= 120 draw calls; quality tiers | `render/scene.js` QUALITY, instancing | e2e: measured at medium and low |
 | Ch. 25 | Audio after first gesture, follows platform mute | `audio/sfx.js` | e2e: mute and unmute |

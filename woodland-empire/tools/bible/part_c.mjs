@@ -53,13 +53,13 @@ export function partC(doc, d, bal, figDir) {
   doc.h1('First-Time User Experience (First 10 Minutes)');
   doc.p('The first ten minutes decide whether a YouTube viewer becomes a player. The script below is a MUST for the vertical slice. Every step is shown in the world with a pointer; text is one line.');
   doc.table(['Time', 'Beat', 'Player action', 'Success signal'], [
-    ['0:00', 'Loading screen: Badshah the donkey chewing; tip line', 'None (first frame under 3 s)', 'Progress bar moves'],
-    ['0:05', 'Camera drifts over Sabz Vadi to an overgrown plot', 'Tap to skip', 'Ustad Karim waves'],
+    ['0:00', 'Loading screen: Duke the donkey chewing; tip line', 'None (first frame under 3 s)', 'Progress bar moves'],
+    ['0:05', 'Camera drifts over Green Valley to an overgrown plot', 'Tap to skip', 'Old Ben waves'],
     ['0:05', '"Let\'s clear this and plant." Pointer and gold ring on an empty plot', 'Tap the plot ($10)', 'Owner walks over; seedling pops in with soil puff'],
     ['0:20', '"Plant row" button pulses after 2 plants', 'Tap Plant row (queues every empty plot in the row)', '12 seedlings planted'],
     ['0:55', 'Water a young tree (optional)', 'Tap watering can', 'Sparkle, growth ring speeds up'],
     ['1:10', 'Grandmother\'s old poplar glows gold', 'Tap the tree', 'Owner chops (8 s), tree falls softly, 4 bundles drop; owner stacks them (2 per trip by hand)'],
-    ['1:20', 'Gate buyer Bilal arrives', 'Tap logs, tap buyer', 'First sale, coins fly to HUD (first reward under 90 s)'],
+    ['1:20', 'Gate buyer Leo arrives', 'Tap logs, tap buyer', 'First sale, coins fly to HUD (first reward under 90 s)'],
     ['1:40', 'Objective card introduced; shows next goal', 'Tap the card', 'Card expands with "show me"'],
     ['2:00-4:00', 'Trees mature; player harvests and sells freely', 'Harvest, sell', 'Cash passes $150'],
     ['4:00', 'Shop button pulses once 12 trees are planted and cash ≥ $40', 'Buy trolley', 'Trolley follows the owner; a whole tree (5 bundles capacity) in one trip'],
@@ -70,7 +70,7 @@ export function partC(doc, d, bal, figDir) {
   doc.bullets([
     'No modal popup before the first harvest. No account, no permissions, no settings screen.',
     'Audio starts only after the first tap (browser rule) and respects YouTube\'s mute state.',
-    'If the player does nothing for 8 s, the pointer pulses; for 20 s, Ustad Karim repeats the step in one line.',
+    'If the player does nothing for 8 s, the pointer pulses; for 20 s, Old Ben repeats the step in one line.',
   ]);
 
   // ---------------------------------------------------------------- balance
@@ -170,7 +170,7 @@ export function partC(doc, d, bal, figDir) {
     ['Green Thumb', 'Plant trees', '50 / 500 / 5,000'],
     ['Lumberjack', 'Harvest trees', '25 / 250 / 2,500'],
     ['Good Neighbour', 'Reach Partner with villages', '1 / 3 / 6'],
-    ['Badshah\'s Friend', 'Donkey cart trips', '10 / 50 / 200'],
+    ['Duke\'s Friend', 'Donkey cart trips', '10 / 50 / 200'],
     ['Road Builder', 'Build every road upgrade', '1 / 3 / 5'],
     ['Crate Expectations', 'Make crates', '50 / 500 / 5,000'],
     ['Board Meeting', 'Cut rough boards', '1K / 10K / 100K'],

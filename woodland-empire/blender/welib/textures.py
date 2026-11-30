@@ -374,31 +374,6 @@ def hair(size=256, seed=32, color=(26, 20, 16)):
     return rgba(col), normal_from_height((n * 0.8).astype(np.float32), 2.0), roughness_map(rough)
 
 
-def embroidery(size=512, seed=33, base=(240, 234, 214), threads=((168, 40, 36), (198, 152, 52), (40, 86, 120))):
-    """Topi embroidery: geometric bands (diamonds and chevrons) in coloured thread on cream cotton."""
-    w = h = size
-    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    col = np.ones((h, w, 3), np.float32) * np.array(srgb(base), np.float32)
-    hgt = np.zeros((h, w), np.float32)
-    u, v = x / w, y / h
-    bands = [(0.12, 0.30, 0), (0.38, 0.62, 1), (0.70, 0.88, 2)]
-    for (v0, v1, ti) in bands:
-        inband = (v > v0) & (v < v1)
-        lv = (v - v0) / (v1 - v0)
-        # diamonds repeating around the cap
-        du = np.abs(((u * 24) % 1.0) - 0.5) * 2
-        dv = np.abs(lv - 0.5) * 2
-        diamond = (du + dv) < 0.85
-        inner = (du + dv) < 0.4
-        mask = inband & diamond
-        col[mask] = np.array(srgb(threads[ti]), np.float32)
-        col[inband & inner] = np.array(srgb(threads[(ti + 1) % 3]), np.float32)
-        hgt[mask] = 0.6
-    stitches = (np.sin(x * 2.5) * np.sin(y * 2.5)) * 0.15
-    col *= (0.92 + stitches[..., None] * 0.3)
-    return rgba(col), normal_from_height((hgt + stitches).astype(np.float32), 1.5)
-
-
 def cloth(size=512, seed=34, color=(226, 220, 198), folds=6, fold_strength=1.0):
     """Cotton with weave and soft vertical folds (u around the body, v down the garment)."""
     w = h = size
@@ -447,3 +422,83 @@ def plaster(size=512, seed=41, color=(184, 150, 112)):
     damp = np.clip((y / h - 0.82) * 5, 0, 1)
     col *= (1 - 0.3 * damp[..., None])
     return rgba(col), normal_from_height((n1 * 0.5 + swirl * 0.2).astype(np.float32), 2.0)
+
+
+# ----------------------------------------------------------------------------- workwear (v2.4)
+def plaid(size=512, seed=50, base=(150, 36, 36), stripe=(40, 34, 36), accent=(210, 190, 150), repeats=6):
+    """Flannel check: twill weave with overlapping warp/weft stripes (u around the body, v along)."""
+    w = h = size
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    u, v = (x / w * repeats) % 1.0, (y / h * repeats) % 1.0
+    def bands(t):
+        return ((t > 0.0) & (t < 0.38)).astype(np.float32), ((t > 0.62) & (t < 0.68)).astype(np.float32)
+    wu, au = bands(u)
+    wv, av = bands(v)
+    col = np.ones((h, w, 3), np.float32) * np.array(srgb(base), np.float32)
+    dark = np.clip(wu + wv, 0, 2) / 2
+    col = col * (1 - 0.65 * dark[..., None]) + np.array(srgb(stripe), np.float32) * 0.65 * dark[..., None]
+    acc = np.clip(au + av, 0, 1)
+    col = col * (1 - 0.7 * acc[..., None]) + np.array(srgb(accent), np.float32) * 0.7 * acc[..., None]
+    twill = 0.5 + 0.5 * np.sin((x + y) * 1.6)
+    fuzz = value_noise(w, h, (64, 64), seed, 2)
+    col *= (0.88 + 0.1 * twill[..., None] + 0.06 * fuzz[..., None])
+    n = value_noise(w, h, (6, 2), seed + 1, 3)
+    fold = np.sin((x / w) * 2 * math.pi * 5 + n * 3)
+    return rgba(col), normal_from_height((twill * 0.15 + fold * 0.5).astype(np.float32), 2.0)
+
+
+def denim(size=512, seed=51, color=(52, 74, 112), wear=0.35):
+    """Indigo denim: diagonal twill, white weft flecks, lighter wear streaks and horizontal crease whiskers."""
+    w = h = size
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    twill = 0.5 + 0.5 * np.sin((x * 1.1 - y * 2.2))
+    n1 = value_noise(w, h, (4, 24), seed, 4)
+    flecks = (value_noise(w, h, (128, 128), seed + 1, 1) > 0.78).astype(np.float32)
+    col = np.array(srgb(color), np.float32) * (0.82 + 0.2 * twill[..., None])
+    light = np.clip((n1 - 0.55) * 3, 0, 1) * wear
+    col = col * (1 - light[..., None]) + np.array(srgb((140, 160, 190)), np.float32) * light[..., None]
+    col = col * (1 - 0.12 * flecks[..., None]) + 0.12 * flecks[..., None] * np.array(srgb((210, 214, 220)), np.float32)
+    whisk = np.clip(np.sin(y / h * 2 * math.pi * 3 + n1 * 2) - 0.85, 0, 1) * 4
+    col = col * (1 + 0.15 * whisk[..., None])
+    return rgba(col), normal_from_height((twill * 0.2 + whisk * 0.3).astype(np.float32), 2.0)
+
+
+def twill(size=256, seed=52, color=(176, 156, 112)):
+    """Cotton twill (khaki work trousers, caps)."""
+    w = h = size
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    tw = 0.5 + 0.5 * np.sin((x - y) * 1.8)
+    n = value_noise(w, h, (8, 8), seed, 3)
+    col = np.array(srgb(color), np.float32) * (0.86 + 0.1 * tw[..., None] + 0.08 * n[..., None])
+    return rgba(col), normal_from_height((tw * 0.2 + n * 0.3).astype(np.float32), 1.5)
+
+
+def hair_strands(size=512, seed=53, color=(42, 30, 22)):
+    """Hair-card atlas: clumps of tapered strands with alpha, root darker than tip (2 cells side by side)."""
+    w, h = size // 2, size
+    col = np.zeros((h, w * 2, 3), np.float32)
+    alpha = np.zeros((h, w * 2), np.float32)
+    rg = _rng(seed)
+    base = np.array(srgb(color), np.float32)
+    for cell in range(2):
+        for _ in range(260):
+            x0 = cell * w + rg.uniform(w * 0.1, w * 0.9)
+            curve = rg.uniform(-0.25, 0.25)
+            length = rg.uniform(0.6, 0.98) * h
+            width = rg.uniform(0.8, 2.2)
+            shade = rg.uniform(0.7, 1.3)
+            for yy in range(int(length)):
+                t = yy / length
+                xc = x0 + curve * (t ** 2) * w * 0.3
+                half = width * (1 - t) + 0.3
+                xa, xb = int(max(cell * w, xc - half)), int(min(cell * w + w - 1, xc + half))
+                for xx in range(xa, xb + 1):
+                    a = max(0.0, 1 - abs(xx - xc) / (half + 0.5)) * (1 - t ** 3)
+                    if a > alpha[yy, xx]:
+                        alpha[yy, xx] = a
+                        col[yy, xx] = base * shade * (0.85 + 0.25 * t)
+    for _ in range(4):
+        m = alpha < 0.3
+        sh = np.maximum.reduce([np.roll(col, s, axis=a) for a in (0, 1) for s in (-1, 1)])
+        col[m] = sh[m]
+    return rgba(col, np.clip(alpha * 1.4, 0, 1))

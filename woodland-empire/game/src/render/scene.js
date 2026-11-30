@@ -17,7 +17,7 @@ const PILE_MAX = 36;
 
 export const QUALITY = {
   low: { pixelRatio: 1, shadows: false, shadowSize: 0, grass: 0, background: 18 },
-  medium: { pixelRatio: 1.5, shadows: true, shadowSize: 1024, grass: 5000, background: 36 },
+  medium: { pixelRatio: 1.5, shadows: true, shadowSize: 1024, grass: 4000, background: 24 },
   high: { pixelRatio: 2, shadows: true, shadowSize: 2048, grass: 10000, background: 60 },
 };
 export function autoQuality() {
@@ -127,7 +127,7 @@ export class View {
     const loader = new GLTFLoader();
     // Relative to the page, so the same code works from game/ and from the packaged bundle.
     const base = new URL('assets/', document.baseURI).href;
-    const files = ['trees.glb', 'props.glb', 'owner.glb', 'bilal.glb'];
+    const files = ['trees.glb', 'props.glb', 'owner.glb', 'buyer.glb'];
     let done = 0;
     const gl = await Promise.all(files.map((f) => loader.loadAsync(`${base}models/${f}`).then((g) => { onProgress(++done / (files.length + 2)); return g; })));
     const tl = new THREE.TextureLoader();
@@ -139,7 +139,7 @@ export class View {
     };
     const [grass, grassN, path, pathN] = await Promise.all([tex('grass.webp', true), tex('grass_n.webp'), tex('path.webp', true), tex('path_n.webp')]);
     onProgress((files.length + 1) / (files.length + 2));
-    this.assets = { trees: gl[0], props: gl[1], owner: gl[2], bilal: gl[3], grass, grassN, path, pathN };
+    this.assets = { trees: gl[0], props: gl[1], owner: gl[2], buyer: gl[3], grass, grassN, path, pathN };
     for (const g of gl) {
       g.scene.traverse((o) => {
         if (!o.isMesh) return;
@@ -363,7 +363,9 @@ export class View {
       const mixer = new THREE.AnimationMixer(root);
       const actions = {};
       for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
-      root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      // Only the big shapes cast shadows (shirt, trousers, head); hands, boots, belt and hair cards
+      // add draw calls in the shadow pass without changing the shadow you can see.
+      root.traverse((o) => { if (o.isMesh) { o.castShadow = /shirt|trousers|_head/.test(o.name); o.frustumCulled = false; } });
       const find = (suffix) => { let f = null; root.traverse((o) => { if (!f && o.name.endsWith(suffix)) f = o; }); return f; };
       const person = { root, mixer, actions, current: null, axe: find('_axe'), can: find('_can') };
       if (person.axe) person.axe.visible = false;
@@ -372,7 +374,7 @@ export class View {
       return person;
     };
     this.owner = make(this.assets.owner);
-    this.buyer = make(this.assets.bilal);
+    this.buyer = make(this.assets.buyer);
     this.buyer.root.visible = false;
     this.ownerLoad = this.node(this.assets.props, 'log_bundle').clone();
     this.ownerLoad.scale.setScalar(0.5);
@@ -561,7 +563,7 @@ export class View {
       this.trolley.rotation.y = a + Math.PI / 2;
       this.trolleyLoad.visible = !!o.carry;
     }
-    // Bilal walks in, waits at the scale, waves while there are logs to sell
+    // Leo walks in, waits at the scale, waves while there are logs to sell
     const b = state.buyer, B = this.buyer.root;
     B.visible = b.state !== 'away';
     if (b.state === 'walking') {

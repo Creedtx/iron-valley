@@ -20,7 +20,7 @@ const d = loadData(join(root, 'data'));
 const bal = JSON.parse(readFileSync(join(root, 'reports', 'balance.json'), 'utf8'));
 const assets = (() => { try { return JSON.parse(readFileSync(join(root, 'reports', 'assets.json'), 'utf8')); } catch { return null; } })();
 const figDir = join(root, 'docs', 'figures');
-const meta = { version: '2.3', status: 'Baseline for production - realistic models with a quality gate', date: new Date().toISOString().slice(0, 10) };
+const meta = { version: '2.4', status: 'Baseline for production - neutral realistic characters', date: new Date().toISOString().slice(0, 10) };
 const out = join(root, 'docs', `Woodland_Empire_Game_Design_Bible_v${meta.version}.docx`);
 
 function content(doc) {
@@ -55,7 +55,7 @@ function cover() {
     new Paragraph({ spacing: { after: 360 }, border: { bottom: { style: BorderStyle.SINGLE, size: 24, color: COLORS.honey, space: 10 } }, children: [new TextRun({ text: 'From Forest to Furniture', font: 'Arial', size: 36, italics: true, color: COLORS.walnut })] }),
     P(`Version ${meta.version}  ·  Enterprise Edition`, { run: { size: 28, bold: true, color: COLORS.ink } }),
     P('16 levels  ·  data-driven economy  ·  balance-proven pacing  ·  production plan', { run: { size: 22, color: COLORS.ink2 }, after: 1400 }),
-    new Paragraph({ shading: { fill: 'EEF6EC', type: ShadingType.CLEAR, color: 'auto' }, border: { left: { style: BorderStyle.SINGLE, size: 36, color: COLORS.leaf, space: 8 } }, spacing: { after: 60 }, children: runs('A colourful, hands-on forestry, trading, logistics and furniture-factory simulation. Plant a forest, trade with the villages of Sabz Vadi, build a sawmill and a factory, and grow a national furniture brand.', { size: 22 }) }),
+    new Paragraph({ shading: { fill: 'EEF6EC', type: ShadingType.CLEAR, color: 'auto' }, border: { left: { style: BorderStyle.SINGLE, size: 36, color: COLORS.leaf, space: 8 } }, spacing: { after: 60 }, children: runs('A colourful, hands-on forestry, trading, logistics and furniture-factory simulation. Plant a forest, trade with the villages of Green Valley, build a sawmill and a factory, and grow a national furniture brand.', { size: 22 }) }),
     new Paragraph({ spacing: { before: 600 }, children: [new TextRun({ text: `${meta.status}  ·  ${meta.date}`, font: 'Arial', size: 18, color: COLORS.ink2 })] }),
     new Paragraph({ children: [new TextRun({ text: 'Supersedes v1.0. Every number table is generated from woodland-empire/data.', font: 'Arial', size: 18, color: COLORS.ink2 })] }),
   ];
