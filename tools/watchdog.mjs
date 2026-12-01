@@ -191,7 +191,7 @@ await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); c
 for (let lv = 1; lv <= to; lv++) {
   if (lv > 1) await ev(async ([lv, real]) => { const v = window.__iv, S = v.S; S.levelUp = true;
     if (real) { v.charterWhistle(); let n = 0;   /* the player's way (the level-up card's button): the whistle goes early (on a Friday after the pay hatch), the night passes, the level opens at 07:00 next morning */
-      v.hold = true; while (S.level < lv && n < 60000) { if (v.cardOpen) v.nextCard(); v.step(.1); n++; if (n % 100 === 0 || !S.nextLevel) await new Promise(r => setTimeout(r, 0)); } v.hold = false; }   /* held: the page's own frame loop must not step the game between ours */
+      v.hold = true; if (window.__wd) window.__wd.bLast = null; while (S.level < lv && n < 60000) {   /* the page ran its own frames before this wait: not the game's clock */ if (v.cardOpen) v.nextCard(); v.step(.1); n++; if (n % 100 === 0 || !S.nextLevel) await new Promise(r => setTimeout(r, 0)); } v.hold = false; }   /* held: the page's own frame loop must not step the game between ours */
     if (S.level < lv) await v.startLevel(lv); while (v.cardOpen) v.nextCard(); v.closeOffice();
     if (lv === 2) { v.startMillBuild(false); v.finishMill(false); } if (lv === 3) { S.plots.north = { st:3 }; v.buyField(false); v.startPressBuild(false); v.finishPress(false); } if (lv === 4) { S.plots.scrap = { st:3 }; v.openScrapyard(false); v.startSaw2Build(false); v.finishSaw2(false); } }, [lv, lv >= from]);
   if (lv < from) { await ev(lv => { const v = window.__iv, S = v.S; S.cash += [0, 5000, 12000, 30000, 70000, 150000, 300000, 700000][lv]; S.earned += 1e9; S.rep = Math.max(S.rep, 66 + lv);

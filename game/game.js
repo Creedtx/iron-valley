@@ -2700,9 +2700,14 @@ function stepAside(c, m){
 // the box round a vehicle's footprint (axis-aligned), for walking round it while it stands
 function footBox(m, len, half, pad){ const o = m.position, a = m.rotation.y, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), hx = len * c + half * s + pad, hz = len * s + half * c + pad; return [o.x - hx, o.z - hz, o.x + hx, o.z + hz]; }
 // a vehicle that is driving is waited for; one standing (parked at work, or stopped for somebody in front of it) is walked round
+// the strip the car will sweep while it backs into its spot or pulls out of the yard: the next 7 m of its way, 1.4 m each side
+function carLane(x, z){ if (!trip || !M.car || !M.car.visible) return false; const ph = trip.phase; if (!(ph === 'park' || (ph === 'out' && M.car.position.z < 14))) return false;
+  const path = ph === 'park' ? CAR_REV : CAR_OUT; for (let s = Math.max(0, CAR.s - .5); s <= Math.min(path.len, CAR.s + 7); s += .4) { const q = pathAt(path, s); if (Math.hypot(x - q.x, z - q.z) < 1.4) return true; } return false; }
 function vehInWay(c, x, z){
   if (c.seated || (c === owner && trip)) return null;
-  const cur = [c.o.position.x, c.o.position.z], fresh = V => !(V.yieldT > T - .25);
+  const cur = [c.o.position.x, c.o.position.z];
+  if (c !== owner && carLane(x, z) && !carLane(...cur)) return 'wait';   /* the kerb rule: nobody steps into the car's way while it parks; anybody already in it walks on and clears it */
+  const fresh = V => !(V.yieldT > T - .25);
   const list = [];
   if (typeof fork !== 'undefined' && fork.o && fork.state !== 'park') { const drv = /^to/.test(fork.state) && !fork.blockBy; list.push(drv ? [fork.o, true, 1.6, 1.9, 1.0, 1.3, .6] : [fork.o, false, 1.3, 1.5, .62, 1.3, .6]); }   // moving: a margin round it; standing: its own outline
   list.push([M.truck, ['arrive', 'leave'].includes(truck.state) && fresh(truck), 3.5, 3.5, 1.65, 3.3, 1.2], [M.flat, ['arrive', 'leave'].includes(sup.state) && fresh(sup), 3.5, 3.5, 1.65, 3.3, 1.2],
