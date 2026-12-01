@@ -2657,9 +2657,11 @@ function walk(c, dt){
   else if (wd.t > 2.5) {
     S.unstuck = (S.unstuck || 0) + 1; wd.n++; (S.unstuckLog || (S.unstuckLog = [])).push(`${c.st ? c.st.name : '?'}:${c.state} at ${c.o.position.x.toFixed(1)},${c.o.position.z.toFixed(1)} to ${tx.toFixed(1)},${tz.toFixed(1)}`); if (S.unstuckLog.length > 8) S.unstuckLog.shift();
     if (d < .3 && !wallCrossed(c.o.position.x, c.o.position.z, tx, tz)) { c.o.position.set(tx, groundY(tx, tz), tz); c.path.shift(); c.wd = null; return !c.path.length; }   // (never across a wall or a post: the watchdog run found walkers snapped through them)
-    if (wd.n > 2 && !segBlocked(c.o.position.x, c.o.position.z, c.o.position.x + dx * .3 / d, c.o.position.z + dz * .3 / d, .02)) { const k = .3 / d, x0 = c.o.position.x, z0 = c.o.position.z; c.o.position.x += dx * k; c.o.position.z += dz * k; traceMove(c, 'squeeze', x0, z0); wd.best = d - .3; wd.t = 0; return false; }   // squeeze past a person, 30 cm at a time, never through a wall
+    if (wd.n > 2 && !segBlocked(c.o.position.x, c.o.position.z, c.o.position.x + dx * .3 / d, c.o.position.z + dz * .3 / d, .02) && !wallAt(c.o.position.x + dx * .3 / d, c.o.position.z + dz * .3 / d) && !wallCrossKey(c.o.position.x, c.o.position.z, c.o.position.x + dx * .3 / d, c.o.position.z + dz * .3 / d)) {   /* the whole 30 cm and where it ends, not only its middle */ const k = .3 / d, x0 = c.o.position.x, z0 = c.o.position.z; c.o.position.x += dx * k; c.o.position.z += dz * k; traceMove(c, 'squeeze', x0, z0); wd.best = d - .3; wd.t = 0; return false; }   // squeeze past a person, 30 cm at a time, never through a wall
     const g = c.goal || c.path[c.path.length - 1]; c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); c.wd = { wp:c.path[0], best:Infinity, t:0, n:wd.n }; return !c.path.length;
   }
+  // a leg that now runs through a wall (pushed off the line by a crowd, round a post): the way is asked again at once
+  if (!(c.legT > T) && (c.legT = T + 1) && wallCrossKey(c.o.position.x, c.o.position.z, tx, tz) && !wallAt(c.o.position.x, c.o.position.z)) { const g = c.goal || c.path[c.path.length - 1], np = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); if (np && np.length && !wallCrossKey(c.o.position.x, c.o.position.z, np[0][0], np[0][1])) { c.path = np; c.wd = null; return false; } }
   const s = Math.min(d, sp * dt);
   // nobody walks into a vehicle: a moving one (the forklift, a lorry, the flatbed, the car) is waited for; a stopped forklift
   // is walked round (it is waiting for somebody in front of it, so standing still would never end)
@@ -2701,6 +2703,8 @@ function stepAside(c, m){
 // the box round a vehicle's footprint (axis-aligned), for walking round it while it stands
 function footBox(m, len, half, pad){ const o = m.position, a = m.rotation.y, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), hx = len * c + half * s + pad, hz = len * s + half * c + pad; return [o.x - hx, o.z - hz, o.x + hx, o.z + hz]; }
 // a vehicle that is driving is waited for; one standing (parked at work, or stopped for somebody in front of it) is walked round
+// on a zebra or at its kerb (the office one by the main gate, the works one at Level 5+): a pedestrian there has the right of way
+const onZebra = p => p.z > 13.4 && p.z < 18.9 && ((p.x > 3.9 && p.x < 6.1) || (!!M.zebra2 && p.x > XC2 - 1 && p.x < XC2 + 1));
 // the strip the car will sweep while it backs into its spot or pulls out of the yard: the next 7 m of its way, 1.4 m each side
 function carLane(x, z){ if (!trip || !M.car || !M.car.visible) return false; const ph = trip.phase; if (!(ph === 'park' || (ph === 'out' && M.car.position.z < 14))) return false;
   const path = ph === 'park' ? CAR_REV : CAR_OUT; for (let s = Math.max(0, CAR.s - .5); s <= Math.min(path.len, CAR.s + 7); s += .4) { const q = pathAt(path, s); if (Math.hypot(x - q.x, z - q.z) < 1.4) return true; } return false; }
@@ -2712,7 +2716,7 @@ function vehInWay(c, x, z){
   const list = [];
   if (typeof fork !== 'undefined' && fork.o && fork.state !== 'park') { const drv = /^to/.test(fork.state) && !fork.blockBy; list.push(drv ? [fork.o, true, 1.6, 1.9, 1.0, 1.3, .6] : [fork.o, false, 1.3, 1.5, .62, 1.3, .6]); }   // moving: a margin round it; standing: its own outline
   list.push([M.truck, ['arrive', 'leave'].includes(truck.state) && fresh(truck), 3.5, 3.5, 1.65, 3.3, 1.2], [M.flat, ['arrive', 'leave'].includes(sup.state) && fresh(sup), 3.5, 3.5, 1.65, 3.3, 1.2],
-    [M.car, !!trip && ['out', 'back', 'park'].includes(trip.phase), 2.2, 2.2, 1.05, 2.0, .9]);   /* a car on the move counts as moving while it pauses for somebody: walkers keep clear of it, never walk round it into its way */
+    [M.car, !!trip && ['out', 'back', 'park'].includes(trip.phase) && (!onZebra(c.o.position) || fresh(CAR)), 2.2, 2.2, 1.05, 2.0, .9]);   /* a car on the move counts as moving while it pauses for somebody (walkers keep clear of it, never walk round it into its way), except for somebody at a zebra: there the walker has the right of way and the car waits */
   for (const [m, driving, back, front, half, len, wid] of list) {
     if (!m || !m.visible || !inFoot(m, x, z, back, front, half)) continue;
     if (inFoot(m, ...cur, back, front, half)) {   // already inside its margin (it set off beside them): only a step out of its way is taken
@@ -4490,12 +4494,13 @@ function updateForklift(dt){
   if (fork.state === 'drop') {
     if (!fork.stack.length) { fork.state = 'idle'; fork.liftTo = 0; S.lv4.trips = (S.lv4.trips || 0) + 1; if (drv) giveXp(drv.st, 8); return; }
     if (fork.dest === 'truck') { if (groundY(fork.o.position.x, fork.o.position.z) < .5) forkFace([P.truck[0], P.truck[1]], dt);   // on the deck it stays square to the lorry's side, no room to turn
-      const o = S.order; if (truck.state !== 'docked' || !o || o.ready || S.bed >= o.qty) { fork.dest = whReady() ? 'wh' : 'truck'; if (fork.dest === 'wh') forkRoute(P.forkWh, 'toDrop'); else forkRoute(P.forkHold, 'toHold'); return; }   // nothing to load into: off the deck, not parked across the loaders' way
+      const o = S.order; if (truck.state !== 'docked' || !o || o.ready || S.bed >= o.qty) { if (whReady() && S.wh.c < whCapC()) { fork.dest = 'wh'; forkRoute(P.forkWh, 'toDrop'); } else forkRoute(P.forkHold, 'toHold'); return; }   // nothing to load into: to the warehouse if it has room, else off the deck to wait (never to and fro between a full warehouse and an empty dock)
       if (forkGive(crates.bed, M.truck, bedPos, () => syncBed())) { S.bed++; S.shipped++; S.lv4.forkMoved = (S.lv4.forkMoved || 0) + 1; sfx('drop', .5); checkLoaded(); fork.wait = .16; } return; }
     forkFace(P.wh, dt);
-    if (S.wh.c >= whCapC()) { fork.dest = 'truck'; forkRoute(P.forkDock, 'toDrop'); fork.wait = 2; return; }
+    if (S.wh.c >= whCapC()) { const o = S.order; if (truck.state === 'docked' && o && !o.ready && S.bed < o.qty) { fork.dest = 'truck'; forkRoute(P.forkDock, 'toDrop'); } else forkRoute(P.forkHold, 'toHold'); fork.wait = 2; return; }   // the warehouse full: to a lorry that wants crates, else to wait at the foot of the ramp
     if (forkGive(crates.wh, world, whCratePos, () => syncWh())) { S.wh.c++; S.lv4.forkMoved = (S.lv4.forkMoved || 0) + 1; fork.wait = .16; } return; }
   if (fork.state === 'toHold') { if (forkDrive(dt)) { fork.state = 'hold'; fork.wait = 1; } return; }
+  if (fork.state === 'hold' && S.day && S.day.closing && fork.stack.length) { const n = fork.stack.length; while (fork.stack.length) fork.stack.pop().removeFromParent(); if (fork.carryType === 'plank') { S.store += n; syncStore(); } else { S.lv4.pallet2 = (S.lv4.pallet2 || 0) + n; syncPallet2(); } fork.carryType = null; fork.liftTo = 0; forkRoute(P.forkPark, 'toPark'); return; }   // the whistle with a load nobody can take: set back on the yard pallet for the morning, then to its bay
   if (fork.state === 'hold') { const o = S.order; fork.wait = 1;   // at the foot of the ramp with its load, until a lorry can take it (or the warehouse can)
     if (truck.state === 'docked' && o && !o.ready && S.bed < o.qty) { fork.dest = 'truck'; forkRoute(P.forkDock, 'toDrop'); } else if (whReady() && S.wh.c < whCapC()) { fork.dest = 'wh'; forkRoute(P.forkWh, 'toDrop'); } return; }
   if (fork.state === 'toStore') { if (!forkDrive(dt)) return; fork.state = 'loadStore'; return; }
@@ -6781,8 +6786,8 @@ function nightRoutine(dt){
     if (near(owner.o, sp, .55) && owner.cart) { parkCart(owner, N.slot); owner.cartArm = false; N.st = 'walk'; ownerRoute(N.kind === 'home' ? P.carDoor : SLEEP_AT()); }
     else if (!owner.cart) { N.st = 'walk'; ownerRoute(N.kind === 'home' ? P.carDoor : SLEEP_AT()); } else if (idle && !owner.stepTo && !(owner.autoPath && owner.autoPath.length)) ownerRoute(sp); return; }
   if (N.st === 'walk') { const to = N.kind === 'home' ? P.carDoor : SLEEP_AT();
-    const op = owner.o.position; if (N.lx != null && Math.hypot(op.x - N.lx, op.z - N.lz) < .02) N.stillT = (N.stillT || 0) + dt; else N.stillT = 0; N.lx = op.x; N.lz = op.z;
-    if (N.stillT > 2 && !near(owner.o, to, .6)) { N.stillT = 0; owner.stepTo = null; ownerRoute(to); }   /* a step that cannot be taken (behind the trolley bay): the way is asked again */
+    const op = owner.o.position, dTo = Math.hypot(op.x - to[0], op.z - to[1]); if (N.best == null || dTo < N.best - .2) { N.best = dTo; N.bestT = 0; } else N.bestT = (N.bestT || 0) + dt;
+    if (N.bestT > 3 && !near(owner.o, to, .6)) { N.bestT = 0; N.best = dTo; owner.stepTo = null; ownerRoute(to); }   /* no nearer in 3 s (a trolley parked across the way since it was planned, behind the bay): the way is asked again */
     if (near(owner.o, to, .6)) { owner.autoPath = null; owner.stepTo = null;
       if (N.kind === 'home' && M.car && !trip) { trip = { kind:'night', key:null, phase:'wait', t:0, min:0 }; CAR.s = 0; CAR.v = 0; COL.delete('car'); owner.o.visible = false; owner.o.position.set(...P.carDoor); sfxAt('drop', ...P.carSpot, .6); N.st = 'gone'; }
       else { owner.o.visible = false; N.st = 'asleep'; sfx('drop', .3); } save(); return; }
@@ -8394,7 +8399,7 @@ function step(dt){
   const before = TRACE ? [...staffObj.values(), ...folk.values()].map(c => [c, c.o.position.x, c.o.position.z, c.o.visible, c.state]) : null;
   stepInner(dt);
   if (before) for (const [c, x0, z0, vis, st0] of before) { const p = c.o.position; if (!vis || !c.o.visible || wallAt(x0, z0)) continue;   /* a whole step that put somebody in or across a wall, by whatever code did it */
-    const k = wallAt(p.x, p.z) || wallCrossKey(x0, z0, p.x, p.z); if (k && TRACE.length < 3000 && !(TRACE.length && TRACE[TRACE.length - 1].endsWith('#' + c.st?.id))) TRACE.push(`wholeStep ${c.st ? c.st.name : c.folk || '?'} (${st0} -> ${c.state}${c.lunch ? ', lunch ' + c.lunch : ''}${c.path ? ', path ' + c.path.length : ''}) ${x0.toFixed(2)},${z0.toFixed(2)} -> ${p.x.toFixed(2)},${p.z.toFixed(2)} ${k} #${c.st?.id}`); }
+    const k = wallAt(p.x, p.z) || wallCrossKey(x0, z0, p.x, p.z); if (k && TRACE.length < 3000 && !(c.trK === k && c.trD === dayNo())) { c.trK = k; c.trD = dayNo(); TRACE.push(`wholeStep ${c.st ? c.st.name : c.folk || '?'} (${st0} -> ${c.state}${c.lunch ? ', lunch ' + c.lunch : ''}${c.path ? ', path ' + c.path.length : ''}) ${x0.toFixed(2)},${z0.toFixed(2)} -> ${p.x.toFixed(2)},${p.z.toFixed(2)} ${k} #${c.st?.id}`); } }
 }
 function stepInner(dt){
   T += dt; S.time += dt;

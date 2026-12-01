@@ -18,13 +18,13 @@ if (mode === 'l6') await p.evaluate(() => { const v = window.__iv; if (!v.M.tarp
 if (mode === 'l7' || mode === 'l8') await p.evaluate(async () => { const v = window.__iv; v.S.levelUp = true; await v.startLevel(7); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.applyRestore('clock', false); v.buildDockLamps(); });
 if (mode === 'l8') await p.evaluate(async () => { const v = window.__iv; v.S.lv3.field = true; v.S.levelUp = true; await v.startLevel(8); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.S.l8.pad = 'A'; v.chooseStore; v.applyRestore('bus', false); });
 const PAIRS = { l4:[[[-12.8, 0], [-19.3, 4.1]], [[10.3, 5.6], [4.5, 13.8]]],
-  l6:[[[0.6, 6.4], 'carDoor'], [[0.6, 6.4], 'SLEEP'], [[0.6, 6.4], [5, 2]]],
-  l8:[[[-8.2, -0.6], [-8.2, -0.6]], [[-5.5, -0.6], [-5.5, -0.6]], [[-10.5, -0.6], [-10.5, -0.6]]] };
+  l6:[[[6.4, 10.4], [5.45, 13.8]], [[6.4, 10.4], [4.55, 13.8]], [[6.0, 10.3], [5.45, 13.8]]],
+  l8:[[[-0.7, 7.4], 'SLEEP'], [[0.6, 6.4], 'SLEEP'], [[-1.5, 7.4], 'SLEEP']] };
 const R = await p.evaluate(pairs => { const v = window.__iv, f = n => +n.toFixed(2); pairs = pairs.map(([a, b]) => [a, typeof b === 'string' ? (b === 'SLEEP' ? [v.P.deskRing[0], v.P.deskRing[1]] : v.P[b]) : b]);
   const seg = (ax, az, bx, bz) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / .04)); for (let i = 1; i <= n; i++) { const k = v.wallAt(ax + (bx - ax) * i / n, az + (bz - az) * i / n); if (k) return k + '@' + f(ax + (bx - ax) * i / n) + ',' + f(az + (bz - az) * i / n); } return null; };
   return pairs.map(([a, b]) => { const path = v.findPath(a[0], a[1], b[0], b[1]) || []; let x = a[0], z = a[1]; const legs = [];
     for (const q of path) { legs.push([f(q[0]), f(q[1]), seg(x, z, q[0], q[1])]); x = q[0]; z = q[1]; }
     const near = []; for (const [k, bx] of v.COL) if (bx[2] >= a[0] - 2.5 && bx[0] <= a[0] + 2.5 && bx[3] >= a[1] - 2.5 && bx[1] <= a[1] + 2.5) near.push(k + '[' + bx.map(f).join(',') + ']');
-    return { from:a, to:b, at:v.wallAt(a[0], a[1]), legs, near }; }); }, PAIRS[mode]);
-for (const r of R) { console.log(`${r.from} -> ${r.to}  start in ${r.at || '-'}\n    near: ${r.near.join(' ')}`); for (const l of r.legs) console.log('   ', l[0], l[1], l[2] ? 'BLOCKED ' + l[2] : ''); }
+    return { from:a, to:b, at:v.wallAt(a[0], a[1]), legs, near, seg:v.segBlocked(a[0], a[1], b[0], b[1], .15), segFirst:legs.length ? v.segBlocked(a[0], a[1], legs[0][0], legs[0][1], .15) : null, inYardA:v.inYard ? v.inYard({ x:a[0], z:a[1] }, 0) : '?', walk:[...Array(8)].map((_, i) => v.wallAt(a[0], a[1] - i * .2)) }; }); }, PAIRS[mode]);
+for (const r of R) { console.log(`${r.from} -> ${r.to}  start in ${r.at || '-'}  seg ${r.seg} first ${r.segFirst} inYard ${r.inYardA} walk ${JSON.stringify(r.walk)}\n    near: ${r.near.join(' ')}`); for (const l of r.legs) console.log('   ', l[0], l[1], l[2] ? 'BLOCKED ' + l[2] : ''); }
 await b.close();

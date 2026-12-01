@@ -138,7 +138,14 @@ Third round (the user: tune the rare walking glitches, tool press to the Bible's
   of it (before, a walker standing 1.06 m from it was 'outside' to himself and 'in the way' to the car: both waited
   all day). `tools/fixes039b.mjs` backs the car in while two crew cross its lane: it parks in seconds.
 - `giveWay` is only for a walker coming the other way (a pay-hatch queue is not met face to face).
-- Level 3's goal is $35,000 (the watchdog's fixes had brought it down to 28-31 minutes): 34-36 minutes now.
+- Level 3's goal is $35,000 (the watchdog's fixes had brought it down to 28-31 minutes): 34-38 minutes now.
+- A pedestrian at a zebra keeps the right of way over the car (`onZebra`); the kerb rule is for the yard only.
+- The forklift with a load never shuttles between a full warehouse and an empty dock: it waits at the foot of the ramp
+  (`toHold`), and at the whistle sets the load back (yard pallet, or the stock room for planks) and parks.
+- A walking leg that runs through a wall (a walker pushed off the line by the crowd at the gate) is planned again at
+  once (`c.legT`, at most once a second); the 'squeeze past a person' checks the whole 30 cm and where it ends.
+- The owner leaving at knock-off asks the way again when he is no nearer in 3 s (a trolley parked across it).
+- Bolt gives up a sniff after 6 s (somebody in the way of the smell) and sits by the owner again.
 - Bots (`sim.mjs`, `watchdog.mjs`): at Level 1 the objective line points to the car with no work on the books (Bible
   5.5), so after 20 s waiting for the phone the bot drives into town and sells; Level 1 runs 29-35 minutes. At Level 2
   it waits for the phone (its orders lean to the pipe the charter wants: trips there made Level 2 slower).
