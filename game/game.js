@@ -7519,12 +7519,12 @@ const carAtGate = () => !!(trip && M.car && M.car.visible && Math.abs(M.car.posi
   || [M.truck, M.flat].some(m => m && m.visible && Math.abs(m.position.x - P.frontOut[0]) < 6.5 && m.position.z > 13.4);
 // the car stops for anybody in its way (a gate customer on the verge, a worker crossing the lane) and goes on once
 // they have passed: it looks along the next 3 m of its path, 0.9 m either side
-const carYield = path => { const y = roadYield(M.car.position, path, CAR.s, path === CAR_REV ? 3.8 : 4, CAR); if (!y) CAR.heldFrom = null; else { if (CAR.heldFrom == null) CAR.heldFrom = T; if (T - CAR.heldFrom > 3) { CAR.heldFrom = T; carGiveWay(); } } return y; };   // past its own bumper (2 m from the middle), backing in too
+const carYield = path => { const y = roadYield(M.car.position, path, CAR.s, path === CAR_REV ? 3.8 : 4, CAR); if (!y) CAR.heldFrom = null; else { if (CAR.heldFrom == null) CAR.heldFrom = T; if (T - CAR.heldFrom > 1.5) { CAR.heldFrom = T; carGiveWay(); } } return y; };   // past its own bumper (2 m from the middle), backing in too
 // held 3 s by people on foot (the morning crew by the works wicket, a crowd at the gate): those in its line step out of it
 // on foot, as yard hands would, and let the car by (never pushed: a step on their own path)
 function carGiveWay(){ const m = M.car;
   for (const c of [...staffObj.values(), ...folk.values()]) { if (!c.o.visible || c.gone || c.seated || c.giveWayT > T) continue; const p = c.o.position;
-    if (!inFoot(m, p.x, p.z, 3.2, 3.2, 1.6)) continue; const e = stepAside(c, m); if (!e) continue; e.hold = 4;
+    if (!inFoot(m, p.x, p.z, 3.2, 3.2, 1.6) && !carLane(p.x, p.z)) continue; const e = stepAside(c, m); if (!e) continue; e.hold = 4;
     const g = c.goal || (c.path && c.path.length ? c.path[c.path.length - 1] : [p.x, p.z]); c.path = [e, ...findPath(e[0], e[1], g[0], g[1])]; c.wd = null; c.giveWayT = T + 4; } }
 // the lorry gateway (both bays' mouths, the gate and the road in front of it) holds one moving vehicle at a time: the car,
 // a lorry or the flatbed. The others wait outside it, on the road or in their bay; whoever holds it goes on, so two
@@ -8396,9 +8396,14 @@ function guard(where, fn){
 }
 function step(dt){
   if (paused || cardOpen) return;
-  const before = TRACE ? [...staffObj.values(), ...folk.values()].map(c => [c, c.o.position.x, c.o.position.z, c.o.visible, c.state]) : null;
+  const before = [...staffObj.values(), ...folk.values()].map(c => [c, c.o.position.x, c.o.position.z, c.o.visible, c.state]);
   stepInner(dt);
-  if (before) for (const [c, x0, z0, vis, st0] of before) { const p = c.o.position; if (!vis || !c.o.visible || wallAt(x0, z0)) continue;   /* a whole step that put somebody in or across a wall, by whatever code did it */
+  // the safety net: whatever code moved somebody this step (a crowd, a walk, a push), a short move never goes through a wall or a
+  // post; it is taken back. (A crossing is never meant; sitting down on a bench or stepping into a stand ends inside a box.)
+  for (const [c, x0, z0, vis] of before) { const p = c.o.position, m = Math.hypot(p.x - x0, p.z - z0); if (!vis || !c.o.visible || m < .15 || m > 1) continue;
+    const goal = c.goal || (c.path && c.path.length ? c.path[c.path.length - 1] : null), kin = !wallAt(x0, z0) && c.path && c.path.length && wallAt(p.x, p.z);
+    const k = wallCrossKey(x0, z0, p.x, p.z) || (kin && !(goal && wallAt(goal[0], goal[1]) === kin) ? kin : null); if (k) {   /* through a wall, or into one on the way to somewhere else */ if (TRACE && TRACE.length < 3000) TRACE.push(`reverted ${c.st ? c.st.name : c.folk || '?'} (${c.state}) ${x0.toFixed(2)},${z0.toFixed(2)} -> ${p.x.toFixed(2)},${p.z.toFixed(2)} ${k}`); p.x = x0; p.z = z0; } }
+  if (TRACE) for (const [c, x0, z0, vis, st0] of before) { const p = c.o.position; if (!vis || !c.o.visible || wallAt(x0, z0)) continue;   /* a whole step that put somebody in or across a wall, by whatever code did it */
     const k = wallAt(p.x, p.z) || wallCrossKey(x0, z0, p.x, p.z); if (k && TRACE.length < 3000 && !(c.trK === k && c.trD === dayNo())) { c.trK = k; c.trD = dayNo(); TRACE.push(`wholeStep ${c.st ? c.st.name : c.folk || '?'} (${st0} -> ${c.state}${c.lunch ? ', lunch ' + c.lunch : ''}${c.path ? ', path ' + c.path.length : ''}) ${x0.toFixed(2)},${z0.toFixed(2)} -> ${p.x.toFixed(2)},${p.z.toFixed(2)} ${k} #${c.st?.id}`); } }
 }
 function stepInner(dt){
