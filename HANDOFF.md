@@ -361,7 +361,7 @@ JS was cheap and the stalls were shaders compiled mid-play.
   - Order sizes grow with the works (`econ().qty` 1.25, 2.2, 2.6 at L3-5, held at 2.6 after: timber and steel come one
     supplier lorry at a time); steel goods (pipes, tools) grow half as fast as crates. Level 2 pipe orders 4-12.
   - Prices: Act I unchanged (1.1 a level); Act II pays industrial prices, 3.0 / 3.0 / 4.5 at Levels 6 / 7 / 8.
-  - Goals changed from the Bible: L3 $30,000 (Bible $24,000), L4 forklift 120 crates (200), L6 900 crates shipped in
+  - Goals changed from the Bible: L3 $30,000 (Bible $24,000), L4 forklift 100 crates (200; 120 until the forklift knocked off at the whistle), L6 900 crates shipped in
     all (2,000). Services are due after 80 cycles (crate machines) or 60 (Bible "about 200, VERIFY"); the L6 inspector
     fails a machine at twice its interval.
   - From Level 4 the forklift brings warehouse crates to the lorry by the pallet (loaders no longer carry them).

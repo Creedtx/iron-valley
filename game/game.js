@@ -172,7 +172,7 @@ const CHARTER3 = [
 const CHARTER4 = [
   { id:'money', k:'Money', text:'Earn $55,000 at this level', need:55000, get:s => s.earned - s.lv4.e0, money:true },
   { id:'sup', k:'People', text:'Post a supervisor', need:1, get:s => +(!!s.lv4.promoted && posted('supervisor') > 0) },
-  { id:'fork', k:'Output', text:'The forklift moves 120 crates', need:120, get:s => s.lv4.forkMoved || 0 },   // Bible 200 (VERIFY): the simulator's average player reaches 120 in the level's 40 minutes
+  { id:'fork', k:'Output', text:'The forklift moves 100 crates', need:100, get:s => s.lv4.forkMoved || 0 },   // Bible 200 (VERIFY): since the forklift knocks off at the whistle (0.38) the simulator's average player reaches 100 in the level's 40 minutes
   { id:'saw2', k:'Growth', text:'Run the second crate machine', need:1, get:s => +(s.lv4.saw2 >= 2 && (s.lv4.made2 || 0) > 0) },
   { id:'mixed', k:'Output', text:'Deliver 3 mixed orders', need:3, get:s => s.lv4.mixed || 0 },
   { id:'road', k:'Papers', text:'Hold the road-frontage permit', need:1, get:s => +(s.plots.road.st >= 2), detail:s => s.plots.road.st >= 2 ? 'Permit held' : s.plots.road.st === 1 ? 'Permit pending' : 'Stand at the council\'s notice by bay 2' },
