@@ -118,10 +118,19 @@ minutes (`faultOpen`), issues raised per level in the report. `tools/fixes039.mj
 The owner still holding a trolley a minute after the whistle has it wheeled into its bay (the bot could leave him jammed).
 Third full run (all three weathers): every level finished, no freezes, no page errors; pay day, weather set pieces,
 dates, caps, lunch and hire prices all kept.
-Known minor (one to five times in a whole run): a walker grazes the works wicket post (wwPost13.85) or the end of a lane
-rail (c52) at Levels 6-8; two walkers meeting in the warehouse door (19.5, -3.8) stand 20 s before one re-paths; the
-forklift still carrying a load at the 120 s fail-safe on a Level 5 evening (the fail-safe parks it).
-Open: TOOL_CYCLE is 4 s against the Bible's 8 s (the user to decide).
+Third round (the user: tune the rare walking glitches, tool press to the Bible's 8 s):
+- Tool press `TOOL_CYCLE = 8` (Bible 13.2), a tool $100 (was $70 at 4 s), order deadlines 13 s a tool. The watchdog's
+  cycles rule is kept; Level 3 runs 31-35 minutes.
+- Walking: arrival snaps, crowd pushes and every step are checked along their whole length (`wallCrossKey`): nobody
+  hops a rail end or a post; `collide()` resolves touching boxes (three passes); two walkers face to face give way
+  (`giveWay`, the lower crew number steps aside); the car (`carGiveWay`) and the forklift ask people in their line to step
+  aside; the beam forklift no longer pushes people 1.8 m; supervisor and sweeper spots are on open floor (`freeSpot`);
+  21 standing lunch places for a big crew, none in the west gap.
+- A mechanic called off a job (a break, lunch, the night) goes back to it: the job stayed his and nobody else could take
+  it (the watchdog's Level 3 'fix 5 issues' and Level 6 inspector stalls).
+- Test hook `window.__iv.trace = []`: every move into or across a wall, by the code that made it (walk steps, arrival,
+  squeeze, crowd, whole steps); the watchdog reports them by site. The ones left are by design (sitting on the bench,
+  the furnace men at their stands, the forklift driver on the ramp, a visitor reappearing).
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**

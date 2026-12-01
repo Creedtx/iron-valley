@@ -2889,7 +2889,7 @@ function updateLoader(c, dt){
     else if (task === 'deliverFuel') { goTo(c, ...P.filler); c.state = 'toFiller'; }
     else if (task === 'unload') { goTo(c, ...P.unload); c.state = 'toUnload'; }
     else if (task === 'deliverTimber') { goTo(c, ...P.storeSpot); c.state = 'toStore'; }
-    else if (task === 'sweep') { c.sweep = 3; c.state = 'toSweep'; const sp = pick(SWEEP); goTo(c, ...sp); }
+    else if (task === 'sweep') { c.sweep = 3; c.state = 'toSweep'; const sp = freeSpot(...pick(SWEEP)); goTo(c, ...sp); }   /* on open floor: a later rack or machine may stand on an old sweeping spot */
     else if (task === 'restock') { trolleyBy = c.st.id; goTo(c, P.trolleyPark[0] + .95, P.trolleyPark[1]); c.state = 'toTrolley'; }
     else { if (c.state !== 'waiting') { const w = task === 'helperWait' ? helperWaitAt(c) : task === 'waitDock' ? P.dockWait : [P.loaderWait[0] + (c.st.id % 2) * .7, P.loaderWait[1]]; goTo(c, ...w); c.state = 'waiting'; } if (walk(c, dt)) c.play('idle'); }
     return;
@@ -2899,7 +2899,7 @@ function updateLoader(c, dt){
   if (c.state === 'toPump') { if (walk(c, dt)) { c.state = 'fill'; c.wait = 1.4; } return; }
   if (c.state === 'toSweep') { if (walk(c, dt)) { c.state = 'sweeping'; c.wait = 2.6; if (!c.broom) { c.broom = makeBroom(); c.o.add(c.broom); } } return; }
   if (c.state === 'sweeping') { c.play('work', .7); c.broom.rotation.y = Math.sin(T * 6) * .35; c.wait -= dt; if (Math.random() < dt * 4) puff(c.o.position.x + rand(-.3, .3), c.o.position.z + .5, '#c9c2b4');
-    if (c.wait <= 0) { c.sweep--; if (c.sweep > 0) { goTo(c, ...pick(SWEEP)); c.state = 'toSweep'; } else { c.broom.removeFromParent(); c.broom = null; c.state = 'idle'; c.task = null; giveXp(c.st, 4); } } return; }
+    if (c.wait <= 0) { c.sweep--; if (c.sweep > 0) { goTo(c, ...freeSpot(...pick(SWEEP))); c.state = 'toSweep'; } else { c.broom.removeFromParent(); c.broom = null; c.state = 'idle'; c.task = null; giveXp(c.st, 4); } } return; }
   // level 2: steel coils (apron bay -> beside the mill) and finished pipes (rack -> truck)
   if (c.state === 'toCoilBay') { if (walk(c, dt)) c.state = 'takeCoil'; return; }
   if (c.state === 'takeCoil') { c.faceTo(P.coilBay, dt); c.play('idle'); if (c.wait > 0) return;
@@ -8379,6 +8379,12 @@ function guard(where, fn){
 }
 function step(dt){
   if (paused || cardOpen) return;
+  const before = TRACE ? [...staffObj.values(), ...folk.values()].map(c => [c, c.o.position.x, c.o.position.z, c.o.visible, c.state]) : null;
+  stepInner(dt);
+  if (before) for (const [c, x0, z0, vis, st0] of before) { const p = c.o.position; if (!vis || !c.o.visible || wallAt(x0, z0)) continue;   /* a whole step that put somebody in or across a wall, by whatever code did it */
+    const k = wallAt(p.x, p.z) || wallCrossKey(x0, z0, p.x, p.z); if (k && TRACE.length < 3000 && !(TRACE.length && TRACE[TRACE.length - 1].endsWith('#' + c.st?.id))) TRACE.push(`wholeStep ${c.st ? c.st.name : c.folk || '?'} (${st0} -> ${c.state}${c.lunch ? ', lunch ' + c.lunch : ''}${c.path ? ', path ' + c.path.length : ''}) ${x0.toFixed(2)},${z0.toFixed(2)} -> ${p.x.toFixed(2)},${p.z.toFixed(2)} ${k} #${c.st?.id}`); }
+}
+function stepInner(dt){
   T += dt; S.time += dt;
   for (const m of mixers) m.update(dt);
   if (!officeOpen && !trip) { updateOwner(dt); updateCarDoor(); } else target = null;
