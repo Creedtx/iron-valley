@@ -106,6 +106,21 @@ furnace house (now `BED` leaves a metre's walkway; the beam forklift's A/C route
 stop was on the bed (now at the furnace door); snaps through posts (`wallBetween`); forklifts moving after the gates
 shut (`yardEmpty` waits for them, the 120 s fail-safe parks them); a machine counted as run by an operator 13 m away
 (`handOn` distance); arriving forklift drivers skipping the gate hold; walk-ins stopping completely in the rain.
+Second round (its wet run stalled from Level 6 on): while the mobile crane stands in the main gateway the crew queue at
+the works wicket and walk in by the zebra (`wayIn(k)`, used by clock-in, Gus, new hires and `findPath`'s fallback from
+the pavement); the walking map is built without the shut gates' bars (`rebuildNav`), since a map built at night or on a
+level-up morning cut the yard off from the road and frontage; a charter done on a Friday before 16:30 waits for the pay
+packets and the usual whistle (`charterWhistle`, the level-up button's code, also used by the watchdog); the gates never
+shut on a forklift still driving to its park; no car trips after the whistle (walking to the car to go home opened the
+trip picker, the day book never came, June never settled the accounts); the L4 forklift line is 100 crates.
+More rules: the yard empties within two minutes of the whistle (`lateShut` names who was still out), no issue open five
+minutes (`faultOpen`), issues raised per level in the report. `tools/fixes039.mjs` covers the crane morning.
+The owner still holding a trolley a minute after the whistle has it wheeled into its bay (the bot could leave him jammed).
+Third full run (all three weathers): every level finished, no freezes, no page errors; pay day, weather set pieces,
+dates, caps, lunch and hire prices all kept.
+Known minor (one to five times in a whole run): a walker grazes the works wicket post (wwPost13.85) or the end of a lane
+rail (c52) at Levels 6-8; two walkers meeting in the warehouse door (19.5, -3.8) stand 20 s before one re-paths; the
+forklift still carrying a load at the 120 s fail-safe on a Level 5 evening (the fail-safe parks it).
 Open: TOOL_CYCLE is 4 s against the Bible's 8 s (the user to decide).
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))

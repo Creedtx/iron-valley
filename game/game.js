@@ -6743,7 +6743,8 @@ function nightRoutine(dt){
     N.kind = nightKind();
     if (owner.cart) { const i = parkSlotNear(owner); N.slot = i >= 0 ? i : owner.cartRec.slot; N.st = 'cart'; ownerRoute(cartSpot(N.slot)); return; }
     N.st = 'walk'; ownerRoute(N.kind === 'home' ? P.carDoor : SLEEP_AT()); toast(N.kind === 'home' ? 'The crew have gone. Time to lock up and drive home.' : 'The roads are no place for grandad\'s car tonight: you bed down on the office couch.', ''); return; }
-  if (N.st === 'cart') { const sp = cartSpot(N.slot); if (near(owner.o, sp, .55) && owner.cart) { parkCart(owner, N.slot); owner.cartArm = false; N.st = 'walk'; ownerRoute(N.kind === 'home' ? P.carDoor : SLEEP_AT()); }
+  if (N.st === 'cart') { const sp = cartSpot(N.slot); if (owner.cart && C.t > 60 && slotFree(N.slot, owner.cartRec)) { parkCart(owner, N.slot); owner.cartArm = false; N.st = 'walk'; ownerRoute(N.kind === 'home' ? P.carDoor : SLEEP_AT()); return; }   /* a minute on and still not in: the trolley is wheeled into its bay */
+    if (near(owner.o, sp, .55) && owner.cart) { parkCart(owner, N.slot); owner.cartArm = false; N.st = 'walk'; ownerRoute(N.kind === 'home' ? P.carDoor : SLEEP_AT()); }
     else if (!owner.cart) { N.st = 'walk'; ownerRoute(N.kind === 'home' ? P.carDoor : SLEEP_AT()); } else if (idle && !owner.stepTo && !(owner.autoPath && owner.autoPath.length)) ownerRoute(sp); return; }
   if (N.st === 'walk') { const to = N.kind === 'home' ? P.carDoor : SLEEP_AT();
     if (near(owner.o, to, .6)) { owner.autoPath = null; owner.stepTo = null;

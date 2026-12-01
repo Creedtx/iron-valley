@@ -64,7 +64,7 @@ await ev(() => { const v = window.__iv; if (window.__wd) return; const orig = v.
       if (last && !jump && !last.k && !k) { const k2 = segWall(last.x, last.z, p.x, p.z); if (k2) W.add('throughWall', `${name} (${kind}, ${st}) went through ${k2} to ${at(p)}`); }
       const goal = c.path && c.path.length ? c.path[c.path.length - 1] : c.goal; if (k && !(last && last.k === k) && !(goal && v.wallAt(goal[0], goal[1]) === k) && !c.lunch && !(st === 'furnace' && k === 'furnace') && !(kind === 'visitor' && v.lunchTime()) && !/sit|eat|bench/i.test(c.clip || '')) W.add('inWall', `${name} (${kind}, ${st}, ${c.clip}) inside ${k} at ${at(p)}`);   /* sitting on a bench is not being in a wall */
       const away = p.x < b[0] - .6 || p.x > b[1] + .6 || p.z < b[2] - .6 || p.z > b[3] + .6;
-      const mouth = p.z < 14.4 && ((p.x > 2.2 && p.x < 7.8) || (v.M.zebra2 && p.x > 13.4 && p.x < 15.6));   /* walking in or out through a gateway */
+      const mouth = p.z < 14.3 && p.z > 12.2;   /* the pavement in front of the fence and the gateways: the way in and out, not the road */
       if (kind === 'crew' && away && !mouth && !c.leaving && !['arrive', 'leave'].includes(st) && c.st.posted !== false && !c.seated && !c.seated8) W.add('outsideYard', `${name} (${c.st.role}, ${st}) at ${at(p)}`);
       if (kind === 'owner' && away) W.add('outsideYard', `the owner at ${at(p)}`);
       if (p.z > 14.3 && p.z < 18.1 && !(p.x > 4.0 && p.x < 6.0) && !(v.M.zebra2 && p.x > 13.5 && p.x < 15.4)) W.add('onRoad', `${name} (${kind}, ${st}) walking on Mill Road at ${at(p)}`);
@@ -191,7 +191,7 @@ await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); c
 for (let lv = 1; lv <= to; lv++) {
   if (lv > 1) await ev(async ([lv, real]) => { const v = window.__iv, S = v.S; S.levelUp = true;
     if (real) { v.charterWhistle(); let n = 0;   /* the player's way (the level-up card's button): the whistle goes early (on a Friday after the pay hatch), the night passes, the level opens at 07:00 next morning */
-      while (S.level < lv && n < 60000) { if (v.cardOpen) v.nextCard(); v.step(.1); n++; if (n % 100 === 0 || !S.nextLevel) await new Promise(r => setTimeout(r, 0)); } }
+      v.hold = true; while (S.level < lv && n < 60000) { if (v.cardOpen) v.nextCard(); v.step(.1); n++; if (n % 100 === 0 || !S.nextLevel) await new Promise(r => setTimeout(r, 0)); } v.hold = false; }   /* held: the page's own frame loop must not step the game between ours */
     if (S.level < lv) await v.startLevel(lv); while (v.cardOpen) v.nextCard(); v.closeOffice();
     if (lv === 2) { v.startMillBuild(false); v.finishMill(false); } if (lv === 3) { S.plots.north = { st:3 }; v.buyField(false); v.startPressBuild(false); v.finishPress(false); } if (lv === 4) { S.plots.scrap = { st:3 }; v.openScrapyard(false); v.startSaw2Build(false); v.finishSaw2(false); } }, [lv, lv >= from]);
   if (lv < from) { await ev(lv => { const v = window.__iv, S = v.S; S.cash += [0, 5000, 12000, 30000, 70000, 150000, 300000, 700000][lv]; S.earned += 1e9; S.rep = Math.max(S.rep, 66 + lv);
