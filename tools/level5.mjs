@@ -47,8 +47,8 @@ check(worstY < .01, `feet stay on dock 2's ramp and deck (worst ${worstY.toFixed
 await ev(() => window.__iv.signOrder2(window.__iv.owner)); check(await ev(() => (window.__iv.S.l5.d2done || 0) >= 1), 'dock 2\'s first lorry is signed off');
 // two orders the same day
 const pairs0 = await ev(() => window.__iv.S.l5.pairs || 0);
-await ev(() => { const v = window.__iv, S = v.S; if (v.dayMin() > 380) S.time = v.dayNo() * v.DAY_S + 380; if (!S.order) { S.call = { client:'Valley Grocers', qty:6, pq:0, tq:0, pay:300, deadline:400 }; v.acceptCall(); v.closeOffice(); } S.pallet = Math.max(20, (S.order ? S.order.qty : 6) + 10); v.syncPallet(); });   // enough on the pallet for whichever order is in (an earlier 40-crate one too); early enough that both lorries leave before the whistle (after it they wait at the dock overnight)
-await run(200, '(S.l5.pairs || 0) > ' + pairs0);
+await ev(() => { const v = window.__iv, S = v.S; if (v.dayMin() > 300) S.time = v.dayNo() * v.DAY_S + 300; if (!S.order) { S.call = { client:'Valley Grocers', qty:6, pq:0, tq:0, pay:300, deadline:400 }; v.acceptCall(); v.closeOffice(); } S.pallet = Math.max(20, (S.order ? S.order.qty : 6) + 10); v.syncPallet(); });   // enough on the pallet for whichever order is in (an earlier 40-crate one too); early enough that both lorries leave before the whistle (after it they wait at the dock overnight)
+await run(320, '(S.l5.pairs || 0) > ' + pairs0);   // a 40-crate order already loading needs its time too; both lorries are gone before the whistle
 console.log('  pairs:', await ev(() => { const v = window.__iv, S = v.S; return JSON.stringify({ pairs:S.l5.pairs, min:Math.round(v.dayMin()), closing:!!(S.day && S.day.closing), t1:v.truck.state, t2:v.truckB.state, o:S.order && { q:S.order.qty, ready:S.order.ready, br:S.order.briefed }, o2:S.order2 && { ready:S.order2.ready }, d2:S.l5.d2day, d1:S.l5.d1day, trip:!!v.trip, card:v.cardOpen }); }));
 check(await ev(p0 => (window.__iv.S.l5.pairs || 0) > p0, pairs0), 'a lorry from each dock on the same day counts as two orders out together');
 // Friday: pay packets from cash, the accounts, Gus's farewell

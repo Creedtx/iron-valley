@@ -7148,14 +7148,14 @@ function boltFollow(dt, dO, flee){
 function boltIdle(dt, o, b, dO, idle){
   const face = (x, z, k = 6) => { let da = Math.atan2(-(z - b.z), x - b.x) - bolt.o.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); bolt.o.rotation.y += da * Math.min(1, dt * k); };
   if (idle < 1.2) { bolt.mode = 'follow'; bolt.path = null; boltStep(dt, 0); face(o.x, o.z); return; }
-  if (bolt.mode === 'sniff') { if (dO > 4.5) { bolt.mode = 'follow'; bolt.path = null; return; } if (boltStep(dt, 1.0)) { bolt.mode = 'sniffing'; bolt.t = 1.5 + Math.random() * 1.6; } return; }
+  if (bolt.mode === 'sniff') { if (dO > 4.5) { bolt.mode = 'follow'; bolt.path = null; return; } if (T - (bolt.sniffAt ?? T) > 6) { bolt.mode = 'sit'; bolt.sitT = T; bolt.path = null; return; }   /* somebody in the way of the smell: he gives up and sits by the owner again */ if (boltStep(dt, 1.0)) { bolt.mode = 'sniffing'; bolt.t = 1.5 + Math.random() * 1.6; } return; }
   if (bolt.mode === 'sniffing') { bolt.t -= dt; bolt.v = 0; bolt.sp = 0; bolt.o.rotation.y += Math.sin(T * 2.3) * dt * .8; if (bolt.t <= 0) { bolt.mode = 'sit'; bolt.sitT = T; } return; }
   boltStep(dt, 0); bolt.path = null;
   if ((idle > 20 && (bolt.sniffs || 0) >= 2) || idle > 28) { bolt.mode = 'down'; face(o.x, o.z, 2); return; }   // lies down by the owner
   bolt.mode = 'sit'; face(o.x, o.z);
   if (idle > 6 && (bolt.sniffs || 0) < 2 && T - (bolt.sitT || 0) > 3 + Math.random() * 3) {   // off for a sniff somewhere close and open
     for (let i = 0; i < 10; i++) { const a = Math.random() * Math.PI * 2, r = 1.3 + Math.random() * 1.4, qx = o.x + Math.cos(a) * r, qz = o.z + Math.sin(a) * r;
-      if (!boltFree(qx, qz) || segBlocked(b.x, b.z, qx, qz, RAD)) continue; bolt.path = [[qx, qz]]; bolt.mode = 'sniff'; bolt.sniffs = (bolt.sniffs || 0) + 1; return; }
+      if (!boltFree(qx, qz) || segBlocked(b.x, b.z, qx, qz, RAD)) continue; bolt.path = [[qx, qz]]; bolt.mode = 'sniff'; bolt.sniffAt = T; bolt.sniffs = (bolt.sniffs || 0) + 1; return; }
     bolt.sitT = T; }
 }
 // night watch: a slow round of the yard (the gate, the dock, the back yard, Old Faithful, the stock room, the trolley bay),
