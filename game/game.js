@@ -2641,6 +2641,7 @@ function detourRound(px, pz, tx, tz, k){ const b = COL.get(k); if (!b) return nu
 function goTo(c, x, z){ c.path = findPath(c.o.position.x, c.o.position.z, x, z); c.goal = [x, z]; c.wd = null; }
 function walk(c, dt){
   if (!c.path || !c.path.length) return true;
+  if (c.pauseUntil > T) { c.play('idle'); return false; }   /* stepped out of a vehicle's line: waits there while it goes by */
   if (c.path.cut && c.path.length === 1 && segBlocked(c.o.position.x, c.o.position.z, c.path[0][0], c.path[0][1], .05)) {   // no way through yet (a lorry in the bay, a stopped vehicle): wait here and ask again
     c.play('idle'); if (!(c.cutT > T)) { c.cutT = T + 2; const g = c.path[0]; c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); } return false; }
   const [tx, tz] = c.path[0], dx = tx - c.o.position.x, dz = tz - c.o.position.z, d = Math.hypot(dx, dz);
@@ -2648,7 +2649,7 @@ function walk(c, dt){
   // arrival tolerance grows with the step size: at a low frame rate one step (and one crowd push) can be
   // larger than a fixed 6 cm, and the walker would circle the spot for ever (build 0.7: Walt stuck at 8 cm
   // from the saw while the owner stood beside it). The last waypoint snaps so the work spot is exact.
-  if (d < Math.max(.06, sp * dt * (last ? 1.6 : 1)) && !wallCrossed(c.o.position.x, c.o.position.z, tx, tz)) { const x0 = c.o.position.x, z0 = c.o.position.z; if (last) c.o.position.set(tx, groundY(tx, tz), tz); traceMove(c, 'arrive', x0, z0); c.path.shift(); c.wd = null; c.detourN = 0; return !c.path.length; }   /* never snapped across a rail end or a post (the watchdog: through c52 to a waiting spot) */
+  if (d < Math.max(.06, sp * dt * (last ? 1.6 : 1)) && !wallCrossed(c.o.position.x, c.o.position.z, tx, tz)) { const x0 = c.o.position.x, z0 = c.o.position.z; if (last) c.o.position.set(tx, groundY(tx, tz), tz); traceMove(c, 'arrive', x0, z0); const hold = c.path[0].hold; c.path.shift(); if (hold) c.pauseUntil = T + hold; c.wd = null; c.detourN = 0; return !c.path.length; }   /* never snapped across a rail end or a post (the watchdog: through c52 to a waiting spot) */
   // watchdog: no headway on this waypoint for 2.5 s (someone standing in the way, a crowd push) -> re-path,
   // and after two re-paths step over the gap. Counted in S.unstuck so the soak test can see it.
   const wd = c.wd && c.wd.wp === c.path[0] ? c.wd : (c.wd = { wp:c.path[0], best:d, t:0, n:c.wd ? c.wd.n : 0 });
@@ -4384,6 +4385,8 @@ function forkLoadPos(i){ const t = fork.carryType; if (t === 'plank') return new
 function forkGo(to, state){ fork.path = findPath(fork.o.position.x, fork.o.position.z, to[0], to[1]); fork.goal = to; fork.state = state; }
 function forkDrive(dt){
   if (!fork.path || !fork.path.length) { fork.v = 0; return true; }
+  if (fork.backT > 0) { fork.backT -= dt; const a = fork.o.rotation.y, fx = Math.cos(a), fz = -Math.sin(a), q = fork.o.position, nx = q.x - fx * .8 * dt, nz = q.z - fz * .8 * dt;
+    if (!segBlocked(q.x, q.z, nx - fx * 1.3, nz - fz * 1.3, .5) && !forkYield(-fx, -fz, 1.6)) { q.x = nx; q.z = nz; } else fork.backT = 0; fork.v = 0; return false; }   // reversing out of somebody's way, slowly, looking behind
   const o = fork.o.position, [tx, tz] = fork.path[0], dx = tx - o.x, dz = tz - o.z, d = Math.hypot(dx, dz), sp = forkSpeed() * crewSpeed(forkDriver() || { st:{ lv:1, focus:100 } });
   if (forkYield(dx / (d || 1), dz / (d || 1), d + .6)) { fork.v = Math.max(0, (fork.v || 0) - 6 * dt); forkGiveWay(dx, dz, dt); return false; }   // brakes for somebody in front
   const onRamp = groundY(o.x, o.z) > .02, back = onRamp && dz < -.05, want = back ? Math.atan2(dz, -dx) : Math.atan2(-dz, dx);   // down the ramp in reverse, forks to the lorry
@@ -4408,8 +4411,9 @@ function forkLevel(dt = 1){ const o = fork.o, a = o.rotation.y, fx = Math.cos(a)
 // the driver waits and toots; after 3 s the person in the way steps 1.8 m out of its line (as a yard hand would) and lets it by
 function forkGiveWay(dx, dz, dt){ const c = fork.blockBy; if (!c) return; if (fork.heldBy !== c) { fork.heldBy = c; fork.heldT = 0; } fork.heldT += dt;
   if (c === bolt) { if (fork.heldT > 2.5) { bolt.ignore = T + 5; fork.heldT = 0; } return; }   // a dog never holds the works up: after a toot the forklift creeps on and he trots aside
+  if (fork.heldT > 6 && !(fork.backT > 0)) { fork.backT = 1.6; fork.heldT = 0; return; }   /* nobody could step aside (a tight corner): the forklift backs off and lets them by */
   if (fork.heldT < 3 || c === owner || c.giveWayT > T) return;
-  const e = stepAside(c, { position:fork.o.position, rotation:{ y:Math.atan2(-dz, dx) } }); if (!e) return;
+  const e = stepAside(c, { position:fork.o.position, rotation:{ y:Math.atan2(-dz, dx) } }); if (!e) return; e.hold = 3;
   if (c.path && c.path.length) c.path.unshift(e); else if (['waiting', 'idle'].includes(c.state)) c.path = [e, [c.o.position.x, c.o.position.z]]; else return;   /* standing (waiting at the dock): out of its line, then back to the spot */
   c.giveWayT = T + 4; c.wd = null; fork.heldT = 0; }
 // people have right of way: the forklift waits (and gives a toot) while anybody stands in the next 2.4 m of its way
@@ -6771,6 +6775,8 @@ function nightRoutine(dt){
     if (near(owner.o, sp, .55) && owner.cart) { parkCart(owner, N.slot); owner.cartArm = false; N.st = 'walk'; ownerRoute(N.kind === 'home' ? P.carDoor : SLEEP_AT()); }
     else if (!owner.cart) { N.st = 'walk'; ownerRoute(N.kind === 'home' ? P.carDoor : SLEEP_AT()); } else if (idle && !owner.stepTo && !(owner.autoPath && owner.autoPath.length)) ownerRoute(sp); return; }
   if (N.st === 'walk') { const to = N.kind === 'home' ? P.carDoor : SLEEP_AT();
+    const op = owner.o.position; if (N.lx != null && Math.hypot(op.x - N.lx, op.z - N.lz) < .02) N.stillT = (N.stillT || 0) + dt; else N.stillT = 0; N.lx = op.x; N.lz = op.z;
+    if (N.stillT > 2 && !near(owner.o, to, .6)) { N.stillT = 0; owner.stepTo = null; ownerRoute(to); }   /* a step that cannot be taken (behind the trolley bay): the way is asked again */
     if (near(owner.o, to, .6)) { owner.autoPath = null; owner.stepTo = null;
       if (N.kind === 'home' && M.car && !trip) { trip = { kind:'night', key:null, phase:'wait', t:0, min:0 }; CAR.s = 0; CAR.v = 0; COL.delete('car'); owner.o.visible = false; owner.o.position.set(...P.carDoor); sfxAt('drop', ...P.carSpot, .6); N.st = 'gone'; }
       else { owner.o.visible = false; N.st = 'asleep'; sfx('drop', .3); } save(); return; }
@@ -7507,7 +7513,7 @@ const carYield = path => { const y = roadYield(M.car.position, path, CAR.s, path
 // on foot, as yard hands would, and let the car by (never pushed: a step on their own path)
 function carGiveWay(){ const m = M.car;
   for (const c of [...staffObj.values(), ...folk.values()]) { if (!c.o.visible || c.gone || c.seated || c.giveWayT > T) continue; const p = c.o.position;
-    if (!inFoot(m, p.x, p.z, 3.2, 3.2, 1.6)) continue; const e = stepAside(c, m); if (!e) continue;
+    if (!inFoot(m, p.x, p.z, 3.2, 3.2, 1.6)) continue; const e = stepAside(c, m); if (!e) continue; e.hold = 4;
     const g = c.goal || (c.path && c.path.length ? c.path[c.path.length - 1] : [p.x, p.z]); c.path = [e, ...findPath(e[0], e[1], g[0], g[1])]; c.wd = null; c.giveWayT = T + 4; } }
 // the lorry gateway (both bays' mouths, the gate and the road in front of it) holds one moving vehicle at a time: the car,
 // a lorry or the flatbed. The others wait outside it, on the road or in their bay; whoever holds it goes on, so two
