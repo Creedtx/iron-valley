@@ -131,6 +131,19 @@ Third round (the user: tune the rare walking glitches, tool press to the Bible's
 - People and vehicles never wait on each other for good: whoever steps out of the forklift's or the car's line waits
   there (`path[i].hold` -> `c.pauseUntil`); a forklift held 6 s in all, by one person after another, backs off 1.3 m
   slowly, looking behind (`fork.backT`); the owner leaving at knock-off whose small step is blocked asks the way again.
+- The kerb rule (`carLane`): while the car backs into its spot or pulls out of the yard nobody steps into the strip it
+  will sweep (the works wicket opens onto its lane); they wait at the edge, anybody already in it walks on.
+- The car and the walkers use one rule: the car stops only for somebody in its swept path (1.0 m from its centre line,
+  `roadYield` half .75); walkers treat a car that is parking or pulling out as moving while it pauses and keep clear
+  of it (before, a walker standing 1.06 m from it was 'outside' to himself and 'in the way' to the car: both waited
+  all day). `tools/fixes039b.mjs` backs the car in while two crew cross its lane: it parks in seconds.
+- `giveWay` is only for a walker coming the other way (a pay-hatch queue is not met face to face).
+- Level 3's goal is $35,000 (the watchdog's fixes had brought it down to 28-31 minutes): 34-36 minutes now.
+- Bots (`sim.mjs`, `watchdog.mjs`): at Level 1 the objective line points to the car with no work on the books (Bible
+  5.5), so after 20 s waiting for the phone the bot drives into town and sells; Level 1 runs 29-35 minutes. At Level 2
+  it waits for the phone (its orders lean to the pipe the charter wants: trips there made Level 2 slower).
+- Watchdog pacing (minutes, days) is judged in the game's own weather only; forced all-day rain or snow is a stress
+  test. Its old 0.15 s clock readings were its own (the level-up wait did not clear the last reading).
 - Test hook `window.__iv.trace = []`: every move into or across a wall, by the code that made it (walk steps, arrival,
   squeeze, crowd, whole steps); the watchdog reports them by site. The ones left are by design (sitting on the bench,
   the furnace men at their stands, the forklift driver on the ramp, a visitor reappearing).
@@ -388,7 +401,7 @@ JS was cheap and the stalls were shaders compiled mid-play.
   - Order sizes grow with the works (`econ().qty` 1.25, 2.2, 2.6 at L3-5, held at 2.6 after: timber and steel come one
     supplier lorry at a time); steel goods (pipes, tools) grow half as fast as crates. Level 2 pipe orders 4-12.
   - Prices: Act I unchanged (1.1 a level); Act II pays industrial prices, 3.0 / 3.0 / 4.5 at Levels 6 / 7 / 8.
-  - Goals changed from the Bible: L3 $30,000 (Bible $24,000), L4 forklift 100 crates (200; 120 until the forklift knocked off at the whistle), L6 900 crates shipped in
+  - Goals changed from the Bible: L3 $35,000 (Bible $24,000 VERIFY; $30,000 until build 0.39), L4 forklift 100 crates (200; 120 until the forklift knocked off at the whistle), L6 900 crates shipped in
     all (2,000). Services are due after 80 cycles (crate machines) or 60 (Bible "about 200, VERIFY"); the L6 inspector
     fails a machine at twice its interval.
   - From Level 4 the forklift brings warehouse crates to the lorry by the pallet (loaders no longer carry them).

@@ -58,7 +58,7 @@ check(await ev(() => { const v = window.__iv, b = v.bolt.o.position, o = v.owner
 // ---- Level 3
 await ev(async () => { const v = window.__iv, S = v.S; v.setWx('clear'); v.startWhBuild(false); v.finishWh(false); S.levelUp = true; await v.startLevel(3); while (v.cardOpen) v.nextCard(); });
 check(await ev(() => window.__iv.dateOf(window.__iv.calDay()) === 'Tuesday 5 June 1973'), 'Level 3 opens on Tuesday 5 June 1973');
-check(await ev(() => { const c = window.__iv.charter(); return c.length === 9 && c[0].need === 30000 && ['tools', 'field', 'press', 'fixed', 'mains', 'licence', 'scrap'].every(id => c.some(x => x.id === id)); }), 'Level 3 charter: $24K, 62%, 50 tools, North field, press, 5 fixes, mains, licence, scrapyard');
+check(await ev(() => { const c = window.__iv.charter(); return c.length === 9 && c[0].need === 35000 && ['tools', 'field', 'press', 'fixed', 'mains', 'licence', 'scrap'].every(id => c.some(x => x.id === id)); }), 'Level 3 charter: $35K (Bible $24K VERIFY), 62%, 50 tools, North field, press, 5 fixes, mains, licence, scrapyard');
 check(await ev(() => { const v = window.__iv; return v.S.plots.north.st === 0 && v.PLOTS.north.price >= 2400 && v.PLOTS.north.price <= 4800; }), 'the North field is for sale now, at 10-20% of the level goal');
 await ev(() => { const v = window.__iv, S = v.S; S.plots.north = { st:3 }; v.buyField(false); v.startPressBuild(false); v.finishPress(false); v.hire('operator'); v.hire('mechanic'); v.hire('helper'); v.closeOffice(); for (const st of S.staff) st.posted = true; });
 check(await ev(() => window.__iv.S.staff.some(x => x.name === 'Stan' && x.sur === 'Kowalczyk')), 'the mechanic is Stan Kowalczyk');

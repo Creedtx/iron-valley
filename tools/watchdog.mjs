@@ -225,7 +225,7 @@ if (WX === 'mixed') for (const [lv, list] of Object.entries(BIBLE.weather)) { if
 if (WX === 'mixed') for (const [lv, d] of Object.entries(W.days)) { const n = d.to - d.from + 1, want = BIBLE.levels[lv] && BIBLE.levels[lv].days; if (want && n > want + 3) BIBLEEND.push(['levelDays', `Level ${lv} took ${n} working days (the Bible plans ${want}; days are a target, not a limit)`]); }
 // documented deviations: places the game departs from the Bible on purpose, written down (HANDOFF) with the reason.
 // They are listed in the report but do not count as broken rules.
-const DEVIATIONS = [[/^Level 3's cash goal is 30000 \(the Bible: 24000\)$/, 'a pacing change written down in HANDOFF ("Goals changed from the Bible"): $30,000 keeps Level 3 near its target time']];
+const DEVIATIONS = [[/^Level 3's cash goal is 35000 \(the Bible: 24000\)$/, 'a pacing change written down in HANDOFF ("Goals changed from the Bible"; the Bible marks it VERIFY): $35,000 keeps Level 3 near its 40-minute target']];
 const DOCUMENTED = [];
 const all0 = [...STATIC.map(([k, m]) => ['bible:' + k, m]), ...LVCHK.map(([k, m]) => ['bible:' + k, m]), ...BIBLEEND.map(([k, m]) => ['bible:' + k, m])];
 const all = all0.filter(([k, m]) => { const d = DEVIATIONS.find(([re]) => re.test(m)); if (d) DOCUMENTED.push([k, m, d[1]]); return !d; });
