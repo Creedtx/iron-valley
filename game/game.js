@@ -1506,7 +1506,7 @@ function syncOrderCounts(){ const o = S.order; if (!o) return; o.cut = Math.min(
 // Who runs a machine: its operator while working, otherwise the owner standing at the operator spot. The
 // owner's hands brief the order on the spot (there is nobody to tell). A broken machine still runs at half speed.
 function handOn(oc, spot, mach){
-  if (oc && oc.state === 'work') return oc;
+  if (oc && oc.state === 'work' && (!spot || dist2(oc.o, spot) < 1.2)) return oc;   // at the machine, not off to the pay hatch with his state still 'work' (the watchdog's rain run)
   if (!ownerOn(spot)) return null;
   if (S.order && !S.order.briefed) briefOrder(null);
   owner.st.energy = 100; owner.st.focus = 100; owner.working = T; owner.workAt = mach; return owner;
@@ -2390,6 +2390,7 @@ function truckNodes(Tr){ return Tr.userData.n || (Tr.userData.n = { wheel_fl:fin
 function drive(V, Tr, dt, revStart, arriving){
   const N = truckNodes(Tr);
   const p = V.path, left = p.len - V.s, rev = arriving && V.s > revStart - .01;
+  if (V.s < .01) { const q0 = pathAt(p, V.s); if (Math.hypot(Tr.position.x - q0.x, Tr.position.z - q0.z) > .5) { Tr.position.set(q0.x, 0, q0.z); Tr.rotation.y = q0.yaw; } }   /* on its route before it looks ahead: from the off-map waiting spot the look-ahead line crossed the whole yard */
   // a lorry gives way to anybody in its way, on the road (and at the main gate's mouth) and in the yard, backing in too
   if (roadYield(Tr.position, p, V.s, rev ? 5 : 6.5, V)) { setLamp(N.brake, '#ff2a1a', 2.6); return false; }   // looks past its own bumper (3.3 m from the middle)
   const sp = (arriving ? (rev ? clamp(left * 1.2, .9, 3.0) : clamp((revStart - V.s) * .9 + .5, 2.5, 10)) : clamp(V.s * 1.5 + 1.2, 1.2, 10)) * vehSnowK();   // snow and ice slow the lorries (v2.0 17.3)
@@ -2614,6 +2615,7 @@ function syncFaultRings(){
    ===================================================================== */
 // a wall, fence or building at this point (vehicles and the trolley spaces are not walls: they are walked round or waited for)
 const WALK_THRU = /^(truck|truck2|supply|car|vehTmp|cartBay\d|fork|tarp|palletStack)$/;
+function wallBetween(ax, az, bx, bz){ const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / .04)); for (let i = 1; i <= n; i++) if (wallAt(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return true; return false; }
 function wallAt(x, z){ for (const [k, b] of COL) { if (WALK_THRU.test(k)) continue; if (x > b[0] + .03 && x < b[2] - .03 && z > b[1] + .03 && z < b[3] - .03) return k; } return null; }
 // round a box by its nearest clear corner (an open gate leaf on the pavement, a post): the way a person steps round it
 function detourRound(px, pz, tx, tz, k){ const b = COL.get(k); if (!b) return null; const m = .34; let best = null, bd = 1e9;
@@ -2636,7 +2638,7 @@ function walk(c, dt){
   const wd = c.wd && c.wd.wp === c.path[0] ? c.wd : (c.wd = { wp:c.path[0], best:d, t:0, n:c.wd ? c.wd.n : 0 });
   if (d < wd.best - .12) { wd.best = d; wd.t = 0; } else if ((wd.t += dt) > 2.5) {
     S.unstuck = (S.unstuck || 0) + 1; wd.n++; (S.unstuckLog || (S.unstuckLog = [])).push(`${c.st ? c.st.name : '?'}:${c.state} at ${c.o.position.x.toFixed(1)},${c.o.position.z.toFixed(1)} to ${tx.toFixed(1)},${tz.toFixed(1)}`); if (S.unstuckLog.length > 8) S.unstuckLog.shift();
-    if (d < .3) { c.o.position.set(tx, groundY(tx, tz), tz); c.path.shift(); c.wd = null; return !c.path.length; }
+    if (d < .3 && !wallBetween(c.o.position.x, c.o.position.z, tx, tz)) { c.o.position.set(tx, groundY(tx, tz), tz); c.path.shift(); c.wd = null; return !c.path.length; }   // (never across a wall or a post: the watchdog run found walkers snapped through them)
     if (wd.n > 2 && !segBlocked(c.o.position.x, c.o.position.z, c.o.position.x + dx * .3 / d, c.o.position.z + dz * .3 / d, .02)) { const k = .3 / d; c.o.position.x += dx * k; c.o.position.z += dz * k; wd.best = d - .3; wd.t = 0; return false; }   // squeeze past a person, 30 cm at a time, never through a wall
     const g = c.goal || c.path[c.path.length - 1]; c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); c.wd = { wp:c.path[0], best:Infinity, t:0, n:wd.n }; return !c.path.length;
   }
@@ -3182,6 +3184,7 @@ function updateStaff(dt){
     if (c.party) { try { partyStep(c, dt); } catch(e) { c.party = null; } continue; }
     if (c.st.posted === false) { try { leadStep(c, dt); } catch(e) { recoverChar(c, e); } continue; }
     try {
+      if (c.holdUntil) { if (T < c.holdUntil || gateSwinging()) { c.play('idle'); c.faceTo(P.frontIn, dt); continue; } c.holdUntil = 0; }   // the gate leaves are still swinging open
       if (r === 'forklift' && S.day && S.day.closing && !c.seated && !c.seated8 && closingStep(c, dt)) { c.idleT = 0; continue; }   // off the forklift after the whistle: home like everybody else
       if (r === 'forklift' && c !== forkDriver() && S.level >= 8) { fork8Driver(c, dt); continue; }   // the second driver runs the beam forklift
       if (r === 'forklift') { updateForkDriver(c, dt); continue; }
@@ -3190,7 +3193,6 @@ function updateStaff(dt){
           if (c.state === 'toTraining') { if (walk(c, dt)) { c.state = 'training'; c.o.visible = false; } } c.idleT = 0; continue; }
         c.st.trainUntil = 0; c.o.visible = true; c.state = 'idle'; c.path = null; c.say = { text:'Learnt a thing or two, boss.', until:T + 2.2 }; }
       if (c.hideTillClear) { if (carAtGate()) { c.play('idle'); continue; } c.hideTillClear = false; c.o.visible = true; }
-      if (c.holdUntil) { if (T < c.holdUntil || gateSwinging()) { c.play('idle'); c.faceTo(P.frontIn, dt); continue; } c.holdUntil = 0; }   // the gate leaves are still swinging open
       if (closingStep(c, dt)) { c.idleT = 0; continue; }
       if (lunchStep(c, dt)) { c.idleT = 0; continue; }
       if (payStep(c, dt)) { c.idleT = 0; continue; }
@@ -5625,7 +5627,7 @@ function buildDockLamps(){ if (M.dockLamps) return; M.dockLamps = []; for (const
    ===================================================================== */
 const SIDING_Z = -21.9, BUFFER_X = 2.0, TIP_Z = -19.2;
 const BAYS = { scrap:[-12.0, -20.4, -7.2, -17.0], ore:[-6.8, -20.4, -2.0, -17.0] };
-const FURN = [-25.0, -17.5, -15.5, -8.5], FURN_DOOR = [-20.2, -8.5], BED = [-22.2, -8.15, -18.2, -6.6], PLINTH = [-29.5, -15.0, -26.3, -11.0];
+const FURN = [-25.0, -17.5, -15.5, -8.5], FURN_DOOR = [-20.2, -8.5], BED = [-22.2, -7.5, -18.2, -5.95] /* a metre's walkway between the furnace house and its cooling bed, for the furnace crew */, PLINTH = [-29.5, -15.0, -26.3, -11.0];
 const BACK_GATE = [-13.9, -12.2], FORK_GATE = [-21.6, -18.6], SIGN_RING = [-9.6, -15.6];
 const PADS8 = { A:[-9.0, -14.3], B:[-22.9, 0.5], C:[-31.0, -5.2] };   // the beam store's three build zones (C stands west of the furnace house, outside the field fences)
 const FURN_OPS = [[-21.4, -9.3], [-19.0, -9.3]], BEAM_PRICE = () => Math.round(1150 * PG.econ(S.level).price), RAW_UNIT = () => S.l8.contract ? 44 - 4 * Math.min(3, S.up.fixedprice || 0) : 55, SPOT_UNIT = 82;
@@ -5769,8 +5771,8 @@ function buildStore(done){ const k = S.l8.pad; if (!k || M.store8) return; const
 const fork8 = { o:null, state:'park', path:null, load:0, d:0 };
 function fork8Route(){ const k = S.l8.pad, a = [(BED[0] + BED[2]) / 2, BED[3] + .9];
   if (k === 'B') return [a, [-20.1, -3.2], [-21.0, -.6], [PADS8.B[0] + 2.4, PADS8.B[1]]];
-  if (k === 'A') return [a, [-14.8, -7.4], [-14.8, -13.2], [PADS8.A[0] - 2.6, PADS8.A[1]]];
-  return [a, [-26.0, -7.4], [-29.0, -6.8], [PADS8.C[0] + 2.4, PADS8.C[1]]]; }
+  if (k === 'A') return [a, [-17.0, -5.0], [-14.8, -7.4], [-14.8, -13.2], [PADS8.A[0] - 2.6, PADS8.A[1]]];
+  return [a, [-23.4, -5.0], [-26.0, -7.4], [-29.0, -6.8], [PADS8.C[0] + 2.4, PADS8.C[1]]]; }
 function fork8Driver(c, dt){
   if (!fork8.o) { c.play('idle'); return; }
   if (!c.seated8) { if (S.day && S.day.closing) return; if (c.state !== 'toFork8') { goTo(c, fork8.o.position.x + .9, fork8.o.position.z); c.state = 'toFork8'; } if (walk(c, dt)) { c.seated8 = true; c.state = 'driving8'; c.say = { text:'Beam truck\'s running, boss.', until:T + 2 }; } return; }
@@ -5854,7 +5856,7 @@ function l8Html(){
 }
 
 // Joe Brennan walks the yard between the machines with his clipboard (and Gus's whistle)
-function updateForeman(c, dt){ if (!c.route || !c.path || !c.path.length) { const pts = [P.sawFix, P.pfix, [P.drop[0] - 1.5, P.drop[1]], FURN_OPS ? [FURN_OPS[0][0] + 1, FURN_OPS[0][1] + 2.2] : P.op]; c.ri = ((c.ri ?? -1) + 1) % pts.length; goTo(c, ...pts[c.ri]); c.route = true; c.wait = 0; }
+function updateForeman(c, dt){ if (!c.route || !c.path || !c.path.length) { const pts = [P.sawFix, P.pfix, [P.drop[0] - 1.5, P.drop[1]], [FURN_DOOR[0], FURN_DOOR[1] + .5]]; c.ri = ((c.ri ?? -1) + 1) % pts.length; goTo(c, ...pts[c.ri]); c.route = true; c.wait = 0; c.state = 'patrol'; }   /* the furnace stop: at the door, on the walkway in front of the cooling bed */
   if (c.wait > 0) { c.wait -= dt; c.play('inspect'); return; } if (walk(c, dt)) { c.wait = 4; c.path = null; if (Math.random() < .3) c.say = { text:pick(['Look lively, lads.', 'Every post manned, boss.', 'Furnace\'s drawing well.']), until:T + 2.2 }; } else c.play('walk'); }
 /* =====================================================================
    BIBLE v2.0 GAP AUDIT (plans/gap_audit_v2.md): what the yard shows and the small joys the level chapters leave to the
@@ -6642,7 +6644,7 @@ function updateDay(dt){
     // and the crew walking round it could otherwise wait on each other); after two the gates shut whatever is still moving
     nightRoutine(dt);
     if (D.closing.t > 60 && !D.closing.wicket) { D.closing.wicket = true; for (const c of staffObj.values()) if (c.leaving && !c.gone) { c.gone = true; c.leaving = false; c.o.visible = false; } }
-    if (D.closing.t > 120 && !D.closing.shut) { nightNow(); for (const c of staffObj.values()) if (!c.gone && c.st.role !== 'forklift' && c.st.posted !== false) { c.gone = true; c.leaving = false; c.o.visible = false; } D.closing.shut = true; D.closing.st = 0; }
+    if (D.closing.t > 120 && !D.closing.shut) { nightNow(); parkForkliftsNow(); for (const c of staffObj.values()) if (!c.gone && c.st.posted !== false) { c.gone = true; c.leaving = false; c.seated = false; c.seated8 = false; c.o.visible = false; } D.closing.shut = true; D.closing.st = 0; }
     if (!D.closing.shut && ((D.closing.t > 4 && yardEmpty()) || (D.closing.t > 40 && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && ![...staffObj.values()].some(c => c.leaving && !c.gone)))) { /* never shut on somebody walking out */ D.closing.shut = true; D.closing.st = 0; sfxAt('clank', 5, SITE.z1); toast('The gates are shut for the night.', ''); }
     if (D.closing.shut) { D.closing.st = (D.closing.st || 0) + dt; if (D.closing.st > .9 && !D.closing.lock) { D.closing.lock = true; sfxAt('clank', 5, SITE.z1); sfx('drop'); } }   // the leaves meet, the bolt drops
     if (D.closing.shut && D.closing.st > 2.2 && !D.closing.card && !cardOpen) { D.closing.card = true; endOfDay(D.n); }
@@ -6712,7 +6714,10 @@ function knockOff(n){
 }
 const nightTrip = () => !!(trip && trip.kind === 'night');
 const ownerOff = () => !(S.day && S.day.closing && S.tutDone) || ['asleep', 'gone'].includes((S.day.closing.night || {}).st) || (nightTrip() && trip.phase === 'away');   // gone home or asleep in the office
-const yardEmpty = () => [...staffObj.values()].every(c => c.gone || c.st.role === 'forklift' || c.st.posted === false) && !(folk.get('gus') && gusChar() && !S.gus.retired && !folk.get('gus').gone) && !walker && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && !['arrive', 'leave'].includes(truckB.state);   // the car is parked and no lorry is in the gateway before the gates shut
+// the fail-safe shut: a forklift still out goes straight into its bay (nothing moves once the gates are shut)
+function parkForkliftsNow(){ if (fork.o && fork.state !== 'park' && P.forkPark) { fork.o.position.set(P.forkPark[0], 0, P.forkPark[1]); fork.state = 'park'; fork.path = null; fork.task = null; fork.liftTo = 0; fork.wait = 0; }
+  if (fork8.o && fork8.state !== 'park') { const r = fork8Route(); fork8.o.position.set(r[0][0], 0, r[0][1]); fork8.state = 'park'; fork8.i = 0; } }
+const yardEmpty = () => [...staffObj.values()].every(c => c.gone || c.st.posted === false) && (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && !(folk.get('gus') && gusChar() && !S.gus.retired && !folk.get('gus').gone) && !walker && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && !['arrive', 'leave'].includes(truckB.state);   // the car is parked and no lorry is in the gateway before the gates shut
 // ---- the evening (the user's call, build 0.33): after the whistle the owner finishes only what is in hand, parks a
 // trolley, then drives home in grandad's car, or sleeps in the office when the roads are bad (heavy snow, a storm) or the
 // car is not there. Bolt keeps watch over the yard through the night. In the morning the owner comes out of the office,
