@@ -18,9 +18,9 @@ if (mode === 'l6') await p.evaluate(() => { const v = window.__iv; if (!v.M.tarp
 if (mode === 'l7' || mode === 'l8') await p.evaluate(async () => { const v = window.__iv; v.S.levelUp = true; await v.startLevel(7); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.applyRestore('clock', false); v.buildDockLamps(); });
 if (mode === 'l8') await p.evaluate(async () => { const v = window.__iv; v.S.lv3.field = true; v.S.levelUp = true; await v.startLevel(8); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.S.l8.pad = 'A'; v.chooseStore; v.applyRestore('bus', false); });
 const PAIRS = { l4:[[[-12.8, 0], [-19.3, 4.1]], [[10.3, 5.6], [4.5, 13.8]]],
-  l6:[[[18.8, -5.4], [17.4, 23.2]], [[18.8, -5.4], [10, 3.2]], [[18.9, -4.7], [8.3, 4.7]], [[11.1, -4.0], [22.4, 7.1]]],
-  l8:[[[-21.4, -8.1], [4.5, 13.8]], [[-19.0, -8.1], [5.5, 13.8]], [[-12.9, -.3], [-21.4, -8.1]], [[-12.9, -.3], [-19.0, -8.1]], [[-12.9, -.3], [-20.2, -8.0]], [[-12.7, -.2], [-19.3, 4.1]]] };
-const R = await p.evaluate(pairs => { const v = window.__iv, f = n => +n.toFixed(2);
+  l6:[[[0.6, 6.4], 'carDoor'], [[0.6, 6.4], 'SLEEP'], [[0.6, 6.4], [5, 2]]],
+  l8:[[[-8.2, -0.6], [-8.2, -0.6]], [[-5.5, -0.6], [-5.5, -0.6]], [[-10.5, -0.6], [-10.5, -0.6]]] };
+const R = await p.evaluate(pairs => { const v = window.__iv, f = n => +n.toFixed(2); pairs = pairs.map(([a, b]) => [a, typeof b === 'string' ? (b === 'SLEEP' ? [v.P.deskRing[0], v.P.deskRing[1]] : v.P[b]) : b]);
   const seg = (ax, az, bx, bz) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / .04)); for (let i = 1; i <= n; i++) { const k = v.wallAt(ax + (bx - ax) * i / n, az + (bz - az) * i / n); if (k) return k + '@' + f(ax + (bx - ax) * i / n) + ',' + f(az + (bz - az) * i / n); } return null; };
   return pairs.map(([a, b]) => { const path = v.findPath(a[0], a[1], b[0], b[1]) || []; let x = a[0], z = a[1]; const legs = [];
     for (const q of path) { legs.push([f(q[0]), f(q[1]), seg(x, z, q[0], q[1])]); x = q[0]; z = q[1]; }
