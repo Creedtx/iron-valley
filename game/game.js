@@ -2548,7 +2548,8 @@ function updateOwner(dt){
     owner.face(dx, dz, dt); S.moved = true; owner.stepTo = null; owner.autoPath = null; owner.inputAt = T; }
   else if (!owner.stepTo && owner.autoPath && owner.autoPath.length && !(owner.lock > 0)) owner.stepTo = owner.autoPath.shift();   // a route: the next point of it
   if (!(k > 0) && owner.stepTo && !(owner.lock > 0)) { const ddx = owner.stepTo[0] - o.position.x, ddz = owner.stepTo[1] - o.position.z, d = Math.hypot(ddx, ddz);   // stepping out of the car and clear of it
-    if (d < .05) owner.stepTo = null; else { const st = Math.min(d, (owner.autoPath ? 2.6 : 1.6) * dt); o.position.x += ddx / d * st; o.position.z += ddz / d * st; collide(o.position); owner.face(ddx, ddz, dt); owner.stepV = st / Math.max(dt, 1e-4); } }
+    if (d < .05) owner.stepTo = null; else { const st = Math.min(d, (owner.autoPath ? 2.6 : 1.6) * dt), x0 = o.position.x, z0 = o.position.z; o.position.x += ddx / d * st; o.position.z += ddz / d * st; collide(o.position);
+      if (((o.position.x - x0) * ddx + (o.position.z - z0) * ddz) / d < st * .3) { owner.stepStuck = (owner.stepStuck || 0) + dt; if (owner.stepStuck > .8) { owner.stepStuck = 0; owner.stepTo = null; } } else owner.stepStuck = 0;   /* a point he cannot reach (a trolley parked against it): on to the next one */ owner.face(ddx, ddz, dt); owner.stepV = st / Math.max(dt, 1e-4); } }
   target = ownerTarget();
   if (!target || target.key !== dwell.key) dwell = { key:target && target.key, t:0 }; else dwell.t += dt;
   if (target && target.type === 'staff' && target.c.st.id > 0 && dwell.t > .45 && !dwell.done) { dwell.done = true; inspectStaff(target.c); }
