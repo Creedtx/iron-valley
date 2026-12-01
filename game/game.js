@@ -7790,6 +7790,7 @@ const CAR_TIP = ['Quiet, isn\'t it? Nobody in the valley knows we\'re open again
 function updateCarDoor(){
   if (M.rings && M.rings.car) M.rings.car.g.visible = !!M.car && !trip && S.tutDone && !(S.day && S.day.closing);
   if (!M.car || trip || cardOpen || officeOpen) return;
+  if (S.day && S.day.closing) { owner.carDoorArm = false; return; }   /* after the whistle the car only takes the owner home: no trips into the valley */
   const at = near(owner.o, P.carDoor, .6);
   if (!at) { if (!owner.stepTo) owner.carDoorArm = true; return; }   // stepping out of the car does not count as walking up to it
   if (!owner.carDoorArm || !ownerStill()) return; owner.carDoorArm = false;
