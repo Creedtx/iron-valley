@@ -7330,8 +7330,8 @@ function walkerGone(){ if (!walker) return; const c = walker.c; c.o.removeFromPa
 function walkerLeave(){ const w = walker; w.state = 'out'; goTo(w.c, ...P.frontOut); }
 function updateWalkin(dt){
   if (!walker) {
-    if (!S.tutDone || S.gus.party || cardOpen || dayMin() > SHIFT_MIN - (S.restored.lamps ? 10 : 30) || (S.day && S.day.closing) || noWalkIns()) return;   // nobody walks in during the last half hour, or in the wet (the awning keeps light-rain trade going)
-    walkT += dt; if (walkT > walkNext && !carAtGate()) spawnWalker(); return; }
+    if (!S.tutDone || S.gus.party || cardOpen || dayMin() > SHIFT_MIN - (S.restored.lamps ? 10 : 30) || (S.day && S.day.closing) || craneInGate()) return;   // nobody walks in during the last half hour, or past a crane in the gateway
+    walkT += dt * (noWalkIns() ? .3 : 1); if (walkT > walkNext && !carAtGate()) spawnWalker(); return; }   // build 0.39: in the wet fewer come (umbrellas up), but trade never stops altogether (the awning keeps light-rain trade at its usual pace)
   const w = walker, c = w.c;
   if (S.day && S.day.closing && w.state !== 'out') {   // knocking-off: they pay for anything already handed over, and go
     if (w.got > 0) { const part = Math.round(w.got * walkUnit(w.def.want) * 1.25); S.cash += part; S.earned += part; S.walk.cash += part; S.walk.served++; (S.walk.u ||= {})[w.def.want] = (S.walk.u[w.def.want] || 0) + w.got; floatText(`+${fmt(part)}`, c.o.position.x, 2.0, c.o.position.z); sfx('coin');
@@ -7999,7 +7999,8 @@ const walkSnowK = () => snowFall() > .3 || snowLying() > .5 ? .9 : 1;   // walki
 const vehRainK = () => wxRain() > 1.1 ? .85 : 1;   // a downpour: vehicles slower on the yard
 const vehSnowK = () => vehRainK() * ((wx.kind === 'heavysnow' && wx.k > .4 || snowLying() > .7) && !S.restored.chains ? .7 : icy() ? .85 : 1);   // uncleared lanes: lorries and the forklift 30% slower, 15% on ice
 const wxLorryLate = () => wxFog() > .6 && !S.up.docklamps ? 15 : 0;   // loading lamps (L7) light the bays: drivers back in through the fog                     // drivers need to see: 15 game minutes late
-const noWalkIns = () => showerOn() || (drizzleOn() && !S.restored.awning) || !!(S.l6 && S.l6.refit && S.l6.refit.st === 'crane');   // nobody walks in past a crane in the gateway
+const craneInGate = () => !!(S.l6 && S.l6.refit && S.l6.refit.st === 'crane');   // nobody walks in past a crane in the gateway
+const noWalkIns = () => showerOn() || (drizzleOn() && !S.restored.awning) || craneInGate();
 function applyWeather(dt){
   const tint = new THREE.Color(WX[wx.from].tint).lerp(new THREE.Color(WX[wx.kind].tint), wx.k);
   wx.light = { hemi:wxK('hemi'), sun:wxK('sun'), exp:wxK('exp'), tint };
