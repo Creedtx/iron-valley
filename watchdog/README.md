@@ -17,7 +17,7 @@ bash watchdog/run.sh 5 6      # only Levels 5-6 (earlier levels are skipped with
 ```
 
 Reports go to `watchdog/reports/<date>/`: `watchdog_mixed.md`, `watchdog_wet.md` and `watchdog_snow.md` to read,
-the `.json` beside each for data, and the run's `.log`.
+the `.json` beside each for data. (The run's `.log` files stay on the machine: the repository ignores `*.log`.)
 
 One weather at a time, by hand:
 
