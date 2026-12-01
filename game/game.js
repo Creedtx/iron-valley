@@ -4392,7 +4392,7 @@ function forkDrive(dt){
   const onRamp = groundY(o.x, o.z) > .02, back = onRamp && dz < -.05, want = back ? Math.atan2(dz, -dx) : Math.atan2(-dz, dx);   // down the ramp in reverse, forks to the lorry
   const a = ((want - fork.o.rotation.y + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
   if (Math.abs(a) > .25 && forkSwingClear(a)) { fork.v = 0; forkGiveWay(dx, dz, dt); return false; }   // somebody within the swing: wait
-  fork.heldBy = null; fork.heldT = 0;
+  fork.heldBy = null; fork.heldT = 0; fork.heldAll = 0;
   // build 0.21g: it drives like a truck: speeds up and brakes, slows for corners and the ramp, crawls round a tight turn
   let target = sp * (onRamp ? .5 : 1) * clamp(1 - Math.abs(a) / 1.1, .12, 1);
   if (fork.path.length === 1) target = Math.min(target, Math.sqrt(2 * 2.2 * d) + .15);   // easing in to where it stops
@@ -4409,9 +4409,9 @@ function forkLevel(dt = 1){ const o = fork.o, a = o.rotation.y, fx = Math.cos(a)
   o.position.y = (front + rear) / 2;   // sits on its wheels, front and rear axles 1.5 m apart
   const pitch = Math.atan2(front - rear, 1.5); o.rotation.z += (pitch - o.rotation.z) * Math.min(1, dt * 10); }
 // the driver waits and toots; after 3 s the person in the way steps 1.8 m out of its line (as a yard hand would) and lets it by
-function forkGiveWay(dx, dz, dt){ const c = fork.blockBy; if (!c) return; if (fork.heldBy !== c) { fork.heldBy = c; fork.heldT = 0; } fork.heldT += dt;
+function forkGiveWay(dx, dz, dt){ const c = fork.blockBy; if (!c) return; if (fork.heldBy !== c) { fork.heldBy = c; fork.heldT = 0; } fork.heldT += dt; fork.heldAll = (fork.heldAll || 0) + dt;   /* held by anybody, one after another: a crowd at a corner */
   if (c === bolt) { if (fork.heldT > 2.5) { bolt.ignore = T + 5; fork.heldT = 0; } return; }   // a dog never holds the works up: after a toot the forklift creeps on and he trots aside
-  if (fork.heldT > 6 && !(fork.backT > 0)) { fork.backT = 1.6; fork.heldT = 0; return; }   /* nobody could step aside (a tight corner): the forklift backs off and lets them by */
+  if (fork.heldAll > 6 && !(fork.backT > 0)) { fork.backT = 1.6; fork.heldT = 0; fork.heldAll = 0; return; }   /* nobody could step aside (a tight corner): the forklift backs off and lets them by */
   if (fork.heldT < 3 || c === owner || c.giveWayT > T) return;
   const e = stepAside(c, { position:fork.o.position, rotation:{ y:Math.atan2(-dz, dx) } }); if (!e) return; e.hold = 3;
   if (c.path && c.path.length) c.path.unshift(e); else if (['waiting', 'idle'].includes(c.state)) c.path = [e, [c.o.position.x, c.o.position.z]]; else return;   /* standing (waiting at the dock): out of its line, then back to the spot */

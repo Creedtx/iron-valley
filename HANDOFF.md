@@ -128,6 +128,9 @@ Third round (the user: tune the rare walking glitches, tool press to the Bible's
   21 standing lunch places for a big crew, none in the west gap.
 - A mechanic called off a job (a break, lunch, the night) goes back to it: the job stayed his and nobody else could take
   it (the watchdog's Level 3 'fix 5 issues' and Level 6 inspector stalls).
+- People and vehicles never wait on each other for good: whoever steps out of the forklift's or the car's line waits
+  there (`path[i].hold` -> `c.pauseUntil`); a forklift held 6 s in all, by one person after another, backs off 1.3 m
+  slowly, looking behind (`fork.backT`); the owner leaving at knock-off whose small step is blocked asks the way again.
 - Test hook `window.__iv.trace = []`: every move into or across a wall, by the code that made it (walk steps, arrival,
   squeeze, crowd, whole steps); the watchdog reports them by site. The ones left are by design (sitting on the bench,
   the furnace men at their stands, the forklift driver on the ramp, a visitor reappearing).
