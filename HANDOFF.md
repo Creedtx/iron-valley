@@ -90,8 +90,8 @@ Coordinates (x east, z south; Mill Road z 14.4-17.6, north lane 15.3 = eastbound
   store build zone spots A [-10,-11.4] B [-22.9,0.5] C [10.6,-18.9]; gates in the back fence (x -14..-11) and the forklift
   yard's north fence; the old dairy plot x 24.6..38, z -5.5..12 (Krane bids, countdown); bus shelter x .2..2.8, z 12.7..13.9.
 
-## The whole-game watchdog (`tools/watchdog.mjs`, after build 0.38)
-`node tools/watchdog.mjs <url> <outDir> [mixed|wet|snow] [fromLevel] [toLevel]`: the pacing bot plays the levels while a
+## The whole-game watchdog (`watchdog/`, after build 0.38; read `watchdog/README.md`)
+`bash watchdog/run.sh` (three weathers, reports in `watchdog/reports/<date>/`), or `node watchdog/watchdog.mjs <url> <outDir> [mixed|wet|snow] [fromLevel] [toLevel]`: the pacing bot plays the levels while a
 wrapper round `step()` checks every step against physical rules and the Bible (walls, fences, the road and zebras,
 stuck walkers and vehicles, after-hours, machines without operators or at night, forklifts after the gates shut,
 heights, numbers; the clock, pay day, level dates and goals, staffing caps, one post, never quit, hire prices, cycles,
@@ -99,7 +99,7 @@ stock, lunch, each level's weather set piece). It writes `watchdog_<wx>.md` / `.
 skipped as the tests do; from `fromLevel` on a level opens the player's way (the whistle, the night, 07:00 next day).
 A stuck walker's report says why (next point in a box, a wall ahead, gates shut, held). Documented deviations from the
 Bible (the L3 $30,000 goal) are listed apart and not counted. Three weathers in parallel take about an hour.
-`tools/stuck_probe.mjs <url> l4|l6|l8` prints findPath's legs and the boxes near a stuck spot.
+`watchdog/stuck_probe.mjs <url> l4|l6|l8` prints findPath's legs and the boxes near a stuck spot.
 Fixed from its findings: a called lorry was looking ahead from its off-map wait spot (40, -45) across the whole yard and
 stopped for anybody on that line (`drive()` now puts it on its route first); the cooling bed stood 0.35 m off the
 furnace house (now `BED` leaves a metre's walkway; the beam forklift's A/C routes turn clear); the foreman's furnace

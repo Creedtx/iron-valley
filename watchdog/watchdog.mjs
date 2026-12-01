@@ -1,20 +1,21 @@
 // The whole-game watchdog: the pacing bot plays Levels 1-8 from the first morning to the last charter, and after every game
 // step a set of rules is checked; every break is logged with the level, the day and time, who and where. It is the check
 // that the game stays sensible over whole playthroughs, not only along the scripted test steps.
-//   node tools/watchdog.mjs <url> <outDir> [weather: mixed|wet|snow] [fromLevel] [toLevel]
+//   node watchdog/watchdog.mjs <url> <outDir> [weather: mixed|wet|snow] [fromLevel] [toLevel]
 // Rules: nobody inside or through a wall or fence; the crew in the yard (except arriving or leaving); nobody walking on Mill
 // Road except on a zebra; nobody walking with somewhere to go standing still for 20 s; no lorry or car stopped mid-route for
 // 30 s; no call, walk-in or lorry after the whistle; no machine running without its operator at it, none at night; no
 // forklift moving after the gates shut; nobody floating or sunk; no bad numbers; no page errors.
 //   node tools/sim.mjs <url> <outDir> [fromLevel] [toLevel]
-import puppeteer from 'puppeteer-core';
+import { createRequire } from 'node:module';   // the libraries live in tools/ (cd tools && npm install)
+const requireTools = createRequire(new URL('../tools/package.json', import.meta.url)), pc = requireTools('puppeteer-core'), puppeteer = pc.default || pc;
 import fs from 'node:fs'; import path from 'node:path';
 const [url, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive:true });
 const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', protocolTimeout:2400000, args:['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage(); await p.setViewport({ width:900, height:1100, deviceScaleFactor:1 });
 await p.setRequestInterception(true);
 p.on('request', r => { const u = r.url(), pre = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
-  if (u.startsWith(pre)) return r.respond({ status:200, contentType:'text/javascript', headers:{ 'access-control-allow-origin':'*' }, body:fs.readFileSync(path.join(import.meta.dirname, 'node_modules/three', u.slice(pre.length))) });
+  if (u.startsWith(pre)) return r.respond({ status:200, contentType:'text/javascript', headers:{ 'access-control-allow-origin':'*' }, body:fs.readFileSync(path.join(import.meta.dirname, '../tools/node_modules/three', u.slice(pre.length))) });
   if (u.includes('fonts.g') || u.endsWith('favicon.ico')) return r.abort(); r.continue(); });
 const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
 await p.evaluateOnNewDocument(() => { try { localStorage.clear(); } catch(e){} });

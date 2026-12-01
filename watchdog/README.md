@@ -1,0 +1,117 @@
+# The Iron Valley watchdog
+
+A bot plays the whole game, Levels 1 to 8, from the first morning to the last charter. After every game step the
+watchdog checks the yard against real-world rules and against the Master Gameplay Bible v2.0. Anything unusual (a
+worker through a fence, a lorry stuck on the road, an unpaid Friday, a level that stalls) is written down with the
+level, the day and the time, who it was and where.
+
+Run it before every release, and after any change to walking, vehicles, the day's routine or the economy.
+
+## Running it
+
+Once per machine: `cd tools && npm install` (the watchdog uses the same libraries as the tests).
+
+```
+bash watchdog/run.sh          # Levels 1-8 in three weathers at once, about an hour
+bash watchdog/run.sh 5 6      # only Levels 5-6 (earlier levels are skipped with what they leave behind)
+```
+
+Reports go to `watchdog/reports/<date>/`: `watchdog_mixed.md`, `watchdog_wet.md` and `watchdog_snow.md` to read,
+the `.json` beside each for data, and the run's `.log`.
+
+One weather at a time, by hand:
+
+```
+cd game && python3 -m http.server 8765 &
+node watchdog/watchdog.mjs http://localhost:8765/ <outDir> [mixed|wet|snow] [fromLevel] [toLevel]
+```
+
+- **mixed** is the game's own weather plan (the Bible's set pieces on their days). It is the one that counts for pacing.
+- **wet** (showers all day, every day) and **snow** (heavy snow all day) are stress tests: times are shown, not judged.
+
+## What it checks
+
+Physical rules, every step:
+
+| Rule | Bible |
+|---|---|
+| Nobody walks through a wall or fence | 1.2 |
+| Nobody stands inside a wall | 1.2 |
+| The crew stay in the yard (the pavement in front of the fence is the way in) | 1.2 |
+| Mill Road is crossed on a zebra | 1.2 |
+| Nobody stands stuck on the way (20 s): the report says why, and who stood beside them | 1.2 |
+| No vehicle stuck mid-route (30 s): what it was waiting for | 15.2 |
+| The yard empties within two minutes of the whistle: who was still out | 3.3 |
+| No issue left open five minutes: which, and where its fixer was | 13.6 |
+| No calls, walk-ins or lorries after the whistle | 3.3 / 5.1 |
+| No machine runs without its operator | 13.3 |
+| No machine runs at night | 3.1 |
+| No forklift moves at night | 3.1 |
+| Nobody floats or sinks | 19.1 |
+| No bad numbers (cash and positions are real numbers) | 22.1 |
+
+The Bible layer:
+
+| Rule | Bible |
+|---|---|
+| The clock runs a game minute a second while the yard is open | 3.1 |
+| Friday 16:30: everybody paid before the gates shut | 3.3 |
+| Each level opens on its Bible date; its cash goal is the Bible's | 6.1 |
+| Each level takes about its planned days and minutes (mixed weather only) | 6.1 |
+| The crew never above the staffing matrix; one post per worker; workers never quit | 12.1-12.3 |
+| Hire prices follow the Bible's rule | 12.1 |
+| Machine cycle times are the Bible's | 13.2 |
+| Stock never below nothing, never over its rack | 12.3 |
+| The crew takes lunch at 12:00 | 3.1 |
+| Each level's weather set piece comes on its day | 17.4 |
+
+**Documented deviations** (on purpose, written down in `HANDOFF.md`, listed in the report but not counted): the
+Level 3 cash goal ($35,000 against the Bible's $24,000, which the Bible marks VERIFY).
+
+## Reading a report
+
+- The table at the top: every rule, **kept** or **BROKEN** with a count.
+- "What broke, first examples": up to ten of each, e.g.
+  `L5 day 17 07:48 · Jean (crew, toPFeed2) at (14.8, 10.3) for 20 s, heading for (14.3, 24.4), next (14.7, 12.1) 6 pts`.
+- "Moves into or across a wall, by the code that made them": the game's own trace (see below), grouped by the code
+  and the box. Sitting on the bench (c15), the furnace men at their stands, the forklift driver on the ramp and a
+  visitor reappearing are by design. **reverted** means the safety net in `step()` caught a move through a wall and
+  took it back.
+- Pacing: each level's game minutes against the Bible's target, and when each charter line was done.
+- Kept records: Fridays with everybody paid, the crew at lunch at 12:15, issues raised per level.
+
+## The game's trace hook
+
+`window.__iv.trace = []` (the watchdog sets it) makes the game record every move that puts somebody into or across a
+wall, with the code that made it: `step` (walking), `arrive` (the snap onto a spot), `squeeze` (past a person), `crowd`
+(the push between people), `wholeStep` (anything else in one game step) and `reverted` (the safety net). It costs
+nothing when off.
+
+## The probes
+
+- `node watchdog/stuck_probe.mjs <url> l4|l5|l6|l7|l8` lays out a level and, for the (from, to) pairs written at its top,
+  prints the path `findPath` gives, any wall a leg crosses, and the collision boxes near the start. Edit the pairs to
+  the spot a report names.
+- `node watchdog/cart_probe.mjs <url> l3|l6 [nocart]` follows the owner leaving at the whistle (with a trolley, or from
+  behind the trolley bay) and prints his state every five seconds.
+
+## What it has found and fixed (build 0.38-0.39, December 2026)
+
+- Lorries looked ahead from their off-map wait spot across the whole yard and stopped for anybody on that line.
+- The cooling bed stood 0.35 m off the furnace house: now a metre's walkway; the foreman's stop was on the bed.
+- Walking to the car at the whistle opened the trip picker: the day book never came, June never paid the accounts.
+- The mobile crane overnight in the gateway: the crew walked into the fence and Level 6 stalled for good.
+- The walking map built while the gates were shut cut the yard off from the road for the whole day.
+- A charter finished on a Friday sent the crew home unpaid.
+- A mechanic called off a job by a break or lunch never went back to it: Level 3's "fix 5 issues" stalled.
+- The car and a walker each thought the other was in the way (1.06 m apart): both waited all day.
+- The forklift shuttled for ever between a full warehouse and an empty dock with its load.
+- Walkers hopped thin rails and posts on long steps, snaps and squeezes; the safety net now takes any such move back.
+- Lunch for a big crew piled everybody onto one spot in the west gap; Bolt kept trying a sniff he could not reach.
+- Pacing: the tool press to the Bible's 8 s, Level 1's bot selling as the Bible says, Level 3's goal, Level 4's
+  forklift line. The final run: every level within the Bible's minutes in the game's own weather, no rule broken.
+
+Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
+
+The first report here (`reports/2026-12-01/`) is the run made just before the last fix (the owner's walk out at the
+whistle is now bounded at 40 s, which removes its two "lateShut" lines in snow).
