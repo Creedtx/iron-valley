@@ -49,6 +49,7 @@ await ev(() => window.__iv.signOrder2(window.__iv.owner)); check(await ev(() => 
 const pairs0 = await ev(() => window.__iv.S.l5.pairs || 0);
 await ev(() => { const v = window.__iv, S = v.S; if (v.dayMin() > 380) S.time = v.dayNo() * v.DAY_S + 380; if (!S.order) { S.call = { client:'Valley Grocers', qty:6, pq:0, tq:0, pay:300, deadline:400 }; v.acceptCall(); v.closeOffice(); } S.pallet = 20; v.syncPallet(); });   // early enough that both lorries leave before the whistle (after it they wait at the dock overnight)
 await run(200, '(S.l5.pairs || 0) > ' + pairs0);
+console.log('  pairs:', await ev(() => { const v = window.__iv, S = v.S; return JSON.stringify({ pairs:S.l5.pairs, min:Math.round(v.dayMin()), closing:!!(S.day && S.day.closing), t1:v.truck.state, t2:v.truckB.state, o:S.order && { q:S.order.qty, ready:S.order.ready, br:S.order.briefed }, o2:S.order2 && { ready:S.order2.ready }, d2:S.l5.d2day, d1:S.l5.d1day, trip:!!v.trip, card:v.cardOpen }); }));
 check(await ev(p0 => (window.__iv.S.l5.pairs || 0) > p0, pairs0), 'a lorry from each dock on the same day counts as two orders out together');
 // Friday: pay packets from cash, the accounts, Gus's farewell
 await ev(() => { const v = window.__iv, S = v.S, d = v.dayNo(); S.cal.off = Math.ceil((v.calDay(d) + 1) / 5) * 5 - 1 - d; S.gus.told = true; S.gus.partyDue = true; S.time = d * 600 + 565; S.day.n = d; v.owner.o.position.set(v.PAY_AT[0], 0, v.PAY_AT[1]); window.__c0 = S.cash; window.__nosign = true; });
