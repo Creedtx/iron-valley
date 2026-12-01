@@ -33,7 +33,7 @@ const STEEL_LOTS = [[2, 140], [4, 260]];                 // coils, price: the ow
 const PIPE_QTY = [4, 6, 8, 10, 12, 12];   // a lorry load grows as the mill proves itself (4 s a pipe: 48 s for a dozen)
 const L2_MIX = ['pipe', 'crate', 'mix', 'pipe', 'mix', 'crate'];  // after the guided pipe order
 // level 3: the tool press on the North field (strategy doc: "Tool machine: basic tools", "Issues and repairs")
-const TOOL_PRICE = 120, TOOL_CYCLE = 8,   /* Bible v2.0 13.2: the tool press 8 s a unit; at half the old rate a tool sells for $120 (was $70 at 4 s) */ COIL_TOOLS = 6, PRESS_PRICE = 1200, PRESS_BUILD = 22;   // Level Bible: tool machine $1,200
+const TOOL_PRICE = 100, TOOL_CYCLE = 8,   /* Bible v2.0 13.2: the tool press 8 s a unit; a tool sells for $100 (was $70 at 4 s), a little over a pipe */ COIL_TOOLS = 6, PRESS_PRICE = 1200, PRESS_BUILD = 22;   // Level Bible: tool machine $1,200
 const LICENCE_PRICE = 160, LICENCE_WAIT = 45, PARTS_LOT = [4, 160];   // Level Bible: licence $160 at the Town screen
 const TOOL_QTY = [4, 6, 6, 8, 8, 10, 10, 12];
 const L3_MIX = ['tool', 'mix3', 'pipe', 'tool', 'crate', 'mix3', 'tool', 'mix'];  // after the guided tool order

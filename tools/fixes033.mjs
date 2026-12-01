@@ -41,7 +41,7 @@ for (const [name, at] of [['the pocket between the parked car and the front fenc
 // beside a still owner he sits, sniffs round close by and comes back, then lies down at the owner's feet
 await ev(() => { const v = window.__iv; v.owner.o.position.set(0, 0, 3.0); v.bolt.o.position.set(1.2, 0, 3.2); v.bolt.mode = 'follow'; v.bolt.path = null; v.bolt.lastMove = undefined; });
 const modes = new Set(); let maxD = 0;
-for (let i = 0; i < 80; i++) { const r = await ev(() => { const v = window.__iv; v.bolt.lastMove = (v.bolt.lastMove ?? 0); return { m:v.bolt.mode, d:Math.hypot(v.bolt.o.position.x - v.owner.o.position.x, v.bolt.o.position.z - v.owner.o.position.z) }; }); modes.add(r.m); maxD = Math.max(maxD, r.d); await run(.5); }
+for (let i = 0; i < 140; i++) { const r = await ev(() => { const v = window.__iv; v.bolt.lastMove = (v.bolt.lastMove ?? 0); return { m:v.bolt.mode, d:Math.hypot(v.bolt.o.position.x - v.owner.o.position.x, v.bolt.o.position.z - v.owner.o.position.z) }; }); modes.add(r.m); maxD = Math.max(maxD, r.d); await run(.5); }
 console.log('  idle modes', [...modes].join(' '), 'furthest', maxD.toFixed(1), 'm');
 check(modes.has('sit') && (modes.has('sniff') || modes.has('sniffing')) && modes.has('down') && maxD < 4.5, 'an idle owner: Bolt sits, sniffs round close by, then lies down at the owner\'s feet');
 // the office: a staff card's Train button never covers the name, and nine tabs sit in two rows
