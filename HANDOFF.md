@@ -146,6 +146,13 @@ Third round (the user: tune the rare walking glitches, tool press to the Bible's
   once (`c.legT`, at most once a second); the 'squeeze past a person' checks the whole 30 cm and where it ends.
 - The owner leaving at knock-off asks the way again when he is no nearer in 3 s (a trolley parked across it).
 - Bolt gives up a sniff after 6 s (somebody in the way of the smell) and sits by the owner again.
+- The safety net in `step()`: after every step, a short move (15 cm to 1 m) that went through a wall or a post, or into
+  one on the way somewhere else, is taken back whatever code made it (the trace calls it 'reverted'). It caught the
+  last wicket-post crossings (0.65 m through the post in one step; the mover itself was never pinned down).
+- The owner following a route skips a point he makes no headway to for 0.8 s (a parked trolley's box against it);
+  his knock-off walk is bounded at 40 s (then he is there, and off for the night at once: never seen to jump).
+- Bots re-book the trading licence after a failed inspection, as a player would.
+- Known: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner (it clears).
 - Bots (`sim.mjs`, `watchdog.mjs`): at Level 1 the objective line points to the car with no work on the books (Bible
   5.5), so after 20 s waiting for the phone the bot drives into town and sells; Level 1 runs 29-35 minutes. At Level 2
   it waits for the phone (its orders lean to the pipe the charter wants: trips there made Level 2 slower).

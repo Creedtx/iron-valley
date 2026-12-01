@@ -6789,7 +6789,7 @@ function nightRoutine(dt){
   if (N.st === 'walk') { const to = N.kind === 'home' ? P.carDoor : SLEEP_AT();
     const op = owner.o.position, dTo = Math.hypot(op.x - to[0], op.z - to[1]); if (N.best == null || dTo < N.best - .2) { N.best = dTo; N.bestT = 0; } else N.bestT = (N.bestT || 0) + dt;
     if (N.bestT > 3 && !near(owner.o, to, .6)) { N.bestT = 0; N.best = dTo; owner.stepTo = null; ownerRoute(to); }   /* no nearer in 3 s (a trolley parked across the way since it was planned, behind the bay): the way is asked again */
-    if (near(owner.o, to, .6)) { owner.autoPath = null; owner.stepTo = null;
+    N.walkT = (N.walkT || 0) + dt; if (near(owner.o, to, .6) || N.walkT > 40) { owner.autoPath = null; owner.stepTo = null; if (N.walkT > 40) owner.o.position.set(to[0], 0, to[1]);   /* 40 s and still not there (held behind the trolley bay): he gets there, as he would; he is off for the night at once */
       if (N.kind === 'home' && M.car && !trip) { trip = { kind:'night', key:null, phase:'wait', t:0, min:0 }; CAR.s = 0; CAR.v = 0; COL.delete('car'); owner.o.visible = false; owner.o.position.set(...P.carDoor); sfxAt('drop', ...P.carSpot, .6); N.st = 'gone'; }
       else { owner.o.visible = false; N.st = 'asleep'; sfx('drop', .3); } save(); return; }
     if (idle && !owner.stepTo && !(owner.autoPath && owner.autoPath.length)) ownerRoute(to); }
