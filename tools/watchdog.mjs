@@ -45,7 +45,7 @@ const BIBLE = {
   sections:{ clock:'3.1', payDay:'3.3', levelDate:'6.1', levelGoal:'6.1', levelDays:'6.1', staffCap:'12.2', onePost:'12.3', neverQuit:'12.1', hirePrice:'12.1', cycles:'13.2', stock:'12.3', lunch:'3.1', weather:'17.4', afterHours:'3.3 / 5.1' },
 };
 // ---- the watchdog, wrapped round the game's step ----------------------------------------------------------------------
-await ev(B => { window.__bible = B; }, BIBLE);
+await ev(B => { window.__bible = B; if (window.__iv) window.__iv.trace = []; }, BIBLE);   /* the game records every move that puts somebody in or across a wall, and which code made it */
 await ev(() => { const v = window.__iv; if (window.__wd) return; const orig = v.step;
   const W = window.__wd = { n:{}, ev:{}, tr:new Map(), veh:{}, mt:{}, lastCall:null, lastWalker:null, lastTruck:null, steps:0 };
   const hhmm = () => { const m = v.dayMin(), h = 7 + Math.floor(m / 60); return `${String(h).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`; };
@@ -80,7 +80,7 @@ await ev(() => { const v = window.__iv; if (window.__wd) return; const orig = v.
     // the yard empties within two minutes of the whistle: when the 120 s fail-safe has to shut the gates, say who was still out
     if (D.closing && !D.closing.shut && D.closing.t > 118.5 && W.lateDay !== D.n) { W.lateDay = D.n; const out = [];
       for (const c of v.staffObj.values()) if (!c.gone && c.st.posted !== false) out.push(`${c.st.name} (${c.st.role}, ${c.state}${c.leaving ? ', leaving' : ''}${c.seated || c.seated8 ? ', seated' : ''}) at ${at(c.o.position)}${c.path && c.path.length ? ' going to (' + f1(c.path[c.path.length - 1][0]) + ', ' + f1(c.path[c.path.length - 1][1]) + ')' : ''}`);
-      if (v.fork.o && v.fork.state !== 'park') out.push(`forklift ${v.fork.state} at ${at(v.fork.o.position)}`); if (v.fork8 && v.fork8.o && v.fork8.state !== 'park') out.push(`beam forklift ${v.fork8.state}`);
+      if (v.fork.o && v.fork.state !== 'park') { const bb = v.fork.blockBy; out.push(`forklift ${v.fork.state} at ${at(v.fork.o.position)}${bb ? ', held by ' + (bb === v.owner ? 'the owner' : (bb.st && bb.st.name) || bb.folk || 'someone') + ' (' + (bb.state || '-') + (bb.path && bb.path.length ? ', walking' : ', standing') + ') at ' + at(bb.o.position) : ''}`); } if (v.fork8 && v.fork8.o && v.fork8.state !== 'park') out.push(`beam forklift ${v.fork8.state}`);
       const g = v.folk.get('gus'); if (g && !g.gone && !S.gus.retired) out.push('Gus still in'); if (v.walker) out.push('a gate customer'); if (v.trip) out.push(`the car (${v.trip.kind || 'trip'}, ${v.trip.phase})`);
       if (!v.ownerOff()) out.push(`the owner (${(D.closing.night || {}).st || '-'}) at ${at(v.owner.o.position)}`); for (const [nm, V] of [['lorry', v.truck], ['flatbed', v.sup], ['dock 2 lorry', v.truckB]]) if (V && ['arrive', 'leave'].includes(V.state)) out.push(`${nm} ${V.state}`);
       W.add('lateShut', `the gates shut by the 120 s fail-safe; still out: ${out.join('; ') || 'nothing listed'}`); }
@@ -211,6 +211,7 @@ for (let lv = 1; lv <= to; lv++) {
   if (!r.up) await ev(() => { window.__iv.S.levelUp = true; });
 }
 for (const x of res) console.log(`pacing L${x.lv}: ${x.mins} min (target ${TARGET[x.lv]})${x.up ? '' : ' not finished'}`);
+const TRACE = await ev(() => (window.__iv.trace || []).slice());
 const W = await ev(() => ({ n:window.__wd.n, ev:window.__wd.ev, steps:window.__wd.steps, days:window.__wd.days, wxSeen:window.__wd.wxSeen, info:window.__wd.info }));
 // the Bible's per-level checks after the run: the weather set pieces (in the game's own weather) and the level lengths
 const BIBLEEND = [];
@@ -231,6 +232,8 @@ console.log(`\nWATCHDOG (${WX} weather): ${W.steps} steps watched`);
 for (const [k, text, sec] of RULES) { const n = W.n[k] || 0; md.push(`| ${text} | ${sec} | ${n ? 'BROKEN' : 'kept'} | ${n} |`); console.log(`  ${n ? 'BROKEN' : 'kept  '}  ${text} (Bible ${sec})${n ? ': ' + n : ''}`); if (n) for (const e of W.ev[k] || []) console.log('            ' + e); }
 const other = Object.keys(W.n).filter(k => !RULES.some(r => r[0] === k)); for (const k of other) { console.log(`  BROKEN  ${k}: ${W.n[k]}`); for (const e of W.ev[k]) console.log('            ' + e); }
 md.push('', '## What broke, first examples', ''); for (const k of Object.keys(W.n)) { md.push(`### ${k} (${W.n[k]})`); for (const e of W.ev[k] || []) md.push('- ' + e); md.push(''); }
+{ const bySite = {}; for (const t of TRACE) { const k = t.split(' ')[0]; (bySite[k] ||= []).push(t); } md.push('## Moves into or across a wall, by the code that made them', '', ...(TRACE.length ? Object.entries(bySite).map(([k, a]) => `- ${k} (${a.length}): ${a.slice(0, 4).join(' | ')}`) : ['- none']), '');
+  console.log(`  wall moves traced: ${TRACE.length}`); for (const [k, a] of Object.entries(bySite)) console.log(`            ${k} ${a.length}: ${a.slice(0, 3).join(' | ')}`); }
 if (DOCUMENTED.length) { md.push('## Documented deviations (on purpose, not counted)', ''); console.log('  documented deviations:'); for (const [k, m, why] of DOCUMENTED) { md.push(`- ${m}: ${why}`); console.log(`            ${m} (${why})`); } md.push(''); }
 md.push('## Pacing', '', ...res.map(x => `- Level ${x.lv}: ${x.mins} game minutes (Bible target ${TARGET[x.lv]})${x.up ? '' : ', not finished'}`), '', '## Kept records', '', `- Pay days with everybody paid: ${(W.info.payDays || []).join(', ') || 'none in the run'}`, `- Crew at lunch at 12:15: ${(W.info.lunch || []).join('; ')}`, `- Issues raised: ${Object.entries(W.info.faults || {}).map(([l, k]) => l + ' ' + Object.entries(k).map(([a, b]) => a + ' ' + b).join(', ')).join('; ') || 'none'}`);
 if (errs.length) { console.log('  page errors: ' + [...new Set(errs)].slice(0, 5).join(' | ')); md.push('', '## Page errors', '', ...[...new Set(errs)].slice(0, 10).map(e => '- ' + e)); }
