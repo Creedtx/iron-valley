@@ -2681,8 +2681,9 @@ function walk(c, dt){
 // or back, onto open floor, and lets the other by; then carries on (walk() asks the way again from there)
 function giveWay(c, ux, uz){
   if (c.gaveT > T) return false; const p = c.o.position, other = [...staffObj.values(), ...temps, owner].find(o => o && o !== c && o.o.visible && !o.gone && Math.hypot(o.o.position.x - p.x, o.o.position.z - p.z) < .75 && (o.o.position.x - p.x) * ux + (o.o.position.z - p.z) * uz > .1);
-  if (!other) return false; const ida = c.st ? c.st.id : -1, idb = other === owner ? 1e9 : other.st ? other.st.id : -1;
-  const otherWalks = !!(other.path && other.path.length); if (otherWalks && ida > idb) return false;   // the other gives way
+  if (!other || !(other.path && other.path.length)) return false;   // somebody standing (a queue at the pay hatch, a man at his post) is not met face to face
+  const q = other.path[0], ox = q[0] - other.o.position.x, oz = q[1] - other.o.position.z, od = Math.hypot(ox, oz) || 1; if ((ox * ux + oz * uz) / od > -.3) return false;   // only somebody coming the other way
+  const ida = c.st ? c.st.id : -1, idb = other === owner ? 1e9 : other.st ? other.st.id : -1; if (ida > idb) return false;   // the other gives way
   for (const [sx, sz, k] of [[-uz, ux, .8], [uz, -ux, .8], [-ux, -uz, 1.1], [-uz - ux, ux - uz, .7], [uz - ux, -ux - uz, .7]]) { const e = [p.x + sx * k, p.z + sz * k];
     if (!segBlocked(p.x, p.z, e[0], e[1], .14) && !wallAt(e[0], e[1])) { const g = c.goal || c.path[c.path.length - 1]; c.path = [e, ...findPath(e[0], e[1], g[0], g[1])]; c.wd = null; c.gaveT = T + 4; return true; } }
   return false;
