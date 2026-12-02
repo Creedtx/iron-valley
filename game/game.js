@@ -3768,7 +3768,7 @@ const PEOPLE = {
 const portraits = {};
 function portrait(id){
   if (portraits[id]) return portraits[id];
-  const p = PEOPLE[id], cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+  const p = PEOPLE[id], cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d', { willReadFrequently:true });   // a CPU canvas: toDataURL on a GPU canvas waits on the GPU (2 s in the watchdog's busy runs, the freeze as the town card opened)
   g.fillStyle = p.bg; g.fillRect(0, 0, 128, 128);
   if (p.crest) { g.fillStyle = '#ece6d6'; g.beginPath(); g.moveTo(34, 24); g.lineTo(94, 24); g.lineTo(94, 70); g.quadraticCurveTo(94, 98, 64, 110); g.quadraticCurveTo(34, 98, 34, 70); g.closePath(); g.fill();
     g.fillStyle = '#2f5d8a'; g.fillRect(40, 30, 48, 18); g.fillStyle = '#e8ab2c'; g.beginPath(); g.moveTo(46, 92); g.lineTo(58, 62); g.lineTo(66, 76); g.lineTo(74, 58); g.lineTo(84, 88); g.closePath(); g.fill();
