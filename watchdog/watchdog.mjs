@@ -83,7 +83,7 @@ await ev(() => { const v = window.__iv; if (window.__wd) return; const orig = v.
     const bfT = W.bfT ||= {}, K = W.K ||= v.BIBLE_K(), cyc = { saw:K.SAW_CYCLE, saw2:K.SAW_CYCLE, pipe:K.PIPE_CYCLE, tool:K.TOOL_CYCLE };
     for (const [n, on, by] of v.machinesNow()) { const stock = !on || !by || by === v.owner || n === 'mill2' || !(S.order && !S.order.briefed) || closing ? 1 : n === 'saw' || n === 'saw2' ? v.stockLeftC() : n === 'pipe' ? v.stockLeftP() : n === 'tool' ? v.stockLeftT() : 0;
       if (stock > 0) { bfT[n] = 0; continue; } if ((bfT[n] = (bfT[n] || 0) + dt) < cyc[n] * 1.2) continue;
-      if (W.bf !== S.order.id + n) { W.bf = S.order.id + n; W.add('briefFirst', `${n} running for order #${S.order.id} (${S.order.client}) before anybody briefed ${(by.st && by.st.name) || 'its operator'}`); } }
+      if (W.bf !== S.order.id + n) { W.bf = S.order.id + n; W.add('briefFirst', `${n} running for order #${S.order.id} (${S.order.client}) before anybody briefed ${(by.st && by.st.name) || 'its operator'} (order left ${v.orderLeft()}, stock ${stock}, gate ${v.gateLeft('crate')}, pallet ${S.pallet}, trip ${v.trip ? v.trip.phase : '-'}, ${n} on ${bfT[n].toFixed(1)} s)`); } }
     // a contractor is on the site only for a job: walking in, building, walking out (never idle, never stuck leaving)
     for (const k of Object.keys(v.M)) { const b = v.M[k]; if (!b || !b.st || b.st.role !== 'contractor' || !b.o || !b.o.visible) continue; const ct = (W.ct ||= {}), r = ct[k] ||= { st:b.state, t:0 };
       if (r.st !== b.state) { r.st = b.state; r.t = 0; } r.t += dt;
