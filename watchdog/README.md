@@ -43,6 +43,10 @@ Physical rules, every step:
 | No vehicle stuck mid-route (30 s): what it was waiting for | 15.2 |
 | The yard empties within two minutes of the whistle: who was still out | 3.3 |
 | No issue left open five minutes: which, and where its fixer was | 13.6 |
+| Nobody works an order before the boss has briefed it (stock for the warehouse or a gate customer is fine) | 4.1 |
+| A contractor is on site only for his job: on his way, building, or leaving (and gone within a minute) | 1.2 |
+| Visitors and neighbours are gone when the gates shut | 3.3 |
+| No game step long enough to freeze the screen (400 ms): the report says what happened in that step | 22.1 |
 | No calls, walk-ins or lorries after the whistle | 3.3 / 5.1 |
 | No machine runs without its operator | 13.3 |
 | No machine runs at night | 3.1 |
@@ -94,6 +98,11 @@ nothing when off.
   the spot a report names.
 - `node watchdog/cart_probe.mjs <url> l3|l6 [nocart]` follows the owner leaving at the whistle (with a trolley, or from
   behind the trolley bay) and prints his state every five seconds.
+- `node watchdog/fresh_probe.mjs <url> [shotsDir]` starts a brand-new game (empty save) and lists who stands where: on
+  the first morning, a minute into Level 1, on Level 2's first morning, a minute in, and while following the pipe-mill
+  contractor. Use it when a player says "after a reset, X was already there".
+- `node watchdog/hitch_probe.mjs <url>` times each unlock (the action itself, then the first frame drawn after it)
+  against a normal frame, and checks the fast walking-map build gives exactly the links of the slow one.
 
 ## What it has found and fixed (build 0.38-0.39, December 2026)
 
@@ -110,6 +119,21 @@ nothing when off.
 - Lunch for a big crew piled everybody onto one spot in the west gap; Bolt kept trying a sniff he could not reach.
 - Pacing: the tool press to the Bible's 8 s, Level 1's bot selling as the Bible says, Level 3's goal, Level 4's
   forklift line. The final run: every level within the Bible's minutes in the game's own weather, no rule broken.
+
+Build 0.39b, from a player's fresh replay of Levels 1-2:
+
+- A new order was started before the owner told anybody: the warehouse "make to stock" target counted the order the
+  moment it was taken, and Gus (minding the saw while there is no operator) was told by the phone itself. Now only a
+  briefed order counts, and Gus is told like any operator: the owner walks over to him. New rule: `briefFirst`.
+- The farmer (Abel Thorne, Level 2) stood at the back fence all day from the first morning. He now works his field,
+  comes over when the owner is near the fence, goes home at the whistle, and leaves for good once the field is sold
+  (he used to walk through the tool press built on it). Rusty Pike likewise goes off into his scrapyard at the whistle.
+  New rule: `visitorAtNight`.
+- The pipe-mill contractor at the start of Level 2 (not reproduced on a fresh game; the likely way in): walking across
+  a building pad paid into it, so a pass over the mill pad bought the mill and called Big Tom. A pad now takes money
+  only while the owner stands still on it. New rule: `idleContractor`.
+- The freeze at every unlock: the walking map took 0.2-0.35 s to rebuild (now about 10 ms, same links) and the new
+  machine's shaders compiled on its first frame (now all compiled behind the loading screen). New rule: `longStep`.
 
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 

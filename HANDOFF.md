@@ -161,6 +161,25 @@ Third round (the user: tune the rare walking glitches, tool press to the Bible's
 - Test hook `window.__iv.trace = []`: every move into or across a wall, by the code that made it (walk steps, arrival,
   squeeze, crowd, whole steps); the watchdog reports them by site. The ones left are by design (sitting on the bench,
   the furnace men at their stands, the forklift driver on the ramp, a visitor reappearing).
+Fourth round (the user's fresh replay of Levels 1-2 after a reset; test `tools/fixes039c.mjs`):
+- Briefing first (Bible 4.1): the warehouse's make-to-stock target counted a new order the moment it was taken, so the
+  operator cut it before the owner told him (`briefedNeed` in `stockLeftC/P/T`). Gus minding the saw (no operator) was
+  told by the phone itself: now `acceptCall` leaves the order unbriefed when `gusOnSaw()`, the objective line says
+  "Tell Gus", and the owner walking up to him (1.9 m, any job) briefs it. Gus answering the phone himself still briefs.
+- Abel Thorne (Bible L2 cast: in the North field) stood at the back fence all day. `updateAbel` gives him a working day
+  round his bales (`ABEL_WORK`), over to the fence when the owner comes within 5 m of it, home at the whistle, back in
+  the morning, and gone for good once the field is sold (`S.plots.north.st >= 1`; he used to walk through the press).
+  `updateRusty`: Rusty Pike goes off into his scrapyard (or off the side of his stall) at the whistle. `folkGo` is the
+  neighbours' straight walk over their own ground.
+- Pads pay in only while the owner stands still on them (`ownerStill()`, no route, no step): a walk across the
+  pipe-mill pad by the crate machine used to buy the mill and call Big Tom (the likeliest cause of "a contractor there
+  from the start of Level 2"; not reproduced on a fresh game).
+- The freeze at unlocks: `buildNav` tested every link against every box (0.2-0.35 s); now a flat padded box list with a
+  bounding-box prefilter (`linkBlocked`, same links, about 10 ms). `warmShaders` compiles one of every model behind the
+  loading screen, so a new machine's first frame does not stall.
+- Watchdog rules added: `briefFirst`, `idleContractor`, `visitorAtNight`, `longStep` (a step over 400 ms, with what
+  changed in it); the bot briefs 8 s after taking an order, as a player walks over. Probes: `watchdog/fresh_probe.mjs`
+  (who stands where in a brand-new game), `watchdog/hitch_probe.mjs` (each unlock's cost and the first frame after it).
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**

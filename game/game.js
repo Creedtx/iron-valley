@@ -627,8 +627,23 @@ function buildNav(){
   const inBox = (x, z, pad) => { for (const [k, [x0, z0, x1, z1]] of COL) { if (k === 'truck' || k === 'supply') continue; if (x > x0 - pad && x < x1 + pad && z > z0 - pad && z < z1 + pad) return true; } return NAVOUT.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1); };
   for (const p of pts) { if (!p) continue; const [x, z] = p; if (x < lim[0] - .01 || x > lim[1] + .01 || z < lim[2] - .01 || z > lim[3] + .01) continue;
     if (inBox(x, z, .12) || NAV.some(n => Math.hypot(n.x - x, n.z - z) < .45)) continue; NAV.push({ x, z, nb:[] }); }
+  // the links: the same test as segBlocked (the same points every 15 cm, the same padding, the same no-walk boxes), only
+  // each link is tested against the boxes near it, not all of them: an unlock rebuilt this in 200+ ms, a visible freeze
+  const BX = [], PAD = .18; for (const [k, b] of COL) if (k !== 'truck' && k !== 'supply') BX.push(b[0] - PAD, b[1] - PAD, b[2] + PAD, b[3] + PAD);
+  const cand = new Int32Array(BX.length / 4);
   for (let i = 0; i < NAV.length; i++) for (let j = i + 1; j < NAV.length; j++) { const a = NAV[i], b = NAV[j];
-    if (Math.hypot(a.x - b.x, a.z - b.z) < 9 && !segBlocked(a.x, a.z, b.x, b.z, 0.18)) { a.nb.push(j); b.nb.push(i); } }
+    if (Math.hypot(a.x - b.x, a.z - b.z) < 9 && !linkBlocked(a.x, a.z, b.x, b.z, BX, cand)) { a.nb.push(j); b.nb.push(i); } }
+}
+function linkBlocked(ax, az, bx, bz, BX, cand){
+  const mx0 = Math.min(ax, bx), mx1 = Math.max(ax, bx), mz0 = Math.min(az, bz), mz1 = Math.max(az, bz); let nc = 0;
+  for (let q = 0; q < BX.length; q += 4) if (BX[q + 2] > mx0 && BX[q] < mx1 && BX[q + 3] > mz0 && BX[q + 1] < mz1) cand[nc++] = q;
+  const no = NAVOUT.filter(([x0, z0, x1, z1]) => x1 > mx0 && x0 < mx1 && z1 > mz0 && z0 < mz1 && !(ax > x0 && ax < x1 && az > z0 && az < z1));
+  if (!nc && !no.length) return false;
+  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.15);
+  for (let i = 1; i < n; i++) { const t = i / n, x = lerp(ax, bx, t), z = lerp(az, bz, t);
+    for (let c = 0; c < nc; c++) { const q = cand[c]; if (x > BX[q] && x < BX[q + 2] && z > BX[q + 1] && z < BX[q + 3]) return true; }
+    for (const [x0, z0, x1, z1] of no) if (x > x0 && x < x1 && z > z0 && z < z1) return true; }
+  return false;
 }
 // where anyone may walk: inside the fence, plus the land bought next door
 function siteBounds(){ const l5 = S.level >= 5 && M.l5Built;
@@ -1507,8 +1522,11 @@ const whCapC = () => 24 + 12 * S.up.whcap, whCapP = () => 12 + 6 * S.up.whcap, w
 // build 0.18: what a customer waiting at the gate is still short of, beyond the pallet (or pipe rack) and the owner's arms,
 // is work for the machine too: the operator makes it even when the lorry order has none of it
 const gateLeft = type => { const w = walkWant(type); if (!w) return 0; const held = owner && owner.carryType === type ? owner.stack.length : 0; return Math.max(0, w - held - (type === 'pipe' ? S.pipes : S.pallet)); };
-const stockLeftC = () => Math.max(whMaking() ? Math.max(0, needCrates() + whCapC() - siteCrates()) : 0, gateLeft('crate'));
-const stockLeftP = () => Math.max(whMaking() ? Math.max(0, needPipes() + whCapP() - sitePipes()) : 0, gateLeft('pipe'));
+// make to stock: the warehouse filled on top of what the order in hand still needs. An order nobody has briefed yet does not
+// count: the operator learns of it from the boss, not by guessing (he went straight on to cut it the moment it was taken)
+const briefedNeed = f => S.order && S.order.briefed ? f() : 0;
+const stockLeftC = () => Math.max(whMaking() ? Math.max(0, briefedNeed(needCrates) + whCapC() - siteCrates()) : 0, gateLeft('crate'));
+const stockLeftP = () => Math.max(whMaking() ? Math.max(0, briefedNeed(needPipes) + whCapP() - sitePipes()) : 0, gateLeft('pipe'));
 function syncOrderCounts(){ const o = S.order; if (!o) return; o.cut = Math.min(o.qty || 0, S.bed + siteCrates()); o.pcut = Math.min(o.pq || 0, S.pbed + sitePipes()); o.tcut = Math.min(o.tq || 0, S.tbed + siteTools()); }
 // Who runs a machine: its operator while working, otherwise the owner standing at the operator spot. The
 // owner's hands brief the order on the spot (there is nobody to tell). A broken machine still runs at half speed.
@@ -1521,7 +1539,7 @@ function handOn(oc, spot, mach){
 const brokenK = broken => broken ? .5 : 1;
 function sawWorker(){
   if (!circuitOn('saw')) return null;
-  const oc = sawOp(); if (!(oc && oc.state === 'work')) { const g = gusChar(); if (g && g.job === 'saw' && g.gs === 'at') { if (S.order && !S.order.briefed) briefOrder(null); return g; } }
+  const oc = sawOp(); if (!(oc && oc.state === 'work')) { const g = gusChar(); if (g && g.job === 'saw' && g.gs === 'at') return g; }   // Gus minding the machine cuts for the order only once he has been told about it (or took the call himself)
   return handOn(oc, P.op, P.saw);
 }
 
@@ -1963,7 +1981,7 @@ const countTools = () => { let n = 0; for (const o of carriers()) if (o.carryTyp
 const needTools = () => S.order && !S.order.ready ? Math.max(0, (S.order.tq || 0) - S.tbed) : 0;
 const siteTools = () => S.tools + countTools() + S.wh.t;
 const toolLeft = () => S.order && S.order.briefed ? Math.max(0, needTools() - siteTools()) : 0;
-const stockLeftT = () => whMaking() && whCapT() ? Math.max(0, needTools() + whCapT() - siteTools()) : 0;
+const stockLeftT = () => whMaking() && whCapT() ? Math.max(0, briefedNeed(needTools) + whCapT() - siteTools()) : 0;
 const toolWork = () => toolLeft() > 0 || stockLeftT() > 0;
 const toolCap = () => 12;
 const partsCap = () => 6 + 3 * S.up.parts;
@@ -2369,7 +2387,9 @@ function acceptCall(terms){
   truck.t = 0; sfx('buy'); owner.say = { text:`${c.client}: ${describe(c)}. Done.`, until:T + 2.4 }; if (!c.guided4) lateRoll(S.order);
   const sup = supervisor(), op = orderOp(S.order), where = op && op.st.mach === 'pipe' ? 'pipe mill' : op && op.st.mach === 'tool' ? 'tool press' : 'saw';
   // nobody to brief: the owner knows the order already and works it by hand
-  if (!sup && !op) { briefOrder(null); toast(`Order taken${S.order.nodl ? ', no deadline on the first one' : ''}. Stand at the crate machine to make it yourself.`, 'good'); }
+  const gus = !sup && !op && S.order.qty && gusOnSaw();   // Gus minds the saw while there is no operator: he has to be told, like any operator
+  if (!sup && !op && !gus) { briefOrder(null); toast(`Order taken${S.order.nodl ? ', no deadline on the first one' : ''}. Stand at the crate machine to make it yourself.`, 'good'); }
+  else if (gus) toast('Order taken. Now go and tell Gus: he\'ll run the crate machine.', 'good');
   else toast(sup ? `${sup.st.name} is coming to take the order from you.` : `Order taken. Now brief ${op.st.name} at the ${where}.`, 'good');
   save(); renderOffice();
 }
@@ -2591,7 +2611,7 @@ function updateOwner(dt){
     pile.splice(0).forEach((b, i) => fly(b, o, new THREE.Vector3(0, 1.1, 0), .22 + i * .025, () => b.removeFromParent(), .35 + (i % 3) * .12));
     floatText(`+${fmt(amt)}`, o.position.x, 2.1, o.position.z); sfx('coin'); setTimeout(() => sfx('coin'), 110); setTimeout(() => sfx('coin'), 230); actT = .4; checkCharter(); return; }
   // pads
-  for (const p of visiblePads()) { if (!near(o, p.at, .7) || S.cash <= 0) continue; const paid = S.padPaid[p.id] || 0, step = Math.max(1, Math.ceil(p.price / 30)), d = Math.min(step, p.price - paid, S.cash);
+  for (const p of visiblePads()) { if (!near(o, p.at, .7) || S.cash <= 0 || !ownerStill() || owner.stepTo || (owner.autoPath && owner.autoPath.length)) continue;   /* paying in is meant: standing on the pad, not walking across it (a pass over the pipe-mill pad by the crate machine used to buy it) */ const paid = S.padPaid[p.id] || 0, step = Math.max(1, Math.ceil(p.price / 30)), d = Math.min(step, p.price - paid, S.cash);
     S.cash -= d; S.padPaid[p.id] = paid + d; if (S.padPaid[p.id] >= p.price) { if (p.id === 'mill') startMillBuild(true); else if (p.id === 'wh') startWhBuild(true); else if (p.id === 'press') startPressBuild(true); else if (p.id === 'saw2') startSaw2Build(true); else if (p.id === 'mill2') startMill2Build(true); else { applyRestore(p.id, true); toast(`${p.label}: done.`, 'good'); save(); checkCharter(); } } else sfx('tick'); actT = .045; return; }
 }
 function setArc(r, f){ f = clamp(f, 0, 1); if (r.prog.userData.f === f) return; r.prog.userData.f = f; r.prog.geometry.dispose(); r.prog.geometry = new THREE.RingGeometry(r.r + .02, r.r + .14, 48, 1, Math.PI / 2, Math.max(.001, f * Math.PI * 2)); }
@@ -3783,11 +3803,36 @@ const SCENES = {
 // a person met in the world: stands at a fixed spot, wears a badge while they have something for the owner
 const folk = new Map();
 function spawnFolk(id, at, face = 0){
-  if (folk.has(id)) { const c = folk.get(id); c.o.position.set(at[0], 0, at[1]); c.home = at; c.faceNow(face); return c; } const p = PEOPLE[id]; if (!p.look) return null;
+  if (folk.has(id)) { const c = folk.get(id); c.o.position.set(at[0], 0, at[1]); c.home = at; c.face0 = face; c.faceNow(face); return c; } const p = PEOPLE[id]; if (!p.look) return null;
   const c = makeChar('worker', at[0], at[1], { parts:p.look.parts, cols:p.look.cols }); c.st = { id:-(1000 + Object.keys(PEOPLE).indexOf(id)), name:p.name, role:'folk', lv:1, energy:100, focus:100 };
-  c.folk = id; c.faceNow(face); c.play('idle'); c.home = at; folk.set(id, c); return c;
+  c.folk = id; c.faceNow(face); c.face0 = face; c.play('idle'); c.home = at; folk.set(id, c); return c;
 }
 function despawnFolk(id){ const c = folk.get(id); if (!c) return; c.o.removeFromParent(); mixers.splice(mixers.indexOf(c.mixer), 1); folk.delete(id); }
+// Abel Thorne at work in his North field (Bible v2.0 Level 2 cast: "Abel Thorne in the North field behind the back fence"):
+// he works his way round the bales, comes over to the fence when the owner comes near it, and goes home after the whistle
+const ABEL_WORK = [[9.6, -15.4], [13.6, -17.5], [17.5, -15.9], [7.4, -18.1], [11.5, -19.6], [19.8, -18.6]], ABEL_HOME = [22.2, -20.3];
+// a neighbour on foot walks straight across his own open ground (a field, a scrapyard): no paths, nobody else there
+function folkGo(c, to, dt, sp = 1.1){ const p = c.o.position, dx = to[0] - p.x, dz = to[1] - p.z, d = Math.hypot(dx, dz); if (d < .06) return true; const s = Math.min(d, sp * dt); p.x += dx / d * s; p.z += dz / d * s; c.face(dx, dz, dt); c.play('walk', sp / 1.6); return false; }
+// Rusty Pike keeps working hours like everybody else: at the whistle he goes off into his scrapyard (or off the side of his
+// stall), and is back at his post in the morning. (The watchdog: "rusty still in sight after the gates shut".)
+function updateRusty(dt){
+  const c = folk.get('rusty'); if (!c || !c.home) return; const R = c.nb ||= { st:'post' }, post = c.home, closing = !!(S.day && S.day.closing);
+  const away = M.stall && S.level >= 4 && Math.hypot(post[0] - P.stall[0], post[1] - P.stall[1]) < 2 ? [post[0] + 2.5, post[1]] : [-16.8, 7.4];
+  if (closing) { if (R.st !== 'home' && folkGo(c, away, dt)) { R.st = 'home'; c.o.visible = false; } else if (R.st !== 'home') R.st = 'leave'; return; }
+  if (R.st === 'home') { R.st = 'back'; c.o.visible = true; c.o.position.set(away[0], 0, away[1]); }
+  if (R.st === 'back' || R.st === 'leave') { if (folkGo(c, post, dt)) { R.st = 'post'; c.faceNow(c.face0 || 0); c.play('idle'); } }
+}
+function updateAbel(dt){
+  const c = folk.get('abel'); if (!c || c.gone) return; const A = c.abel ||= { st:'work', i:0, t:0, at:null };
+  const closing = !!(S.day && S.day.closing), go = (to, sp) => folkGo(c, to, dt, sp);
+  if (S.plots.north.st >= 1) { if (!A.sold) { A.sold = true; c.say = { text:'She\'s yours now. Look after the old girl.', until:T + 3 }; } if (go(ABEL_HOME)) despawnFolk('abel'); return; }   // the field is sold: he finishes up and goes; Big Tom's crew has it next
+  if (closing) { if (A.st !== 'home') { A.st = 'leave'; if (go(ABEL_HOME)) { A.st = 'home'; c.o.visible = false; } } return; }
+  if (A.st === 'home') { A.st = 'work'; A.t = 0; c.o.visible = true; c.o.position.set(ABEL_HOME[0], 0, ABEL_HOME[1]); }   // the morning: back over his own gate
+  const near = owner && owner.o.visible && Math.hypot(owner.o.position.x - P.abelL2[0], owner.o.position.z - P.abelL2[1]) < 5;
+  if (near) { if (go(P.abelL2, 1.3)) { c.faceTo([owner.o.position.x, owner.o.position.z], dt); c.play('idle'); } return; }   // over to the fence to talk
+  const w = ABEL_WORK[A.i % ABEL_WORK.length];
+  if (A.st === 'work' && go([w[0], w[1] + .9])) { c.faceTo(w, dt); c.play('fix', .6); if ((A.t += dt) > 14) { A.t = 0; A.i++; } }
+}
 // who stands where at this level
 function placeFolk(){
   if (S.level === 1 && !S.tutDone) spawnFolk('gus', P.gus, Math.PI * .8); else if (!S.gus.retired) { const g = spawnFolk('gus', P.gus2, Math.PI * .7); if (g) { g.old = true; g.job = null; } } else despawnFolk('gus');
@@ -3795,7 +3840,7 @@ function placeFolk(){
   if (S.level >= 3 && S.plots.scrap.st === 0) spawnFolk('rusty', [-6.9, 8.6], -Math.PI / 2); else if (S.level >= 4 && M.stall) spawnFolk('rusty', [P.stall[0], P.stall[1] + .72], Math.PI); else despawnFolk('rusty');
   if (M.veraBoard) M.veraBoard.visible = S.level >= 2 && S.plots.north.st === 0;
   if (S.level === 2 && whUnlocked(S) && !(S.lv2.wh >= 1)) spawnFolk('tom', P.tomL2, .3); else despawnFolk('tom');
-  if (S.level >= 2 && S.plots.north.st === 0) spawnFolk('abel', P.abelL2, .2); else despawnFolk('abel');
+  if (S.level >= 2 && S.plots.north.st === 0) spawnFolk('abel', [ABEL_WORK[0][0], ABEL_WORK[0][1] + .9], Math.PI); else despawnFolk('abel');   // at work in his field, not waiting at the fence
   if (S.level >= 5 && M.l5Built) { if (S.l5.wing >= 2) spawnFolk('priya', P.priya, Math.PI * .75); if (weekday() === 3 && S.level === 5) spawnFolk('eldon', [-8.6, -6.2], Math.PI * .9); else despawnFolk('eldon');   // Thursday: Eldon calls at the office with his offer
     if (S.plots.shop.st === 0) { spawnFolk('ada', [19.6, 19.6], Math.PI); spawnFolk('vera', [17.5, 19.7], Math.PI * .9); } else { despawnFolk('ada'); despawnFolk('vera'); } }
 }
@@ -3920,6 +3965,7 @@ function gusWants(g){
   if (!loadersHired() && truck.state === 'docked' && S.order && !S.order.ready && (g.stack.length || (S.pallet > 0 && needCrates() - truckCrates() > 0))) return 'carry';
   return 'watch';
 }
+const gusOnSaw = () => { const g = gusChar(); return g && !S.gus.retired && !S.gus.party && !sawOp() && circuitOn('saw') ? g : null; };   // Gus, who minds the saw while there is no operator: the one to tell about a crate order
 function gusSay(g, text, k = 3.4){ g.say = { text, until:T + k }; }
 function gusStart(g, job){
   g.job = job; g.path = null; g.wait = 0;
@@ -4025,6 +4071,7 @@ function updateGus(dt){
   if (S.level >= 5 && S.gus.partyDue && !S.gus.retired && !S.gus.party && isFriday() && dayMin() >= 578 && !(S.day && S.day.closing) && !cardOpen) { S.gus.party = 1; toast('Friday, the last afternoon: the crew downs tools for Gus Mallory\'s farewell.', 'gold'); }
   if (S.level >= 5 && !S.gus.told && !cardOpen && S.time - (S.l5.t0 || 0) > 40) { S.gus.told = true; story({ kind:'gusnews' }); return; }
   if (S.gus.party) { gusParty(g, dt); return; }
+  if (S.order && !S.order.briefed && S.order.qty && gusOnSaw() === g && owner && owner.o.visible && dist2(owner.o, [g.o.position.x, g.o.position.z]) < 1.9) { briefOrder(owner); gusSay(g, 'Right you are. I\'ll get cutting.', 2.4); }   // the owner walks over and tells him
   // milestones he is proud of
   for (const [n, msg] of GUS_MILES) if (S.gus.shipped < n && S.shipped >= n) { S.gus.shipped = n; toast(msg, 'gold'); milestonePhoto(`${n} crates shipped`); gusSay(g, pick(GUS_CHEERS)); g.play('cheer'); g.lock = 1.6; }
   if (g.lock > 0) { g.lock -= dt; return; }
@@ -6166,7 +6213,7 @@ function objective(){
   const sp = ownerSurplus(); if (sp) return sp;
   if (S.blade && owner.o.visible) return { t:`The crate machine's blade is blunt (60% speed). Stand at the side of the machine to fit a new one (${fmt(BLADE_COST)})`, at:P.sawFix, alert:true };
   if (!owner.cart && ownerCrates() >= HAND_CRATES && S.pallet > 0 && freeCart() && near(owner.o, P.pallet, 1.6) && ((!loadersHired() && needCrates() - truckCrates() > 0) || walkWant('crate') > HAND_CRATES)) { const k = freeCart(); return { t:'Two crates is all you can carry by hand. Take a trolley from the trolley bay for more', at:cartSpot(k.slot) }; }
-  if (S.order && !S.order.briefed) { const sp = supervisor(), op = orderOp(S.order); return sp ? { t:`${sp.st.name} is coming to take the order from you`, at:null } : op ? { t:`Brief ${op.st.name} at the ${op.st.mach === 'pipe' ? 'pipe mill' : op.st.mach === 'tool' ? 'tool press' : 'saw'} about the new order`, at:posOfC(op) } : { t:'Stand at the saw to start the order', at:P.op }; }
+  if (S.order && !S.order.briefed) { const sp = supervisor(), op = orderOp(S.order); return sp ? { t:`${sp.st.name} is coming to take the order from you`, at:null } : op ? { t:`Brief ${op.st.name} at the ${op.st.mach === 'pipe' ? 'pipe mill' : op.st.mach === 'tool' ? 'tool press' : 'saw'} about the new order`, at:posOfC(op) } : gusOnSaw() && S.order.qty ? { t:'Tell Gus about the new order: he\'ll run the saw', at:posOfC(gusOnSaw()) } : { t:'Stand at the saw to start the order', at:P.op }; }
   if (S.store + S.timber + S.feed === 0 && !S.delivery) return { t:'Out of timber! Order more in the office (Stock)', at:P.deskRing, alert:true };
   if (timberLow()) return { t:`Timber is running low (${S.store + S.timber + S.feed} planks). Order more in the office`, at:P.deskRing };
   if (S.order && S.order.ready && !hasRole('supervisor')) return { t:'Truck loaded. Sign the delivery note at the dock', at:P.drop };
@@ -6329,8 +6376,14 @@ const sprites = [], spritePool = [];
 // the snow patch is put on every material from the start (it costs nothing while no snow lies).
 let warmN = 0;
 function warmShaders(wait){ try { while (spritePool.length < 24) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map:TX.dot, transparent:true, depthWrite:false })); m.userData.v = new THREE.Vector3(); m.visible = false; scene.add(m); spritePool.push(m); }
-    buildTracks(); findRoofs(); snowPatch(); warmN++;
-    renderer.compile(scene, cam);   /* at load and behind the level-up card: compileAsync could trip on an object removed while it polled */ } catch(e) { console.warn('[iv] warm', e); } }
+    buildTracks(); findRoofs();
+    // build 0.39: a hidden copy of every model loaded so far (machines, scaffolds, buildings, the contractor's hard hat) is
+    // compiled with the rest, before and after the snow patch, so a machine or a contractor that appears later (an unlock,
+    // a purchase) draws at once instead of stalling the game for a moment while its shaders compile
+    const rack = new THREE.Group(); rack.visible = false; rack.position.set(0, -50, 0); for (const k of Object.keys(PROTO)) { try { rack.add(inst(k)); } catch(e){} } scene.add(rack);
+    renderer.compile(scene, cam); snowPatch(); warmN++;
+    renderer.compile(scene, cam);   /* at load and behind the level-up card: compileAsync could trip on an object removed while it polled */
+    scene.remove(rack); } catch(e) { console.warn('[iv] warm', e); } }
 function sprite(col, x, y, z, vx, vy, vz, life, size, grav = 0, add = false){
   if (sprites.length > 160) return;
   let m = spritePool.pop();
@@ -8290,7 +8343,7 @@ function updateHud(dt){
     const short = od.qty - od.cut - (S.store + S.timber + S.feed + timberInHands()) - (S.delivery && S.delivery.kind !== 'steel' ? S.delivery.left : 0);
     const shortP = (od.pq || 0) - (od.pcut || 0) - steelPipes();
     const hold = od.ready ? (truck.state === 'docked' ? 'Ready: sign at the dock' : 'Truck arriving')
-      : !od.briefed ? (hasRole('supervisor') ? 'Supervisor taking the order' : orderOp(od) ? `Brief ${orderOp(od).st.name}` : 'Stand at the saw')
+      : !od.briefed ? (hasRole('supervisor') ? 'Supervisor taking the order' : orderOp(od) ? `Brief ${orderOp(od).st.name}` : gusOnSaw() && od.qty ? 'Tell Gus' : 'Stand at the saw')
       : short > 0 ? `Short of timber: order ${short} more planks`
       : shortP > 0 ? `Short of steel: order ${Math.ceil(shortP / COIL_PIPES)} more coils`
       : od.cut < od.qty && !sawOn ? `Saw: ${sawReason().label[2].toLowerCase()}`
@@ -8411,7 +8464,7 @@ function stepInner(dt){
   T += dt; S.time += dt;
   for (const m of mixers) m.update(dt);
   if (!officeOpen && !trip) { updateOwner(dt); updateCarDoor(); } else target = null;
-  healthCheck(dt); trolleyWatch(); updateFacilities(dt); updateSupplier(dt); updateGenerator(dt); updateFaults(dt); updateStall(dt); selfFeed(dt); coilSelfFeed(dt); updatePlots(dt); updateSaw(dt); updateSaw2(dt); updateForklift(dt); updateStall4(dt); updatePipeMill(dt); updateToolPress(dt); updateBuilder(dt); updateLevel3(dt); updateLevel5(dt); updateLevel6(dt); updateLevel7(dt); updateLevel8(dt); updatePolish(dt); updateReorder(); updateLowLoaders(dt); if (AC && MASTER) MASTER.gain.value = S.fxVol ?? 1; updateTruck(dt); updateTrip(dt); updateCarFx(dt); carTip(); updateDay(dt); updateTarget(); updateEvents(dt); updateWalkin(dt); updateStaff(dt); updateGus(dt); updateBolt(dt); updateTracks(); updateVeraVisit(dt); updateMains(dt); updateDock(dt); updateZoneRing(dt); updateContractors(dt); updateFlights(dt); syncCarry(); updateTutorial(dt); updateFx(dt);
+  healthCheck(dt); trolleyWatch(); updateFacilities(dt); updateSupplier(dt); updateGenerator(dt); updateFaults(dt); updateStall(dt); selfFeed(dt); coilSelfFeed(dt); updatePlots(dt); updateAbel(dt); updateRusty(dt); updateSaw(dt); updateSaw2(dt); updateForklift(dt); updateStall4(dt); updatePipeMill(dt); updateToolPress(dt); updateBuilder(dt); updateLevel3(dt); updateLevel5(dt); updateLevel6(dt); updateLevel7(dt); updateLevel8(dt); updatePolish(dt); updateReorder(); updateLowLoaders(dt); if (AC && MASTER) MASTER.gain.value = S.fxVol ?? 1; updateTruck(dt); updateTrip(dt); updateCarFx(dt); carTip(); updateDay(dt); updateTarget(); updateEvents(dt); updateWalkin(dt); updateStaff(dt); updateGus(dt); updateBolt(dt); updateTracks(); updateVeraVisit(dt); updateMains(dt); updateDock(dt); updateZoneRing(dt); updateContractors(dt); updateFlights(dt); syncCarry(); updateTutorial(dt); updateFx(dt);
   saveT += dt; if (saveT > 8) { saveT = 0; save(); }
 }
 const MAX_DPR = Math.min(2, devicePixelRatio || 1); let dpr = MAX_DPR, perfT = 0, perfN = 0, perfGood = 0, perfBad = 0, lastDpr = 0, dprSettled = false, needResize = false;
@@ -8474,7 +8527,7 @@ async function boot(){
   // a new game opens on the grandfather's letter, then Gus at the gates
   if (!S.letter) { S.letter = true; story({ kind:'letter' }); meet('gus'); save(); }
   else { loginCalendar(); restoreNight(); }
-  window.__iv = { PG, rebuildNav, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, ICE_AT, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, LUNCH_SPOTS, LDOCK, previewL2Layout, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
+  window.__iv = { PG, wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, ICE_AT, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, LUNCH_SPOTS, LDOCK, previewL2Layout, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
     COL, NAV, findPath, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
 }
 boot().catch(e => { $('loading').innerHTML = `<div style="padding:24px;color:#aab0b7">The workshop could not load: ${e.message}</div>`; console.error(e); });
