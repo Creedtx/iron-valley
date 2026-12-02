@@ -31,7 +31,7 @@ await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); c
 // build 0.38 (Level 4 part): the ice-cream van seen and serving; the forklift parks and its driver goes home at the whistle
 const shotAt = async (name, at, eye) => { const url = await ev(([at, eye]) => { const v = window.__iv, T = v.THREE; const cam = new T.PerspectiveCamera(36, 900 / 1100, .05, 300); cam.position.set(at[0] + eye[0], eye[1], at[1] + eye[2]); cam.lookAt(at[0], eye[3] || 0, at[1]); v.renderer.render(v.scene, cam); return v.renderer.domElement.toDataURL('image/png'); }, [at, eye]);
   fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(url.split(',')[1], 'base64')); };
-await ev(() => { const v = window.__iv, S = v.S; while (v.cardOpen) v.nextCard(); v.hold = true; S.time = v.dayNo() * v.DAY_S + 200; v.setWx('clear'); v.iceCreamVan(); });
+await ev(() => { const v = window.__iv, S = v.S; while (v.cardOpen) v.nextCard(); v.hold = true; v.step(.02); S.time = v.dayNo() * v.DAY_S + 200; v.setWx('clear'); v.iceCreamVan(); });   /* one step first: the day's record exists (it was there only when a live frame happened to fall in the setup) */
 const van = await ev(() => { const v = window.__iv; let parked = -1; for (let i = 0; i < 400; i++) { v.step(.05); if (v.M.iceVan && v.M.iceVan.userData.st === 'parked') { parked = i; break; } } return { parked, vis:!!v.M.iceVan && v.M.iceVan.visible, at:v.M.iceVan && v.M.iceVan.position.toArray().map(n => +n.toFixed(1)) }; });
 check(van.parked > 0 && van.vis, `the ice-cream van drives in and pulls onto the far verge (${JSON.stringify(van)})`);
 await shotAt('ice_van', [8, 15.5], [0, 15, -9, 0]);

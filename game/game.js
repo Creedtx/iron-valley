@@ -2592,7 +2592,7 @@ function updateOwner(dt){
   else owner.play('idle');
   // people of the valley and land for sale: walk up to them
   if (!cardOpen && S.letter) {
-    for (const [id, c] of folk) if (!S.met[id] && near(o, c.home, 1.3)) meet(id);
+    for (const [id, c] of folk) if (!S.met[id] && (near(o, c.home, 1.3) || (c.o.visible && near(o, [c.o.position.x, c.o.position.z], 1.6)))) meet(id);   // where he first stood, or where he is now (Abel comes over to the fence from his field)
     let atPlot = null; for (const id of Object.keys(PLOTS)) if (S.tutDone && plotSt(id) === 0 && S.level >= PLOTS[id].lv && near(o, PLOTS[id].ring, .6)) atPlot = id;
     if (atPlot && atPlot !== owner.atPlot) openDeal(atPlot); owner.atPlot = atPlot;
   }

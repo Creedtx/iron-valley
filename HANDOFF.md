@@ -177,6 +177,10 @@ Fourth round (the user's fresh replay of Levels 1-2 after a reset; test `tools/f
 - The freeze at unlocks: `buildNav` tested every link against every box (0.2-0.35 s); now a flat padded box list with a
   bounding-box prefilter (`linkBlocked`, same links, about 10 ms). `warmShaders` compiles one of every model behind the
   loading screen, so a new machine's first frame does not stall.
+- Folk are met where they stand now as well as where they first stood (Abel comes to the fence from his field).
+- The town visit card froze the game 1-2 s: the portrait was read back from a GPU canvas (`toDataURL`); portraits
+  now draw on a CPU canvas (`willReadFrequently`). The watchdog's `longStep` names the browser calls in a slow step.
+- `tools/gus_party.mjs` times out on its first wait, before and after this round (stale; not in the suite).
 - Watchdog rules added: `briefFirst`, `idleContractor`, `visitorAtNight`, `longStep` (a step over 400 ms, with what
   changed in it); the bot briefs 8 s after taking an order, as a player walks over. Probes: `watchdog/fresh_probe.mjs`
   (who stands where in a brand-new game), `watchdog/hitch_probe.mjs` (each unlock's cost and the first frame after it).

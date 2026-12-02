@@ -31,7 +31,7 @@ check(await ev(() => window.__iv.S.met.vera && (window.__vmin ?? 99) < window.__
 await run(60, '!v.veraWalk'); check(await ev(() => !window.__iv.veraWalk && !window.__iv.folk.get('vera') && window.__iv.M.veraBoard.visible), 'introduced, she walks back out; her land board stays by the road');
 // Abel Thorne, the farmer: met over the back fence (he used to stand where the owner could never reach him)
 await ev(() => { const v = window.__iv; v.S.met.abel = false; v.owner.o.position.set(v.P.abelL2[0], 0, -11.0); window.__each = v => { v.owner.o.position.z -= .05 * 1.5; }; }); await run(2); await ev(() => { window.__each = null; });
-await run(1, 'S.met.abel'); check(await ev(() => window.__iv.S.met.abel), 'the owner walks up to the back fence and meets Abel Thorne over it');
+await run(12, 'S.met.abel');   /* he comes over from his work in the field (build 0.39b) */ check(await ev(() => window.__iv.S.met.abel), 'the owner walks up to the back fence and meets Abel Thorne over it');
 // any empty trolley space
 check(await ev(() => { const v = window.__iv, o = v.owner, k3 = v.carts.find(k => k.slot === 3), k0 = v.carts.find(k => k.slot === 0); v.takeCart(o, k3); o.cartArm = true;
   const fake = { cart:k0.o }; k0.by = fake; k0.o.position.set(-40, 0, -40); return !o.stack.length && v.slotFree(0, k3); }), 'with trolley 3 in hand and space 1 empty');

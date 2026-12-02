@@ -36,7 +36,7 @@ check(await ev(() => window.__iv.termsOk({ qty:20, pq:0, tq:0, pay:1000, deadlin
 check(await ev(() => { const v = window.__iv; return /a min/.test(v.linesHtml()) && /Cash tied up/.test(v.coverHtml()) && /Reduced motion/.test(v.settingsHtml()); }), 'office: the Plant tab\'s line table, the Stock tab\'s cover and cash, settings');
 check(await ev(() => !!window.__iv.S.staff.find(s => s.chief)), 'Wilf Dunn is dock crew chief at Level 5');
 // snow: the crew and the owner shovel; sledging; breath; the snowman at lunch
-await ev(() => { const v = window.__iv, S = v.S; v.setWx('heavysnow'); S.wx.lying = .8; S.time = v.dayNo() * 600 + 30; });
+await ev(() => { const v = window.__iv, S = v.S; v.setWx('heavysnow'); v.step(.02); S.wx.lying = .8;   /* one step first: the weather record exists */ S.time = v.dayNo() * 600 + 30; });
 await run(8); check(await ev(() => !!window.__iv.M.shovelRack && window.__iv.M.sledges && window.__iv.M.sledges[0].g.visible), 'snow: shovels by the workshop door, children sledging on Ironhill');
 await ev(() => { const v = window.__iv; v.owner.o.position.set(v.SHOVEL_AT[0], 0, v.SHOVEL_AT[1]); }); await run(2);
 console.log('  shov:', await ev(() => { const v = window.__iv, o = v.owner; return JSON.stringify({ x:o.o.position.x.toFixed(2), z:o.o.position.z.toFixed(2), st:o.stack.length, cart:!!o.cart, lying:v.S.wx.lying, m:v.dayMin(), office:!!document.getElementById('office').hidden, rack:!!v.M.shovelRack }); }));
