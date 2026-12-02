@@ -79,8 +79,10 @@ await ev(() => { const v = window.__iv; if (window.__wd) return; const orig = v.
     for (const f of S.faults || []) if (f.t > 300 && !f.wdLate && !v.FAULTS[f.kind].svc) { f.wdLate = true; const tr = v.FAULTS[f.kind].trade, fx = [...v.staffObj.values()].filter(c => c.st.role === tr);
       W.add('faultOpen', `${f.kind} (${tr}) at ${f.where} open 5 min${f.by ? ', taken by ' + ((v.staffObj.get(f.by) || {}).st || { name:'crew #' + f.by }).name + ' (' + ((v.staffObj.get(f.by) || {}).state || 'gone') + ')' : ''}; ${fx.map(c => `${c.st.name} ${c.state} at ${at(c.o.position)}${c.task ? ' task ' + (c.task.kind || c.task.id || '?') : ''}`).join('; ') || 'no ' + tr}`); }
     // nobody works an order before the boss has told him about it (stock for the warehouse or a gate customer is fine)
-    if (S.order && !S.order.briefed && !closing) for (const [n, on, by] of v.machinesNow()) { if (!on || n === 'mill2' || !by || by === v.owner) continue;
-      const stock = n === 'saw' || n === 'saw2' ? v.stockLeftC() : n === 'pipe' ? v.stockLeftP() : n === 'tool' ? v.stockLeftT() : 0; if (stock > 0) continue;
+    /* a machine may finish the piece it had started for stock: only one still running a whole cycle later counts */
+    const bfT = W.bfT ||= {}, K = W.K ||= v.BIBLE_K(), cyc = { saw:K.SAW_CYCLE, saw2:K.SAW_CYCLE, pipe:K.PIPE_CYCLE, tool:K.TOOL_CYCLE };
+    for (const [n, on, by] of v.machinesNow()) { const stock = !on || !by || by === v.owner || n === 'mill2' || !(S.order && !S.order.briefed) || closing ? 1 : n === 'saw' || n === 'saw2' ? v.stockLeftC() : n === 'pipe' ? v.stockLeftP() : n === 'tool' ? v.stockLeftT() : 0;
+      if (stock > 0) { bfT[n] = 0; continue; } if ((bfT[n] = (bfT[n] || 0) + dt) < cyc[n] * 1.2) continue;
       if (W.bf !== S.order.id + n) { W.bf = S.order.id + n; W.add('briefFirst', `${n} running for order #${S.order.id} (${S.order.client}) before anybody briefed ${(by.st && by.st.name) || 'its operator'}`); } }
     // a contractor is on the site only for a job: walking in, building, walking out (never idle, never stuck leaving)
     for (const k of Object.keys(v.M)) { const b = v.M[k]; if (!b || !b.st || b.st.role !== 'contractor' || !b.o || !b.o.visible) continue; const ct = (W.ct ||= {}), r = ct[k] ||= { st:b.state, t:0 };
@@ -139,7 +141,7 @@ await ev(() => { const v = window.__iv; if (window.__wd) return; const orig = v.
     (W.days[lv] ||= { from:v.dayNo(), to:v.dayNo() }).to = v.dayNo();
   };
   const snap = () => ({ crew:v.staffObj.size, folk:v.folkMap.size, order:v.S.order && v.S.order.id, card:v.cardOpen, lvl:v.S.level, kids:v.scene.children.length, nav:v.navGraph(), warm:v.warmN, closing:!!(v.S.day && v.S.day.closing), cash:Math.round(v.S.cash) });
-  const what = (a, b) => [a.lvl !== b.lvl && `level ${a.lvl}→${b.lvl}`, a.crew !== b.crew && `crew ${a.crew}→${b.crew}`, a.folk !== b.folk && `folk ${a.folk}→${b.folk}`, a.order !== b.order && `order ${a.order || '-'}→${b.order || '-'}`, a.card !== b.card && `a card ${b.card ? 'opened' : 'closed'}`,
+  const what = (a, b) => [a.lvl !== b.lvl && `level ${a.lvl}→${b.lvl}`, a.crew !== b.crew && `crew ${a.crew}→${b.crew}`, a.folk !== b.folk && `folk ${a.folk}→${b.folk}`, a.order !== b.order && `order ${a.order || '-'}→${b.order || '-'}`, a.card !== b.card && `a card ${b.card ? 'opened (' + ((document.getElementById('storyBody') || {}).className || '?').replace('sheet story ', '') + ')' : 'closed'}`,
     a.kids !== b.kids && `scene ${a.kids}→${b.kids} objects`, a.nav !== b.nav && 'walking map rebuilt', a.warm !== b.warm && 'shaders warmed', a.closing !== b.closing && (b.closing ? 'the whistle' : 'the morning'), Math.abs(a.cash - b.cash) >= 500 && `cash ${a.cash}→${b.cash}`].filter(Boolean).join(', ') || 'nothing visible changed';
   v.step = dt => { const s0 = snap(), t0 = performance.now(); orig(dt); const ms = performance.now() - t0; if (ms > 400) W.add('longStep', `one game step took ${Math.round(ms)} ms (a visible freeze on a phone): ${what(s0, snap())}`); try { watch(dt); bible(dt); } catch (e) { W.add('watcherError', e.message); } };
 });

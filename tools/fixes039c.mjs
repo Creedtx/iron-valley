@@ -56,12 +56,12 @@ check(perf.nav < 150, `the walking map rebuilds in ${perf.nav} ms (was over 200)
 const l3 = await ev(async () => { const v = window.__iv, S = v.S; v.hold = true; while (v.cardOpen) v.nextCard(); S.levelUp = true; v.charterWhistle(); let n = 0;
   while (S.level < 3 && n++ < 20000) { if (v.cardOpen) v.nextCard(); v.step(.1); if (n % 200 === 0) await new Promise(r => setTimeout(r, 0)); } while (v.cardOpen) v.nextCard();
   const r = v.folkMap.get('rusty'); if (!r) { v.hold = false; return { none:true }; } const post = [r.o.position.x, r.o.position.z]; let cross = 0, hidNight = false, backDay = false;
-  v.knockOff(v.dayNo() + 1); for (let i = 0; i < 3000; i++) { if (v.cardOpen) v.nextCard(); const x0 = r.o.position.x, z0 = r.o.position.z; v.step(.05); if (r.o.visible && v.wallCrossKey(x0, z0, r.o.position.x, r.o.position.z)) cross++;
+  v.knockOff(v.dayNo() + 1); for (let i = 0; i < 8000; i++) { if (v.cardOpen) v.nextCard(); const x0 = r.o.position.x, z0 = r.o.position.z; v.step(.05); if (r.o.visible && (v.wallCrossKey(x0, z0, r.o.position.x, r.o.position.z) || v.wallAt(r.o.position.x, r.o.position.z))) cross++;
     if (S.day && S.day.closing && !r.o.visible) hidNight = true; if (hidNight && !(S.day && S.day.closing) && Math.hypot(r.o.position.x - post[0], r.o.position.z - post[1]) < .1 && r.o.visible) { backDay = true; break; } }
   const a = v.folkMap.get('abel'); let abelGone = !a; if (a) { S.plots.north.st = 1; for (let i = 0; i < 1200 && v.folkMap.get('abel'); i++) { if (v.cardOpen) v.nextCard(); v.step(.05); } abelGone = !v.folkMap.get('abel'); S.plots.north.st = 0; }
   v.hold = false; return { lvl:S.level, cross, hidNight, backDay, abelGone }; });
 console.log('  level 3', JSON.stringify(l3));
-check(!l3.none && l3.hidNight && l3.cross === 0, 'Rusty goes off into his scrapyard at the whistle, through no wall');
+check(!l3.none && l3.hidNight && l3.cross === 0, 'Rusty walks out by the front gate at the whistle, through no wall or fence');
 check(!l3.none && l3.backDay, 'and is back at his post in the morning');
 check(l3.abelGone, 'Abel finishes up and goes home once his field is sold');
 check(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 2).join(' | ') : ''));

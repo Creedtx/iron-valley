@@ -3813,14 +3813,18 @@ function despawnFolk(id){ const c = folk.get(id); if (!c) return; c.o.removeFrom
 const ABEL_WORK = [[9.6, -15.4], [13.6, -17.5], [17.5, -15.9], [7.4, -18.1], [11.5, -19.6], [19.8, -18.6]], ABEL_HOME = [22.2, -20.3];
 // a neighbour on foot walks straight across his own open ground (a field, a scrapyard): no paths, nobody else there
 function folkGo(c, to, dt, sp = 1.1){ const p = c.o.position, dx = to[0] - p.x, dz = to[1] - p.z, d = Math.hypot(dx, dz); if (d < .06) return true; const s = Math.min(d, sp * dt); p.x += dx / d * s; p.z += dz / d * s; c.face(dx, dz, dt); c.play('walk', sp / 1.6); return false; }
-// Rusty Pike keeps working hours like everybody else: at the whistle he goes off into his scrapyard (or off the side of his
-// stall), and is back at his post in the morning. (The watchdog: "rusty still in sight after the gates shut".)
+// Rusty Pike keeps working hours like everybody else: at the whistle he walks out through the front gate like any
+// visitor (his sign stands inside our west fence), and is back at it in the morning once the gates are open.
+// (The watchdog: "rusty still in sight after the gates shut"; a straight walk home took him through the west fence.)
 function updateRusty(dt){
-  const c = folk.get('rusty'); if (!c || !c.home) return; const R = c.nb ||= { st:'post' }, post = c.home, closing = !!(S.day && S.day.closing);
-  const away = M.stall && S.level >= 4 && Math.hypot(post[0] - P.stall[0], post[1] - P.stall[1]) < 2 ? [post[0] + 2.5, post[1]] : [-16.8, 7.4];
-  if (closing) { if (R.st !== 'home' && folkGo(c, away, dt)) { R.st = 'home'; c.o.visible = false; } else if (R.st !== 'home') R.st = 'leave'; return; }
-  if (R.st === 'home') { R.st = 'back'; c.o.visible = true; c.o.position.set(away[0], 0, away[1]); }
-  if (R.st === 'back' || R.st === 'leave') { if (folkGo(c, post, dt)) { R.st = 'post'; c.faceNow(c.face0 || 0); c.play('idle'); } }
+  const c = folk.get('rusty'); if (!c || !c.home) return; const R = c.nb ||= { st:'post', t:0 }, closing = !!(S.day && S.day.closing);
+  if (closing) {
+    if (R.st === 'post' || R.st === 'back') { R.st = 'leave'; R.t = 0; goTo(c, ...P.frontOut); }
+    if (R.st === 'leave') { R.t += dt; if (walk(c, dt) || R.t > 60) { R.st = 'home'; c.o.visible = false; c.path = null; } }
+    return; }
+  if (R.st === 'home') { if (gateShut()) return; R.st = 'back'; R.t = 0; c.o.visible = true; c.o.position.set(P.frontOut[0], 0, P.frontOut[1]); goTo(c, ...c.home); }
+  if (R.st === 'leave') { R.st = 'back'; R.t = 0; goTo(c, ...c.home); }
+  if (R.st === 'back') { R.t += dt; if (walk(c, dt) || R.t > 90) { R.st = 'post'; c.path = null; c.o.position.set(c.home[0], 0, c.home[1]); c.faceNow(c.face0 || 0); c.play('idle'); } }
 }
 function updateAbel(dt){
   const c = folk.get('abel'); if (!c || c.gone) return; const A = c.abel ||= { st:'work', i:0, t:0, at:null };
@@ -6819,7 +6823,7 @@ const ownerOff = () => !(S.day && S.day.closing && S.tutDone) || ['asleep', 'gon
 // the fail-safe shut: a forklift still out goes straight into its bay (nothing moves once the gates are shut)
 function parkForkliftsNow(){ if (fork.o && fork.state !== 'park' && P.forkPark) { fork.o.position.set(P.forkPark[0], 0, P.forkPark[1]); fork.state = 'park'; fork.path = null; fork.task = null; fork.liftTo = 0; fork.wait = 0; }
   if (fork8.o && fork8.state !== 'park') { const r = fork8Route(); fork8.o.position.set(r[0][0], 0, r[0][1]); fork8.state = 'park'; fork8.i = 0; } }
-const yardEmpty = () => [...staffObj.values()].every(c => c.gone || c.st.posted === false) && (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && !(folk.get('gus') && gusChar() && !S.gus.retired && !folk.get('gus').gone) && !walker && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && !['arrive', 'leave'].includes(truckB.state);   // the car is parked and no lorry is in the gateway before the gates shut
+const yardEmpty = () => [...staffObj.values()].every(c => c.gone || c.st.posted === false) && !(folk.get('rusty') && folk.get('rusty').nb && folk.get('rusty').nb.st === 'leave') && (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && !(folk.get('gus') && gusChar() && !S.gus.retired && !folk.get('gus').gone) && !walker && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && !['arrive', 'leave'].includes(truckB.state);   // the car is parked and no lorry is in the gateway before the gates shut
 // ---- the evening (the user's call, build 0.33): after the whistle the owner finishes only what is in hand, parks a
 // trolley, then drives home in grandad's car, or sleeps in the office when the roads are bad (heavy snow, a storm) or the
 // car is not there. Bolt keeps watch over the yard through the night. In the morning the owner comes out of the office,
