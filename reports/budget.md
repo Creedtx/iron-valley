@@ -12,9 +12,9 @@
 | facilities | 45.6 KiB | 110 KiB | 2044 | 18 | 0 | OK |
 | level2 | 59.7 KiB | 140 KiB | 3524 | 14 | 0 | OK |
 | level3 | 27.0 KiB | 90 KiB | 1076 | 9 | 0 | OK |
-| level4 | 45.1 KiB | 110 KiB | 2688 | 8 | 0 | OK |
+| level4 | 96.8 KiB | 170 KiB | 6754 | 19 | 0 | OK |
 | level5 | 56.8 KiB | 160 KiB | 3732 | 8 | 0 | OK |
 | worker | 158.8 KiB | 200 KiB | 5820 | 12 | 10 | OK |
 | owner | 106.2 KiB | 150 KiB | 3908 | 2 | 10 | OK |
 
-Total: 1515.3 KiB (level 1 first download target: under 5 MiB including code)
+Total: 1567.0 KiB (level 1 first download target: under 5 MiB including code)

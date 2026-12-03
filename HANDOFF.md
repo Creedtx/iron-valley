@@ -191,9 +191,12 @@ Fifth round (the user's L4/L5 play: forklift, ice-cream van, dock 2; tests `tool
 - Nobody walks through a forklift (`forkBodies`): its outline is an oriented box (`FORK_FOOT`, `forkLocal`,
   `pushOffFork`); anybody but its rider and the driver climbing on is pushed out of it every step, and one standing
   still 0.6 s becomes a box the path search walks round (`FORK_STILL` in `lorryBlocked`).
-- The ice-cream van (L4 heat wave) is a 1973 Bedford CF conversion built in code (`buildIceVan`: an extruded side
-  profile with the hatch cut through, two-tone cream and raspberry, chrome, round lamps, plates, MIND THAT CHILD, the
-  roof 99, price boards, awning, the van man serving inside). It parks on the far verge opposite the main gate
+- The ice-cream van (L4 heat wave) is a 1973 Bedford CF conversion, a Blender model like the rest of the kit:
+  `l4_ice_van` in `blender/assets/level4.py` (two-tone cream and raspberry body with the serving hatch cut back into it
+  and the van's inside behind it, counter, soft-ice machine, cone tube, striped awning, chrome grille, lamps and
+  bumpers, the roof 99 and chime horn; wheel nodes `wheel_fl/fr/rl/rr` that the game rolls; anchors `man_spot`,
+  `hatch_spot`). `buildIceVan` clones it and paints on the lettering (dairy panels, price board, lolly pictures, ICES,
+  MIND THAT CHILD, plates) and puts the van man at `man_spot`. It parks on the far verge opposite the main gate
   (`ICE_PARK`), hatch on the kerb side. While it is there the owner may walk out of the gate, over the road at the
   gateway's crossing and round to the hatch (`iceRoamOn`, `iceClamp`: the yard plus `ICE_ROAM`; never off the kerb
   while a vehicle is passing, `roadBusyAtGate`). He pays at the hatch ring (`ICE_AT`), carries the tray (`iceTray`),

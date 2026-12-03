@@ -604,11 +604,11 @@
       "ok": true
     },
     {
-      "bytes": 46164,
-      "kib": 45.1,
-      "triangles": 2688,
-      "vertices": 4450,
-      "draw_calls": 8,
+      "bytes": 99168,
+      "kib": 96.8,
+      "triangles": 6754,
+      "vertices": 10361,
+      "draw_calls": 19,
       "materials": 3,
       "nodes": [
         "forks",
@@ -616,6 +616,14 @@
         "load_spot",
         "seat_spot",
         "l4_forklift",
+        "hatch_spot",
+        "l4_ice_van_mesh",
+        "man_spot",
+        "wheel_fl",
+        "wheel_fr",
+        "wheel_rl",
+        "wheel_rr",
+        "l4_ice_van",
         "l4_porch_mesh",
         "l4_porch",
         "keeper_spot",
@@ -625,15 +633,15 @@
       ],
       "animations": [],
       "images": 0,
-      "raw_kib": 162.5,
+      "raw_kib": 378.1,
       "validator": {
         "errors": 0,
         "warnings": 0
       },
       "name": "level4",
       "kind": "props",
-      "budget_kib": 110,
-      "seconds": 26.3,
+      "budget_kib": 170,
+      "seconds": 19.8,
       "renders": [
         "renders/level4.png"
       ],
@@ -790,5 +798,5 @@
       "ok": true
     }
   ],
-  "total_kib": 1515.3
+  "total_kib": 1567.0
 }

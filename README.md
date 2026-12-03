@@ -288,7 +288,7 @@ into the grandfather's letter (`tools/newgame_check.mjs` tests it).
 ## Level 4: Growing Enterprise (build 0.14)
 
 Follows the Level Bible's level 4. New models in `blender/assets/level4.py` (`l4_forklift` with moving `forks`,
-`l4_stall`, `l4_porch`), loaded only when level 4 starts.
+`l4_stall`, `l4_porch`, `l4_ice_van`), loaded only when level 4 starts.
 
 - **The yard.** At level-up the wall between the back yard and the scrapyard comes down, Rusty Pike keeps a stall
   by the old gate (spare parts $30 each: stand at it), the office gets a porch and the yard gets its forklift.

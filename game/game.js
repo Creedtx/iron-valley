@@ -8397,102 +8397,39 @@ function handCornets(){ let i = 0; for (const c of [...staffObj.values(), owner]
   sfx('pick', .6); }
 // the van: built in code from a 1973 Bedford CF ice-cream conversion. Local frame: nose to +x, the kerb (serving) side to -z.
 function buildIceVan(){
-  const g = new THREE.Group(), u = g.userData; u.wheels = [];
-  const mat = (c, r = .5, m = 0, x) => new THREE.MeshStandardMaterial(Object.assign({ color:c, roughness:r, metalness:m }, x || {}));
-  const cream = mat('#efe5cc', .42), rasp = mat('#c4466a', .4), chrome = mat('#eef0f2', .22, .35), black = mat('#1b1c1f', .8), rubber = mat('#141414', .95),
-    glass = mat('#4a6270', .1, .25, { side:THREE.DoubleSide }), glassT = mat('#9fb4bf', .05, .3, { transparent:true, opacity:.28, side:THREE.DoubleSide }), steel = mat('#c9cdd1', .3, .3),
-    amber = mat('#f09a28', .35, 0, { emissive:'#5a3008' }), red = mat('#b51e1a', .35, 0, { emissive:'#400606' }), lens = mat('#f6f2df', .08, .2, { emissive:'#6a665a' }), tube = mat('#ffffff', .3, 0, { emissive:'#f4f1e2', emissiveIntensity:.9 }), well = mat('#0e0e10', .95, 0, { side:THREE.DoubleSide });
-  const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0, cast = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = cast; o.receiveShadow = true; g.add(o); return o; };
+  if (!PROTO.l4_ice_van) return;
+  // the body, the hatch with the van's inside, the awning, the cab, lamps, bumpers and the 99 on the roof are the Blender
+  // model (blender/assets/level4.py, l4_ice_van); the lettering is painted on here. Local frame: nose +x, kerb side -z.
+  const g = inst('l4_ice_van'), u = g.userData;
+  u.wheels = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'].map(n => findNode(g, n)).filter(Boolean);
   const plate = (t, w, h, m, x, y, z, ry) => { const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); return b; };
   const paint = (texture, tr = false) => new THREE.MeshStandardMaterial({ map:texture, roughness:.5, transparent:tr });
-  const W = 1.84, HZ = W / 2, D = W - .08;
-  // the body: one rounded side profile (the tall box body behind, the CF's cab and short sloping bonnet in front) extruded
-  // across the width, the serving hatch cut through it
-  const prof = new THREE.Shape();
-  prof.moveTo(-2.28, .52); prof.lineTo(2.30, .52); prof.quadraticCurveTo(2.42, .52, 2.42, .66); prof.lineTo(2.42, 1.0);
-  prof.quadraticCurveTo(2.41, 1.17, 2.22, 1.21); prof.lineTo(1.98, 1.29); prof.lineTo(1.72, 1.97); prof.quadraticCurveTo(1.67, 2.06, 1.52, 2.06);
-  prof.lineTo(1.10, 2.06); prof.lineTo(1.02, 2.74); prof.lineTo(-2.06, 2.74); prof.quadraticCurveTo(-2.28, 2.74, -2.28, 2.52); prof.lineTo(-2.28, .52);
-  const hole = new THREE.Path(); hole.moveTo(-1.52, 1.42); hole.lineTo(-1.52, 2.28); hole.lineTo(.42, 2.28); hole.lineTo(.42, 1.42); hole.lineTo(-1.52, 1.42); prof.holes.push(hole);
-  const body = new THREE.ExtrudeGeometry(prof, { depth:D, bevelEnabled:true, bevelThickness:.04, bevelSize:.04, bevelSegments:3, curveSegments:12 }); body.translate(0, 0, -D / 2); add(body, cream, 0, 0, 0);
-  // the raspberry skirt below the waist line, a chrome strip along it, and a raspberry band under the roof
-  const low = new THREE.Shape(); low.moveTo(-2.28, .52); low.lineTo(2.30, .52); low.quadraticCurveTo(2.42, .52, 2.42, .66); low.lineTo(2.42, 1.06); low.lineTo(-2.28, 1.06); low.lineTo(-2.28, .52);
-  const lowG = new THREE.ExtrudeGeometry(low, { depth:D + .01, bevelEnabled:true, bevelThickness:.045, bevelSize:.046, bevelSegments:3 }); lowG.translate(0, 0, -(D + .01) / 2); add(lowG, rasp, 0, 0, 0);
-  for (const s of [-1, 1]) { add(BX(4.62, .035, .025), chrome, .06, 1.12, s * (HZ + .012)); add(BX(3.22, .09, .012), rasp, -.62, 2.6, s * (HZ + .006), 0, 0, 0, false); }
-  add(BX(.025, .035, W - .1), chrome, 2.475, 1.12, 0); add(BX(.012, .09, W - .1), rasp, -2.33, 2.6, 0, 0, 0, 0, false);
-  // the road side: the hatch's tunnel closed off by a painted panel; the kerb side sees the van's inside through it
+  const HZ = .92;
+  // the road side: the dairy's painted panel where the hatch is on the other side
   const sideT = tex(512, 224, (c, w, h) => { c.fillStyle = '#efe5cc'; c.fillRect(0, 0, w, h); c.fillStyle = '#c4466a'; c.font = 'italic 700 74px Georgia'; c.textAlign = 'center'; c.fillText('Valley Dairy', w / 2, 92);
-    c.fillStyle = '#3a2a24'; c.font = '700 30px Oswald, Arial'; c.fillText('SOFT ICES  ·  LOLLIES  ·  CHOC ICES', w / 2, 146); c.fillStyle = '#c4466a'; c.fillRect(40, 168, w - 80, 6); c.fillStyle = '#3a2a24'; c.font = '500 22px Oswald, Arial'; c.fillText('Mill Road & the Valley  ·  Tel. 2741', w / 2, 200); });
-  plate(null, 1.94, .86, paint(sideT), -.55, 1.85, HZ - .045, 0);
-  const inT = tex(256, 112, (c, w, h) => { c.fillStyle = '#d8d2c2'; c.fillRect(0, 0, w, h); c.fillStyle = '#8a7f70'; c.fillRect(0, 52, w, 5); c.fillRect(0, 92, w, 5);
-    for (let i = 0; i < 9; i++) { c.fillStyle = ['#c4466a', '#e8b33a', '#5a8fc4', '#7a4a2e', '#f3efe4'][i % 5]; c.fillRect(10 + i * 27, 22, 18, 30); }
-    for (let i = 0; i < 6; i++) { c.fillStyle = '#d8a85a'; c.beginPath(); c.moveTo(20 + i * 40, 64); c.lineTo(34 + i * 40, 64); c.lineTo(27 + i * 40, 90); c.fill(); } });
-  plate(null, 1.94, .86, paint(inT), -.55, 1.85, HZ - .05, Math.PI);
-  add(BX(1.94, .02, .02), tube, -.55, 2.25, 0, 0, 0, 0, false);   // the strip light in the roof of the hatch
-  // inside: the soft-ice machine and the cone stack on the counter, the van man between them
-  add(BX(.42, .46, .36), steel, -1.18, 1.66, .3); add(BX(.3, .05, .2), black, -1.18, 1.78, .1); for (const k of [-.08, .08]) add(new THREE.CylinderGeometry(.025, .02, .1, 8), steel, -1.18 + k, 1.54, .1);
-  add(new THREE.CylinderGeometry(.07, .07, .34, 14, 1, true), glassT, .18, 1.66, .3); for (let i = 0; i < 4; i++) add(new THREE.ConeGeometry(.055, .16, 10), mat('#d8a85a', .8), .18, 1.58 + i * .05, .3, Math.PI);   // the cone tube
-  [['#c4466a', -.05], ['#7a4a2e', .05], ['#e8b33a', .15]].forEach(([c, z]) => add(new THREE.CylinderGeometry(.035, .035, .12, 10), mat(c, .4), -.1, 1.52, z));   // sauce bottles
-  // the serving hatch: chrome frame, a glass leaf slid back, the stainless counter and a striped awning over it
-  const hx = -.55, zk = -(HZ + .045);
-  add(BX(2.04, .05, .03), chrome, hx, 2.3, zk); add(BX(2.04, .05, .03), chrome, hx, 1.4, zk); for (const x of [-1.54, .44]) add(BX(.05, .95, .03), chrome, x, 1.85, zk);
-  plate(null, .96, .84, glassT, -1.04, 1.85, -(HZ - .08), 0);
-  add(BX(2.06, .045, .3), steel, hx, 1.47, -(HZ + .14)); add(BX(2.06, .1, .02), chrome, hx, 1.39, -(HZ + .29));
-  const awT = tex(96, 32, c => { for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#f6f2e8' : '#c4466a'; c.fillRect(i * 8, 0, 8, 32); } });
-  const aw = add(BX(2.2, .02, .56), mat('#ffffff', .7, 0, { map:awT }), hx, 2.33, -(HZ + .27), -.36); aw.castShadow = true;
-  const valT = tex(96, 24, c => { c.clearRect(0, 0, 96, 24); for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#f6f2e8' : '#c4466a'; c.beginPath(); c.moveTo(i * 8, 0); c.lineTo(i * 8 + 8, 0); c.lineTo(i * 8 + 8, 12); c.arc(i * 8 + 4, 12, 4, 0, Math.PI); c.fill(); } });
-  plate(null, 2.2, .14, paint(valT, true), hx, 2.17, -(HZ + .53), Math.PI);
-  // the boards: the dairy's name over the hatch, the price list and the lolly pictures either side, ICES on the front
+    c.fillStyle = '#3a2a24'; c.font = '700 26px Oswald, Arial'; c.fillText('SOFT ICES  ·  LOLLIES  ·  CHOC ICES', w / 2, 146); c.fillStyle = '#c4466a'; c.fillRect(40, 168, w - 80, 6); c.fillStyle = '#3a2a24'; c.font = '500 22px Oswald, Arial'; c.fillText('Mill Road & the Valley  ·  Tel. 2741', w / 2, 200); });
+  plate(null, 1.94, .86, paint(sideT), -.55, 1.85, HZ + .008, 0);
+  // the kerb side: the dairy's name over the hatch, the price list and the lolly pictures either side of it
   plate(null, 2.6, .24, paint(textTex([['Valley Dairy  ·  Soft Ices', 46, 32]], 640, 64, { bg:'#c4466a', fg:'#fff6e4' })), -.5, 2.6, -(HZ + .014), Math.PI);
   const menuT = tex(128, 256, (c, w, h) => { c.fillStyle = '#1f2a24'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d9c9a0'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#f3e7c4'; c.textAlign = 'left';
     c.font = '700 22px Oswald, Arial'; c.fillText('PRICES', 30, 32); c.font = '500 15px Oswald, Arial';
     [['Cornet', '10¢'], ['99 Flake', '15¢'], ['Choc Ice', '12¢'], ['Wafer', '12¢'], ['Ice Lolly', '8¢'], ['Split', '10¢'], ['Pop', '10¢'], ['Crisps', '6¢']].forEach(([a, b], i) => { c.textAlign = 'left'; c.fillText(a, 14, 62 + i * 24); c.textAlign = 'right'; c.fillText(b, w - 14, 62 + i * 24); }); });
-  plate(null, .5, .84, paint(menuT), .72, 1.85, -(HZ + .012), Math.PI);
+  plate(null, .5, .84, paint(menuT), .76, 1.85, -(HZ + .006), Math.PI);
   const lolT = tex(128, 256, (c, w, h) => { c.fillStyle = '#f6f0de'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c4466a'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6);
     const lolly = (x, y, cols) => { cols.forEach((col, i) => { c.fillStyle = col; c.fillRect(x - 14, y + i * 18, 28, 18); }); c.fillStyle = '#c9a26a'; c.fillRect(x - 3, y + cols.length * 18, 6, 22); };
     lolly(36, 22, ['#d93a2a', '#f2b632', '#f07a2a']); lolly(92, 22, ['#7a4a2e', '#7a4a2e', '#f3eee0']);
     c.fillStyle = '#d8a85a'; c.beginPath(); c.moveTo(42, 190); c.lineTo(86, 190); c.lineTo(64, 246); c.fill(); c.fillStyle = '#f6f2ea'; c.beginPath(); c.arc(64, 180, 24, 0, Math.PI * 2); c.fill(); c.fillStyle = '#5a3a20'; c.fillRect(70, 148, 8, 30);
     c.fillStyle = '#c4466a'; c.font = '700 20px Oswald, Arial'; c.textAlign = 'center'; c.fillText('99s!', 64, 134); });
-  plate(null, .56, .84, paint(lolT), -1.88, 1.85, -(HZ + .012), Math.PI);
-  plate(null, 1.5, .5, paint(textTex([['ICES', 92, 58]], 256, 96, { bg:'#efe5cc', fg:'#c4466a', border:'#c4466a', bw:8 })), 1.125, 2.42, 0, Math.PI / 2);
-  plate(null, 1.6, .34, paint(textTex([['MIND THAT CHILD', 44, 34]], 320, 68, { bg:'#f3d23a', fg:'#141414', border:'#141414', bw:6 })), -2.335, 2.3, 0, -Math.PI / 2);
-  // the cab: windscreen raked with the bonnet, the side windows, doors, handles, mirrors and wipers
-  const ws = new THREE.PlaneGeometry(1.6, .64); ws.rotateY(Math.PI / 2); ws.rotateZ(Math.atan2(.26, .68)); add(ws, glass, 1.855 + .05, 1.63 + .02, 0, 0, 0, 0, false);
-  const sw = new THREE.Shape(); sw.moveTo(1.16, 1.42); sw.lineTo(1.86, 1.42); sw.lineTo(1.7, 1.93); sw.lineTo(1.16, 1.93); sw.lineTo(1.16, 1.42);
-  for (const s of [-1, 1]) { const m = add(new THREE.ShapeGeometry(sw), glass, 0, 0, s * (HZ + .006), 0, 0, 0, false);
-    add(BX(.012, 1.4, .012), black, 1.11, 1.36, s * (HZ + .008), 0, 0, 0, false); add(BX(.012, .9, .012), black, 2.0, .98, s * (HZ + .008), 0, 0, 0, false); add(BX(.12, .025, .03), chrome, 1.3, 1.33, s * (HZ + .02));
-    add(BX(.03, .03, .2), black, 1.92, 1.62, s * (HZ + .1)); add(BX(.05, .17, .11), black, 1.93, 1.66, s * (HZ + .22)); }
-  for (const z of [-.42, .3]) add(BX(.02, .46, .018), black, 1.965, 1.5, z, 0, 0, Math.atan2(.26, .68));
-  // the front: a chrome-ringed grille, round lamps, indicators, the bumper and the plate
-  add(BX(.03, .3, 1.0), chrome, 2.465, .84, 0); add(BX(.03, .24, .92), black, 2.475, .84, 0); for (let i = 0; i < 4; i++) add(BX(.02, .018, .9), chrome, 2.49, .75 + i * .06, 0, 0, 0, 0, false);
-  add(BX(.02, .05, .16), chrome, 2.5, .99, 0);
-  for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(.11, .11, .05, 20), lens, 2.46, .86, s * .68, 0, 0, Math.PI / 2); add(new THREE.TorusGeometry(.115, .018, 6, 20), chrome, 2.49, .86, s * .68, 0, Math.PI / 2, 0);
-    add(BX(.03, .06, .14), amber, 2.46, .66, s * .7); add(BX(.03, .14, .07), red, -2.335, .82, s * .74); add(BX(.03, .06, .07), amber, -2.335, .68, s * .74); }
-  add(BX(.12, .12, W + .06), chrome, 2.5, .57, 0); add(BX(.12, .12, W + .02), chrome, -2.36, .57, 0);
+  plate(null, .56, .84, paint(lolT), -1.9, 1.85, -(HZ + .006), Math.PI);
+  // ICES on the front over the cab (leaning back with the panel), MIND THAT CHILD on the back doors, the plates
+  plate(null, 1.5, .5, paint(textTex([['ICES', 92, 58]], 256, 96, { bg:'#efe5cc', fg:'#c4466a', border:'#c4466a', bw:8 })), 1.072, 2.42, 0, Math.PI / 2).rotation.set(-Math.atan2(.08, .68), Math.PI / 2, 0, 'YXZ');
+  plate(null, 1.6, .34, paint(textTex([['MIND THAT CHILD', 44, 34]], 320, 68, { bg:'#f3d23a', fg:'#141414', border:'#141414', bw:6 })), -2.288, 2.3, 0, -Math.PI / 2);
   plate(null, .52, .11, paint(textTex([['KTX 214L', 40, 27]], 192, 54, { bg:'#f4f2ea', fg:'#121212' })), 2.565, .57, 0, Math.PI / 2);
   plate(null, .52, .11, paint(textTex([['KTX 214L', 40, 27]], 192, 54, { bg:'#f2c81e', fg:'#121212' })), -2.425, .57, 0, -Math.PI / 2);
-  // the back: two small windows in the doors, the doors' join, a handle
-  for (const z of [-.45, .45]) plate(null, .62, .4, glass, -2.33, 1.82, z, -Math.PI / 2);
-  add(BX(.012, 1.9, .012), black, -2.33, 1.6, 0, 0, 0, 0, false); add(BX(.03, .03, .16), chrome, -2.34, 1.36, .14);
-  // wheels with chrome hub caps under black arches, the chassis in the shadow
-  add(BX(4.2, .16, 1.5), black, .05, .44, 0);
-  for (const x of [-1.42, 1.52]) for (const s of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(x, .34, s * (HZ - .07)); g.add(piv); u.wheels.push(piv);
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .2, 22), rubber); t.rotation.x = Math.PI / 2; t.castShadow = true; piv.add(t);
-    const h = new THREE.Mesh(new THREE.CylinderGeometry(.19, .19, .215, 18), chrome); h.rotation.x = Math.PI / 2; piv.add(h);
-    const nut = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .23, 8), black); nut.rotation.x = Math.PI / 2; piv.add(nut);
-    add(new THREE.TorusGeometry(.42, .035, 6, 20, Math.PI), black, x, .34, s * (HZ + .02), 0, 0, 0, false); add(new THREE.CircleGeometry(.41, 20, 0, Math.PI), well, x, .34, s * (HZ + .006), 0, 0, 0, false); }
-  // the roof: the big fibreglass 99 on its plinth, the chime horn at the front
-  const wafT = tex(64, 64, c => { c.fillStyle = '#d6a45a'; c.fillRect(0, 0, 64, 64); c.strokeStyle = '#a8773a'; c.lineWidth = 3; for (let i = -64; i < 128; i += 12) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 64, 64); c.stroke(); c.beginPath(); c.moveTo(i + 64, 0); c.lineTo(i, 64); c.stroke(); } }, [3, 2]);
-  add(new THREE.CylinderGeometry(.22, .26, .1, 16), black, -1.35, 2.8, 0);
-  add(new THREE.ConeGeometry(.27, .72, 18), mat('#ffffff', .8, 0, { map:wafT }), -1.35, 3.2, 0, Math.PI);
-  const soft = mat('#f7f0df', .55);
-  [[.26, .1, 3.58], [.2, .09, 3.74], [.13, .075, 3.87], [.06, .05, 3.97]].forEach(([r, t, y]) => add(new THREE.TorusGeometry(r, t, 10, 22), soft, -1.35, y, 0, Math.PI / 2));
-  add(new THREE.SphereGeometry(.26, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), soft, -1.35, 3.54, 0);
-  add(BX(.06, .4, .06), mat('#5a3a20', .8), -1.22, 3.82, .05, 0, 0, -.45);
-  add(new THREE.CylinderGeometry(.03, .13, .26, 14, 1, true), steel, .86, 2.88, 0, 0, 0, Math.PI / 2); add(BX(.12, .1, .1), black, .7, 2.82, 0);
-  // the van man in his white coat, serving from inside
+  // the van man in his white coat, serving from inside at the hatch
   const man = makeChar('worker', 0, 0, { parts:['hat_cap', 'hair_short'], cols:{ suit:'#f4f1ea', hat:'#f4f1ea', shirt:'#c4466a', pants:'#3a3a40', skin:pick(SKINS), hair:pick(HAIRS) } });
-  g.add(man.o); man.o.position.set(-.45, 1.0, .16); man.faceNow(Math.PI); man.play('idle'); man.name = 'Ice-cream man'; M.iceMan = man;
-  g.traverse(o => { if (o.isMesh) o.userData.noSnow = true; });
+  const ms = findNode(g, 'man_spot'); g.add(man.o); man.o.position.set(ms ? ms.position.x : -.45, ms ? ms.position.y : 1.0, ms ? ms.position.z : -.45); man.faceNow(Math.PI); man.play('idle'); man.name = 'Ice-cream man'; M.iceMan = man;
+  g.traverse(o => { if (o.isMesh) { o.userData.noSnow = true; o.castShadow = true; o.receiveShadow = true; } });
   g.position.set(ICE_PARK[0], 0, ICE_PARK[1]); g.rotation.y = Math.PI; g.userData.dyn = true; g.visible = false; world.add(g); M.iceVan = g;
   if (!M.rings.ice) M.ring('ice', ...ICE_AT, '#f2a3b8', .55); }
 const iceK = () => S.day && S.day.ice && S.day.ice.bought && !S.day.ice.tray && S.day.ice.n === dayNo() ? 1.05 : 1;
