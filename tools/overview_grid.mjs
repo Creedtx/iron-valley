@@ -10,7 +10,7 @@ await p.goto(url, { waitUntil:'domcontentloaded' }); await p.waitForFunction('wi
 await p.evaluate(async ([lv, fr]) => { const v = window.__iv; while (v.cardOpen) v.nextCard(); const S = v.S; S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; S.cash = 1e6; v.evNext = 1e9;
   if (lv >= 2) { v.applyRestore('yard', false); S.levelUp = true; await v.startLevel(2); v.startMillBuild(false); v.finishMill(false); v.startWhBuild(false); v.finishWh(false); }
   if (lv >= 3) { S.plots.north = { st:3 }; v.buyField(false); S.levelUp = true; await v.startLevel(3); v.startPressBuild(false); v.finishPress(false); }
-  if (lv >= 4) { S.plots.scrap = { st:3 }; v.openScrapyard(false); S.levelUp = true; await v.startLevel(4); v.startSaw2Build && v.startSaw2Build(false); v.finishSaw2 && v.finishSaw2(false); if (fr) { S.plots.road = { st:3 }; v.finishPlot && v.finishPlot('road', false); } }
+  if (lv >= 4) { S.plots.scrap = { st:3 }; v.openScrapyard(false); v.buyForklift && v.buyForklift(false); S.levelUp = true; await v.startLevel(4); v.startSaw2Build && v.startSaw2Build(false); v.finishSaw2 && v.finishSaw2(false); if (fr) { S.plots.road = { st:3 }; v.finishPlot && v.finishPlot('road', false); } }
   while (v.cardOpen) v.nextCard(); }, [+lvA, +front]);
 await p.evaluate(([z, x, zz]) => { const v = window.__iv; v.camZoom = z; v.camLock = [x, zz]; v.owner.o.visible = false; }, [+zoom, +cx, +cz]);
 await new Promise(r => setTimeout(r, 3000));

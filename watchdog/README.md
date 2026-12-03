@@ -48,6 +48,8 @@ Physical rules, every step:
 | Visitors and neighbours are gone when the gates shut | 3.3 |
 | No game step long enough to freeze the screen (400 ms): the report says what happened in that step | 22.1 |
 | No calls, walk-ins or lorries after the whistle | 3.3 / 5.1 |
+| Nobody walks through a forklift (its oriented outline, parked or driving; its rider excepted) | 1.2 |
+| Dock 2 never waits on pipes in stock (the lorry in, pipes in rack 2 or the warehouse, nobody carrying for 45 s) | 8 / 16.3 |
 | No machine runs without its operator | 13.3 |
 | No machine runs at night | 3.1 |
 | No forklift moves at night | 3.1 |
@@ -134,6 +136,16 @@ Build 0.39b, from a player's fresh replay of Levels 1-2:
   only while the owner stands still on it. New rule: `idleContractor`.
 - The freeze at every unlock: the walking map took 0.2-0.35 s to rebuild (now about 10 ms, same links) and the new
   machine's shaders compiled on its first frame (now all compiled behind the loading screen). New rule: `longStep`.
+
+Build 0.40, from a player's Level 4-5 play:
+
+- People walked through the forklift: it had no body. Now its outline pushes everyone out, and a parked forklift is
+  an obstacle the walkers plan round. New rule: `inForklift`.
+- Dock 2's orders ran late with coils in the bay and pipes in the warehouse: the coils always went to the first pipe
+  mill, and dock 2 shipped only the second mill's rack. Coils now go to the order due first, dock 2 ships from the
+  warehouse, and the supervisor sends the hands. New rule: `dock2Idle`.
+- The owner may now walk out of the gate to the ice-cream van at Level 4: `outsideYard` allows it while the van is
+  there.
 
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 

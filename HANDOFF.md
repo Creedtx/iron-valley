@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (29 Nov 2026, build 0.38, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
+# Handover: where Iron Valley stands (3 Dec 2026, build 0.40, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
 
 Read this first when continuing in a new session.
 
@@ -184,6 +184,32 @@ Fourth round (the user's fresh replay of Levels 1-2 after a reset; test `tools/f
 - Watchdog rules added: `briefFirst`, `idleContractor`, `visitorAtNight`, `longStep` (a step over 400 ms, with what
   changed in it); the bot briefs 8 s after taking an order, as a player walks over. Probes: `watchdog/fresh_probe.mjs`
   (who stands where in a brand-new game), `watchdog/hitch_probe.mjs` (each unlock's cost and the first frame after it).
+Fifth round (the user's L4/L5 play: forklift, ice-cream van, dock 2; tests `tools/fixes040.mjs` (L4), `tools/fixes041.mjs` (L5)):
+- The Level 4 forklift is bought, never just there (Bible L4 "Unlocks: forklift"): a pad at its bay in the forklift
+  yard (`FORK_PRICE` $2,500, `buyForklift`, `forkOwned()`), then the low-loader brings it; no driver can be hired until
+  then (`capOf('forklift')` is 0). Tests that skip to Level 4 call `v.buyForklift(false)` after `openScrapyard`.
+- Nobody walks through a forklift (`forkBodies`): its outline is an oriented box (`FORK_FOOT`, `forkLocal`,
+  `pushOffFork`); anybody but its rider and the driver climbing on is pushed out of it every step, and one standing
+  still 0.6 s becomes a box the path search walks round (`FORK_STILL` in `lorryBlocked`).
+- The ice-cream van (L4 heat wave) is a 1973 Bedford CF conversion built in code (`buildIceVan`: an extruded side
+  profile with the hatch cut through, two-tone cream and raspberry, chrome, round lamps, plates, MIND THAT CHILD, the
+  roof 99, price boards, awning, the van man serving inside). It parks on the far verge opposite the main gate
+  (`ICE_PARK`), hatch on the kerb side. While it is there the owner may walk out of the gate, over the road at the
+  gateway's crossing and round to the hatch (`iceRoamOn`, `iceClamp`: the yard plus `ICE_ROAM`; never off the kerb
+  while a vehicle is passing, `roadBusyAtGate`). He pays at the hatch ring (`ICE_AT`), carries the tray (`iceTray`),
+  and the crew get a cornet each as he comes in; the 5% starts then (`iceK`). The lorries stop for anybody in the
+  gateway's crossing (`roadYield`, z up to 18.9). The guide points there (`iceHint`).
+- Dock 2 no longer starves: steel coils go to the machine whose order is due first (`coilWants`, `coilTask`; an empty
+  in-feed before a second coil; stock-only work waits). Before, the first mill always came first and the second mill
+  last. Dock 2 ships warehouse pipes too (`avail2`, loader task `whPipes2`, states `toWhTake2`/`takeWh2`, `wh2Need`).
+- The supervisor runs the floor's stock (`supSend`): sends a hand with a coil to the most urgent machine (not only the
+  second mill) and one to the warehouse for dock 2, and warns the owner as soon as the coils will not cover the open
+  orders (`steelShort`, once per order pair a day). She does not order steel herself: Bible 16.3 keeps automatic
+  reorder for Dolores's contract at Level 8.
+- Dock 2's lorry gate is a works gate: 2.1 m steel palisade leaves (`heavyLeaf`), unequal so the short one folds back
+  clear of the dock's corner, both clear of the lorry; a DOCK 2 GOODS IN board. The pine on Ada's corner was baked
+  into the static mesh, so "felling" it at Level 5 left it standing in the lorry bay: it is now kept out of the bake.
+- Watchdog rules added: `inForklift`, `dock2Idle`; the owner out at the ice-cream van is not `outsideYard`.
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**

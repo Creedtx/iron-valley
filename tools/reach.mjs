@@ -38,7 +38,7 @@ const report = async tag => { const r = await audit(tag); console.log(`  ${r.tag
 await report('L1');
 for (let lv = 2; lv <= 8; lv++) {
   await ev(async lv => { const v = window.__iv, S = v.S; S.levelUp = true; await v.startLevel(lv); while (v.cardOpen) v.nextCard(); v.closeOffice();
-    if (lv === 2) { v.startMillBuild(false); v.finishMill(false); } if (lv === 3) { S.plots.north = { st:3 }; v.buyField(false); v.startPressBuild(false); v.finishPress(false); } if (lv === 4) { S.plots.scrap = { st:3 }; v.openScrapyard(false); v.startSaw2Build(false); v.finishSaw2(false); } }, lv);
+    if (lv === 2) { v.startMillBuild(false); v.finishMill(false); } if (lv === 3) { S.plots.north = { st:3 }; v.buyField(false); v.startPressBuild(false); v.finishPress(false); } if (lv === 4) { S.plots.scrap = { st:3 }; v.openScrapyard(false); v.buyForklift && v.buyForklift(false); v.startSaw2Build(false); v.finishSaw2(false); } }, lv);
   await run(2); await report(`L${lv}`);
   if (lv === 8) for (const k of ['A', 'B', 'C']) { await ev(k => { const v = window.__iv, S = v.S; S.l8.pad = k; }, k); await run(.5); await report(`L8 beam store at ${k}`); }
   if (lv === 4) { await ev(() => { const v = window.__iv; v.S.plots.road = { st:3 }; v.finishPlot('road', false); }); await run(1); await report('L4 road bought'); }

@@ -81,7 +81,7 @@ check(await ev(() => window.__iv.S.wrongTimber >= 12), 'used: the crate machine 
 await ev(() => { const v = window.__iv; v.applyRestore('counter', false); v.applyRestore('bell', false); v.applyRestore('lamps', false); });
 check(await ev(() => window.__iv.walkPatience() === 160 && !!window.__iv.M.bell), 'the counter bell: walk-ins wait 160 s');
 // ---- Level 4
-await ev(async () => { const v = window.__iv, S = v.S; S.plots.scrap = { st:3 }; v.openScrapyard(false); S.levelUp = true; await v.startLevel(4); while (v.cardOpen) v.nextCard(); });
+await ev(async () => { const v = window.__iv, S = v.S; S.plots.scrap = { st:3 }; v.openScrapyard(false); v.buyForklift && v.buyForklift(false); S.levelUp = true; await v.startLevel(4); while (v.cardOpen) v.nextCard(); });
 check(await ev(() => window.__iv.dateOf(window.__iv.calDay()) === 'Tuesday 7 August 1973'), 'Level 4 opens on Tuesday 7 August 1973');
 check(await ev(() => { const c = window.__iv.charter(); return c.length === 8 && c[0].need === 55000 && ['sup', 'fork', 'saw2', 'mixed', 'road', 'ontime', 'rep'].every(id => c.some(x => x.id === id)) && c.find(x => x.id === 'fork').need === 100 && c.find(x => x.id === 'mixed').need === 3; }), 'Level 4 charter: $55K, supervisor, forklift moves 100 (simulator-tuned from 200), second crate machine, 3 mixed, road permit, 10 on time, 66%');
 check(await ev(() => { const v = window.__iv, p3 = v.wxPlan(v.LV_START[4] + 2), p4 = v.wxPlan(v.LV_START[4] + 3); return p3[0][1] === 'heat' && p3[0][2] === 'icecream' && p4.some(q => q[1] === 'storm'); }), 'Level 4: Thursday\'s heat wave with the ice-cream van, then the storm that breaks it');

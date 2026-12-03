@@ -10,7 +10,7 @@ await p.goto(url, { waitUntil:'domcontentloaded' }); await p.waitForFunction('wi
 console.log(JSON.stringify(await p.evaluate(async ([lv, x0, z0, x1, z1]) => { const v = window.__iv; while (v.cardOpen) v.nextCard(); const S = v.S; S.letter = true; S.tutDone = true; S.cash = 1e5; v.evNext = 1e9;
   if (lv >= 2) { v.applyRestore('yard', false); S.levelUp = true; await v.startLevel(2); v.startMillBuild(false); v.finishMill(false); v.startWhBuild(false); v.finishWh(false); }
   if (lv >= 3) { S.plots.north = { st:3 }; v.buyField(false); S.levelUp = true; await v.startLevel(3); v.startPressBuild(false); v.finishPress(false); }
-  if (lv >= 4) { S.plots.scrap = { st:3 }; v.openScrapyard(false); S.levelUp = true; await v.startLevel(4); }
+  if (lv >= 4) { S.plots.scrap = { st:3 }; v.openScrapyard(false); v.buyForklift && v.buyForklift(false); S.levelUp = true; await v.startLevel(4); }
   while (v.cardOpen) v.nextCard(); const out = [];
   for (const [k, bx] of v.COL) if (bx[2] >= x0 && bx[0] <= x1 && bx[3] >= z0 && bx[1] <= z1) out.push([k, bx.map(n => +n.toFixed(2))]);
   return out; }, [+lvA, x0, z0, x1, z1]), null, 0).replace(/\],\[/g, '],\n['));

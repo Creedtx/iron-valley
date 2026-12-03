@@ -122,7 +122,7 @@ await ev(async () => { const v = window.__iv; window.__aud.settle = 60; if (!v.S
 await play(DAYL * LO, { trips:true }); await report('level 2');
 await ev(async () => { const v = window.__iv; window.__aud.settle = 60; v.S.plots.north = { st:3 }; v.buyField(false); v.S.levelUp = true; await v.startLevel(3); v.closeOffice(); v.startPressBuild(false); v.finishPress(false); for (const r of ['operator', 'mechanic', 'loader', 'loader', 'helper', 'cleaner', 'supervisor']) v.hire(r); v.closeOffice(); for (const st of v.S.staff) st.posted = true; v.evNext = 1e9; window.__aud.q0 = null; });
 await play(DAYL * LO, { trips:true }); await report('level 3');
-await ev(async () => { const v = window.__iv, S = v.S; window.__aud.settle = 60; S.plots.scrap = { st:3 }; v.openScrapyard(false); S.levelUp = true; await v.startLevel(4); v.closeOffice(); while (v.cardOpen) v.nextCard();
+await ev(async () => { const v = window.__iv, S = v.S; window.__aud.settle = 60; S.plots.scrap = { st:3 }; v.openScrapyard(false); v.buyForklift && v.buyForklift(false); S.levelUp = true; await v.startLevel(4); v.closeOffice(); while (v.cardOpen) v.nextCard();
   v.startSaw2Build(false); v.finishSaw2(false); for (const r of ['operator', 'forklift', 'loader']) v.hire(r); v.closeOffice(); for (const st of S.staff) st.posted = true;
   const l = S.staff.find(s => s.role === 'operator' && (s.mach || 'saw') === 'saw'); if (l) { l.lv = 5; v.promote(l.id); v.hire('operator'); v.closeOffice(); const sup = v.supervisor(); S.lv4.post = v.zoneHint(); if (sup) { sup.state = 'toPatrol'; sup.path = null; } }
   S.cash += 5000; window.__aud.q0 = null; });

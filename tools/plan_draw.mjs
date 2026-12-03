@@ -56,7 +56,7 @@ await p.goto(url, { waitUntil:'domcontentloaded' }); await p.waitForFunction('wi
 await p.evaluate(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); const S = v.S; S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; S.cash = 1e6; v.evNext = 1e9;
   v.applyRestore('yard', false); S.levelUp = true; await v.startLevel(2); v.startMillBuild(false); v.finishMill(false); v.startWhBuild(false); v.finishWh(false); for (const id of ['lanes', 'counter', 'urn', 'hatch']) v.applyRestore(id, false);
   S.plots.north = { st:3 }; v.buyField(false); S.levelUp = true; await v.startLevel(3); v.startPressBuild(false); v.finishPress(false);
-  S.plots.scrap = { st:3 }; v.openScrapyard(false); S.levelUp = true; await v.startLevel(4); v.startSaw2Build(false); v.finishSaw2(false); S.plots.road = { st:3 }; v.finishPlot('road', false);
+  S.plots.scrap = { st:3 }; v.openScrapyard(false); v.buyForklift && v.buyForklift(false); S.levelUp = true; await v.startLevel(4); v.startSaw2Build(false); v.finishSaw2(false); S.plots.road = { st:3 }; v.finishPlot('road', false);
   while (v.cardOpen) v.nextCard(); v.owner.o.visible = false; for (const c of v.staffObj.values()) c.o.visible = false; });
 await p.evaluate(() => { for (const id of ['hud', 'ticket', 'ticket2', 'callc', 'callEdge', 'card', 'prompt', 'officeBtn', 'toasts', 'joy', 'vignette', 'labels', 'dock', 'fps', 'guideEdge']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } });
 for (const [lv, P] of Object.entries(PLANS)) {
