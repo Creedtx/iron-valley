@@ -1247,6 +1247,10 @@ function applyUpgradeVisuals(){
     const img = ownerTexBase.image, cvs = document.createElement('canvas'); cvs.width = img.width; cvs.height = img.height; const g = cvs.getContext('2d'); g.drawImage(img, 0, 0);
     g.fillStyle = BOOTS[U.boots]; g.fillRect(5 * img.width / SLOTS.length, 0, img.width / SLOTS.length, img.height);
     const t = new THREE.CanvasTexture(cvs); t.colorSpace = THREE.SRGBColorSpace; t.flipY = ownerTexBase.flipY; t.magFilter = t.minFilter = THREE.NearestFilter; m.material.map = t; m.material.needsUpdate = true; });
+  // a chest or trolley that arrives where somebody stands: he steps out of its way (the watchdog: Stan inside upgTools3)
+  for (const k of ['upgTools1', 'upgTools2', 'upgTools3', 'upgRack']) { const b = COL.get(k); if (!b) continue;
+    for (const c of [...staffObj.values(), owner, ...folk.values()]) { const q = c && c.o && c.o.position; if (!q || q.x < b[0] - RAD || q.x > b[2] + RAD || q.z < b[1] - RAD || q.z > b[3] + RAD) continue;
+      const o = [[q.x - b[0], -1, 0], [b[2] - q.x, 1, 0], [q.z - b[1], 0, -1], [b[3] - q.z, 0, 1]].sort((a, z) => a[0] - z[0])[0]; q.x += o[1] * (o[0] + RAD + .02); q.z += o[2] * (o[0] + RAD + .02); } }
 }
 
 /* =====================================================================
@@ -3894,6 +3898,18 @@ function updateRusty(dt){
   if (R.st === 'leave') { R.st = 'back'; R.t = 0; goTo(c, ...c.home); }
   if (R.st === 'back') { R.t += dt; if (walk(c, dt) || R.t > 90) { R.st = 'post'; c.path = null; c.o.position.set(c.home[0], 0, c.home[1]); c.faceNow(c.face0 || 0); c.play('idle'); } }
 }
+// Ada Finch and Vera stand on Ada's corner plot (Level 5, until it is sold). At the whistle they walk back across the
+// plot to Ada's shop behind it and are out again in the morning once the gates are open, like every other neighbour.
+// (The watchdog: "ada / vera still in sight after the gates shut".) The plot is open ground: straight across it.
+const ADA_SHOP_Z = 26.2;
+function updateCornerFolk(dt){
+  const closing = !!(S.day && S.day.closing);
+  for (const id of ['ada', 'vera']) { const c = folk.get(id); if (!c || !c.home || S.level !== 5 || S.plots.shop.st !== 0) continue;
+    const N = c.nb ||= { st:'post' }, back = [c.home[0], ADA_SHOP_Z];
+    if (closing) { if (N.st !== 'home') { N.st = 'leave'; if (folkGo(c, back, dt, .9)) { N.st = 'home'; c.o.visible = false; } } continue; }
+    if (N.st === 'home') { if (gateShut()) continue; N.st = 'back'; c.o.visible = true; c.o.position.set(back[0], 0, back[1]); }
+    if (N.st === 'leave') N.st = 'back';
+    if (N.st === 'back' && folkGo(c, c.home, dt, .9)) { N.st = 'post'; c.faceNow(c.face0 || 0); c.play('idle'); } } }
 function updateAbel(dt){
   const c = folk.get('abel'); if (!c || c.gone) return; const A = c.abel ||= { st:'work', i:0, t:0, at:null };
   const closing = !!(S.day && S.day.closing), go = (to, sp) => folkGo(c, to, dt, sp);
@@ -5070,7 +5086,7 @@ function ownerL5(dt){
     if (S.order2 && S.order2.ready && near(o, P.drop2, .75)) { sign2T += dt; r2.prog.visible = true; setArc(r2, sign2T); if (sign2T >= 1) { sign2T = 0; signOrder2(owner); } }
     else { sign2T = Math.max(0, sign2T - dt * 2); r2.prog.visible = sign2T > 0; setArc(r2, sign2T); } }
   // build 0.38: Priya works upstairs over the works office; when the owner is at his desk she has come down with the ledger
-  const pr = folk.get('priya'), atDeskNow = S.l5.wing >= 2 && Math.hypot(o.position.x - P.deskRing[0], o.position.z - P.deskRing[1]) < 2.6 && !trip;
+  const pr = folk.get('priya'), atDeskNow = S.l5.wing >= 2 && Math.hypot(o.position.x - P.deskRing[0], o.position.z - P.deskRing[1]) < 2.6 && !trip && !(S.day && S.day.closing);   // she goes home at the whistle
   if (pr) { pr.o.visible = atDeskNow; if (atDeskNow) { pr.o.position.set(P.priya[0], 0, P.priya[1]); pr.faceTo([o.position.x, o.position.z], dt); pr.play('idle'); } }
   if (atDeskNow && !S.met.priya && !cardOpen) meet('priya');
   const atDoor = false;
@@ -8616,7 +8632,7 @@ function stepInner(dt){
   T += dt; S.time += dt;
   for (const m of mixers) m.update(dt);
   if (!officeOpen && !trip) { updateOwner(dt); updateCarDoor(); } else target = null;
-  healthCheck(dt); trolleyWatch(); updateFacilities(dt); updateSupplier(dt); updateGenerator(dt); updateFaults(dt); updateStall(dt); selfFeed(dt); coilSelfFeed(dt); updatePlots(dt); updateAbel(dt); updateRusty(dt); updateSaw(dt); updateSaw2(dt); updateForklift(dt); updateStall4(dt); updatePipeMill(dt); updateToolPress(dt); updateBuilder(dt); updateLevel3(dt); updateLevel5(dt); updateLevel6(dt); updateLevel7(dt); updateLevel8(dt); updatePolish(dt); updateReorder(); updateLowLoaders(dt); if (AC && MASTER) MASTER.gain.value = S.fxVol ?? 1; updateTruck(dt); updateTrip(dt); updateCarFx(dt); carTip(); updateDay(dt); updateTarget(); updateEvents(dt); updateWalkin(dt); updateStaff(dt); updateGus(dt); updateBolt(dt); updateTracks(); updateVeraVisit(dt); updateMains(dt); updateDock(dt); updateZoneRing(dt); updateContractors(dt); updateFlights(dt); syncCarry(); updateTutorial(dt); updateFx(dt);
+  healthCheck(dt); trolleyWatch(); updateFacilities(dt); updateSupplier(dt); updateGenerator(dt); updateFaults(dt); updateStall(dt); selfFeed(dt); coilSelfFeed(dt); updatePlots(dt); updateAbel(dt); updateRusty(dt); updateCornerFolk(dt); updateSaw(dt); updateSaw2(dt); updateForklift(dt); updateStall4(dt); updatePipeMill(dt); updateToolPress(dt); updateBuilder(dt); updateLevel3(dt); updateLevel5(dt); updateLevel6(dt); updateLevel7(dt); updateLevel8(dt); updatePolish(dt); updateReorder(); updateLowLoaders(dt); if (AC && MASTER) MASTER.gain.value = S.fxVol ?? 1; updateTruck(dt); updateTrip(dt); updateCarFx(dt); carTip(); updateDay(dt); updateTarget(); updateEvents(dt); updateWalkin(dt); updateStaff(dt); updateGus(dt); updateBolt(dt); updateTracks(); updateVeraVisit(dt); updateMains(dt); updateDock(dt); updateZoneRing(dt); updateContractors(dt); updateFlights(dt); syncCarry(); updateTutorial(dt); updateFx(dt);
   forkBodies(dt);
   saveT += dt; if (saveT > 8) { saveT = 0; save(); }
 }

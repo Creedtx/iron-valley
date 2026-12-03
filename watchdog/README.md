@@ -147,6 +147,17 @@ Build 0.40, from a player's Level 4-5 play:
 - The owner may now walk out of the gate to the ice-cream van at Level 4: `outsideYard` allows it while the van is
   there.
 
+Build 0.40b, from the watchdog's Level 4-5 run (`tools/fixes042.mjs`):
+
+- Ada Finch and Vera stood on Ada's corner plot all night, and Priya came down to the owner's desk after the gates shut.
+  Ada and Vera now walk back across the plot to her shop at the whistle and come out again in the morning; Priya goes
+  home at the whistle (`visitorAtNight`).
+- A tools chest or trolley bought where somebody stood appeared on top of him, and he stood inside it (`inWall`). He now
+  steps out of its way.
+- The 0.4-0.7 s steps (`longStep`) were the three weathers' browsers sharing four cores (load about 8): run alone, Level
+  5's slowest step in 8,000 was 44 ms, the average 0.7 ms. A Level 4-5 run starts with untrained operators, so the
+  supervisor line waits for a grade 5 operator; judge pacing from a full Level 1-8 run.
+
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 
 The first report here (`reports/2026-12-01/`) is the run made just before the last fix (the owner's walk out at the
