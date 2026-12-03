@@ -8395,7 +8395,7 @@ function cornetMesh(i){ const g = new THREE.Group(); const cone = new THREE.Mesh
 function handCornets(){ let i = 0; for (const c of [...staffObj.values(), owner]) { if (!c || !c.o.visible || c.cornet) continue; let arm = null; c.o.traverse(b => { if (b.isBone && b.name === 'forearmR') arm = b; }); if (!arm) continue;
     const g = cornetMesh(i++); g.position.set(0, .2, .02); g.userData.noSnow = true; arm.add(g); c.cornet = { g, t:90 }; if (c !== owner) c.say = { text:pick(['Cheers, boss!', 'Lovely.', 'Strawberry for me!', 'Ta very much.']), until:T + 2.4 }; }
   sfx('pick', .6); }
-// the van: built in code from a 1973 Bedford CF ice-cream conversion. Local frame: nose to +x, the kerb (serving) side to -z.
+// the van: a 1973 Bedford CF ice-cream conversion (the Blender model l4_ice_van)
 function buildIceVan(){
   if (!PROTO.l4_ice_van) return;
   // the body, the hatch with the van's inside, the awning, the cab, lamps, bumpers and the 99 on the roof are the Blender

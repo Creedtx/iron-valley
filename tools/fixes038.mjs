@@ -38,9 +38,10 @@ await shotAt('ice_van', [8, 15.5], [0, 15, -9, 0]);
 const buy = await ev(() => { const v = window.__iv, S = v.S; S.cash += 50; v.closeOffice(); v.owner.stepTo = null; v.owner.autoPath = null; let handed = -1, n = 0; for (let i = 0; i < 1200; i++) { if (v.cardOpen) v.nextCard(); if (!S.day.ice.bought) v.owner.o.position.set(v.ICE_AT[0], 0, v.ICE_AT[1]); else v.owner.o.position.set(5.0, 0, 11.4);   /* paid at the van's hatch, then back in through the gate with the tray */ v.step(.05); if (handed < 0 && [...v.staffObj.values()].some(c => c.cornet)) { handed = i; n = [...v.staffObj.values()].filter(c => c.cornet).length; break; } }
   return { dbg:[v.owner.o.position.x.toFixed(2), v.owner.o.position.z.toFixed(2), v.ownerStill(), S.day.ice.t, v.M.iceVan.userData.st, S.day.ice.n === v.dayNo()], bought:S.day.ice.bought, handed, n, crew:v.staffObj.size, man:!!v.M.iceMan && v.M.iceMan.o.position.toArray().map(x => +x.toFixed(1)) }; });
 check(buy.bought && buy.handed > 0 && buy.n >= Math.max(1, buy.crew - 2), `paid at the van's hatch, the tray carried in through the gate, and the crew get a cornet each (${JSON.stringify(buy)})`);
-const hand = await ev(() => { const v = window.__iv, c = [...v.staffObj.values()].find(c => c.cornet); if (!c) return null; const w = c.cornet.g.getWorldPosition(c.o.position.clone()); return { y:+w.y.toFixed(2), d:+Math.hypot(w.x - c.o.position.x, w.z - c.o.position.z).toFixed(2), name:c.st.name, at:[c.o.position.x, c.o.position.z] }; });
-check(hand && hand.y > .45 && hand.y < 1.1 && hand.d < .5, `the cornet is in a hand (${JSON.stringify(hand)})`);
-if (hand) await shotAt('ice_cornet', hand.at, [1.2, 1.2, 1.6, .7]);
+const hand = await ev(() => { const v = window.__iv; return [...v.staffObj.values(), v.owner].filter(c => c && c.cornet).map(c => { const w = c.cornet.g.getWorldPosition(c.o.position.clone()); return { y:+w.y.toFixed(2), d:+Math.hypot(w.x - c.o.position.x, w.z - c.o.position.z).toFixed(2), name:c.st ? c.st.name : 'owner', at:[c.o.position.x, c.o.position.z] }; }); });
+// each cornet is held (by the holder, off the ground: a man bent over his work holds it low), and a man standing holds it at hand height
+check(hand.length > 0 && hand.every(h => h.d < .5 && h.y > .2 && h.y < 1.2) && hand.some(h => h.y > .45), `the cornet is in a hand (${JSON.stringify(hand)})`);
+if (hand.length) await shotAt('ice_cornet', hand[0].at, [1.2, 1.2, 1.6, .7]);
 const gone = await ev(() => { const v = window.__iv; for (let i = 0; i < 1600; i++) { v.step(.05); if (v.S.day.ice.left) break; } return { left:!!v.S.day.ice.left, vis:v.M.iceVan.visible }; });
 check(gone.left && !gone.vis, 'the van man walks back and the van drives off');
 // the forklift at the whistle: parks, the driver climbs down and goes home
