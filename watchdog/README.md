@@ -147,18 +147,28 @@ Build 0.40, from a player's Level 4-5 play:
 - The owner may now walk out of the gate to the ice-cream van at Level 4: `outsideYard` allows it while the van is
   there.
 
-Build 0.40b, from the watchdog's Level 4-5 run (`tools/fixes042.mjs`):
+Build 0.40b, from the watchdog's Level 4-5 run and a full Level 1-8 run in the game's weather (`tools/fixes042.mjs`):
 
 - Ada Finch and Vera stood on Ada's corner plot all night, and Priya came down to the owner's desk after the gates shut.
   Ada and Vera now walk back across the plot to her shop at the whistle and come out again in the morning; Priya goes
   home at the whistle (`visitorAtNight`).
+- Once the plot was sold another way than at the office (the bot sets it), Ada and Vera stayed standing in dock 2's new
+  yard and walked through its kerbs. They now leave as soon as the plot changes hands, however it does.
+- Big Tom's man stood frozen where he had worked after a Level 6 refit was signed off, and after Level 8's beam store
+  went up (`idleContractor`, "leaving for a minute"): nothing walked him once the job's record was cleared. He now
+  walks out of the gate (`tools/fixes042b.mjs l6` and `l8`).
 - A tools chest or trolley bought where somebody stood appeared on top of him, and he stood inside it (`inWall`). He now
   steps out of its way.
 - The 0.4-0.7 s steps (`longStep`) were the three weathers' browsers sharing four cores (load about 8): run alone, Level
   5's slowest step in 8,000 was 44 ms, the average 0.7 ms. A Level 4-5 run starts with untrained operators, so the
-  supervisor line waits for a grade 5 operator; judge pacing from a full Level 1-8 run.
+  supervisor line waits for a grade 5 operator; judge pacing from a full Level 1-8 run. The full run: every level within
+  the Bible's minutes (L1 36, L2 30, L3 34, L4 37, L5 52, L6 42, L7 51, L8 47 against 30/30/40/40/50/40/50/50).
 
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 
 The first report here (`reports/2026-12-01/`) is the run made just before the last fix (the owner's walk out at the
 whistle is now bounded at 40 s, which removes its two "lateShut" lines in snow).
+
+`reports/2026-12-03/` is the full Level 1-8 run in the game's weather made before the build 0.40b fixes above: its broken
+lines (Ada and Vera after the sale, the two contractors, one long step while other tests shared the machine) are the
+ones those fixes answer.

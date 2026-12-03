@@ -40,6 +40,9 @@ const morn = await ev(() => { const v = window.__iv, S = v.S; let i = 0; for (; 
   const at = id => { const c = v.folk.get(id); return c && { vis:c.o.visible, d:+Math.hypot(c.o.position.x - c.home[0], c.o.position.z - c.home[1]).toFixed(2), st:c.nb && c.nb.st }; };
   return { morning:!S.day.closing, ada:at('ada'), vera:at('vera') }; });
 check(morn.morning && morn.ada.vis && morn.vera.vis && morn.ada.d < .1 && morn.vera.d < .1, `in the morning they walk back out to their spots (${JSON.stringify(morn)})`);
+// the plot changes hands without the office (the watchdog's bot sets it): they are gone, never left standing in dock 2's yard
+const sold = await ev(() => { const v = window.__iv, S = v.S; S.plots.shop = { st:3 }; v.finishPlot('shop', false); v.closeOffice(); for (let k = 0; k < 10; k++) v.step(.05); return { ada:!!v.folk.get('ada'), vera:!!v.folk.get('vera') }; });
+check(!sold.ada && !sold.vera, `once the plot is sold Ada and Vera are gone (${JSON.stringify(sold)})`);
 // a tools trolley bought where a worker stands: he steps out of its way
 const tro = await ev(() => { const v = window.__iv, S = v.S; S.up.tools = 2; S.cash += 1e5; const c = [...v.staffObj.values()][0], cx = v.P.bench[0] - 1.4, cz = v.P.bench[1] + 1.9; c.o.position.set(cx, 0, cz); c.path = null;
   v.buyUpgrade('tools'); v.closeOffice(); const b = v.COL.get('upgTools3'), q = c.o.position; const inside = !!b && q.x > b[0] - .27 && q.x < b[2] + .27 && q.z > b[1] - .27 && q.z < b[3] + .27; return { tools:S.up.tools, box:b, at:[+q.x.toFixed(2), +q.z.toFixed(2)], inside }; });

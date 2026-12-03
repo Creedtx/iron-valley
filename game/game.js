@@ -3904,7 +3904,8 @@ function updateRusty(dt){
 const ADA_SHOP_Z = 26.2;
 function updateCornerFolk(dt){
   const closing = !!(S.day && S.day.closing);
-  for (const id of ['ada', 'vera']) { const c = folk.get(id); if (!c || !c.home || S.level !== 5 || S.plots.shop.st !== 0) continue;
+  for (const id of ['ada', 'vera']) { const c = folk.get(id); if (!c || !c.home || S.level !== 5) continue;
+    if (S.plots.shop.st !== 0) { despawnFolk(id); continue; }   // sold (however it changed hands): Ada has moved out, Vera's papers are signed
     const N = c.nb ||= { st:'post' }, back = [c.home[0], ADA_SHOP_Z];
     if (closing) { if (N.st !== 'home') { N.st = 'leave'; if (folkGo(c, back, dt, .9)) { N.st = 'home'; c.o.visible = false; } } continue; }
     if (N.st === 'home') { if (gateShut()) continue; N.st = 'back'; c.o.visible = true; c.o.position.set(back[0], 0, back[1]); }
@@ -5492,8 +5493,11 @@ function buildTarp(){
 }
 // ---- the contractor refits (in place) --------------------------------------------------------------------------------
 function updateRefits(dt){
+  // the refit signed off, Big Tom's man walks out of the gate (he used to stand frozen where he worked: the refit record
+  // is cleared at the sign-off, and nothing walked him any more; the watchdog's "leaving for a minute")
+  const RB = M.refitBuilder, out = !!RB && RB.state === 'leave'; if (out) runBuilder('refitBuilder', null, null, 't', 0, null, dt);
   const R = S.l6 && S.l6.refit; if (!R || R.k === 'saw') return;
-  if (R.st === 'fit') { if (!M.refitBuilder) startRefitFit(R.k); R.t ??= 0; runBuilder('refitBuilder', REFIT[R.k].at(), R, 't', REFIT_T, () => finishRefit(R.k, true), dt); }
+  if (R.st === 'fit' && !out) { if (!M.refitBuilder) startRefitFit(R.k); R.t ??= 0; runBuilder('refitBuilder', REFIT[R.k].at(), R, 't', REFIT_T, () => finishRefit(R.k, true), dt); }
 }
 // ---- June Finch at the clerk's window --------------------------------------------------------------------------------
 // the clerk's kiosk: a glazed timber box against the office front, east of the porch; its door on the east side
@@ -6027,7 +6031,7 @@ function updateL8Events(dt){
   if (wd >= 3 && !L.zonesShown) { L.zonesShown = true; for (const [k, [x, z]] of Object.entries(PADS8)) M.ring('zone' + k, x, z, '#5aa8ff', 1.1); toast('Build zones are marked out: choose the beam store\'s pad (A, B or C) in the office (Machines) or stand in a blue ring.', 'gold'); }
   if (L.zonesShown && !L.pad) for (const [k, [x, z]] of Object.entries(PADS8)) if (near(owner.o, [x, z], 1.0) && ownerStill() && !cardOpen && !officeOpen) { L.zoneT = (L.zoneT || 0) + dt; if (L.zoneT > 1.2) { L.zoneT = 0; openOffice('plant'); } }
   if (L.pad && M.rings) for (const k of Object.keys(PADS8)) if (M.rings['zone' + k]) M.rings['zone' + k].g.visible = false;
-  if (M.storeBuilder && !M.store8) runBuilder('storeBuilder', PADS8[L.pad], L, 'padT', 24, () => buildStore(true), dt);
+  if (M.storeBuilder && (!M.store8 || M.storeBuilder.state === 'leave')) runBuilder('storeBuilder', PADS8[L.pad], L, 'padT', 24, () => buildStore(true), dt);   // and out of the gate once it stands
   // Friday: Dolores offers her fixed-price contract
   if (wd === 4 && !L.doloresAsked && m > 20 && !cardOpen) { L.doloresAsked = true; story({ kind:'dolores' }); }
   // the second letter, found in the old safe when the furnace is lit

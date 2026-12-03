@@ -1,0 +1,375 @@
+{
+ "wx": "mixed",
+ "pacing": [
+  {
+   "lv": 1,
+   "mins": 36,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 2,
+   "mins": 30,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 3,
+   "mins": 34,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 4,
+   "mins": 37,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 5,
+   "mins": 52,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 6,
+   "mins": 42,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 7,
+   "mins": 51,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 8,
+   "mins": 47,
+   "up": true,
+   "ok": true
+  }
+ ],
+ "rules": {
+  "n": {
+   "longStep": 1,
+   "inWall": 4,
+   "visitorAtNight": 11,
+   "idleContractor": 2
+  },
+  "ev": {
+   "longStep": [
+    "L3 day 7 15:25 · one game step took 576 ms (a visible freeze on a phone): nothing visible changed"
+   ],
+   "inWall": [
+    "L5 day 15 16:59 · Ada Finch (visitor, -, walk) inside dock2kerbN at (19.6, 20.5)",
+    "L5 day 15 16:59 · Ada Finch (visitor, -, walk) inside dock2kerbS at (19.6, 22.5)",
+    "L5 day 16 07:03 · Ada Finch (visitor, -, walk) inside dock2kerbS at (19.6, 22.6)",
+    "L5 day 16 07:06 · Ada Finch (visitor, -, walk) inside dock2kerbN at (19.6, 20.7)"
+   ],
+   "visitorAtNight": [
+    "L5 day 16 16:59 · ada still in sight after the gates shut, at (19.6, 19.6)",
+    "L5 day 16 16:59 · vera still in sight after the gates shut, at (17.5, 19.7)",
+    "L5 day 17 16:59 · ada still in sight after the gates shut, at (19.6, 19.6)",
+    "L5 day 17 16:59 · vera still in sight after the gates shut, at (17.5, 19.7)",
+    "L5 day 18 16:59 · ada still in sight after the gates shut, at (19.6, 19.6)",
+    "L5 day 18 16:59 · vera still in sight after the gates shut, at (17.5, 19.7)",
+    "L5 day 19 16:59 · ada still in sight after the gates shut, at (19.6, 19.6)",
+    "L5 day 19 16:59 · vera still in sight after the gates shut, at (17.5, 19.7)",
+    "L5 day 20 16:59 · ada still in sight after the gates shut, at (19.6, 19.6)",
+    "L5 day 20 16:59 · vera still in sight after the gates shut, at (17.5, 19.7)"
+   ],
+   "idleContractor": [
+    "L6 day 21 09:07 · the contractor (refitBuilder) has been leaving for a minute at (-18.2, 4.4)",
+    "L8 day 33 07:57 · the contractor (storeBuilder) has been leaving for a minute at (-9.0, -12.7)"
+   ]
+  },
+  "steps": 403376,
+  "days": {
+   "1": {
+    "from": 0,
+    "to": 4
+   },
+   "2": {
+    "from": 4,
+    "to": 7
+   },
+   "3": {
+    "from": 7,
+    "to": 11
+   },
+   "4": {
+    "from": 11,
+    "to": 15
+   },
+   "5": {
+    "from": 15,
+    "to": 21
+   },
+   "6": {
+    "from": 21,
+    "to": 25
+   },
+   "7": {
+    "from": 25,
+    "to": 30
+   },
+   "8": {
+    "from": 30,
+    "to": 34
+   }
+  },
+  "wxSeen": {
+   "1:0": [
+    "overcast"
+   ],
+   "1:1": [
+    "overcast",
+    "shower"
+   ],
+   "1:2": [
+    "clear",
+    "overcast"
+   ],
+   "1:3": [
+    "drizzle",
+    "blossom"
+   ],
+   "1:4": [
+    "overcast"
+   ],
+   "2:0": [
+    "clear",
+    "blossom"
+   ],
+   "2:1": [
+    "overcast",
+    "shower",
+    "clear",
+    "rainbow"
+   ],
+   "2:2": [
+    "clear",
+    "rainbow",
+    "overcast"
+   ],
+   "2:3": [
+    "overcast"
+   ],
+   "3:0": [
+    "clear"
+   ],
+   "3:1": [
+    "fog",
+    "clear"
+   ],
+   "3:2": [
+    "overcast",
+    "clear"
+   ],
+   "3:3": [
+    "clear"
+   ],
+   "3:4": [
+    "clear"
+   ],
+   "4:0": [
+    "clear"
+   ],
+   "4:1": [
+    "clear",
+    "overcast"
+   ],
+   "4:2": [
+    "heat",
+    "icecream"
+   ],
+   "4:3": [
+    "heat",
+    "icecream",
+    "storm",
+    "overcast"
+   ],
+   "4:4": [
+    "overcast"
+   ],
+   "5:0": [
+    "heavysnow",
+    "snow"
+   ],
+   "5:1": [
+    "frost",
+    "overcast"
+   ],
+   "5:2": [
+    "frost",
+    "clear"
+   ],
+   "5:3": [
+    "overcast",
+    "snow"
+   ],
+   "5:4": [
+    "overcast",
+    "snow"
+   ],
+   "5:5": [
+    "overcast"
+   ],
+   "5:6": [
+    "frost"
+   ],
+   "6:0": [
+    "overcast",
+    "shower",
+    "clear",
+    "blossom"
+   ],
+   "6:1": [
+    "overcast",
+    "hail",
+    "clear",
+    "rainbow"
+   ],
+   "6:2": [
+    "clear",
+    "rainbow",
+    "overcast"
+   ],
+   "6:3": [
+    "overcast",
+    "shower",
+    "clear",
+    "rainbow"
+   ],
+   "6:4": [
+    "drizzle"
+   ],
+   "7:0": [
+    "fog",
+    "clear"
+   ],
+   "7:1": [
+    "overcast",
+    "clear"
+   ],
+   "7:2": [
+    "fog",
+    "overcast"
+   ],
+   "7:3": [
+    "overcast",
+    "gale"
+   ],
+   "7:4": [
+    "fog",
+    "clear",
+    "overcast"
+   ],
+   "7:5": [
+    "overcast"
+   ],
+   "8:0": [
+    "overcast",
+    "drizzle"
+   ],
+   "8:1": [
+    "clear"
+   ],
+   "8:2": [
+    "overcast",
+    "downpour"
+   ],
+   "8:3": [
+    "clear",
+    "blossom",
+    "overcast"
+   ],
+   "8:4": [
+    "overcast",
+    "clear",
+    "rainbow"
+   ]
+  },
+  "info": {
+   "lunch": [
+    "L1 day 0: 2/2",
+    "L1 day 1: 2/2",
+    "L1 day 2: 2/2",
+    "L2 day 4: 5/5",
+    "L2 day 5: 5/5",
+    "L2 day 6: 5/5",
+    "L3 day 7: 7/8",
+    "L3 day 8: 7/8",
+    "L3 day 9: 7/8",
+    "L3 day 10: 7/8",
+    "L4 day 11: 10/13",
+    "L4 day 12: 10/13",
+    "L4 day 13: 10/13",
+    "L4 day 14: 10/13",
+    "L5 day 15: 11/15",
+    "L5 day 16: 13/17",
+    "L5 day 17: 13/17",
+    "L5 day 18: 13/17",
+    "L5 day 19: 13/17",
+    "L6 day 21: 13/18",
+    "L6 day 22: 13/18",
+    "L6 day 23: 13/18",
+    "L6 day 24: 13/18",
+    "L7 day 25: 14/20",
+    "L7 day 26: 14/20",
+    "L7 day 27: 14/20",
+    "L7 day 28: 14/20",
+    "L7 day 29: 14/20",
+    "L8 day 30: 16/23",
+    "L8 day 31: 16/23",
+    "L8 day 32: 16/24",
+    "L8 day 33: 16/25"
+   ],
+   "payDays": [
+    "L2 day 6",
+    "L3 day 10",
+    "L4 day 14",
+    "L5 day 19",
+    "L6 day 24",
+    "L7 day 29"
+   ],
+   "faults": {
+    "L3": {
+     "die": 2,
+     "powercut": 11
+    },
+    "L4": {
+     "powercut": 12
+    },
+    "L5": {
+     "powercut": 16
+    },
+    "L6": {
+     "svcPipe": 9,
+     "svcMill2": 4,
+     "powercut": 9,
+     "svcSaw": 1
+    },
+    "L7": {
+     "powercut": 14,
+     "svcSaw": 2,
+     "svcPipe": 9,
+     "svcMill2": 4,
+     "svcTool": 2,
+     "die": 1,
+     "bearing": 1
+    },
+    "L8": {
+     "svcPipe": 9,
+     "powercut": 12,
+     "svcMill2": 3,
+     "svcTool": 2,
+     "belt": 1,
+     "svcSaw": 1
+    }
+   }
+  }
+ },
+ "errs": []
+}
