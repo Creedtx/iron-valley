@@ -23,7 +23,7 @@ const ITEMS = [
   [1, 'Main gate / owner route', 5, 12.6, 1.4], [2, 'Existing crate machine', -0.4, 2.9, 1.6], [3, 'Crate output pallet', P.pallet[0], P.pallet[1], .7],
   [4, 'Old generator', P.gen[0], P.gen[1], 1.9], [5, 'New pipe machine pad', P.pmill[0], P.pmill[1], 1.7], [6, 'Pipe output rack', P.prack[0], P.prack[1], 1.5],
   [7, 'Expanded loading bay (2 lorries)', (P.truck[0] + P.bay2[0]) / 2, P.truck[1] + 2.2, .3], [8, 'Timber and crate storage', -10.6, 6.0, 1.6],
-  [9, 'Big Tom Okafor (contractor)', P.tomL2[0], P.tomL2[1], 2.1], [10, 'Vera Lind (estate agent)', P.veraL2[0], P.veraL2[1], 2.1], [11, 'Abel Thorne (landowner)', P.abelL2[0], P.abelL2[1], 2.1],
+  [10, 'Vera Lind (estate agent)', P.veraL2[0], P.veraL2[1], 2.1], [11, 'Abel Thorne (landowner)', P.abelL2[0], P.abelL2[1], 2.1],
   [12, 'Cleared back-yard extension', 12.8, -8.6, .3],
   [13, 'Steel coil bay (metal stock)', P.coilBay[0], P.coilBay[1], 1.3], [14, 'Loading lane to the dock', 4.2, P.dock[1] - 1.2, .2], [15, 'Loading dock with concrete ramp', P.dock[0], P.dock[1] - 1.2, 1.5],
   [16, 'Mains transformer (board\'s pole)', P.xfmr[0], P.xfmr[1], 4.5], [17, 'Workshop with the office', -5, -6.5, 4.6], [18, 'Gus Mallory (old foreman)', P.gus2[0], P.gus2[1], 2.1],

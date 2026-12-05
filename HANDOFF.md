@@ -214,6 +214,22 @@ Fifth round (the user's L4/L5 play: forklift, ice-cream van, dock 2; tests `tool
   into the static mesh, so "felling" it at Level 5 left it standing in the lorry bay: it is now kept out of the bake.
 - Watchdog rules added: `inForklift`, `dock2Idle`; the owner out at the ice-cream van is not `outsideYard`.
 
+Sixth round (watchdog runs and the user's L2 phone play; tests `tools/fixes042.mjs` (L5), `tools/fixes042b.mjs l6|l8`,
+`tools/fixes043.mjs` (L2-L4)):
+
+- Ada and Vera walk back across Ada's plot to her shop at the whistle and out again in the morning
+  (`updateCornerFolk`), and leave once the plot is sold however it changes hands; Priya goes home at the whistle.
+- A tools chest or trolley bought where somebody stands: he steps out of its way (`applyUpgradeVisuals`).
+- Big Tom's man walks out of the gate after a Level 6 refit is signed off and after Level 8's beam store goes up (he stood
+  frozen: `updateRefits` returned once the refit record was cleared; the store's caller stopped once it stood).
+- Big Tom no longer waits at the Level 2 warehouse plot before it is paid for: the plot is pegged out with its sign and
+  pad, and his man comes once it is paid (`startWhBuild`). (`P.tomL2` is no longer used.)
+- The customer's lorry may back in before the owner has briefed its order, but nobody loads it until he has:
+  `lorryOrder()` (dock 1 docked, order open and briefed) gates the loaders' crates/pipes/tools and warehouse jobs, Gus's
+  carrying and every forklift lorry decision. The owner's own hands still count as a briefing. Dock 2's orders have no
+  briefing by design (announced on the call; the supervisor runs dock 2). The watchdog's `briefFirst` now also flags
+  loading the lorry for an unbriefed order.
+
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**
   - No office block across Mill Road (`buildOfficeBlock` is no longer called).

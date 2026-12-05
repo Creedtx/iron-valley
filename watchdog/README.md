@@ -43,7 +43,7 @@ Physical rules, every step:
 | No vehicle stuck mid-route (30 s): what it was waiting for | 15.2 |
 | The yard empties within two minutes of the whistle: who was still out | 3.3 |
 | No issue left open five minutes: which, and where its fixer was | 13.6 |
-| Nobody works an order before the boss has briefed it (stock for the warehouse or a gate customer is fine) | 4.1 |
+| Nobody works an order, or loads its lorry, before the boss has briefed it (stock for the warehouse or a gate customer is fine) | 4.1 |
 | A contractor is on site only for his job: on his way, building, or leaving (and gone within a minute) | 1.2 |
 | Visitors and neighbours are gone when the gates shut | 3.3 |
 | No game step long enough to freeze the screen (400 ms): the report says what happened in that step | 22.1 |
@@ -163,6 +163,13 @@ Build 0.40b, from the watchdog's Level 4-5 run and a full Level 1-8 run in the g
   5's slowest step in 8,000 was 44 ms, the average 0.7 ms. A Level 4-5 run starts with untrained operators, so the
   supervisor line waits for a grade 5 operator; judge pacing from a full Level 1-8 run. The full run: every level within
   the Bible's minutes (L1 36, L2 30, L3 34, L4 37, L5 52, L6 42, L7 51, L8 47 against 30/30/40/40/50/40/50/50).
+
+Build 0.40c, from a player's Level 2 play (`tools/fixes043.mjs`):
+
+- Big Tom stood at the warehouse plot from the moment it could be bought. He now pegs it out and goes; his man comes
+  once it is paid for.
+- With an order taken but not briefed, the loaders loaded the lorry the moment it backed in. Nobody loads it now until
+  the order is briefed, and `briefFirst` also watches the loading.
 
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 
