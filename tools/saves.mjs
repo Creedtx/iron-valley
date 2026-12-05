@@ -38,7 +38,9 @@ await p.reload({ waitUntil:'domcontentloaded' }); await p.waitForFunction('windo
 await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); });
 const after = await ev(() => { const v = window.__iv, S = v.S; window.__dbg = { cash:S.cash, pile:S.cashPile, earned:S.earned, chalk:S.day && S.day.chalk, tgt:S.day && S.day.target, walk:S.walk, l5:{ loan:S.l5.loan, borrowed:S.l5.borrowed } }; return { level:S.level, ticks:JSON.stringify(S.ticks || {}), staff:S.staff.length, cash:Math.round(S.cash + S.cashPile - (S.away && S.away.pay || 0)), earned:Math.round(S.earned - (S.away && S.away.pay || 0)), away:S.away && S.away.pay, day:v.calDay(), lines:v.charter().filter(c => v.lineDone(c)).length, drift:v.stockLedger().drift, held:v.owner.stack.length }; });
 console.log('  dbg', JSON.stringify(await ev(() => window.__dbg)).slice(0, 600)); console.log('  bdbg', JSON.stringify(await ev(() => window.__b))); console.log('  before', JSON.stringify(before)); console.log('  after ', JSON.stringify(after));
-check(after.level === before.level && after.staff === before.staff && after.lines >= before.lines && after.ticks === before.ticks, 'level, crew and every ticked charter line survive a reload');
+// every line ticked before is still ticked (a line that comes due as the game loads may be ticked too: the reputation line)
+const kept = (() => { const a = JSON.parse(after.ticks), b = JSON.parse(before.ticks); return Object.keys(b).every(k => a[k] === b[k]); })();
+check(after.level === before.level && after.staff === before.staff && after.lines >= before.lines && kept, 'level, crew and every ticked charter line survive a reload');
 check(Math.abs((after.cash - before.cash) - (after.earned - before.earned)) <= 1 && after.day === before.day, 'no money appears or vanishes in a reload: cash moves only by what is earned, and the calendar day holds');
 check(after.held === 0 && after.drift.crate === before.drift.crate, 'goods in the owner\'s hands go back to a stack on load: nothing vanishes or duplicates');
 // QA-10: a clock moved backwards pays nothing; a long absence pays at most the cap; the calendar never moves offline
