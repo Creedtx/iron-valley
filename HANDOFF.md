@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (7 Dec 2026, build 0.41d, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
+# Handover: where Iron Valley stands (7 Dec 2026, build 0.41e, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
 
 Read this first when continuing in a new session.
 
@@ -355,6 +355,34 @@ Build 0.41d (the user: the low-loader set the new Level 4 forklift down by the f
   lorry held at `arrive` (each waiting on the other at the gate); the regression's full sim once left Level 6 at $13.6K.
   Neither came back in five runs of 0.41d (Levels 1-3 three times, 1-6, and 1-8: all eight levels on target). The sim's debug line (`SIMDBG=1`) now
   shows the trip phase (`tp`), the car (`car`) and the gate holder (`gh`), so a repeat says which side holds the gate.
+
+Build 0.41e (the 7 Dec watchdog, `watchdog/reports/2026-12-07/`, run on 0.41d; test `tools/fixes046.mjs <url> l1|l4|l5|l8`):
+
+- **The morning queue stood in a bush** (inWall 4 → 55, nearly all of it this). The places to wait on the pavement ran
+  at a fixed spacing from the gateway, and the bush at (9.6, 13.4), solid since 0.41, was on two of them. `kerbQueue()`
+  skips any place with something solid in it for the next one along, and `kerbWalk()` takes the walk along the pavement
+  round each thing in the way in turn (two bushes in a row east of the gate; a plot's sale sign at Level 8). Used by
+  `gateQueue` and both ways in (`wayIn`).
+- **Rusty Pike stuck behind his Level 4 stall at 17:00.** The strip between the stall and the front fence was 0.3 m
+  (a body needs 0.54), so he stood squeezed and his way out ran through the stall. The stall now stands 0.45 m further
+  into the yard (`P.stall` z 11.25, its ring 10.15) and he comes and goes round its east end (`stallSide`,
+  `rustyHome`). Level 4 layout lint unchanged.
+- **Gus in the yard when the gates shut** (Levels 5-7). A retired Gus walking out after his farewell, or dropped by, was
+  not waited for. `gusOnSite()` holds the gates; a visit ends at the whistle and none starts after 16:00; the 2-minute
+  fail-safe sends him off.
+- **Ada and Vera walked through dock 2.** Their walk home crossed Ada's corner in a straight line, through the ramp's
+  kerbs and the second pipe rack. They walk the walking map now (`goTo`/`walk`, 60 s fail-safe), and the gates wait for
+  any neighbour still walking off (`folkLeaving()`: Rusty, Ada, Vera).
+- **12:30 froze a phone** (0.5-0.7 s at Levels 7-8). The whole crew leaving the mess each called `nearestVisible`, which
+  ran the sight test on far way points before near ones. It sorts by distance and stops at the first in sight: the same
+  answer; the 12:30 step fell from 112 ms to 7 ms here (`tools/_probe_lunch.mjs`-style profile).
+- **Hard-hat posts appeared on walkers** (`throughWall hat_pipe2`, `hat_saw`): a post going up under somebody pushed
+  them out the far side. `hatSpot()` skips places within 0.8 m of anyone and waits if none is clear.
+- **The Level 8 forklift drove through the bush at (-14.7, -12.8)** on its way to pad A. `clearLane(route, .85)` clears
+  bushes and nettles from a vehicle's lane (grass stays) when the forklift is put on its route.
+- `briefFirst` for the forklift was a stale label: it never put crates on an unbriefed lorry (it checks at the ramp and
+  at the drop and turns for the warehouse or waits). Its job now reads `cratesWh` when it turns for the warehouse, and
+  the watchdog counts the forklift only with its load on the way to the lorry.
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**

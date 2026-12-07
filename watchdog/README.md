@@ -194,6 +194,12 @@ the new forklift seemed to drive through the forklift yard's road fence. Those a
 go (`bakeWatch()`), and the low-loader sets the forklift down at the open gate. A "forklift through the fence" report
 from before 0.41d is that ghost.
 
+The 7 Dec run (`reports/2026-12-07/`, on 0.41d) and build 0.41e: inWall went from 4 to 55, nearly all the morning queue
+on the pavement standing in the bush by the main gate (bushes are solid since 0.41). Fixed in 0.41e with Rusty's stall,
+Gus at the shut, Ada and Vera across dock 2, the 12:30 long step, hard-hat posts going up on walkers and the Level 8
+forklift's lane (see HANDOFF, build 0.41e). The `briefFirst` rule now counts the forklift only with its load on the way
+to the lorry: before 0.41e a "forklift (cratesTruck)" report was a job name left over from the last order.
+
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 
 The first report here (`reports/2026-12-01/`) is the run made just before the last fix (the owner's walk out at the
