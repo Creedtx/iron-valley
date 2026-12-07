@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (7 Dec 2026, build 0.41c, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
+# Handover: where Iron Valley stands (7 Dec 2026, build 0.41d, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
 
 Read this first when continuing in a new session.
 
@@ -320,6 +320,27 @@ Build 0.41c (the user: "chairs and tables bound with unlock throughout, accordin
 - `fixes044` checks the chairs (three, then six with the second table's box on its aisle side only, then eight with a
   fitter and a supervisor and none for a clerk), the 26-place room (room for a body all the way to every place and the
   desk), and Level 4's forklift parking for lunch and the driver back on at 12:30.
+
+Build 0.41d (the user: the low-loader set the new Level 4 forklift down by the forklift yard's corner and it drove
+"through the fence"; `tools/fixes045.mjs`, pictures `tools/fork_gate_shots.mjs`):
+
+- **The fence it went through was a ghost.** `bakeStatic()` merges every still mesh into `static_batch` meshes at load.
+  `openGap()` then hid the panels across the yard's road gate, but their triangles stayed in the batch, so the player
+  saw a whole fence and the forklift drove through it. The same at Level 8's back gate and yard gate, and for every
+  felled tree.
+  - The bake now keeps a registry (`BAKED`): each root remembers which vertex range of which batch is its own and where
+    it stood. `unbake(root)` collapses those vertices and gives the meshes back to the scene. `bakeWatch()` (every
+    0.7 s with the mess check) unbakes anything hidden, moved, taken off the scene or under a hidden parent.
+    `bakeGhosts()` lists any left; the tests call it.
+  - `openGap()` unbakes a fence before measuring it (a baked root's box was empty, so no panel was ever found) and
+    clears the weeds, grass and nettles standing in the new gateway.
+  - Lint, `solid_audit` and the old screenshots run with `__ivNoBake`, so they could not see it. `fixes045` runs baked,
+    as players have it, and counts the triangles actually drawn in each gateway.
+- **The delivery itself.** The low-loader now stops with the foot of its ramps 4.7 m past the road gate's middle
+  (`forkLowLoader`). The forklift rolls off forwards onto the road, turns on the spot to face the gate, drives in square
+  through the middle of the gateway and parks in its bay. It turns before it moves (never sideways through a post), and
+  it waits and toots for anybody in its way; after 3 s a crewman steps aside.
+- The gas-bottle cage stood in the road gate's mouth; it is now along the yard's west fence at (-25.45, 9.7).
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**

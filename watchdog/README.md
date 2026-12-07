@@ -189,6 +189,11 @@ lunch whistle as at knocking-off and their drivers climb back on at 12:30, so a 
 is meant. The lunch count at 12:15 (`info.lunch`) should now read the whole floor crew, less a fitter at a repair or a
 driver still finishing a drop.
 
+Build 0.41d: static baking had left removed things drawn (fence panels cut out for a gate, felled trees), so at Level 4
+the new forklift seemed to drive through the forklift yard's road fence. Those are now taken out of the batches as they
+go (`bakeWatch()`), and the low-loader sets the forklift down at the open gate. A "forklift through the fence" report
+from before 0.41d is that ghost.
+
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 
 The first report here (`reports/2026-12-01/`) is the run made just before the last fix (the owner's walk out at the
