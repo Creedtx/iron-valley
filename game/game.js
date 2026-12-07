@@ -729,8 +729,10 @@ function siteBounds(){ const l5 = S.level >= 5 && M.l5Built;
 // swung open, would otherwise cut the yard off from the road and the frontage until the next rebuild (the watchdog's wet
 // Level 6). Collisions still stop anybody at a shut gate.
 const rebuildNav = () => { solidProps(); const held = [...COL].filter(([k]) => k.startsWith('gateShut')); for (const [k] of held) COL.delete(k); try { buildNav(); } finally { for (const [k, b] of held) COL.set(k, b); } };
-function nearestVisible(x, z){ let best = -1, bd = 1e9; NAV.forEach((n, i) => { const d = Math.hypot(n.x - x, n.z - z); if (d < bd && !segBlocked(x, z, n.x, n.z, 0.12)) { bd = d; best = i; } });
-  if (best < 0) NAV.forEach((n, i) => { const d = Math.hypot(n.x - x, n.z - z); if (d < bd) { bd = d; best = i; } }); return best; }
+// the nearest way point in sight, else the nearest. Build 0.41e: tried nearest first, stopping at the first in sight (the same
+// answer for a fraction of the sight tests: the whole crew leaving the mess at 12:30 froze a phone for half a second)
+function nearestVisible(x, z){ if (!NAV.length) return -1; const ord = NAV.map((n, i) => [Math.hypot(n.x - x, n.z - z), i]).sort((a, b) => a[0] - b[0]);
+  for (const [, i] of ord) if (!segBlocked(x, z, NAV[i].x, NAV[i].z, 0.12)) return i; return ord[0][1]; }
 function findPath(x, z, tx, tz){
   if (!segBlocked(x, z, tx, tz, 0.15) && !lorryBlocked(x, z, tx, tz)) return [[tx, tz]];
   const s = nearestVisible(x, z), t = nearestVisible(tx, tz);
@@ -4022,17 +4024,18 @@ function updateRusty(dt){
 }
 // Ada Finch and Vera stand on Ada's corner plot (Level 5, until it is sold). At the whistle they walk back across the
 // plot to Ada's shop behind it and are out again in the morning once the gates are open, like every other neighbour.
-// (The watchdog: "ada / vera still in sight after the gates shut".) The plot is open ground: straight across it.
+// (The watchdog: "ada / vera still in sight after the gates shut".) Build 0.41e: by the walking map, round dock 2's ramp and
+// whatever else stands on the plot now (a straight line took Ada through the ramp's kerbs)
 const ADA_SHOP_Z = 26.2;
 function updateCornerFolk(dt){
   const closing = !!(S.day && S.day.closing);
   for (const id of ['ada', 'vera']) { const c = folk.get(id); if (!c || !c.home || S.level !== 5) continue;
     if (S.plots.shop.st !== 0) { despawnFolk(id); continue; }   // sold (however it changed hands): Ada has moved out, Vera's papers are signed
     const N = c.nb ||= { st:'post' }, back = [c.home[0], ADA_SHOP_Z];
-    if (closing) { if (N.st !== 'home') { N.st = 'leave'; if (folkGo(c, back, dt, .9)) { N.st = 'home'; c.o.visible = false; } } continue; }
-    if (N.st === 'home') { if (gateShut()) continue; N.st = 'back'; c.o.visible = true; c.o.position.set(back[0], 0, back[1]); }
-    if (N.st === 'leave') N.st = 'back';
-    if (N.st === 'back' && folkGo(c, c.home, dt, .9)) { N.st = 'post'; c.faceNow(c.face0 || 0); c.play('idle'); } } }
+    if (closing) { if (N.st !== 'home') { if (N.st !== 'leave') { N.st = 'leave'; N.t = 0; goTo(c, ...back); } N.t += dt; if (walk(c, dt) || N.t > 60) { N.st = 'home'; c.o.visible = false; c.path = null; } } continue; }
+    if (N.st === 'home') { if (gateShut()) continue; N.st = 'back'; N.t = 0; c.o.visible = true; c.o.position.set(back[0], 0, back[1]); goTo(c, ...c.home); }
+    if (N.st === 'leave') { N.st = 'back'; N.t = 0; goTo(c, ...c.home); }
+    if (N.st === 'back') { N.t = (N.t || 0) + dt; if (walk(c, dt) || N.t > 60) { N.st = 'post'; c.path = null; c.o.position.set(c.home[0], 0, c.home[1]); c.faceNow(c.face0 || 0); c.play('idle'); } } } }
 function updateAbel(dt){
   const c = folk.get('abel'); if (!c || c.gone) return; const A = c.abel ||= { st:'work', i:0, t:0, at:null };
   const closing = !!(S.day && S.day.closing), go = (to, sp) => folkGo(c, to, dt, sp);
@@ -4772,7 +4775,7 @@ function updateForklift(dt){
   if (fork.state === 'loadPallet2') { forkFace(P.pallet2, dt);
     if (fork.stack.length < FORK_LOAD && S.lv4.pallet2 > 0) { if (forkTake(crates.pallet2, 'crate')) { S.lv4.pallet2--; fork.wait = .18; sfx('pick', .4); } return; }
     fork.liftTo = .35; const dest = fork.task === 'cratesTruck' && lorryOrder() ? 'truck' : whReady() ? 'wh' : 'truck';
-    fork.dest = dest; forkRoute(dest === 'truck' ? P.forkDock : P.forkWh, 'toDrop'); return; }
+    fork.dest = dest; if (dest === 'wh') fork.task = 'cratesWh'; forkRoute(dest === 'truck' ? P.forkDock : P.forkWh, 'toDrop'); return; }   // build 0.41e: the job says where the load is going
   if (fork.state === 'toWhLoad') { if (!forkDrive(dt)) return; fork.state = 'whLoad'; return; }
   if (fork.state === 'whLoad') { forkFace(P.wh, dt); const o = lorryOrder(), short = o ? o.qty - S.bed - truckCrates() - S.pallet - fork.stack.length : 0;
     if (fork.stack.length < FORK_LOAD && short > 0 && S.wh.c > 0) { if (forkTake(crates.wh, 'crate')) { S.wh.c--; syncWh(); fork.wait = .18; sfx('pick', .4); } return; }
@@ -6299,15 +6302,19 @@ const HAT_POSTS = [['saw', () => P.op, () => away(sawOp()) && S.tutDone], ['pipe
 function syncHats(){ M.hats ||= {}; for (const [k, at, empty] of HAT_POSTS) { let h = M.hats[k]; const want = !!empty() && S.level >= 2;
   if (want && !h) { h = new THREE.Group(); const post = new THREE.Mesh(BX(.06, 1.5, .06), std('#5a5f63', .5, .5)); post.position.y = .75; h.add(post); const hook = new THREE.Mesh(BX(.18, .03, .03), std('#5a5f63', .5, .5)); hook.position.set(.09, 1.42, 0); h.add(hook);
     const hat = new THREE.Mesh(new THREE.SphereGeometry(.15, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), std('#e8ab2c', .5)); hat.position.set(.16, 1.32, 0); hat.rotation.z = .5; h.add(hat); h.visible = false; h.userData.dyn = true; world.add(h); M.hats[k] = h; solidReg(h, 'sign', 'hat_' + k); }   // the post and the hat on it are solid while they stand
-  if (h) { if (want && !h.visible) { const q = hatSpot(...at()); h.position.set(q[0], 0, q[1]); } h.visible = want; } } }
+  if (h) { if (want && !h.visible) { const q = hatSpot(...at()); if (!q) continue; h.position.set(q[0], 0, q[1]); } h.visible = want; } } }
 // build 0.41: where the post stands, each time it is put up: near the man's place, a walkway's width off every box and clear of
-// every work spot (a fitter's place, another machine's operator), so it never stands where somebody has to be
+// every work spot (a fitter's place, another machine's operator), so it never stands where somebody has to be. Build 0.41e:
+// and never put down on somebody (a post appearing under a walker pushed him out the far side of it): with nobody within
+// .8 m, else it waits a moment
+const peopleNear = (x, z, r) => [owner, ...staffObj.values(), ...folk.values()].some(c => c && c.o && c.o.visible && !c.seated && Math.hypot(c.o.position.x - x, c.o.position.z - z) < r);
 function hatSpot(x, z){ const spots = Object.values(P).filter(q => Array.isArray(q) && q.length === 2 && typeof q[0] === 'number');
   for (const [dx, dz] of [[.7, .5], [-.7, .5], [.7, -.5], [-.7, -.5], [.9, 0], [-.9, 0], [0, .9], [0, -.9], [1.1, .6], [-1.1, .6], [1.1, -.6], [-1.1, -.6]]) { const hx = x + dx, hz = z + dz;
     if ([...COL].some(([k, b]) => !k.startsWith('hat_') && hx > b[0] - .55 && hx < b[2] + .55 && hz > b[1] - .55 && hz < b[3] + .55)) continue;
     if (spots.some(q => Math.hypot(q[0] - hx, q[1] - hz) < .75)) continue;
+    if (peopleNear(hx, hz, .8)) continue;
     return [hx, hz]; }
-  return [x + .7, z + .5]; }
+  return peopleNear(x + .7, z + .5, .8) ? null : [x + .7, z + .5]; }
 // ---- the crew dress for the weather: donkey jackets in the cold, oilskins in the rain, shirtsleeves in the heat ---------
 let dressK = '';
 function dressFor(){ const k = seasonOf() === 'winter' || icy() ? 'cold' : wxRain() > .5 ? 'wet' : heatOn() ? 'hot' : ''; if (k === dressK) return; dressK = k;
@@ -7039,8 +7046,8 @@ function updateDay(dt){
     // and the crew walking round it could otherwise wait on each other); after two the gates shut whatever is still moving
     nightRoutine(dt);
     if (D.closing.t > 60 && !D.closing.wicket) { D.closing.wicket = true; for (const c of staffObj.values()) if (c.leaving && !c.gone) { c.gone = true; c.leaving = false; c.o.visible = false; } }
-    if (D.closing.t > 120 && !D.closing.shut) { nightNow(); parkForkliftsNow(); if (gusOnSite()) despawnFolk('gus'); for (const c of staffObj.values()) if (!c.gone && c.st.posted !== false) { c.gone = true; c.leaving = false; c.seated = false; c.seated8 = false; c.o.visible = false; } D.closing.shut = true; D.closing.st = 0; }
-    if (!D.closing.shut && ((D.closing.t > 4 && yardEmpty()) || (D.closing.t > 40 && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && ![...staffObj.values()].some(c => c.leaving && !c.gone) && !gusOnSite()))) { /* never shut on somebody walking out */ D.closing.shut = true; D.closing.st = 0; sfxAt('clank', 5, SITE.z1); toast('The gates are shut for the night.', ''); }
+    if (D.closing.t > 120 && !D.closing.shut) { nightNow(); parkForkliftsNow(); if (gusOnSite()) despawnFolk('gus'); for (const c of folk.values()) if (c.nb && c.nb.st === 'leave') { c.nb.st = 'home'; c.o.visible = false; c.path = null; } for (const c of staffObj.values()) if (!c.gone && c.st.posted !== false) { c.gone = true; c.leaving = false; c.seated = false; c.seated8 = false; c.o.visible = false; } D.closing.shut = true; D.closing.st = 0; }
+    if (!D.closing.shut && ((D.closing.t > 4 && yardEmpty()) || (D.closing.t > 40 && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && ![...staffObj.values()].some(c => c.leaving && !c.gone) && !gusOnSite() && !folkLeaving()))) { /* never shut on somebody walking out */ D.closing.shut = true; D.closing.st = 0; sfxAt('clank', 5, SITE.z1); toast('The gates are shut for the night.', ''); }
     if (D.closing.shut) { D.closing.st = (D.closing.st || 0) + dt; if (D.closing.st > .9 && !D.closing.lock) { D.closing.lock = true; sfxAt('clank', 5, SITE.z1); sfx('drop'); } }   // the leaves meet, the bolt drops
     if (D.closing.shut && D.closing.st > 2.2 && !D.closing.card && !cardOpen) { D.closing.card = true; endOfDay(D.n); }
     return; }
@@ -7113,8 +7120,9 @@ const ownerOff = () => !(S.day && S.day.closing && S.tutDone) || ['asleep', 'gon
 function parkForkliftsNow(){ if (fork.o && fork.state !== 'park' && P.forkPark) { fork.o.position.set(P.forkPark[0], 0, P.forkPark[1]); fork.state = 'park'; fork.path = null; fork.task = null; fork.liftTo = 0; fork.wait = 0; }
   if (fork8.o && fork8.state !== 'park') { const r = fork8Route(); fork8.o.position.set(r[0][0], 0, r[0][1]); fork8.state = 'park'; fork8.i = 0; } }
 // build 0.41e: Gus retired and still on site (walking out after his farewell, or dropped by): the gates wait for him
+const folkLeaving = () => [...folk.values()].some(c => c.nb && c.nb.st === 'leave' && c.o.visible);   // a neighbour still walking off home (Rusty, Ada, Vera)
 const gusOnSite = () => { const g = folk.get('gus'); return !!(g && S.gus.retired && g.o.visible); };
-const yardEmpty = () => [...staffObj.values()].every(c => c.gone || c.st.posted === false) && !(folk.get('rusty') && folk.get('rusty').nb && folk.get('rusty').nb.st === 'leave') && (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && !(folk.get('gus') && gusChar() && !S.gus.retired && !folk.get('gus').gone) && !gusOnSite() && !walker && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && !['arrive', 'leave'].includes(truckB.state);   // the car is parked and no lorry is in the gateway before the gates shut
+const yardEmpty = () => [...staffObj.values()].every(c => c.gone || c.st.posted === false) && !folkLeaving() && (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && !(folk.get('gus') && gusChar() && !S.gus.retired && !folk.get('gus').gone) && !gusOnSite() && !walker && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && !['arrive', 'leave'].includes(truckB.state);   // the car is parked and no lorry is in the gateway before the gates shut
 // ---- the evening (the user's call, build 0.33): after the whistle the owner finishes only what is in hand, parks a
 // trolley, then drives home in grandad's car, or sleeps in the office when the roads are bad (heavy snow, a storm) or the
 // car is not there. Bolt keeps watch over the yard through the night. In the morning the owner comes out of the office,

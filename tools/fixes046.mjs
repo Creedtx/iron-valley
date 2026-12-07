@@ -2,7 +2,8 @@
 // bush by the main gate (bushes are solid since 0.41). Every place to wait on the pavement is clear of anything solid,
 // and the walk along the pavement to the gateway goes round it, at every level's crew size.
 // Also from that run: Rusty Pike stood stuck behind his Level 4 stall at 17:00 (his way out ran straight through it), and
-// a retired Gus was still in the yard when the gates shut (they did not wait for him; his visits ran into the evening).
+// a retired Gus was still in the yard when the gates shut (they did not wait for him; his visits ran into the evening),
+// and Ada Finch walked home straight through the kerbs of dock 2's ramp (Level 5, her corner plot not yet sold).
 //   node tools/fixes046.mjs <url> l1|l4|l5|l8
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs'; import path from 'node:path';
@@ -66,5 +67,18 @@ if (mode === 'l5' || mode === 'l8') { const gr = await ev(() => { const v = wind
     for (let i = 0; i < 4000; i++) { if (v.cardOpen) v.nextCard(); v.step(.05); if (S.day.closing && S.day.closing.shut && shutVis === null) { shutVis = !!(v.folk.get('gus') && v.folk.get('gus').o.visible); gone = S.day.closing.t; break; } }
     return { shutVis, gone, late:(() => { S.gus.visitAt = 0; return null; })() }; });
   check(!gr.none && gr.shutVis === false, `a visiting Gus is out before the gates shut (${JSON.stringify(gr)})`); }
+// 5. Level 5, Ada's corner not sold yet: Ada and Vera walk home round dock 2's ramp, are gone before the gates shut, and come back
+if (mode === 'l5') { const ar = await ev(() => { const v = window.__iv, S = v.S; while (v.cardOpen) v.nextCard(); S.plots.shop = { st:0 }; v.placeFolk();
+    const who = ['ada', 'vera'].map(id => v.folk.get(id)).filter(Boolean); if (!who.length) return { none:true };
+    const bad = [], seen = new Map(); let shutVis = null, back = 0;
+    v.knockOff(v.dayNo() + 1);
+    for (let i = 0; i < 6000; i++) { if (v.cardOpen) v.nextCard(); const before = who.map(c => [c.o.position.x, c.o.position.z]); v.step(.05);
+      who.forEach((c, j) => { if (!c.o.visible) return; const q = c.o.position, k = v.wallAt(q.x, q.z) || v.wallCrossKey(before[j][0], before[j][1], q.x, q.z); if (k && !seen.has(c.folk + k)) { seen.set(c.folk + k, 1); bad.push(`${c.folk} ${c.nb && c.nb.st} at (${q.x.toFixed(2)}, ${q.z.toFixed(2)}) in/through ${k}`); } });
+      if (S.day.closing && S.day.closing.shut && shutVis === null) shutVis = who.filter(c => c.o.visible).map(c => c.folk).join(',');
+      if (!S.day.closing && who.every(c => c.nb && c.nb.st === 'post')) { back = 1; break; } }
+    return { bad, shutVis, back, at:who.map(c => `${c.folk} ${c.o.position.x.toFixed(2)},${c.o.position.z.toFixed(2)}`) }; });
+  check(!ar.none && !ar.bad.length, `Ada and Vera walk home and back without touching a wall (${(ar.bad || []).slice(0, 3).join('; ') || 'clear'})`);
+  check(ar.shutVis === '', `they are gone before the gates shut (in sight: ${ar.shutVis})`);
+  check(ar.back === 1, `in the morning they are back at their places (${ar.at})`); }
 check(!errs.length, `no page errors (${errs.slice(0, 2).join(' | ')})`);
 console.log(fail.length ? `FAILED ${fail.length}` : 'ALL PASS'); await b.close(); process.exit(fail.length ? 1 : 0);
