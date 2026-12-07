@@ -54,7 +54,7 @@ check(await ev(p0 => (window.__iv.S.l5.pairs || 0) > p0, pairs0), 'a lorry from 
 // Friday: pay packets from cash, the accounts, Gus's farewell
 await ev(() => { const v = window.__iv, S = v.S, d = v.dayNo(); S.cal.off = Math.ceil((v.calDay(d) + 1) / 5) * 5 - 1 - d; S.gus.told = true; S.gus.partyDue = true; S.time = d * 600 + 565; S.day.n = d; v.owner.o.position.set(v.PAY_AT[0], 0, v.PAY_AT[1]); window.__c0 = S.cash; window.__nosign = true; });
 await run(30, 'v.payDay() && v.payNeeded().every(st => v.payDay().paid[st.id])');
-console.log('  pay:', await ev(() => JSON.stringify({ c0:window.__c0, c:window.__iv.S.cash, pd:window.__iv.payDay() && Object.keys(window.__iv.payDay().paid).length, need:window.__iv.payNeeded().length }))); await ev(() => { window.__nosign = false; });
+console.log('  pay:', await ev(() => { const v = window.__iv, pd = v.payDay(); return JSON.stringify({ c0:window.__c0, c:v.S.cash, pd:pd && Object.keys(pd.paid).length, need:v.payNeeded().length, min:Math.round(v.dayMin()), at:v.ownerAtHatch(), crew:pd && Math.round(v.dayMin()) && v.payNeeded().filter(st => !pd.paid[st.id]).map(st => { const c = v.staffObj.get(st.id); return c ? `${st.name}:${st.role}:${c.state}${c.pay ? ':q' + c.pay.slot : ''}${c.lunch ? ':L' + c.lunch : ''}@${c.o.position.x.toFixed(1)},${c.o.position.z.toFixed(1)}` : st.name + ':none'; }) }); })); await ev(() => { window.__nosign = false; });
 check(await ev(() => window.__iv.S.cash < window.__c0), 'Friday\'s pay packets come out of the owner\'s cash at Level 5');
 await run(80, 'S.gus.retired'); check(await ev(() => window.__iv.S.gus.retired), 'Gus\'s farewell party is held on Friday afternoon and he retires');
 await ev(() => { window.__keep = true; }); await run(80, 'S.day.closing && S.day.closing.card');
