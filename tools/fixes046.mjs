@@ -1,7 +1,9 @@
 // build 0.41e, from the 7 Dec full-game watchdog: at 07:00 Gus and the arriving crew waited on the pavement inside the
 // bush by the main gate (bushes are solid since 0.41). Every place to wait on the pavement is clear of anything solid,
 // and the walk along the pavement to the gateway goes round it, at every level's crew size.
-//   node tools/fixes046.mjs <url> l1|l5|l8
+// Also from that run: Rusty Pike stood stuck behind his Level 4 stall at 17:00 (his way out ran straight through it), and
+// a retired Gus was still in the yard when the gates shut (they did not wait for him; his visits ran into the evening).
+//   node tools/fixes046.mjs <url> l1|l4|l5|l8
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs'; import path from 'node:path';
 const [url, mode = 'l1'] = process.argv.slice(2);
@@ -39,5 +41,30 @@ const m = await ev(async () => { const v = window.__iv; v.S.day = v.S.day || {};
   v.clockIn(); const bad = []; for (const c of [...v.staffObj.values(), g].filter(Boolean)) { const q = c.o.position, key = v.wallAt(q.x, q.z); if (key) bad.push(`${c.st ? c.st.name : 'Gus'} in ${key}`); }
   return { bad, n:v.staffObj.size }; });
 check(!m.bad.length, `the crew of ${m.n} and Gus wait outside clear of any solid (${m.bad.join('; ') || 'clear'})`);
+
+// 3. Rusty at his stall (Level 4 on): out round the stall's end at the whistle, the gates not shut on him, back round it in the morning
+const rr = await ev(() => { const v = window.__iv, S = v.S, c = v.folk.get('rusty'); if (!c || !v.COLKEYS().includes('stall')) return null;
+  const legs = (q, path) => { let px = q[0], pz = q[1]; for (const w of path) { const k = v.wallCrossKey(px, pz, w[0], w[1]); if (k) return `${k} on (${px.toFixed(2)}, ${pz.toFixed(2)}) -> (${w[0].toFixed(2)}, ${w[1].toFixed(2)})`; px = w[0]; pz = w[1]; } return ''; };
+  for (const g of v.staffObj.values()) g.st.posted = true;
+  v.knockOff(v.dayNo() + 1); let out = null, back = null, shutVis = null, backT = null;
+  for (let i = 0; i < 6000; i++) { if (v.cardOpen) v.nextCard(); v.step(.05);
+    if (out === null && c.nb && c.nb.st === 'leave' && c.path && c.path.length) out = legs([c.o.position.x, c.o.position.z], c.path);
+    if (S.day.closing && S.day.closing.shut && shutVis === null) shutVis = c.o.visible;
+    if (!S.day.closing && c.nb && c.nb.st === 'back' && back === null && c.path) back = legs([c.o.position.x, c.o.position.z], c.path);
+    if (back !== null && c.nb.st === 'post') { backT = c.nb.t; break; } }
+  return { out, back, shutVis, backT, at:[+c.o.position.x.toFixed(2), +c.o.position.z.toFixed(2)], home:c.home }; });
+if (rr) { check(rr.out === '', `Rusty's way out at the whistle goes round his stall (${rr.out})`);
+  check(rr.shutVis === false, `the gates are not shut while Rusty is still in sight (visible at the shut: ${rr.shutVis})`);
+  check(rr.back === '' && rr.backT !== null && rr.backT < 60, `in the morning he walks back round it to his place (${rr.back || 'clear'}, ${rr.backT && rr.backT.toFixed(1)} s, at ${rr.at})`); }
+
+// 4. a retired Gus drops by: at the whistle he leaves with the crew, and the gates wait for him
+if (mode === 'l5' || mode === 'l8') { const gr = await ev(() => { const v = window.__iv, S = v.S; while (v.cardOpen) v.nextCard();
+    S.gus.retired = true; S.gus.party = 0; S.gus.partyDue = false; S.gus.visitAt = 0; if (v.folk.get('gus')) { v.folk.get('gus').o.removeFromParent(); v.folkMap.delete('gus'); }
+    for (let i = 0; i < 200 && !v.folk.get('gus'); i++) v.step(.05); const g = v.folk.get('gus'); if (!g) return { none:true, min:v.dayMin() };
+    for (let i = 0; i < 300; i++) v.step(.05);   // well inside the yard, watching the line
+    v.knockOff(v.dayNo() + 1); let shutVis = null, gone = null;
+    for (let i = 0; i < 4000; i++) { if (v.cardOpen) v.nextCard(); v.step(.05); if (S.day.closing && S.day.closing.shut && shutVis === null) { shutVis = !!(v.folk.get('gus') && v.folk.get('gus').o.visible); gone = S.day.closing.t; break; } }
+    return { shutVis, gone, late:(() => { S.gus.visitAt = 0; return null; })() }; });
+  check(!gr.none && gr.shutVis === false, `a visiting Gus is out before the gates shut (${JSON.stringify(gr)})`); }
 check(!errs.length, `no page errors (${errs.slice(0, 2).join(' | ')})`);
 console.log(fail.length ? `FAILED ${fail.length}` : 'ALL PASS'); await b.close(); process.exit(fail.length ? 1 : 0);

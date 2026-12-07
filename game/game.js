@@ -4005,14 +4005,19 @@ function folkGo(c, to, dt, sp = 1.1){ const p = c.o.position, dx = to[0] - p.x, 
 // Rusty Pike keeps working hours like everybody else: at the whistle he walks out through the front gate like any
 // visitor (his sign stands inside our west fence), and is back at it in the morning once the gates are open.
 // (The watchdog: "rusty still in sight after the gates shut"; a straight walk home took him through the west fence.)
+// build 0.41e: at Level 4 he keeps his stall from behind the counter, in the strip between it and our front fence, so he
+// comes and goes round the stall's east end (the watchdog: Rusty stuck at 17:00 with his way out straight through the stall)
+function stallSide(c){ const b = COL.get('stall'); if (!b || !c.home || Math.abs(c.home[0] - (b[0] + b[2]) / 2) > 1.5 || c.home[1] < b[3]) return null;
+  return [b[2] + RAD + .1, Math.min(b[3] + .12, SITE.z1 - RAD - .05)]; }
+function rustyHome(c){ const sd = stallSide(c); if (!sd) { goTo(c, ...c.home); return; } goTo(c, ...sd); c.path.push(c.home.slice()); c.goal = c.home.slice(); }
 function updateRusty(dt){
   const c = folk.get('rusty'); if (!c || !c.home) return; const R = c.nb ||= { st:'post', t:0 }, closing = !!(S.day && S.day.closing);
   if (closing) {
-    if (R.st === 'post' || R.st === 'back') { R.st = 'leave'; R.t = 0; goTo(c, ...P.frontOut); }
+    if (R.st === 'post' || R.st === 'back') { R.st = 'leave'; R.t = 0; const sd = stallSide(c); if (sd) c.path = [sd, ...findPath(sd[0], sd[1], ...P.frontOut)], c.goal = P.frontOut.slice(); else goTo(c, ...P.frontOut); }
     if (R.st === 'leave') { R.t += dt; if (walk(c, dt) || R.t > 60) { R.st = 'home'; c.o.visible = false; c.path = null; } }
     return; }
-  if (R.st === 'home') { if (gateShut()) return; R.st = 'back'; R.t = 0; c.o.visible = true; c.o.position.set(P.frontOut[0], 0, P.frontOut[1]); goTo(c, ...c.home); }
-  if (R.st === 'leave') { R.st = 'back'; R.t = 0; goTo(c, ...c.home); }
+  if (R.st === 'home') { if (gateShut()) return; R.st = 'back'; R.t = 0; c.o.visible = true; c.o.position.set(P.frontOut[0], 0, P.frontOut[1]); rustyHome(c); }
+  if (R.st === 'leave') { R.st = 'back'; R.t = 0; rustyHome(c); }
   if (R.st === 'back') { R.t += dt; if (walk(c, dt) || R.t > 90) { R.st = 'post'; c.path = null; c.o.position.set(c.home[0], 0, c.home[1]); c.faceNow(c.face0 || 0); c.play('idle'); } }
 }
 // Ada Finch and Vera stand on Ada's corner plot (Level 5, until it is sold). At the whistle they walk back across the
@@ -4043,7 +4048,7 @@ function updateAbel(dt){
 function placeFolk(){
   if (S.level === 1 && !S.tutDone) spawnFolk('gus', P.gus, Math.PI * .8); else if (!S.gus.retired) { const g = spawnFolk('gus', P.gus2, Math.PI * .7); if (g) { g.old = true; g.job = null; } } else despawnFolk('gus');
   if (S.level >= 2 && S.plots.north.st === 0) { if (!veraWalk) despawnFolk('vera'); if (!M.veraBoard) { M.veraBoard = put(inst('env_sale_sign'), P.veraL2[0] - 1.6, P.veraL2[1] - .05, 0); M.veraBoard.userData.dyn = true; } } else if (S.level >= 3 && S.plots.scrap.st === 0) spawnFolk('vera', [-6.6, 10.3], -Math.PI / 2); else despawnFolk('vera');
-  if (S.level >= 3 && S.plots.scrap.st === 0) spawnFolk('rusty', [-6.9, 8.6], -Math.PI / 2); else if (S.level >= 4 && M.stall) spawnFolk('rusty', [P.stall[0], P.stall[1] + .72], Math.PI); else despawnFolk('rusty');
+  if (S.level >= 3 && S.plots.scrap.st === 0) spawnFolk('rusty', [-6.9, 8.6], -Math.PI / 2); else if (S.level >= 4 && M.stall) spawnFolk('rusty', [P.stall[0], P.stall[1] + .75], Math.PI); else despawnFolk('rusty');
   if (M.veraBoard) M.veraBoard.visible = S.level >= 2 && S.plots.north.st === 0;
   despawnFolk('tom');   // Big Tom never waits in the yard for a sale: he pegs out a plot and goes, and comes back with his crew once it is paid for
   if (S.level >= 2 && S.plots.north.st === 0) spawnFolk('abel', [ABEL_WORK[0][0], ABEL_WORK[0][1] + .9], Math.PI); else despawnFolk('abel');   // at work in his field, not waiting at the fence
@@ -4375,13 +4380,14 @@ function gusFarewellDone(){
 // after he retires: he walks out of the gate, and drops by now and then to see how the yard is doing
 function gusVisit(g, dt){
   if (g.job === 'leave') { if (walk(g, dt)) { despawnFolk('gus'); } return; }
+  if (g.job === 'visit' && S.day && S.day.closing && g.gs !== 'out') { g.gs = 'out'; goTo(g, ...P.frontOut); gusSay(g, 'That\'s the whistle. I\'ll get out of your way.', 2.5); }   // build 0.41e: a visitor leaves with the crew
   if (g.job === 'visit') {
     if (g.gs === 'in') { if (walk(g, dt)) { g.gs = 'stay'; g.wait = 18; gusSay(g, S.l8 && S.l8.whistleSay ? (S.l8.whistleSay = false, 'Here, Joe. Grandad\'s whistle. Blow it like you mean it.') : S.l6 && S.l6.pensionSay ? (S.l6.pensionSay = false, 'Pension came through. Thank you, boss.') : pick(['Just passing. Couldn\'t keep away.', 'Pension came through. Thank you, boss.', 'The fish aren\'t biting. Thought I\'d see the saw.']), 4); g.play('cheer'); } return; }
     if (g.gs === 'stay') { g.faceTo(P.saw, dt); if (g.wait <= 0) { g.gs = 'out'; goTo(g, ...P.frontOut); } return; }
     if (g.gs === 'out') { if (walk(g, dt)) despawnFolk('gus'); return; } }
 }
 function gusVisitTick(){
-  if (!S.gus.retired || folk.has('gus') || S.time < S.gus.visitAt || cardOpen) return;
+  if (!S.gus.retired || folk.has('gus') || S.time < S.gus.visitAt || cardOpen || (S.day && S.day.closing) || dayMin() >= 540) return;   // build 0.41e: not in the last hour of the day
   S.gus.visitAt = S.time + 480 + Math.random() * 240; const g = spawnFolk('gus', P.frontOut, Math.PI); if (!g) return;
   g.old = true; g.job = 'visit'; g.gs = 'in'; goTo(g, ...GUS_WATCH()); toast('Gus Mallory has dropped by to see the yard.', 'info');
 }
@@ -4542,7 +4548,7 @@ const SAW2_PRICE = 3000, SAW2_BUILD = 24, PALLET2_CAP = 24, FEED2_CAP = 12, FORK
 // build 0.21: level 4 on the wide yard (plans/level4_plan.png). The forklift yard is the old scrapyard west of the stock
 // room; the second crate machine stands in it, the forklift parks at its back, Rusty keeps a parts stall by the road.
 P.saw2 = [-19.0, 3.0]; P.feed2 = [-21.1, 3.25]; P.feed2Ring = [-21.1, 4.6]; P.saw2Fix = [-18.2, 4.4];
-P.forkPark = [-23.4, 10.2]; P.forkHome = [-22.0, 11.7]; P.stall = [-19.5, 11.7]; P.stallRing = [-19.5, 10.6];
+P.forkPark = [-23.4, 10.2]; P.forkHome = [-22.0, 11.7]; P.stall = [-19.5, 11.25]; P.stallRing = [-19.5, 10.15];   // build 0.41e: .45 m off the front fence, so Rusty has room to stand behind his counter
 P.forkDock = [15.03, 5.75]; P.forkHold = [13.4, 1.75]; P.forkStore = [-13.35, 4.0]; P.forkWh = [18.2, -4.45]; P.forkFeed2 = [-21.1, 1.55];   // the in-feed from its north side, clear of the operator
 // the marked forklift lane: from pallet 2 in the forklift yard, along the front of the workshop, round the coil bay and up
 // the forklift ramp onto the north end of the dock; a branch runs up to the warehouse. People have right of way on it.
@@ -7033,8 +7039,8 @@ function updateDay(dt){
     // and the crew walking round it could otherwise wait on each other); after two the gates shut whatever is still moving
     nightRoutine(dt);
     if (D.closing.t > 60 && !D.closing.wicket) { D.closing.wicket = true; for (const c of staffObj.values()) if (c.leaving && !c.gone) { c.gone = true; c.leaving = false; c.o.visible = false; } }
-    if (D.closing.t > 120 && !D.closing.shut) { nightNow(); parkForkliftsNow(); for (const c of staffObj.values()) if (!c.gone && c.st.posted !== false) { c.gone = true; c.leaving = false; c.seated = false; c.seated8 = false; c.o.visible = false; } D.closing.shut = true; D.closing.st = 0; }
-    if (!D.closing.shut && ((D.closing.t > 4 && yardEmpty()) || (D.closing.t > 40 && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && ![...staffObj.values()].some(c => c.leaving && !c.gone)))) { /* never shut on somebody walking out */ D.closing.shut = true; D.closing.st = 0; sfxAt('clank', 5, SITE.z1); toast('The gates are shut for the night.', ''); }
+    if (D.closing.t > 120 && !D.closing.shut) { nightNow(); parkForkliftsNow(); if (gusOnSite()) despawnFolk('gus'); for (const c of staffObj.values()) if (!c.gone && c.st.posted !== false) { c.gone = true; c.leaving = false; c.seated = false; c.seated8 = false; c.o.visible = false; } D.closing.shut = true; D.closing.st = 0; }
+    if (!D.closing.shut && ((D.closing.t > 4 && yardEmpty()) || (D.closing.t > 40 && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && ![...staffObj.values()].some(c => c.leaving && !c.gone) && !gusOnSite()))) { /* never shut on somebody walking out */ D.closing.shut = true; D.closing.st = 0; sfxAt('clank', 5, SITE.z1); toast('The gates are shut for the night.', ''); }
     if (D.closing.shut) { D.closing.st = (D.closing.st || 0) + dt; if (D.closing.st > .9 && !D.closing.lock) { D.closing.lock = true; sfxAt('clank', 5, SITE.z1); sfx('drop'); } }   // the leaves meet, the bolt drops
     if (D.closing.shut && D.closing.st > 2.2 && !D.closing.card && !cardOpen) { D.closing.card = true; endOfDay(D.n); }
     return; }
@@ -7106,7 +7112,9 @@ const ownerOff = () => !(S.day && S.day.closing && S.tutDone) || ['asleep', 'gon
 // the fail-safe shut: a forklift still out goes straight into its bay (nothing moves once the gates are shut)
 function parkForkliftsNow(){ if (fork.o && fork.state !== 'park' && P.forkPark) { fork.o.position.set(P.forkPark[0], 0, P.forkPark[1]); fork.state = 'park'; fork.path = null; fork.task = null; fork.liftTo = 0; fork.wait = 0; }
   if (fork8.o && fork8.state !== 'park') { const r = fork8Route(); fork8.o.position.set(r[0][0], 0, r[0][1]); fork8.state = 'park'; fork8.i = 0; } }
-const yardEmpty = () => [...staffObj.values()].every(c => c.gone || c.st.posted === false) && !(folk.get('rusty') && folk.get('rusty').nb && folk.get('rusty').nb.st === 'leave') && (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && !(folk.get('gus') && gusChar() && !S.gus.retired && !folk.get('gus').gone) && !walker && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && !['arrive', 'leave'].includes(truckB.state);   // the car is parked and no lorry is in the gateway before the gates shut
+// build 0.41e: Gus retired and still on site (walking out after his farewell, or dropped by): the gates wait for him
+const gusOnSite = () => { const g = folk.get('gus'); return !!(g && S.gus.retired && g.o.visible); };
+const yardEmpty = () => [...staffObj.values()].every(c => c.gone || c.st.posted === false) && !(folk.get('rusty') && folk.get('rusty').nb && folk.get('rusty').nb.st === 'leave') && (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && !(folk.get('gus') && gusChar() && !S.gus.retired && !folk.get('gus').gone) && !gusOnSite() && !walker && (!trip || (nightTrip() && trip.phase === 'away')) && ownerOff() && !lorryMoving() && !['arrive', 'leave'].includes(truckB.state);   // the car is parked and no lorry is in the gateway before the gates shut
 // ---- the evening (the user's call, build 0.33): after the whistle the owner finishes only what is in hand, parks a
 // trolley, then drives home in grandad's car, or sleeps in the office when the roads are bad (heavy snow, a storm) or the
 // car is not there. Bolt keeps watch over the yard through the night. In the morning the owner comes out of the office,
