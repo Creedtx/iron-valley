@@ -171,6 +171,18 @@ Build 0.40c, from a player's Level 2 play (`tools/fixes043.mjs`):
 - With an order taken but not briefed, the loaders loaded the lorry the moment it backed in. Nobody loads it now until
   the order is briefed, and `briefFirst` also watches the loading.
 
+Build 0.41, from a player's four Level 1-2 pictures (`tools/fixes044.mjs`):
+
+- The owner could stand inside a coil at the pipe mill's feed. Coils now wait in a solid steel cradle. A registry
+  (`SOLID`) keeps a box on everything that comes and goes, for as long as it stands. `tools/solid_audit.mjs` finds any
+  place a walker could still stand inside something solid. Levels 2-8 are clean except the generator's filler neck.
+- A loader carrying to a lorry that had gone, or was already full, walked on to the end of the dock and back. He now
+  turns round and puts the goods back.
+- "Bolt keeps watch" showed before Bolt had come. It now reads "The gates are locked" until he has.
+- Lunch is eaten indoors in the mess, at tables that grow with the crew. The smokers go out to their corner by the
+  office front. A man in his chair stands inside his table's box on purpose. The `inWall` and `height` rules already
+  pass anybody whose `c.lunch` is set, and the lunch count reads the same field.
+
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 
 The first report here (`reports/2026-12-01/`) is the run made just before the last fix (the owner's walk out at the

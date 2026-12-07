@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (3 Dec 2026, build 0.40, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
+# Handover: where Iron Valley stands (7 Dec 2026, build 0.41, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
 
 Read this first when continuing in a new session.
 
@@ -26,6 +26,7 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 | `dist/phone/` | Offline copy the user runs on the phone from Termux (`python -m http.server 8080`) |
 | `tools/ws.sh <test.mjs> <url> ...` | Runs a headless-Chrome test with its own server on :8765 serving `game/` |
 | `tools/layout_lint.mjs` | Checks every placed object against keep-clear zones (ramp, dock, bays, gates, lane, work spots) |
+| `tools/solid_audit.mjs` | Finds every place a walker could stand inside something solid (5 cm grid at body height); `col_near.mjs` lists the boxes and spots near a point |
 
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
@@ -229,6 +230,60 @@ Sixth round (watchdog runs and the user's L2 phone play; tests `tools/fixes042.m
   carrying and every forklift lorry decision. The owner's own hands still count as a briefing. Dock 2's orders have no
   briefing by design (announced on the call; the supervisor runs dock 2). The watchdog's `briefFirst` now also flags
   loading the lorry for an unbriefed order.
+
+Seventh round, build 0.41 (the user's four L1-L2 pictures; test `tools/fixes044.mjs` (L2), probe `tools/lunch_probe.mjs`):
+
+- **Nothing solid can be walked through.** The owner stood inside a coil at the pipe mill's feed.
+  - A machine's next coils stand in a steel cradle (`coilCradle`: chocks and end stops), and the cradle is solid with or
+    without coils in it (pipe mill `pfeed`, press `tfeed`, mill 2 `coil2`).
+  - Things that come and go are in a registry (`SOLID`, `solidReg(o, kind, key, opt)`). A box is held only while the
+    thing stands: sale boards, trees and bushes (a trunk box), the timber trolley in its park, hard-hat posts and the
+    tally board. `solidProps()` runs in every `rebuildNav()`. A box that appears pushes out anybody standing in it and
+    re-plans walks through it (`solidAppeared`).
+  - Open gate leaves are boxed in short lengths along the leaf (`leaf<i>_<k>`).
+  - Raised floors (`STEPS`: the generator plinth, mill 2's base) stand people on top.
+  - Boxes that were missing or too small:
+    - mill 2's box had slipped into a comment
+    - saw 2's box now covers the whole bench
+    - the saw's in-feed rollers (`sawInfeed`)
+    - the transformer conduit
+    - the forklift ramp's kerb (`forkKerb`; the forklift's lane corner moved south of the ramp toe, `LANE4`)
+    - L8's conveyor belt where it runs below head height, and its legs
+    - the timetable board
+  - The changeover cabinet moved off the generator's fix spot.
+  - Fence panels across a new gateway are cut back to the gate post, or come down (`openGap`).
+  - Hard-hat posts stand a walkway's width off every box and spot (`hatSpot`).
+  - `tools/solid_audit.mjs` lays every visible triangle between knee and chest height on a 5 cm grid and lists the cells a
+    walker could reach and stand in. Levels 2-8 are clean except the generator's filler neck (meant: you lean over it).
+- **Loaders turn back.** Somebody carrying to a lorry that has left, is fully loaded, or is covered by the loads of those
+  nearer the drop turns round (`lorryWants`, `turnBack`, `S.turnBacks`). The goods go back where they came from, or into
+  the warehouse. The forklift does the same.
+- **Night line.** It says "Bolt keeps watch" only once Bolt has come (`nightWatch()`); before that, "The gates are locked".
+- **Lunch indoors: the mess and the smokers' corner.** The old 21 standing places by the workshop are gone.
+  - The west end of the workshop is the mess: formica tables of four with tubular chairs (`buildMess`, instanced).
+    - `MESS_UNITS` gives six tables in two rows, with an aisle behind every chair and the way to the desk kept clear.
+    - The room starts with one table. One is carried in for every four who eat (operators, loaders, helpers and Gus;
+      `messEaters()`), with a toast. The count never shrinks (`S.messN`).
+    - Each man keeps his own chair while it is free (`st.messSeat`). He steps out to the aisle before he walks
+      (`leaveSeat`).
+    - At lunch the workshop roof lifts from the door step, so the camera sees the room (`M.wsFade`).
+  - Four in ten are smokers, always the same men (`isSmoker`, by name); Gus has his pipe.
+    - Between 12:11 and 12:25 a smoker who has eaten takes his tea out to the bench by the office front.
+    - There is a sand bucket and a SMOKING AREA plate, with three seats on the bench and three standing places (`SEATS`
+      kind `smoke`).
+  - The talk goes round every 3-6 s at a table or in the corner (`updateLunchTalk`): the old days, the valley, family,
+    and the day's news (pay Friday, the weather, the order). The other man answers, then it pauses while Gus tells a
+    tale.
+  - `S.lunchTalks` counts the talks. `window.__iv` exports `SEATS`, `MESS_UNITS`, `messTables`, `messEaters`, `syncMess`,
+    `isSmoker` and `lunchTalk`.
+- **Lint** (`layout_lint`):
+  - It records every placement, so its two lists stay in step. Before, one empty placement shifted the index and
+    hidden panels were still listed.
+  - It measures objects where they stand at the end.
+  - A zone's own things include its own collision boxes (`OWN`: the trolley in its park, the coil in mill 2's cradle,
+    saw 2's bench at its operator's spot).
+  - Trees are checked by their trunk box (the crowns hang above head height).
+- To check anything a person might walk through: `MIN=3 node tools/solid_audit.mjs <url> l4|l6|l8`, and `layout_lint`.
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**
