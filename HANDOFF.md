@@ -279,7 +279,8 @@ Seventh round, build 0.41 (the user's four L1-L2 pictures; test `tools/fixes044.
 - **Lint** (`layout_lint`):
   - It records every placement, so its two lists stay in step. Before, one empty placement shifted the index and
     hidden panels were still listed.
-  - It measures objects where they stand at the end.
+  - It runs with static baking off (`__ivNoBake`), so hidden or removed objects can be told apart, and it measures
+    objects where they stand at the end.
   - A zone's own things include its own collision boxes (`OWN`: the trolley in its park, the coil in mill 2's cradle,
     saw 2's bench at its operator's spot).
   - Trees are checked by their trunk box (the crowns hang above head height).
