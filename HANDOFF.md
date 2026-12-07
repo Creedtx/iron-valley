@@ -341,6 +341,10 @@ Build 0.41d (the user: the low-loader set the new Level 4 forklift down by the f
   through the middle of the gateway and parks in its bay. It turns before it moves (never sideways through a post), and
   it waits and toots for anybody in its way; after 3 s a crewman steps aside.
 - The gas-bottle cage stood in the road gate's mouth; it is now along the yard's west fence at (-25.45, 9.7).
+- Found by the regression: at Level 5 Gus's farewell (16:38) took the crew out of the pay line half paid. The farewell
+  now lets the line at the hatch finish (`payQueueBusy()`), to 16:42 at the latest so it is over by the whistle;
+  anybody still unpaid gets his packet at the gate. `level5` checks the wages paid (`S.l5.wagesPaid`), not the cash
+  (a sale during the pay run had made it fail).
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**
