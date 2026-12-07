@@ -78,7 +78,14 @@ check(tb.found && tb.left === 0 && tb.bed1 === tb.bed0, `he puts the crates back
 
 // 5. the mess at full size: six tables, every place walkable to, the desk still reachable
 const fs6 = await ev(() => { const v = window.__iv; v.S.messN = 6; v.syncMess(); for (let i = 0; i < 10; i++) v.step(.05);
-  const res = { tables:v.messTables(), bad:[] }, walkOk = (path, x, z) => { let px = x, pz = z; for (const w of path) { const n = Math.ceil(Math.hypot(w[0] - px, w[1] - pz) / .05); for (let i = 1; i <= n; i++) { const k = v.wallAt(px + (w[0] - px) * i / n, pz + (w[1] - pz) * i / n); if (k) return k; } px = w[0]; pz = w[1]; } return null; };
+  // a body (radius .27) fits all the way, allowing a sidestep of up to .3 m: a lane narrower than a man passes the path search's
+  // .18 m padding and stops the man (build 0.41b: the lane by the wall and the aisle between the rows were 0.45 and 0.5 m)
+  const boxes = [...v.COL.entries()].filter(([k]) => !/^(truck|truck2|supply|car|vehTmp|fork)/.test(k)).map(e => e[1]), R = .265;
+  const clear = (x, z) => Math.min(...boxes.map(b => Math.hypot(x - Math.max(b[0], Math.min(x, b[2])), z - Math.max(b[1], Math.min(z, b[3])))));
+  const fits = (x, z, ux, uz) => { for (let o = 0; o <= .3 + 1e-9; o += .05) if (clear(x - uz * o, z + ux * o) >= R || clear(x + uz * o, z - ux * o) >= R) return true; return false; };
+  const res = { tables:v.messTables(), bad:[] }, walkOk = (path, x, z) => { let px = x, pz = z; for (const w of path) { const L = Math.hypot(w[0] - px, w[1] - pz), n = Math.ceil(L / .05); if (L < 1e-6) continue; const ux = (w[0] - px) / L, uz = (w[1] - pz) / L;
+      for (let i = 1; i <= n; i++) { const qx = px + (w[0] - px) * i / n, qz = pz + (w[1] - pz) * i / n, k = v.wallAt(qx, qz); if (k) return k; if (!fits(qx, qz, ux, uz)) return `no room for a body at ${qx.toFixed(2)},${qz.toFixed(2)}`; } px = w[0]; pz = w[1]; } return null; };
+  v.SEATS.forEach((s, i) => { if (s.u != null && clear(s.ax, s.az) < R) res.bad.push(`${i}: his place behind the chair is ${clear(s.ax, s.az).toFixed(2)} m from a box`); });
   v.SEATS.forEach((s, i) => { for (const [x, z] of [[-5, -1.2], [3, 4], [-9, -7.15]]) { const pth = v.findPath(x, z, s.ax, s.az), e = pth[pth.length - 1], hit = walkOk(pth, x, z); if (hit || Math.hypot(e[0] - s.ax, e[1] - s.az) > .05) res.bad.push(`${i} from ${x},${z}: ${hit || 'short'}`); } });
   const d = v.findPath(-5, -1.2, ...v.P.deskRing); res.desk = walkOk(d, -5, -1.2); res.messN = v.S.messN; return res; });
 check(fs6.tables === 6 && !fs6.bad.length && !fs6.desk, `six tables (24 places): every place and the desk reached clear of the tables (${fs6.bad.slice(0, 4).join('; ')}${fs6.desk ? ' desk: ' + fs6.desk : ''})`);

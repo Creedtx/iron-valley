@@ -607,14 +607,20 @@ function solidProps(){
     const b = solidBox(e); if (!b) continue; const was = COL.has(e.key); COL.set(e.key, b); e.at = [p.x, p.z]; if (!was && owner) solidAppeared(b); }
   // every gate leaf standing open is solid (shut, the gateShut bars hold the gateway): boxed in short lengths along the leaf,
   // so a leaf swung back at an angle does not block the opening beside it the way one box round it would
+  leafBoxes();
+}
+// the leaves are boxed the moment they come to rest open, and the boxes go as they start to swing shut (updateGates asks every
+// frame; a change rebuilds the walking graph). Returns whether anything changed.
+function leafBoxes(){ let changed = false;
   if (M.gateLeaves) M.gateLeaves.forEach((L, i) => { const g = L.g, rest = g.visible && !!g.parent && Math.abs(g.rotation.y - L.open) < .01, k0 = 'leaf' + i + '_';
-    if (rest === !!L.boxed) return; L.boxed = rest;
+    if (rest === !!L.boxed) return; L.boxed = rest; changed = true;
     if (!rest) { for (let k = 0; k < 12; k++) COL.delete(k0 + k); return; }
     if (L.w == null) { const r = g.rotation.y; g.rotation.y = 0; const b = bodyBox(g); g.rotation.y = r; g.updateMatrixWorld(true); L.w = b ? Math.max(.3, b[2] - g.position.x) : 1; }
     const n = Math.min(12, Math.ceil(L.w / .25)), c = Math.cos(g.rotation.y), sn = Math.sin(g.rotation.y), th = .07;
     for (let k = 0; k < n; k++) { const a = L.w * k / n, b2 = L.w * (k + 1) / n, xs = [], zs = [];
       for (const [lx, lz] of [[a, -th], [a, th], [b2, -th], [b2, th]]) { xs.push(g.position.x + lx * c + lz * sn); zs.push(g.position.z - lx * sn + lz * c); }
       const bb = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]; COL.set(k0 + k, bb); if (owner) solidAppeared(bb); } });
+  return changed;
 }
 // where the crew never plan a walk: the lorries' and the car's turning ground between bays 1-2 and the front fence
 // (the lorry gateway). Nobody is pushed out of it; walking routes just go round (to goods-in through the canopy)
@@ -5325,7 +5331,7 @@ function heavyLeaf(g, w){ const h = 2.1, paint = std('#2f4536', .5, .3), dark = 
   for (const y of [.4, h - .35]) add(BX(.12, .1, .14), dark, .02, y, 0);                                                  // hinge straps
   add(BX(.16, .06, .06), dark, w - .1, 1.1, .08); }
 function buildFrontageGates(cz0, GW, GL){ if (M.frontGates) return; M.frontGates = true; const gw = std('#7a5a3a', .85);
-  gateLeaf(GW[0] + .22, cz0, (GW[1] - GW[0]) - .44, -1.25, 0, gw);                                              // the wicket swings in onto the plot
+  gateLeaf(GW[0] + .22, cz0, (GW[1] - GW[0]) - .44, -Math.PI / 2, 0, gw);                                       // the wicket swings in onto the plot, right back square to the fence (build 0.41: at 72 degrees the open leaf, now solid, left 0.39 m of a 0.70 m opening)
   const span = (GL[1] - GL[0]) - .44, wl = 1.0; gateLeaf(GL[0] + .22, cz0, wl, -Math.PI / 2, 0, gw, true); gateLeaf(GL[1] - .22, cz0, span - wl, Math.PI * 1.5, Math.PI, gw, true);   // the lorry gate's pair: steel, unequal (the short west leaf folds back clear of dock 2's corner), both swung right back so the white lorry's 2.3 m body passes clear
   const sg = board(textTex([['DOCK 2', 64, 46], ['GOODS IN · LORRIES ONLY', 26, 96, 500], ['Iron Valley Works', 22, 130, 500]], 320, 150, { bg:'#2f4536', fg:'#f1ead8', border:'#d9a12e', bw:8 }), 1.5, .7);
   sg.position.set(GL[0] - 1.25, 1.35, cz0 - .14); sg.rotation.y = Math.PI; sg.userData.dyn = true; world.add(sg);   // on the fence beside the gate, facing Mill Road
@@ -5336,7 +5342,7 @@ function buildWorksCrossing(){ if (M.zebra2) return; const g = new THREE.Group()
   const plank = (x0, x1) => { const len = x1 - x0, n = Math.max(1, Math.round(len / 2.4)); for (let i = 0; i < n; i++) { const f = put(inst('site_plank_fence'), lerp(x0, x1, (i + .5) / n), Z1, 0); f.scale.x = len / n / 2.4; f.userData.dyn = true; } addCol([x0 - .1, Z1 - .1, x1 + .1, Z1 + .1], 'frontFenceW' + (x0 < 10 ? 'a' : 'b')); };
   plank(7.0, WW[0] - .2);
   for (const x of [WW[0]]) { put(inst('env_gate_post'), x, Z1, 0).userData.dyn = true; addCol([x - .2, Z1 - .2, x + .2, Z1 + .2], 'wwPost' + x); }
-  gateLeaf(WW[0] + .22, Z1, (WW[1] - WW[0]) - .44, 1.25, 0, std('#6b4a2e', .85));   // it swings in, into the yard
+  gateLeaf(WW[0] + .22, Z1, (WW[1] - WW[0]) - .44, Math.PI / 2, 0, std('#6b4a2e', .85));   // it swings in, into the yard, right back square to the fence
   M.frontShut = [...(M.frontShut || []), [WW[0] + .2, Z1 - .12, WW[1] - .2, Z1 + .12]];
   // the zebra and its two Belisha beacons (the north one off the walkway, the south one by the plot's fence)
   const white = decal(new THREE.MeshLambertMaterial({ color:'#efeae0' }), 3), x0 = XC2 - .75, x1 = XC2 + .75;
@@ -6962,6 +6968,7 @@ function updateGates(dt){
   if (!M.gateLeaves) return; const want = gateShut();
   for (const L of M.gateLeaves) { const to = want ? L.shut : L.open, d = to - L.g.rotation.y; if (Math.abs(d) < .002) { L.g.rotation.y = to; continue; } L.g.rotation.y += Math.sign(d) * Math.min(Math.abs(d), dt * 1.0); }
   if (want && !COL.has('gateShut')) { addCol([3.0, SITE.z1 - .12, 7.0, SITE.z1 + .12], 'gateShut'); (M.frontShut || []).forEach((b, i) => addCol(b, 'gateShut' + i)); } else if (!want && COL.has('gateShut')) { COL.delete('gateShut'); (M.frontShut || []).forEach((b, i) => COL.delete('gateShut' + i)); }
+  if (leafBoxes()) rebuildNav();   // build 0.41: a leaf has come to rest open, or started to swing shut
 }
 function updateDay(dt){
   if (!S.day) S.day = { n:dayNo(), at:daySnap(), lunch:-1, back:-1, best:null, book:[] };
@@ -7620,11 +7627,15 @@ function payAtGate(){ const pd = payDay(); if (!pd) return; const left = payNeed
 // same chair every day while it is free). Then the smokers take their tea out to the bench by the front wall, with the
 // sand bucket and the SMOKING AREA plate, and the talk goes round: the old days, the valley, the family, the works.
 const SEAT_BACK = .2;   // from the front of the bench to over its seat
-const MESS_X = [-7.56, -8.78, -10.0], MESS_Z = [-3.95, -5.85];        // table centres: two rows east-west, the pair by the door first
+// table centres: two rows east-west, the pair by the door first. Across the room (z), from the front wall's inside face
+// (-2.80) to the desk (-8.08): a 0.55 m lane along the wall, a row of tables with their chairs (1.4 m), a 0.70 m aisle between
+// the rows' chair backs, the second row, and 0.30 m from it to where the owner stands at the desk (-7.15). Build 0.41b: the
+// rows sat 0.2-0.3 m nearer the wall, which left the lane and the aisle narrower than a man (0.54 m)
+const MESS_X = [-7.56, -8.78, -10.0], MESS_Z = [-4.05, -6.15];
 const MESS_UNITS = MESS_X.flatMap(x => MESS_Z.map(z => [x, z]));
 // every place: where he sits (x, z, face) and where he walks to first (ax, az: behind his chair, in the aisle, or the spot itself)
 const SEATS = [];
-MESS_UNITS.forEach(([ux, uz], u) => { for (const s of [1, -1]) for (const dx of [-.29, .29]) SEATS.push({ kind:'mess', u, x:ux + dx, z:uz + s * .5, face:s > 0 ? Math.PI : 0, ax:ux + dx, az:uz + s * .92, sit:true }); });
+MESS_UNITS.forEach(([ux, uz], u) => { for (const s of [1, -1]) for (const dx of [-.29, .29]) SEATS.push({ kind:'mess', u, x:ux + dx, z:uz + s * .5, face:s > 0 ? Math.PI : 0, ax:ux + dx, az:uz + s * .97, sit:true }); });   // he waits a body's width (.27) behind the chair's back
 const SMOKE_C = [-9.7, -1.95];   // the middle of the smokers' corner: the men standing face it
 P.seats.forEach(s => SEATS.push({ kind:'smoke', x:s[0], z:s[1] - .05 - SEAT_BACK, face:0, ax:s[0], az:s[1] - .05, sit:true }));
 for (const [x, z] of [[-11.3, -1.85], [-7.75, -1.85], [-11.0, -1.2]]) SEATS.push({ kind:'smoke', x, z, face:null, ax:x, az:z, sit:false });

@@ -1,7 +1,8 @@
 // Solid audit: lays a level out (as layout_lint does), then finds every visible mesh standing between knee and chest
 // height that a walker could stand inside: a 5 cm cell no collision box covers (within his .27 m radius) that he can
 // reach from the owner's spot. Prints those cells grouped by object; also lists trees and bushes with no trunk box.
-//   node tools/solid_audit.mjs <url> [l3..l8]
+//   node tools/solid_audit.mjs <url> [l3..l8]   (also lists the work spots in P that nobody can walk to from the owner,
+//   and every walking link that runs through a gap narrower than a man)
 //   env: MIN=n (smallest cluster shown, default 4), NOAUDIT=1, EVAL_FILE=f.js (run in the page; return an array of lines,
 //        or (async()=>{...})()), SHOTS=dir AT="x,z,r;..." [TOP=1] [HIDEROOF=1] (close-ups of the given spots)
 import puppeteer from 'puppeteer-core';
@@ -31,7 +32,7 @@ await p.evaluate(() => { const v = window.__iv, S = v.S; S.coilFeed = 2; S.coils
   for (const f of ['syncCoilBay', 'syncPipes', 'syncCoilFeed']) try { v[f](); } catch(e){}
   if (S.level >= 3) { S.tfeed = 2; try { v.syncTFeed(); } catch(e){} } if (S.level >= 5 && S.l5) { S.l5.coil2 = 2; try { v.syncCoil2(); } catch(e){} } });
 await p.evaluate(() => new Promise(r => setTimeout(r, 1500)));
-const D = process.env.NOAUDIT ? (await p.evaluate(() => { window.__auditCells = []; }), []) : await p.evaluate(() => { const v = window.__iv, T = v.THREE, cols = [...v.COL.entries()].map(([k, b]) => b), RAD = .27, lim = v.siteBounds(), CELL = .05, Y0 = +(window.__auditY0 || .12), Y1 = 1.1;
+const D = process.env.NOAUDIT ? (await p.evaluate(() => { window.__auditCells = []; }), []) : await p.evaluate(() => { window.__iv.rebuildNav();   /* as the game's first tick does: gate leaves at rest open get their boxes */ const v = window.__iv, T = v.THREE, cols = [...v.COL.entries()].map(([k, b]) => b), RAD = .27, lim = v.siteBounds(), CELL = .05, Y0 = +(window.__auditY0 || .12), Y1 = 1.1;
   const skip = new Set(); for (const c of [...v.staffObj.values(), ...v.folkMap.values(), v.owner, v.bolt].filter(Boolean)) if (c.o) skip.add(c.o);
   for (const x of [v.truck, v.sup, v.truckB, v.fork, v.fork8, v.CARs, v.crane].filter(Boolean)) for (const k of ['o', 'g', 'mesh']) if (x[k]) skip.add(x[k]);
   const seen = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
@@ -67,6 +68,23 @@ const D = process.env.NOAUDIT ? (await p.evaluate(() => { window.__auditCells = 
   // every tree and bush in reach has a box round its trunk
   for (const o of world.children) { if (!/^env_(tree|bush)/.test(o.name) || !seen(o)) continue; const x = o.position.x, z = o.position.z; if (x < lim[0] - .5 || x > lim[1] + .5 || z < lim[2] - .5 || z > lim[3] + .5) continue;
     if (!cols.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3])) bad.set('t' + x + ',' + z, null), (window.__noTrunk = window.__noTrunk || []).push(o.name + ' at ' + x.toFixed(1) + ',' + z.toFixed(1)); }
+  // every work spot people walk to can still be reached from the owner (a spot inside a box is a machine's or a stack's own
+  // place, not a walk target): a solid thing across a gateway or a passage shows here
+  const inBox = (x, z) => cols.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3]);
+  const reachNear = (x, z, r) => { for (let dx = -r; dx <= r + 1e-9; dx += G) for (let dz = -r; dz <= r + 1e-9; dz += G) if (reachable(x + dx, z + dz)) return true; return false; };
+  window.__unreach = Object.entries(v.P).filter(([k, q]) => Array.isArray(q) && q.length === 2 && typeof q[0] === 'number' && typeof q[1] === 'number' && q[0] > lim[0] && q[0] < lim[1] && q[1] > lim[2] && q[1] < lim[3] && !inBox(q[0], q[1]) && !reachNear(q[0], q[1], .35)).map(([k, q]) => k + ' [' + q.map(x => x.toFixed(2)) + ']');
+  // every link the path search may send a walker along has room for his body (allowing a step to either side). The search
+  // keeps .18 m off boxes, a body needs .27: a gap between the two (a solid gate leaf half open, two boxes a hand apart)
+  // passes the search and stops the man, who then walks into it for good
+  const VEH = /^(truck|truck2|supply|car|vehTmp|fork|fork8|crane)/, pc = [...v.COL.entries()].filter(([k]) => !VEH.test(String(k)));
+  const N = v.navGraph(), pinch = new Map();
+  for (let i = 0; i < N.length; i++) for (const j of N[i].nb) { if (j < i) continue; const a = N[i], b = N[j], L = Math.hypot(b.x - a.x, b.z - a.z); if (L < .7) continue;
+    const near = pc.filter(([k, q]) => q[0] < Math.max(a.x, b.x) + .7 && q[2] > Math.min(a.x, b.x) - .7 && q[1] < Math.max(a.z, b.z) + .7 && q[3] > Math.min(a.z, b.z) - .7);
+    if (!near.length) continue; const free = (x, z) => near.every(([k, q]) => dist(x, z, q) >= RAD - 1e-3), ux = (b.x - a.x) / L, uz = (b.z - a.z) / L;
+    for (let t = .3; t <= L - .3; t += .1) { const x = a.x + ux * t, z = a.z + uz * t; if (free(x, z)) continue; let ok = false;
+      for (let o = .05; o <= .3 + 1e-9 && !ok; o += .05) ok = free(x - uz * o, z + ux * o) || free(x + uz * o, z - ux * o);
+      if (!ok) { const key = (Math.round(x * 2) / 2) + ',' + (Math.round(z * 2) / 2); if (!pinch.has(key)) pinch.set(key, `[${x.toFixed(2)},${z.toFixed(2)}] between ${near.filter(([k, q]) => dist(x, z, q) < RAD).map(([k]) => k).join(' & ')}`); break; } } }
+  window.__pinch = [...pinch.values()];
   window.__auditCells = [...bad].filter(([k, nm]) => nm && k[0] !== 't').map(([k]) => k.split(',').map(Number).map(q => q * CELL));
   return [...cl.values()].map(c => ({ name:c.name, n:c.n, box:[c.x0, c.z0, c.x1, c.z1].map(q => +q.toFixed(2)) })).concat((window.__noTrunk || []).map(t => ({ name:'no trunk box: ' + t, n:99, box:[] }))); });
 if (process.env.EVAL_FILE) console.log((await p.evaluate(new Function(fs.readFileSync(process.env.EVAL_FILE, 'utf8')))).join('\n'));
@@ -76,8 +94,12 @@ if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive:true }); co
   if (process.env.HIDEROOF) await p.evaluate(() => { window.__iv.scene.traverse(o => { if (/roof|ceiling|eave|gutter/i.test(o.name) || (o.isMesh && o.material && /roof/i.test(o.material.name || ''))) o.visible = false; }); });
   for (const [i, [x, z, r]] of at.entries()) { const url64 = await p.evaluate((x, z, r, top) => { const v = window.__iv, T = v.THREE, c = new T.PerspectiveCamera(40, 1, .1, 200); if (top) { c.position.set(x, r * 2.6, z + .01); } else c.position.set(x + r * .55, r * 1.6, z + r * 1.1); c.lookAt(x, 0, z); v.renderer.setSize(700, 700, false); v.renderer.render(v.scene, c); return v.renderer.domElement.toDataURL('image/png'); }, x, z, r || 3, !!process.env.TOP);
     fs.writeFileSync(path.join(process.env.SHOTS, `spot${i}_${x}_${z}.png`), Buffer.from(url64.split(',')[1], 'base64')); } }
+const U = process.env.NOAUDIT ? [] : await p.evaluate(() => window.__unreach || []);
+const PN = process.env.NOAUDIT ? [] : await p.evaluate(() => window.__pinch || []);
 await b.close();
 D.sort((a, b) => b.n - a.n);
 const min = +(process.env.MIN || 4);
 for (const o of D.filter(o => o.n >= min)) console.log(`${o.name.padEnd(26)} ${String(o.n).padStart(4)} open cells in [${o.box}]`);
+if (U.length) console.log(`work spots nobody can reach: ${U.join(', ')}`);
+for (const q of PN) console.log(`walking link too narrow for a body at ${q}`);
 console.log(`${D.filter(o => o.n >= min).length} places where somebody can stand inside a solid thing (mode ${mode || 'l2'}; ${D.filter(o => o.n < min).length} slivers under ${min} cells not shown)`);
