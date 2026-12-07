@@ -2985,7 +2985,7 @@ let trolleyBy = null;
 // forced job release it, the planks on it go back on the stock-room count and the trolley is parked (or the line starves)
 const TROLLEY_ST = ['toTrolley', 'toLoadT', 'loadT', 'pushT', 'unloadT', 'returnT'];
 function trolleyWatch(){ if (trolleyBy == null) return; const c = staffObj.get(trolleyBy); if (c && TROLLEY_ST.includes(c.state)) return;
-  if (c && c.tplanks && c.tplanks.length) { S.store += c.tplanks.length; c.tplanks.forEach(m => m.removeFromParent()); c.tplanks = []; syncStore(); }
+  if (c && c.tplanks && c.tplanks.length) { S.store += c.tplanks.length; c.tplanks.forEach(m => m && m.removeFromParent()); c.tplanks = []; syncStore(); }
   if (c && c.trolley && M.trolley) { fly(M.trolley, world, new THREE.Vector3(P.trolleyPark[0], 0, P.trolleyPark[1]), .3, () => M.trolley.rotation.set(0, Math.PI, 0), 0); c.trolley = null; }
   trolleyBy = null; }
 const SWEEP = P.sweep;
@@ -3163,7 +3163,7 @@ function updateLoader(c, dt){
   if (c.state === 'loadT') { c.faceTo([P.storeRack[0], P.storeRack[1]], dt); c.play('work'); if (c.wait > 0) return;
     const want = Math.min(trolleyCap(), LINE_CAP - S.timber);
     if (S.store <= 0 || c.tplanks.length >= want) { goTo(c, P.timberRing[0], P.timberRing[1] + .2); c.state = 'pushT'; return; }
-    const m = planks.store.pop(); S.store--; c.tplanks.push(m); fly(m, M.trolley, trolleyPos(c.tplanks.length - 1), .22, null, .35); c.wait = .2; return; }
+    const m = planks.store.pop() || plankMesh(1.4); S.store--; c.tplanks.push(m); fly(m, M.trolley, trolleyPos(c.tplanks.length - 1), .22, null, .35); c.wait = .2; return; }   // a plank from the count even when the stack drawn is short of it
   if (c.state === 'pushT') { if (walk(c, dt)) c.state = 'unloadT'; return; }
   if (c.state === 'unloadT') { c.faceTo(P.timber, dt); c.play('work'); if (c.wait > 0) return;
     if (!c.tplanks.length || S.timber >= LINE_CAP) { if (c.tplanks.length) { S.store += c.tplanks.length; c.tplanks.forEach(m => m.removeFromParent()); c.tplanks = []; syncStore(); } goTo(c, ...P.storeSpot); c.state = 'returnT'; giveXp(c.st, 8); return; }
