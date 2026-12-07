@@ -7167,12 +7167,21 @@ function closingStep(c, dt){
 }
 // people waiting on the road to come in at the main gate stand in two files inside the gateway's width, so walking
 // straight in they never cross the swung-open gate leaves (x 3.1-3.8 and 6.2-6.9)
-const gateQueue = k => [P.frontOut[0] + (k % 2 ? 1 : -1) * (.45 + Math.floor(k / 2) * .65), 0, 13.45];   // build 0.38: along the pavement in front of the gate (the leaves swing in now), never in the road
+// build 0.41e: the k-th place to wait along the pavement either side of a gateway at cx, sides in turn, the first `a` out
+// and then a step apart. A place with anything solid in it (a bush on the verge, a post, a sign) is passed over for the next
+// one along: nobody waits inside a bush. The walk along the pavement to the gateway steps round whatever stands between.
+const kerbFree = (x, z, r = RAD + .03) => { for (const [k, b] of COL) { if (WALK_THRU.test(k)) continue; if (x > b[0] - r && x < b[2] + r && z > b[1] - r && z < b[3] + r) return false; } return true; };
+function kerbQueue(cx, z, k, a, step){ const s = k % 2 ? 1 : -1; let n = Math.floor(k / 2);
+  for (let j = 0; j < 40; j++) { const x = cx + s * (a + j * step); if (kerbFree(x, z) && !n--) return [x, 0, z]; }
+  return [cx + s * (a + Math.floor(k / 2) * step), 0, z]; }
+function kerbLeg(a, b, n = 0){ const k = n < 4 && wallCrossKey(a[0], a[1], b[0], b[1]), d = k && detourRound(a[0], a[1], b[0], b[1], k); return d ? [...kerbLeg(a, d, n + 1), ...kerbLeg(d, b, n + 1)] : [b]; }   // round each thing in the way in turn (two bushes in a row, a plot's sale sign)
+const kerbWalk = (q, to) => kerbLeg([q[0], q[2]], to);
+const gateQueue = k => kerbQueue(P.frontOut[0], 13.45, k, .45, .65);   // build 0.38: along the pavement in front of the gate (the leaves swing in now), never in the road
 // the way in from Mill Road: through the main gateway, or, while the mobile crane stands in it (Level 6's refit), by the
 // works wicket at the zebra. Where to wait on the pavement, the walk in, and where the walk ends inside the fence.
 function wayIn(k){
-  if (COL.has('crane') && M.zebra2) { const q = [XC2 + (k % 2 ? 1 : -1) * (.5 + Math.floor(k / 2) * .6), 0, 13.5]; return { q, path:[[XC2, 13.5], [XC2, 11.9]], goal:[XC2, 11.9] }; }
-  const q = gateQueue(k), sx = P.frontOut[0] + Math.sign(q[0] - P.frontOut[0]) * .45; return { q, path:[[sx, 13.45], [sx, 12.0], P.frontIn.slice()], goal:P.frontIn.slice() };
+  if (COL.has('crane') && M.zebra2) { const q = kerbQueue(XC2, 13.5, k, .5, .6); return { q, path:[...kerbWalk(q, [XC2, 13.5]), [XC2, 11.9]], goal:[XC2, 11.9] }; }
+  const q = gateQueue(k), sx = P.frontOut[0] + Math.sign(q[0] - P.frontOut[0]) * .45; return { q, path:[...kerbWalk(q, [sx, 13.45]), [sx, 12.0], P.frontIn.slice()], goal:P.frontIn.slice() };
 }
 // 07:00: the clock moves on to the next working day and the crew clock in through the main gate, a step apart
 function clockIn(){

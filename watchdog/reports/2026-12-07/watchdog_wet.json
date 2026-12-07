@@ -1,0 +1,373 @@
+{
+ "wx": "wet",
+ "pacing": [
+  {
+   "lv": 1,
+   "mins": 45,
+   "up": true,
+   "ok": false
+  },
+  {
+   "lv": 2,
+   "mins": 27,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 3,
+   "mins": 44,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 4,
+   "mins": 53,
+   "up": true,
+   "ok": false
+  },
+  {
+   "lv": 5,
+   "mins": 53,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 6,
+   "mins": 42,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 7,
+   "mins": 55,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 8,
+   "mins": 55,
+   "up": true,
+   "ok": true
+  }
+ ],
+ "rules": {
+  "n": {
+   "inWall": 58,
+   "stuck": 4,
+   "visitorAtNight": 5,
+   "throughWall": 1,
+   "briefFirst": 2,
+   "longStep": 2
+  },
+  "ev": {
+   "inWall": [
+    "L4 day 14 07:00 · Gus Mallory (visitor, -, idle) inside solid25 at (9.4, 13.4)",
+    "L4 day 15 07:00 · Gus Mallory (visitor, -, idle) inside solid25 at (9.4, 13.4)",
+    "L4 day 16 07:00 · Gus Mallory (visitor, -, idle) inside solid25 at (9.4, 13.4)",
+    "L4 day 17 07:00 · Gus Mallory (visitor, -, idle) inside solid25 at (9.4, 13.4)",
+    "L4 day 18 07:00 · Gus Mallory (visitor, -, idle) inside solid25 at (9.4, 13.4)",
+    "L5 day 18 07:00 · Pietro (crew, arrive, idle) inside solid25 at (9.4, 13.4)",
+    "L5 day 18 16:59 · Ada Finch (visitor, -, walk) inside dock2kerbN at (19.6, 20.5)",
+    "L5 day 18 16:59 · Ada Finch (visitor, -, walk) inside dock2kerbS at (19.6, 22.5)",
+    "L5 day 19 07:00 · Pietro (crew, arrive, idle) inside solid25 at (9.4, 13.4)",
+    "L5 day 19 07:00 · Gus Mallory (visitor, -, idle) inside solid25 at (10.0, 13.4)"
+   ],
+   "stuck": [
+    "L4 day 14 16:59 · Rusty Pike (visitor, -) at (-19.5, 12.1) for 20 s, heading for (5.0, 13.9), next (-19.5, 10.6) 11 pts · wall ahead stall",
+    "L4 day 15 16:59 · Rusty Pike (visitor, -) at (-19.5, 12.1) for 20 s, heading for (5.0, 13.9), next (-19.5, 10.6) 11 pts · wall ahead stall",
+    "L4 day 16 16:59 · Rusty Pike (visitor, -) at (-19.5, 12.1) for 20 s, heading for (5.0, 13.9), next (-19.5, 10.6) 11 pts · wall ahead stall",
+    "L4 day 17 16:59 · Rusty Pike (visitor, -) at (-19.5, 12.1) for 20 s, heading for (5.0, 13.9), next (-19.5, 10.6) 11 pts · wall ahead stall"
+   ],
+   "visitorAtNight": [
+    "L4 day 14 16:59 · rusty still in sight after the gates shut, at (-19.5, 12.1)",
+    "L4 day 15 16:59 · rusty still in sight after the gates shut, at (-19.5, 12.1)",
+    "L4 day 16 16:59 · rusty still in sight after the gates shut, at (-19.5, 12.1)",
+    "L4 day 17 16:59 · rusty still in sight after the gates shut, at (-19.5, 12.1)",
+    "L6 day 26 16:59 · gus still in sight after the gates shut, at (3.5, -0.3)"
+   ],
+   "throughWall": [
+    "L4 day 16 08:54 · Alf (crew, brief) went through hat_saw to (-0.5, 4.9)"
+   ],
+   "briefFirst": [
+    "L4 day 16 12:14 · loading the lorry for order #44 (Mill Road Farm) before anybody briefed it: the forklift (cratesTruck)",
+    "L7 day 32 09:45 · loading the lorry for order #145 (Hollis Reed Wholesale) before anybody briefed it: the forklift (cratesTruck)"
+   ],
+   "longStep": [
+    "L8 day 34 12:30 · one game step took 486 ms (a visible freeze on a phone): nothing visible changed",
+    "L8 day 36 12:30 · one game step took 693 ms (a visible freeze on a phone): nothing visible changed"
+   ]
+  },
+  "steps": 455880,
+  "days": {
+   "1": {
+    "from": 0,
+    "to": 5
+   },
+   "2": {
+    "from": 5,
+    "to": 8
+   },
+   "3": {
+    "from": 8,
+    "to": 13
+   },
+   "4": {
+    "from": 13,
+    "to": 18
+   },
+   "5": {
+    "from": 18,
+    "to": 24
+   },
+   "6": {
+    "from": 24,
+    "to": 28
+   },
+   "7": {
+    "from": 28,
+    "to": 34
+   },
+   "8": {
+    "from": 34,
+    "to": 39
+   }
+  },
+  "wxSeen": {
+   "1:0": [
+    "shower"
+   ],
+   "1:1": [
+    "shower"
+   ],
+   "1:2": [
+    "shower"
+   ],
+   "1:3": [
+    "shower"
+   ],
+   "1:4": [
+    "shower"
+   ],
+   "1:5": [
+    "shower"
+   ],
+   "2:0": [
+    "shower"
+   ],
+   "2:1": [
+    "shower"
+   ],
+   "2:2": [
+    "shower"
+   ],
+   "2:3": [
+    "shower"
+   ],
+   "3:0": [
+    "shower"
+   ],
+   "3:1": [
+    "shower"
+   ],
+   "3:2": [
+    "shower"
+   ],
+   "3:3": [
+    "shower"
+   ],
+   "3:4": [
+    "shower"
+   ],
+   "3:5": [
+    "shower"
+   ],
+   "4:0": [
+    "shower"
+   ],
+   "4:1": [
+    "shower"
+   ],
+   "4:2": [
+    "shower"
+   ],
+   "4:3": [
+    "shower"
+   ],
+   "4:4": [
+    "shower"
+   ],
+   "4:5": [
+    "shower"
+   ],
+   "5:0": [
+    "shower"
+   ],
+   "5:1": [
+    "shower"
+   ],
+   "5:2": [
+    "shower"
+   ],
+   "5:3": [
+    "shower"
+   ],
+   "5:4": [
+    "shower"
+   ],
+   "5:5": [
+    "shower"
+   ],
+   "5:6": [
+    "shower"
+   ],
+   "6:0": [
+    "shower"
+   ],
+   "6:1": [
+    "shower"
+   ],
+   "6:2": [
+    "shower"
+   ],
+   "6:3": [
+    "shower"
+   ],
+   "6:4": [
+    "shower"
+   ],
+   "7:0": [
+    "shower"
+   ],
+   "7:1": [
+    "shower"
+   ],
+   "7:2": [
+    "shower"
+   ],
+   "7:3": [
+    "shower"
+   ],
+   "7:4": [
+    "shower"
+   ],
+   "7:5": [
+    "shower"
+   ],
+   "7:6": [
+    "shower"
+   ],
+   "8:0": [
+    "shower"
+   ],
+   "8:1": [
+    "shower"
+   ],
+   "8:2": [
+    "shower"
+   ],
+   "8:3": [
+    "shower"
+   ],
+   "8:4": [
+    "shower"
+   ],
+   "8:5": [
+    "shower"
+   ]
+  },
+  "info": {
+   "lunch": [
+    "L1 day 0: 2/2",
+    "L1 day 1: 2/2",
+    "L1 day 2: 2/2",
+    "L1 day 3: 2/2",
+    "L1 day 4: 2/2",
+    "L2 day 5: 5/5",
+    "L2 day 6: 5/5",
+    "L2 day 7: 5/5",
+    "L3 day 8: 8/8",
+    "L3 day 9: 7/8",
+    "L3 day 10: 8/8",
+    "L3 day 11: 8/8",
+    "L4 day 13: 12/13",
+    "L4 day 14: 13/13",
+    "L4 day 15: 13/13",
+    "L4 day 16: 12/13",
+    "L4 day 17: 13/13",
+    "L5 day 18: 14/15",
+    "L5 day 19: 17/17",
+    "L5 day 20: 17/17",
+    "L5 day 21: 16/17",
+    "L5 day 22: 17/17",
+    "L6 day 24: 17/18",
+    "L6 day 25: 17/18",
+    "L6 day 26: 17/18",
+    "L6 day 27: 17/18",
+    "L7 day 28: 18/20",
+    "L7 day 29: 19/20",
+    "L7 day 30: 19/20",
+    "L7 day 31: 19/20",
+    "L7 day 32: 19/20",
+    "L8 day 34: 22/23",
+    "L8 day 35: 22/23",
+    "L8 day 36: 23/24",
+    "L8 day 37: 24/25",
+    "L8 day 38: 23/25"
+   ],
+   "payDays": [
+    "L1 day 4",
+    "L2 day 7",
+    "L3 day 11",
+    "L4 day 16",
+    "L5 day 22",
+    "L6 day 27",
+    "L7 day 32",
+    "L8 day 38"
+   ],
+   "faults": {
+    "L3": {
+     "die": 3,
+     "powercut": 11,
+     "bearing": 1
+    },
+    "L4": {
+     "powercut": 14,
+     "blade": 1,
+     "spring": 1
+    },
+    "L5": {
+     "powercut": 16,
+     "roller": 2
+    },
+    "L6": {
+     "svcTool": 1,
+     "svcMill2": 3,
+     "powercut": 11,
+     "svcPipe": 7,
+     "svcSaw": 1,
+     "bearing": 1
+    },
+    "L7": {
+     "powercut": 15,
+     "svcMill2": 4,
+     "svcTool": 2,
+     "svcPipe": 9,
+     "svcSaw": 1,
+     "roller": 1,
+     "belt": 1
+    },
+    "L8": {
+     "svcPipe": 10,
+     "powercut": 11,
+     "svcMill2": 4,
+     "die": 1,
+     "svcSaw": 2,
+     "svcTool": 1,
+     "blade": 1,
+     "svcSaw2": 1
+    }
+   }
+  }
+ },
+ "errs": []
+}
