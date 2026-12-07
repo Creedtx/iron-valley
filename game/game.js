@@ -264,7 +264,7 @@ const P = {
   workshop:[-5.0, -6.5], desk:[-9.0, -8.45], deskRing:[-9.0, -7.15], wsDoor:[-5.0, -2.5],
   bench:[-1.4, -9.65], mechHome:[-1.4, -8.87], elecBench:[0.6, -9.75], elecHome:[0.6, -9.08], tarp:[-2.0, -6.4],
   board:[2.3, -4.6], boardSpot:[2.95, -4.6], gen:[5.2, -6.3], genPlinth:[5.2, -6.3], tank:[8.6, -9.4], pump:[8.3, -7.9], filler:[4.0, -6.55], cage:[5.2, -6.3],
-  saw:[-0.4, 2.9], timber:[-5.6, 2.0], timberRing:[-5.6, 3.45], feed:[-3.95, 3.2], feedRing:[-4.0, 4.45], sawFix:[0.4, 4.3],
+  saw:[-0.4, 2.9], timber:[-5.85, 2.0], /* build 0.41b: 25 cm west, so a man fits between its corner and the saw's feed table (0.43 m was less than a man, now 0.65) */ timberRing:[-5.6, 3.45], feed:[-3.95, 3.2], feedRing:[-4.0, 4.45], sawFix:[0.4, 4.3],
   jbox:[2.75, 0.6], jboxSpot:[2.75, 1.25], iso:[2.45, 2.05],
   canopy:[19.5, 1.6], truck:[17.7, 7.4], drop:[16.02, 6.2], cash:[13.6, 3.6], dock:[15.45, 7.35], xfmr:[25.9, 10.4],   // the board's pole stands just outside the east fence
   seats:[[-10.3, -1.75], [-9.7, -1.75], [-9.1, -1.75]], frontIn:[5.0, 10.6], frontOut:[5.0, 13.9],
@@ -595,7 +595,7 @@ function solidBox(e){ const o = e.o, p = o.position, k = o.scale.x;
   if (e.kind === 'tree') { const r = (e.r || .3) * k; return [p.x - r, p.z - r, p.x + r, p.z + r]; }   // the trunk and the low boughs round it
   return bodyBox(o, e.shrink || 0); }
 // a box that has just appeared: anybody standing in it steps out, and a walk planned through it is planned again
-function solidAppeared(b){ for (const c of [owner, ...staffObj.values(), ...folk.values(), bolt].filter(Boolean)) { if (!c.o || !c.o.visible) continue; const q = c.o.position;
+function solidAppeared(b, skip){ for (const c of [owner, ...staffObj.values(), ...folk.values(), bolt].filter(Boolean)) { if (!c.o || !c.o.visible || (skip && skip(c))) continue; const q = c.o.position;
     if (q.x > b[0] - RAD && q.x < b[2] + RAD && q.z > b[1] - RAD && q.z < b[3] + RAD) collide(q, c === owner);
     if (c.path && c.path.length) { let px = q.x, pz = q.z; for (const w of c.path) { if (segHitsBox(px, pz, w[0], w[1], b[0], b[1], b[2], b[3])) { const g = c.goal || c.path[c.path.length - 1]; c.path = findPath(q.x, q.z, g[0], g[1]); c.wd = null; break; } px = w[0]; pz = w[1]; } } } }
 function solidProps(){
@@ -691,7 +691,7 @@ function buildNav(){
   const pts = [P.timberRing, P.feedRing, P.op, [P.pallet[0] + 0.1, P.pallet[1] + 0.85], ...P.seats, P.cash, P.frontIn, P.frontOut, P.boardSpot, P.genFix, P.filler, P.pump,
     P.jboxSpot, P.sawFix, P.mechHome, P.elecHome, ...P.patrol, P.storeSpot, P.unload, P.drop, P.deskRing, P.coolerSpot, P.bottleSpot, P.cleanerHome, P.wcCleanSpot, P.loaderWait, P.dockWait, ...P.sweep, ...P.wait,
     [20.6, -2.6], [20.6, 0.4], [22.45, 3.4], [22.4, 5.2], [P.wsDoor[0], P.wsDoor[1] + 1.0], [P.wsDoor[0], P.wsDoor[1] - .9], [P.workshop[0] - 2.6, P.workshop[1] + .2], [P.dock[0] - 6.0, P.dock[1] - 1.2], [P.dock[0] - 6.8, P.dock[1] - 1.2], [P.canopy[0] - 4.2, P.canopy[1] + 3.4],
-    ...SEATS.filter(s => s.kind === 'smoke' || s.u < messTables()).map(s => [s.ax, s.az])];   // build 0.41: the aisles of the mess, behind every chair   // two points on the ramp's centre line below its foot: walkers and trolleys line up before they climb
+    ...SEATS.filter((s, i) => s.kind === 'smoke' || i < messChairs()).map(s => [s.ax, s.az])];   // build 0.41: the aisles of the mess, behind every chair there is (0.41c)
   if (M.scrapOpen) pts.push([-15.0, 5.1], [-15.0, -0.45], [-16.6, 8.2], [-20.0, 8.6], [-22.6, 6.6], [-24.4, 1.2], [-20.0, -2.4], [-16.4, -2.6]);
   if (S.level === 4 && M.forkLane) pts.push(...LANE4.pts.filter(q => groundY(q[0], q[1]) < .02));
   if (S.level >= 4 && M.l4Built) pts.push(P.feed2Ring, P.forkFeed2, P.saw2Fix, P.forkPark, P.forkHome, P.stallRing, P.forkDock, P.forkStore, P.forkWh, ...(P.op2 ? [P.op2] : []), ...(P.fork2 ? [P.fork2] : []));
@@ -958,6 +958,7 @@ function buildWorld(){
   const lowWall = (x0, z0, x1, z1) => { box(x1 - x0, .9, z1 - z0, std('#9a4a35', .9), (x0 + x0 + x1 - x0) / 2, .45, (z0 + z1) / 2); box(x1 - x0 + .06, .07, z1 - z0 + .06, std('#8a877f', .9), (x0 + x1) / 2, .93, (z0 + z1) / 2); addCol([x0, z0, x1, z1]); };
   lowWall(P.gen[0] - 1.7, P.gen[1] - 1.65, P.gen[0] + 1.7, P.gen[1] - 1.35); lowWall(P.gen[0] + 1.4, P.gen[1] - 1.35, P.gen[0] + 1.7, P.gen[1] + .8);
   M.gen = put(A.generator.scene.clone(true), ...P.gen, 0, .14); M.gen.userData.dyn = true; addCol([P.gen[0] - .75, P.gen[1] - .85, P.gen[0] + .95, P.gen[1] + .85]);
+  addCol([P.gen[0] - .75, P.gen[1] - 1.35, P.gen[0] + 1.4, P.gen[1] - .85], 'genBack');   // build 0.41b: the half-metre slot between the generator and its back wall is too narrow for a man; nobody is sent along it
   const gf = M.gen.getObjectByName('fix_spot').getWorldPosition(new THREE.Vector3()); P.genFix = [gf.x, gf.z];
   P.exhaust = [P.gen[0] - .38, 2.7, P.gen[1] - .42];
   M.board = put(inst('env_switchboard'), ...Bd, Math.PI / 2); M.board.userData.dyn = true; addCol([Bd[0] - .25, Bd[1] - .45, Bd[0] + .25, Bd[1] + .45]);
@@ -1028,7 +1029,7 @@ function buildWorld(){
   // ---- the electricity board's pole transformer in the yard's south-east corner, a span over the road to the line ------
   const Xf = P.xfmr; M.xfmr = put(inst('site_transformer'), Xf[0], Xf[1], 0); M.xfmr.userData.dyn = true;
   M.xfTank = findNode(M.xfmr, 'xf_tank'); M.xfLamp = findNode(M.xfmr, 'xf_lamp');
-  addCol([Xf[0] - 1.3, Xf[1] - .2, Xf[0] - .9, Xf[1] + .2]); addCol([Xf[0] + .9, Xf[1] - .2, Xf[0] + 1.3, Xf[1] + .2]); addCol([Xf[0] - .42, Xf[1] + .28, Xf[0] + .42, Xf[1] + .72]); addCol([Xf[0] - .95, Xf[1] + .34, Xf[0] - .4, Xf[1] + .5], 'xfConduit');   // the cable conduit from the pole into the cabinet
+  addCol([Xf[0] - 1.3, Xf[1] - .2, Xf[0] - .9, Xf[1] + .2]); addCol([Xf[0] + .9, Xf[1] - .2, Xf[0] + 1.3, Xf[1] + .2]); addCol([Xf[0] - .42, Xf[1] + .28, Xf[0] + .42, Xf[1] + .72]); addCol([Xf[0] + .42, Xf[1] + .2, Xf[0] + .9, Xf[1] + .28], 'xfGap');   /* build 0.41b: the 0.49 m between the tank's corner and the east pole is too narrow for a man */ addCol([Xf[0] - .95, Xf[1] + .34, Xf[0] - .4, Xf[1] + .5], 'xfConduit');   // the cable conduit from the pole into the cabinet
   M.xfWires = new THREE.Group(); M.xfWires.userData.dyn = true; world.add(M.xfWires);
   const xfWireMat = std("#1d1d1d", .6);
   [-1.3, 0, 1.3].forEach((dx, i) => { const a = new THREE.Vector3(Xf[0] + dx, 8.42, Xf[1]), b = new THREE.Vector3(24, 6.8, ROAD_Z + 2.7 + (i - 1) * .75), m = a.clone().lerp(b, .5); m.y -= .55;
@@ -3395,6 +3396,7 @@ function updateStaff(dt){
     try {
       if (c.holdUntil) { if (T < c.holdUntil || gateSwinging()) { c.play('idle'); c.faceTo(P.frontIn, dt); continue; } c.holdUntil = 0; }   // the gate leaves are still swinging open
       if (r === 'forklift' && S.day && S.day.closing && !c.seated && !c.seated8 && closingStep(c, dt)) { c.idleT = 0; continue; }   // off the forklift after the whistle: home like everybody else
+      if (r === 'forklift' && !c.seated && !c.seated8 && lunchStep(c, dt)) { c.idleT = 0; continue; }   // parked up at the lunch whistle: in to the mess with the rest
       if (r === 'forklift' && c !== forkDriver() && S.level >= 8) { fork8Driver(c, dt); continue; }   // the second driver runs the beam forklift
       if (r === 'forklift') { updateForkDriver(c, dt); continue; }
       if (updateNeeds(c, dt)) { c.idleT = 0; continue; }
@@ -3433,6 +3435,7 @@ function updateContractors(dt){
 }
 function statusOf(c){
   const r = c.st.role;
+  if (c.lunch) return ['cup', c.lunch === 'go' ? (SEATS[c.lunchI] && SEATS[c.lunchI].kind === 'smoke' ? 'Out for a smoke' : 'Going in to lunch') : SEATS[c.lunchI] && SEATS[c.lunchI].kind === 'smoke' ? 'On a smoke break' : 'At lunch in the mess'];   // build 0.41c
   if (r === 'forklift') return c.seated ? ['truck', { park:'Parked', idle:'Ready', toPark:'Parking', toPallet2:'Fetching crates', loadPallet2:'Loading crates', toDrop:fork.dest === 'wh' ? 'Crates to the warehouse' : 'Crates to the truck', drop:'Unloading', toStore:'Fetching timber', loadStore:'Loading timber', toFeed2:'Timber to the saw', dropFeed2:'Feeding the saw' }[fork.state] || 'Driving'] : ['walk', 'Walking to the forklift'];
   if (c.state === 'break') return ['zzz', 'On break'];
   if (c.state === 'toBreak') return ['cup', 'Going on break'];
@@ -3602,6 +3605,7 @@ function renderOffice(){
     h += S.letter ? gusCard() : '';
     h += S.staff.length ? `<p class="note">Everyone works in their own trade. Machines nobody works, you can run yourself; once the crew is on them you only instruct. Train people here to make them faster.</p>`
       : `<p class="note">It is just you for now: stand at the saw to cut, carry crates to the truck, fill the generator. Each hire takes a job off your hands.</p>`;
+    if (M.mess) { const c = messWant(), t = Math.ceil(Math.min(c, MESS_SIDE) / 4); h += `<p class="note">The mess: ${t} table${t > 1 ? 's' : ''} and ${c} chair${c > 1 ? 's' : ''}, a place for everyone who eats there${S.staff.some(st => st.role === 'clerk') ? ' (the clerk has her sandwiches at her desk)' : ''}. Each new hire's chair is carried in the day they start.</p>`; }   // build 0.41c
     for (const [key, title, sub, ic, roles0, open0] of DEPTS) { if (key === 'facilities' && !WELFARE) continue;
       const shut = roles0 && roles0.every(r => capOf(r) === 0), roles = shut ? null : roles0;
       const openAt = shut ? Array.from({ length:PG.LAST_LEVEL }, (_, i) => i + 1).find(l => roles0.some(r => PG.roleCap(r, l) > 0)) : open0;
@@ -4628,6 +4632,9 @@ function buildForklift(){
 }
 const forkSpeed = () => 3.0 * (1 + [0, .15, .3, .5][Math.min(3, S.up.fork || 0)]) * vehSnowK();
 const forkDriver = () => staffOf('forklift')[0];
+// the forklifts stand down at knocking-off and over lunch (build 0.41c): an empty one turns for its bay, a loaded one
+// finishes its drop first, and parked the driver climbs down
+const forkStandDown = () => !!(S.day && (S.day.closing || lunchTime()));
 function forkLoadPos(i){ const t = fork.carryType; if (t === 'plank') return new THREE.Vector3(.5, .1 + Math.floor(i / 3) * .065, -.21 + (i % 3) * .21);
   if (t === 'pipe') return new THREE.Vector3(.55, .12 + Math.floor(i / 6) * .09, -.25 + (i % 6) * .1);
   if (t === 'toolbox') { const layer = Math.floor(i / 6), k = i % 6; return new THREE.Vector3(.3 + (k % 3) * .25, .17 + layer * .17, -.17 + Math.floor(k / 3) * .34); }
@@ -4690,7 +4697,7 @@ const forkCrates = () => fork.carryType === 'crate' ? fork.stack.length : 0;
 const forkPlanks = () => fork.carryType === 'plank' ? fork.stack.length : 0;
 // what the forklift should do next
 function forkTask(){
-  if (S.day && S.day.closing) return null;   // knocking-off time: no new job, the forklift goes back to its bay
+  if (forkStandDown()) return null;   // knocking-off time or the lunch whistle: no new job, the forklift goes back to its bay
   const d2 = forkDock2Task(); if (d2) return d2;
   const o = lorryOrder(), need = o ? Math.max(0, (o.qty || 0) - S.bed - truckCrates() - S.pallet) : 0;
   if (S.lv4.pallet2 > 0 && need > 0) return 'cratesTruck';
@@ -4708,9 +4715,9 @@ function updateForklift(dt){
   if (c) { const w = fork.seat.getWorldPosition(new THREE.Vector3()); c.o.position.set(w.x, w.y, w.z); c.o.rotation.y = fork.o.rotation.y + Math.PI / 2; c.play('sit'); }
   if (!c) return;
   // the whistle: an empty forklift on its way to fetch something turns for its bay; a loaded one finishes the drop first
-  if (S.day && S.day.closing && !fork.stack.length && /^to/.test(fork.state) && fork.state !== 'toPark') { forkRoute(P.forkPark, 'toPark'); fork.liftTo = 0; fork.task = null; }
+  if (forkStandDown() && !fork.stack.length && /^to/.test(fork.state) && fork.state !== 'toPark') { forkRoute(P.forkPark, 'toPark'); fork.liftTo = 0; fork.task = null; }
   // parked after the whistle: the driver switches off and climbs down, and goes home with the rest
-  if (S.day && S.day.closing && fork.state === 'park' && !(fork.wait > 0)) { c.seated = false; c.state = 'idle'; c.path = null; const w = fork.seat.getWorldPosition(new THREE.Vector3()); c.o.position.set(w.x + .7, 0, w.z); c.say = { text:'Parked up for the night.', until:T + 2 }; return; }
+  if (forkStandDown() && fork.state === 'park' && !(fork.wait > 0)) { c.seated = false; c.state = 'idle'; c.path = null; const w = fork.seat.getWorldPosition(new THREE.Vector3()); c.o.position.set(w.x + .7, 0, w.z); c.say = { text:closingTime() ? 'Parked up for the night.' : 'Parked up. Dinner time.', until:T + 2 }; return; }
   fork.wait -= dt * multiK(); if (fork.wait > 0) return;
   if (fork.state === 'park' || fork.state === 'idle') { const t = forkTask(); fork.task = t;
     if (t && t.startsWith('dock2:')) { const k = t.slice(6); fork.task = 'dock2'; fork.k2 = k; fork.liftTo = 0; if (k === 'p' && S.l5.rack2 > 0) forkRoute(P.forkRack2, 'toRack2'); else forkRoute(P.forkWh, 'toWh2'); return; }
@@ -4719,7 +4726,7 @@ function updateForklift(dt){
     else if (t === 'planks') { forkRoute(P.forkStore, 'toStore'); fork.liftTo = 0; }
     else if (fork.state !== 'park') { forkRoute(P.forkPark, 'toPark'); fork.liftTo = 0; }
     return; }
-  if (fork.state === 'toPark') { if (forkDrive(dt)) { fork.state = 'park'; fork.wait = S.day && S.day.closing ? 0 : 1.5; } return; }
+  if (fork.state === 'toPark') { if (forkDrive(dt)) { fork.state = 'park'; fork.wait = forkStandDown() ? 0 : 1.5; } return; }
   if (updateForkDock2(dt, drv)) return;
   if (fork.state === 'toPallet2') { if (!forkDrive(dt)) return; fork.state = 'loadPallet2'; return; }
   if (fork.state === 'loadPallet2') { forkFace(P.pallet2, dt);
@@ -4758,7 +4765,7 @@ function updateForkDriver(c, dt){
   c.st.energy = 100; c.st.focus = 100; if (fork.o && !S.lv4.forkIn) { c.play('idle'); return; }   // the forklift is still on its low-loader
   if (!fork.o) { if (c.state !== 'home') { goTo(c, ...P.forkHome); c.state = 'toHome'; } if (c.state === 'toHome' && walk(c, dt)) c.state = 'home'; return; }
   if (c.seated) return;
-  if (S.day && S.day.closing) return;   // after the whistle nobody climbs back on
+  if (forkStandDown()) return;   // after the whistle nobody climbs back on (at lunch, not till 12:30)
   if (c.state !== 'toFork') { const w = fork.seat.getWorldPosition(new THREE.Vector3()); goTo(c, w.x, w.z); c.state = 'toFork'; }
   if (walk(c, dt)) { c.seated = true; c.state = 'driving'; fork.state = 'idle'; c.say = { text:'Forklift\'s running, boss.', until:T + 2 }; }
 }
@@ -6094,14 +6101,14 @@ function fork8Route(){ const k = S.l8.pad, a = [(BED[0] + BED[2]) / 2, BED[3] + 
   return [a, [-23.4, -5.0], [-26.0, -7.4], [-29.0, -6.8], [PADS8.C[0] + 2.4, PADS8.C[1]]]; }
 function fork8Driver(c, dt){
   if (!fork8.o) { c.play('idle'); return; }
-  if (!c.seated8) { if (S.day && S.day.closing) return; if (c.state !== 'toFork8') { goTo(c, fork8.o.position.x + .9, fork8.o.position.z); c.state = 'toFork8'; } if (walk(c, dt)) { c.seated8 = true; c.state = 'driving8'; c.say = { text:'Beam truck\'s running, boss.', until:T + 2 }; } return; }
+  if (!c.seated8) { if (forkStandDown()) return; if (c.state !== 'toFork8') { goTo(c, fork8.o.position.x + .9, fork8.o.position.z); c.state = 'toFork8'; } if (walk(c, dt)) { c.seated8 = true; c.state = 'driving8'; c.say = { text:'Beam truck\'s running, boss.', until:T + 2 }; } return; }
   c.o.position.set(fork8.o.position.x, .45, fork8.o.position.z); c.o.rotation.y = fork8.o.rotation.y + Math.PI / 2; c.play('sit');
 }
 function updateFork8(dt){
   const L = S.l8, drv = staffOf('forklift').find(c => c.seated8); if (L.pad && M.store8 && !fork8.o) { fork8.o = put(inst('l4_forklift'), ...fork8Route()[0], 0); fork8.o.userData.dyn = true; fork8.state = 'park'; }
   if (!L.pad || !M.store8 || !drv) return;
   const route = fork8Route(), spd = 2.6 * (1 + [0, .15, .3, .5][Math.min(3, S.up.fork || 0)]);
-  if (fork8.state === 'park' && S.day && S.day.closing) { drv.seated8 = false; drv.state = 'idle'; drv.o.position.set(fork8.o.position.x + .7, 0, fork8.o.position.z); return; }   // parked at the whistle: he climbs down
+  if (fork8.state === 'park' && forkStandDown()) { drv.seated8 = false; drv.state = 'idle'; drv.o.position.set(fork8.o.position.x + .7, 0, fork8.o.position.z); return; }   // parked at the whistle (knocking-off or lunch): he climbs down
   if (fork8.state === 'park') { if (L.bed >= 2 && L.store < storeCap8) { fork8.load = Math.min(2, L.bed); L.bed -= fork8.load; syncBeams(); fork8.state = 'go'; fork8.i = 1; sfx('clank', .3); } return; }
   const dir = fork8.state === 'go' ? 1 : -1, tgt = route[fork8.i], p = fork8.o.position, dx = tgt[0] - p.x, dz = tgt[1] - p.z, d = Math.hypot(dx, dz);
   if (d < .05) { fork8.i += dir; if (fork8.i >= route.length) { L.store += fork8.load; fork8.load = 0; syncBeams(); fork8.state = 'back'; fork8.i = route.length - 2; } else if (fork8.i < 0) { fork8.state = 'park'; } return; }
@@ -7622,32 +7629,44 @@ function payAtGate(){ const pd = payDay(); if (!pd) return; const left = payNeed
 // ---- THE MESS AND THE SMOKERS' CORNER (build 0.41) ------------------------------------------------------------------------
 // Lunch is eaten indoors. The west end of the workshop, south of the office corner, is the crew's mess: formica tables of
 // four with tubular stacking chairs, made to the crew's size, in two rows with an aisle behind every chair and the way to
-// the desk kept clear north of them. A table is carried in as the crew grows (one for every four who eat, six at most: 24
-// places, Level 8's eighteen and Gus), and none is taken out when a man leaves. Everybody eats first, at his own place (the
-// same chair every day while it is free). Then the smokers take their tea out to the bench by the front wall, with the
-// sand bucket and the SMOKING AREA plate, and the talk goes round: the old days, the valley, the family, the works.
+// the desk kept clear north of them. Build 0.41c: the furniture is bound to the crew, a chair at a time. Everybody on the
+// payroll who eats in the mess has his own chair, carried in the day he is taken on: a table comes in with the first chair
+// that has no table to go to (four to a table), and when the six tables are full a chair goes at the head of each table
+// by the door (26 places: Level 8's crew of 24 on the floor, and Gus if he is still with us). Nothing is taken out when a
+// man leaves. Who eats here: the operators, loaders and helpers, the supervisors, the fitters, the foreman and the forklift
+// drivers (they park up at the whistle, as at knocking-off); the clerk has her sandwiches at her desk, by the telephone.
+// Everybody eats first, at his own place (the same chair every day while it is free). Then the smokers take their tea out
+// to the bench by the front wall, with the sand bucket and the SMOKING AREA plate, and the talk goes round: the old days,
+// the valley, the family, the works.
 const SEAT_BACK = .2;   // from the front of the bench to over its seat
 // table centres: two rows east-west, the pair by the door first. Across the room (z), from the front wall's inside face
-// (-2.80) to the desk (-8.08): a 0.55 m lane along the wall, a row of tables with their chairs (1.4 m), a 0.70 m aisle between
-// the rows' chair backs, the second row, and 0.30 m from it to where the owner stands at the desk (-7.15). Build 0.41b: the
-// rows sat 0.2-0.3 m nearer the wall, which left the lane and the aisle narrower than a man (0.54 m)
-const MESS_X = [-7.56, -8.78, -10.0], MESS_Z = [-4.05, -6.15];
+// (-2.80) to the end of the office partition (-7.30): a 0.65 m lane along the wall, a row of tables with their chairs
+// (1.30 m: a chair's back stands 0.65 m from the table's middle, its seat 0.46), a 0.65 m aisle between the rows' chair
+// backs, the second row, then 0.60 m past the partition's end, the way to the desk. The west end keeps 0.64 m to the
+// cupboard; the head chairs stand in the open floor inside the door. Build 0.41b: the rows sat 0.2-0.3 m nearer the wall,
+// which left the lane and the aisle narrower than a man (0.54 m); 0.41c: the second row clear of the partition's end
+const MESS_X = [-7.56, -8.78, -10.0], MESS_Z = [-4.10, -6.05], MESS_HD = .65, MESS_SIT = .46, MESS_SIDE = 24;
 const MESS_UNITS = MESS_X.flatMap(x => MESS_Z.map(z => [x, z]));
-// every place: where he sits (x, z, face) and where he walks to first (ax, az: behind his chair, in the aisle, or the spot itself)
+// every place, in the order the chairs are carried in: at each table the two on the aisle side first, then the two across
+// (so the lane by the wall and the way to the desk stay wide while they can), table by table from the door; then the head
+// chairs. (x, z, face): where he sits; (ax, az): where he walks to first, a body's width (.27) behind his chair's back
 const SEATS = [];
-MESS_UNITS.forEach(([ux, uz], u) => { for (const s of [1, -1]) for (const dx of [-.29, .29]) SEATS.push({ kind:'mess', u, x:ux + dx, z:uz + s * .5, face:s > 0 ? Math.PI : 0, ax:ux + dx, az:uz + s * .97, sit:true }); });   // he waits a body's width (.27) behind the chair's back
+MESS_UNITS.forEach(([ux, uz], u) => { const a = u % 2 ? 1 : -1; for (const s of [a, -a]) for (const dx of [-.29, .29]) SEATS.push({ kind:'mess', u, x:ux + dx, z:uz + s * MESS_SIT, face:s > 0 ? Math.PI : 0, ax:ux + dx, az:uz + s * (MESS_HD + .27), sit:true }); });
+for (const u of [0, 1]) { const [ux, uz] = MESS_UNITS[u]; SEATS.push({ kind:'mess', u, head:true, x:ux + .71, z:uz, face:-Math.PI / 2, ax:ux + 1.16, az:uz, sit:true }); }   /* at the east end, facing down the table */
+const MESS_N = SEATS.length;   // 26 places
 const SMOKE_C = [-9.7, -1.95];   // the middle of the smokers' corner: the men standing face it
 P.seats.forEach(s => SEATS.push({ kind:'smoke', x:s[0], z:s[1] - .05 - SEAT_BACK, face:0, ax:s[0], az:s[1] - .05, sit:true }));
 for (const [x, z] of [[-11.3, -1.85], [-7.75, -1.85], [-11.0, -1.2]]) SEATS.push({ kind:'smoke', x, z, face:null, ax:x, az:z, sit:false });
-const MESS_N = MESS_UNITS.length * 4, LUNCH_ROLES = ['operator', 'loader', 'helper'];
-const messEaters = () => [...staffObj.values()].filter(c => LUNCH_ROLES.includes(c.st.role) && c.st.posted !== false).length + (folk.get('gus') && !(S.gus && S.gus.retired) ? 1 : 0);
-const messTables = () => M.mess ? M.mess.n : 0;
+const eatsInMess = r => r !== 'clerk' && r !== 'electrician' && r !== 'cleaner';   // the clerk eats at her desk; the last two are not in the game (Bible 12.1)
+const messEaters = () => S.staff.filter(st => eatsInMess(st.role)).length + (folk.get('gus') && !(S.gus && S.gus.retired) ? 1 : 0);   // a chair for everybody on the payroll from the day he is taken on
+const messTables = () => M.mess ? M.mess.n : 0, messChairs = () => M.mess ? M.mess.c || 0 : 0;
+const messWant = () => Math.min(MESS_N, Math.max(1, S.messC || 0, messEaters()));   // the chairs the crew needs (none taken out)
 const seatTaken = (c, i) => [...staffObj.values(), ...folk.values()].some(o => o !== c && o.lunchI === i);
 const hashOf = s => [...String(s)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
 const isSmoker = c => c === folk.get('gus') || (!!c.st && hashOf(c.st.id ?? c.st.name) % 10 < 4);   // four in ten (1973), always the same men; Gus has his pipe
 const firstName = c => c === folk.get('gus') ? 'Gus' : String((c.st && c.st.name) || 'mate').split(' ')[0];
 const sayLine = (c, text, k = 3.2) => { c.say = { text, until:T + k }; };
-function messSeat(c){ const n = messTables() * 4, own = c.st ? c.st.messSeat : c.messSeat;
+function messSeat(c){ const n = messChairs(), own = c.st ? c.st.messSeat : c.messSeat;
   if (own != null && own < n && !seatTaken(c, own)) return own;
   for (let i = 0; i < n; i++) if (!seatTaken(c, i)) { if (c.st) c.st.messSeat = i; else c.messSeat = i; return i; }
   return -1; }
@@ -7670,10 +7689,11 @@ function lunchAt(c, dt){
   if (isSmoker(c) && dayMin() >= LUNCH[0] + 11 && dayMin() < LUNCH[1] - 5 && T - (c.ateAt || T) > 6 && !(c.say && c.say.until > T)) { const j = smokeSpot(c);
     if (j >= 0) { leaveSeat(c); c.lunchI = j; c.lunch = 'go'; goSeat(c); if (Math.random() < .5) sayLine(c, pick(['Just nipping out for a smoke.', 'Coming out for one?', 'Time for a quick one.', 'I\'ll take my tea outside.']), 2.4); } }
 }
+const LUNCH_BUSY = ['arrive', 'pour', 'fill', 'cleaning', 'toJob', 'fixing', 'toService', 'service', 'follow', 'talking', 'toTraining', 'training'];
 function lunchStep(c, dt){
   if (!lunchTime()) { if (c.lunch) { leaveSeat(c); c.lunch = null; c.lunchI = undefined; c.state = 'idle'; c.path = null; c.task = null; c.say = { text:pick(['Right, back to it.', 'Back to work.', 'That hit the spot.']), until:T + 2 }; } return false; }
   if (!c.lunch) { const r = c.st.role;
-    if (!LUNCH_ROLES.includes(r) || c.st.posted === false || c.stack.length || c.trolley || (c.tplanks && c.tplanks.length) || ['arrive', 'pour', 'fill', 'cleaning'].includes(c.state)) return false;
+    if (!eatsInMess(r) || c.st.posted === false || c.seated || c.seated8 || c.stack.length || c.trolley || (c.tplanks && c.tplanks.length) || LUNCH_BUSY.includes(c.state)) return false;   /* what is in hand is finished first: a fitter's repair, a forklift parked, a new supervisor led to his post */
     releaseCart(c); c.state = 'lunch'; if (cartHome(c, dt)) return true;
     takeSeat(c); c.state = 'lunch'; c.task = null; }
   lunchAt(c, dt); return true;
@@ -7705,13 +7725,21 @@ function buildMess(){
   const plate = board(textTex([['SMOKING AREA', 40, 36], ['ENDS IN THE BUCKET PLEASE', 15, 66, 500]], 256, 84, { bg:'#f2efe6', fg:'#1b1408', border:'#2e6b3a', bw:6 }), .56, .19); plate.position.set(-11.0, 1.1, -2.46); plate.userData.dyn = true; world.add(plate);
   M.mess = { g, n:0, top, frame, chairF, chairS, mugs, pots, papers };   // the tables go in on the first tick (syncMess), once the yard is all built
 }
-// a table for every four who eat (never fewer than one, never taken away): shown, boxed, and the walking ways planned round it
-function syncMess(){ const m = M.mess; if (!m) return; const want = Math.min(MESS_UNITS.length, Math.max(1, S.messN || 0, Math.ceil(messEaters() / 4)));
-  if (want === m.n) return; const grew = m.n > 0 && want > m.n; m.n = want; S.messN = want;
-  m.top.count = m.frame.count = m.pots.count = m.papers.count = want; m.mugs.count = want * 2; m.chairF.count = m.chairS.count = want * 4;
-  for (let u = 0; u < MESS_UNITS.length; u++) { const [x, z] = MESS_UNITS[u], k = 'mess' + u, b = [x - .61, z - .7, x + .61, z + .7];
-    if (u < want) { if (!COL.has(k)) { addCol(b, k); if (owner) solidAppeared(b); } } else COL.delete(k); }
-  rebuildNav(); if (grew) toast(`Another table and four chairs carried into the mess: room for ${want * 4} at lunch.`, ''); }
+// the box round a table and the chairs it has: a side with no chair yet ends at the table's edge, so the lane, the aisle
+// and the way to the desk stay as wide as the furniture lets them
+function messBox(u, n){ const [x, z] = MESS_UNITS[u], k = Math.max(0, Math.min(4, n - u * 4)), near = k >= 1 ? MESS_HD : .37, far = k >= 3 ? MESS_HD : .37, head = n > MESS_SIDE + u;
+  return u % 2 ? [x - .61, z - far, x + (head ? .89 : .61), z + near] : [x - .61, z - near, x + (head ? .89 : .61), z + far]; }   // the aisle side: north of the second row, south of the first
+// a chair for everybody who eats (never fewer than one, none taken out when a man leaves), a table for every four chairs,
+// then the head chairs: shown, boxed, and the walking ways planned round them
+function syncMess(){ const m = M.mess; if (!m) return;
+  if (S.messC == null && S.messN) S.messC = S.messN * 4;   // a save from build 0.41: its tables came with four chairs each
+  const want = messWant(); if (want === m.c) return;
+  const was = m.c || 0, t0 = m.n || 0, n = Math.ceil(Math.min(want, MESS_SIDE) / 4); m.c = want; m.n = n; S.messC = want; S.messN = n;
+  m.top.count = m.frame.count = m.pots.count = m.papers.count = n; m.mugs.count = n * 2; m.chairF.count = m.chairS.count = want;
+  for (let u = 0; u < MESS_UNITS.length; u++) { const k = 'mess' + u;
+    if (u < n) { const b = messBox(u, want), o = COL.get(k); if (!o || o.some((q, j) => q !== b[j])) { COL.set(k, b); if (owner) solidAppeared(b, c => c.lunch === 'sit' || c.lunch === 'eat'); } } else COL.delete(k); }   // whoever sits at his place stays sat
+  rebuildNav(); if (!was || want <= was) return; const add = want - was, nt = n - t0, ch = add > 1 ? `${add} chairs` : 'a chair';
+  toast(nt ? `${nt > 1 ? nt + ' tables' : 'A table'} and ${ch} carried into the mess: ${want} places at lunch.` : `${add > 1 ? ch[0].toUpperCase() + ch.slice(1) : 'Another chair'} carried into the mess: ${want} places at lunch.`, ''); }
 // the talk at lunch: now and then a man at a table or out at the bench says something and another answers him
 const MEMORIES = ['Remember the winter the river froze, {n}? We skated to school on it.', 'My dad worked the old pit forty years. Never once late.',
   'First pay packet I ever had, I bought my mam a new kettle.', 'Courted my missus at the Welfare dances. Still the best dancer in the valley.',
@@ -8923,7 +8951,7 @@ async function boot(){
   // a new game opens on the grandfather's letter, then Gus at the gates
   if (!S.letter) { S.letter = true; story({ kind:'letter' }); meet('gus'); save(); }
   else { loginCalendar(); restoreNight(); }
-  window.__iv = { PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
+  window.__iv = { PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
     COL, NAV, findPath, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
 }
 boot().catch(e => { $('loading').innerHTML = `<div style="padding:24px;color:#aab0b7">The workshop could not load: ${e.message}</div>`; console.error(e); });

@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (7 Dec 2026, build 0.41, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
+# Handover: where Iron Valley stands (7 Dec 2026, build 0.41c, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
 
 Read this first when continuing in a new session.
 
@@ -263,7 +263,7 @@ Seventh round, build 0.41 (the user's four L1-L2 pictures; test `tools/fixes044.
   - The west end of the workshop is the mess: formica tables of four with tubular chairs (`buildMess`, instanced).
     - `MESS_UNITS` gives six tables in two rows, with an aisle behind every chair and the way to the desk kept clear.
     - The room starts with one table. One is carried in for every four who eat (operators, loaders, helpers and Gus;
-      `messEaters()`), with a toast. The count never shrinks (`S.messN`).
+      `messEaters()`), with a toast. The count never shrinks (`S.messN`). (0.41c: a chair at a time, below.)
     - Each man keeps his own chair while it is free (`st.messSeat`). He steps out to the aisle before he walks
       (`leaveSeat`).
     - At lunch the workshop roof lifts from the door step, so the camera sees the room (`M.wsFade`).
@@ -285,6 +285,41 @@ Seventh round, build 0.41 (the user's four L1-L2 pictures; test `tools/fixes044.
     saw 2's bench at its operator's spot).
   - Trees are checked by their trunk box (the crowns hang above head height).
 - To check anything a person might walk through: `MIN=3 node tools/solid_audit.mjs <url> l4|l6|l8`, and `layout_lint`.
+
+Build 0.41b (same pictures, after the regression):
+
+- The frontage wicket and the works wicket open square to the fence (they stopped at 72 degrees, and with open leaves
+  solid that left 0.39 m of a 0.70 m opening). A leaf is boxed the moment it comes to rest open and unboxed as it starts
+  to swing shut (`leafBoxes()`, called from `updateGates`).
+- Gaps the walk graph took but a body (0.54 m) could not pass are closed or widened: the timber rack moved 0.25 m west
+  (`P.timber`), and two filler boxes, `genBack` behind the generator and `xfGap` by the transformer.
+- `solid_audit` also lists work spots in `P` nobody can reach from the owner, and every walking link that runs through a
+  gap narrower than a body (vehicles left out). It rebuilds the walk graph first, as the game's first tick does.
+
+Build 0.41c (the user: "chairs and tables bound with unlock throughout, according to needs"):
+
+- **A chair for everybody who eats, carried in the day he is taken on.** `messEaters()` counts `S.staff` whose role eats
+  in the mess (`eatsInMess`: everybody but the clerk, who has her sandwiches at her desk) and Gus until he retires.
+  - `messWant()` = that count, never fewer than one, never fewer than before (`S.messC`; a 0.41 save gets `messN * 4`).
+  - A table comes with the first chair that has no table (four to a table, six tables), then a chair at the head of each
+    of the two tables by the door: 26 places. Level 8's floor at most: 7 operators, 2 supervisors, 5 loaders, 4 helpers,
+    3 fitters, 2 forklift drivers and the foreman, 24, and Gus if the farewell was never held.
+  - `SEATS` is in the order the chairs come: at each table the two on the aisle side first (the wall lane and the way
+    to the desk stay wide), then the two across; the head chairs last. The instanced chairs simply show the first
+    `messChairs()`.
+  - Each table's box is only as deep as the chairs it has (`messBox(u, n)`); a box that grows does not push out the man
+    sitting at it (`solidAppeared(b, skip)`). The walk graph takes only the places behind chairs that are there.
+  - A toast for each chair or table carried in; the office's Staff tab says how many tables and chairs the mess has.
+- **Spacing:** rows at z -4.10 and -6.05, chairs' backs 0.65 m from a table's middle, seats 0.46 m. A 0.65 m lane by the
+  front wall, a 0.65 m aisle, 0.60 m past the end of the office partition (the second row had pinched it to 0.50 m).
+- **Who eats:** operators, loaders, helpers, supervisors, fitters, the foreman and forklift drivers. A fitter finishes
+  the repair in hand and a new supervisor being led to his post comes when he is free (`LUNCH_BUSY`).
+  - Forklifts stand down at the lunch whistle as at knocking-off (`forkStandDown()`): an empty one turns for its bay, a
+    loaded one finishes its drop, and parked the driver climbs down ("Parked up. Dinner time.") and goes in. At 12:30 he
+    climbs back on. The same for the beam forklift.
+- `fixes044` checks the chairs (three, then six with the second table's box on its aisle side only, then eight with a
+  fitter and a supervisor and none for a clerk), the 26-place room (room for a body all the way to every place and the
+  desk), and Level 4's forklift parking for lunch and the driver back on at 12:30.
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**

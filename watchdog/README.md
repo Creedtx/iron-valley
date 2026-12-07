@@ -183,6 +183,12 @@ Build 0.41, from a player's four Level 1-2 pictures (`tools/fixes044.mjs`):
   office front. A man in his chair stands inside his table's box on purpose. The `inWall` and `height` rules already
   pass anybody whose `c.lunch` is set, and the lunch count reads the same field.
 
+Build 0.41c: the mess has a chair for each who eats in it, carried in the day he is taken on. Everybody on the floor eats
+there now, the fitters, supervisors, foreman and forklift drivers too (the clerk at her desk). The forklifts park at the
+lunch whistle as at knocking-off and their drivers climb back on at 12:30, so a forklift standing in its bay over lunch
+is meant. The lunch count at 12:15 (`info.lunch`) should now read the whole floor crew, less a fitter at a repair or a
+driver still finishing a drop.
+
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 
 The first report here (`reports/2026-12-01/`) is the run made just before the last fix (the owner's walk out at the
