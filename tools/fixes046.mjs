@@ -4,6 +4,7 @@
 // Also from that run: Rusty Pike stood stuck behind his Level 4 stall at 17:00 (his way out ran straight through it), and
 // a retired Gus was still in the yard when the gates shut (they did not wait for him; his visits ran into the evening),
 // and Ada Finch walked home straight through the kerbs of dock 2's ramp (Level 5, her corner plot not yet sold).
+// And the Level 8 forklift drove its driver through the bush on its way to the beam store at pad A.
 //   node tools/fixes046.mjs <url> l1|l4|l5|l8
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs'; import path from 'node:path';
@@ -80,5 +81,15 @@ if (mode === 'l5') { const ar = await ev(() => { const v = window.__iv, S = v.S;
   check(!ar.none && !ar.bad.length, `Ada and Vera walk home and back without touching a wall (${(ar.bad || []).slice(0, 3).join('; ') || 'clear'})`);
   check(ar.shutVis === '', `they are gone before the gates shut (in sight: ${ar.shutVis})`);
   check(ar.back === 1, `in the morning they are back at their places (${ar.at})`); }
+// 6. Level 8, the beam store at pad A: nothing solid in the forklift's lane (a bush stood in it)
+if (mode === 'l8') { const fr = await ev(() => { const v = window.__iv, S = v.S, L = S.l8; while (v.cardOpen) v.nextCard(); S.cash = Math.max(S.cash, 1e6); L.zonesShown = true; L.pad = null; v.chooseStore('A'); v.closeOffice(); let n = 0;
+    while (!(v.M.storeBuilder && v.M.storeBuilder.state === 'build') && n++ < 20000) { if (v.cardOpen) v.nextCard(); v.step(.1); }
+    if (v.M.storeBuilder) { L.padT = 23.9; for (let i = 0; i < 40 && !v.fork8.o; i++) v.step(.05); }
+    if (!v.fork8.o) return { none:true, st:v.M.storeBuilder && v.M.storeBuilder.state };
+    const route = v.fork8Route(), hit = new Set();
+    for (let i = 1; i < route.length; i++) { const [ax, az] = route[i - 1], [bx, bz] = route[i], d = Math.hypot(bx - ax, bz - az), m = Math.ceil(d / .1), nx = -(bz - az) / d, nz = (bx - ax) / d;
+      for (let j = 0; j <= m; j++) for (const off of [-.5, 0, .5]) { const k = v.wallAt(ax + (bx - ax) * j / m + nx * off, az + (bz - az) * j / m + nz * off); if (k && /^solid\d+$/.test(k)) hit.add(k); } }
+    return { hit:[...hit], bushes:v.scene.getObjectsByProperty ? null : null }; });
+  check(!fr.none && !fr.hit.length, `nothing solid stands in the Level 8 forklift's lane to pad A (${fr.none ? 'no forklift: ' + fr.st : fr.hit.join(', ') || 'clear'})`); }
 check(!errs.length, `no page errors (${errs.slice(0, 2).join(' | ')})`);
 console.log(fail.length ? `FAILED ${fail.length}` : 'ALL PASS'); await b.close(); process.exit(fail.length ? 1 : 0);
