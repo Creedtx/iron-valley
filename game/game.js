@@ -4275,7 +4275,7 @@ function updateGus(dt){
   gusVisitTick(); const g = folk.get('gus'); if (!g || !S.tutDone) return;
   g.old = true; g.wait = Math.max(0, (g.wait || 0) - dt);
   if (S.gus.retired) { gusVisit(g, dt); return; }
-  if (S.level >= 5 && S.gus.partyDue && !S.gus.retired && !S.gus.party && isFriday() && dayMin() >= 578 && !(S.day && S.day.closing) && !cardOpen) { S.gus.party = 1; toast('Friday, the last afternoon: the crew downs tools for Gus Mallory\'s farewell.', 'gold'); }
+  if (S.level >= 5 && S.gus.partyDue && !S.gus.retired && !S.gus.party && isFriday() && dayMin() >= 578 && (dayMin() >= 582 || !payQueueBusy()) && !(S.day && S.day.closing) && !cardOpen) {   /* the packets first: the line at the hatch is let finish, to 16:42 at the latest (the party is over by the whistle) */ S.gus.party = 1; toast('Friday, the last afternoon: the crew downs tools for Gus Mallory\'s farewell.', 'gold'); }
   if (S.level >= 5 && !S.gus.told && !cardOpen && S.time - (S.l5.t0 || 0) > 40) { S.gus.told = true; story({ kind:'gusnews' }); return; }
   if (S.gus.party) { gusParty(g, dt); return; }
   if (S.order && !S.order.briefed && S.order.qty && gusOnSaw() === g && owner && owner.o.visible && dist2(owner.o, [g.o.position.x, g.o.position.z]) < 1.9) { briefOrder(owner); gusSay(g, 'Right you are. I\'ll get cutting.', 2.4); }   // the owner walks over and tells him
@@ -7613,6 +7613,7 @@ const payDay = () => S.day && S.day.pay && S.day.pay.n === dayNo() ? S.day.pay :
 const estatePays = () => S.level <= 4;   // v2.0 18.2: the weekly accounts start at Level 5
 const payNeeded = () => S.staff.filter(st => st.posted !== false);
 const ownerAtHatch = () => !!owner && near(owner.o, PAY_AT, .62) && !trip;
+const payQueueBusy = () => !!(S.restored.hatch && payDay() && [...staffObj.values()].some(c => c.pay));   // somebody is in the line at the wages hatch
 function buildHatch(){
   if (M.hatch) return M.hatch; const g = new THREE.Group(); g.userData.dyn = true; g.position.set(PAY_AT[0], 0, -2.5); world.add(g);
   const olive = new THREE.MeshStandardMaterial({ color:'#55613a', roughness:.8 }), dark = new THREE.MeshStandardMaterial({ color:'#2b2a24', roughness:.9 }), wood = new THREE.MeshStandardMaterial({ color:'#8a6a44', roughness:.85 });
