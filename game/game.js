@@ -5385,6 +5385,7 @@ function buildWorksCrossing(){ if (M.zebra2) return; const g = new THREE.Group()
   for (const x of [WW[0]]) { put(inst('env_gate_post'), x, Z1, 0).userData.dyn = true; addCol([x - .2, Z1 - .2, x + .2, Z1 + .2], 'wwPost' + x); }
   gateLeaf(WW[0] + .22, Z1, (WW[1] - WW[0]) - .44, Math.PI / 2, 0, std('#6b4a2e', .85));   // it swings in, into the yard, right back square to the fence
   M.frontShut = [...(M.frontShut || []), [WW[0] + .2, Z1 - .12, WW[1] - .2, Z1 + .12]];
+  clearMouth(WW[0], WW[1], Z1);   // the bush by the pavement that reached across the wicket's mouth
   // the zebra and its two Belisha beacons (the north one off the walkway, the south one by the plot's fence)
   const white = decal(new THREE.MeshLambertMaterial({ color:'#efeae0' }), 3), x0 = XC2 - .75, x1 = XC2 + .75;
   for (let z = ROAD_Z - 1.75; z < ROAD_Z + 1.75; z += .5) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, .28), white); m.rotation.x = -Math.PI / 2; m.position.set(XC2, .012, z + .14); m.renderOrder = 3; g.add(m); }
@@ -6001,11 +6002,15 @@ function openGap(x0, x1, z){   // a gateway in a fence line: its panels come dow
     o.scale.x *= (kb - ka) / (b - a); o.position.x += (ka + kb) / 2 - (a + b) / 2; }
   for (const [k, b] of [...COL]) { if (b[1] > z + .35 || b[3] < z - .35 || b[3] - b[1] > .8 || b[0] >= x1 || b[2] <= x0) continue; COL.delete(k); if (b[0] < x0) addCol([b[0], b[1], x0, b[3]], k + 'L'); if (b[2] > x1) addCol([x1, b[1], b[2], b[3]], k + 'R'); }
   for (const x of [x0, x1]) { put(inst('env_gate_post'), x, z, 0).userData.dyn = true; addCol([x - .2, z - .2, x + .2, z + .2]); }
-  // build 0.41d: weeds, tufts and bushes growing in the new gateway's mouth are cleared (Level 8's back gate had a clump of
-  // weeds 0.9 m tall standing in it)
+  clearMouth(x0, x1, z);
+}
+// build 0.41d: weeds, tufts and bushes growing in a new gateway's mouth, 1.2 m either side of the fence, are cleared (Level 8's
+// back gate had a clump of weeds 0.9 m tall standing in it; at Level 5 the works wicket was cut beside a bush, solid since
+// 0.41, that reached across its mouth and the zebra's landing, so the morning crew waited inside it and were pushed behind it)
+function clearMouth(x0, x1, z){ const bb = new THREE.Box3();
   for (const o of [...world.children]) { const n = o.name || ''; if (!/weed|grass|tuft|bush|nettle/.test(n) || !o.visible || o.position.x < x0 - 2.5 || o.position.x > x1 + 2.5 || Math.abs(o.position.z - z) > 2.5) continue;
     unbake(o); bb.setFromObject(o); if (bb.max.x > x0 + .05 && bb.min.x < x1 - .05 && bb.max.z > z - 1.2 && bb.min.z < z + 1.2) o.visible = false; }
-  bakeWatch();
+  bakeWatch(); solidProps();   // a cleared bush gives up its box at once
 }
 function buildLevel8(){
   if (M.l8Built) return; M.l8Built = true; if (!M.furnLight) { M.furnLight = new THREE.PointLight('#ff8a30', 0, 14, 1.6); M.furnLight.position.set(FURN_DOOR[0], 1.6, FURN_DOOR[1] + 1.2); scene.add(M.furnLight); } const g = new THREE.Group(); g.userData.dyn = true; world.add(g); M.l8 = g;
