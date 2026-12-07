@@ -353,7 +353,7 @@ Build 0.41d (the user: the low-loader set the new Level 4 forklift down by the f
   the release then threw on an empty place: `fixes040`).
 - Watch for: one sim run of build 0.41c stalled at Levels 2-3 with the owner's car trip stuck in its `wait` phase and the
   lorry held at `arrive` (each waiting on the other at the gate); the regression's full sim once left Level 6 at $13.6K.
-  Neither came back in five runs of 0.41d (Levels 1-3 three times, 1-6, 1-8). The sim's debug line (`SIMDBG=1`) now
+  Neither came back in five runs of 0.41d (Levels 1-3 three times, 1-6, and 1-8: all eight levels on target). The sim's debug line (`SIMDBG=1`) now
   shows the trip phase (`tp`), the car (`car`) and the gate holder (`gh`), so a repeat says which side holds the gate.
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
