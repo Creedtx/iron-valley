@@ -345,6 +345,16 @@ Build 0.41d (the user: the low-loader set the new Level 4 forklift down by the f
   now lets the line at the hatch finish (`payQueueBusy()`), to 16:42 at the latest so it is over by the whistle;
   anybody still unpaid gets his packet at the gate. `level5` checks the wages paid (`S.l5.wagesPaid`), not the cash
   (a sale during the pay run had made it fail).
+- Found by the regression: the works wicket (Level 5 on) was cut beside a pavement bush, solid since 0.41, that reached
+  0.3 m across its mouth and the zebra's landing; the morning crew's waiting places were inside it and the crowd pushed
+  a man into the gap between it and the fence (`fixes039`). `openGap`'s clearing is now `clearMouth(x0, x1, z)`, used for
+  the wicket too; a cleared bush gives up its box at once (`solidProps()`).
+- The timber trolley loads a plank from the count even when the drawn stack is short (a test set `S.store` straight and
+  the release then threw on an empty place: `fixes040`).
+- Watch for: one sim run of build 0.41c stalled at Levels 2-3 with the owner's car trip stuck in its `wait` phase and the
+  lorry held at `arrive` (each waiting on the other at the gate); the regression's full sim once left Level 6 at $13.6K.
+  Neither came back in five runs of 0.41d (Levels 1-3 three times, 1-6, 1-8). The sim's debug line (`SIMDBG=1`) now
+  shows the trip phase (`tp`), the car (`car`) and the gate holder (`gh`), so a repeat says which side holds the gate.
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**
