@@ -417,6 +417,15 @@ Build 0.41f (found by the 8 Dec regression; test `tools/fixes047.mjs <url> l1|l4
   The customer now walks 6 m in and 6 m out through the middle of the gateway. Over every pair of work spots (probe
   `tools/_probe_paths.mjs`, not committed): detours of 3 m or more cut by 37% (Level 1), 30% (4), 22% (5) and 27% (8),
   Level 5's 312 unreachable pairs all reachable, no leg through a wall. The 12:30 step is no slower.
+- **One sight test through the route search.** Found by the regression on the first 0.41f (fixes037): Bolt running to
+  welcome the owner home went to and fro beside a lamp post at Level 4 and never reached him. Each new plan (every 0.4 s)
+  picked its start among the way points in sight at 0.12 m, but the smoothing that skips a way point behind the walker
+  tested the next one at 0.15 m, and the post stood 0.13 m from that line, so every plan sent him back to the point he had
+  just passed. The start and far-end smoothing and findPath's first test (the goal in plain sight) all use 0.12 m now, as
+  the way points at either end always have. Bolt reaches the owner in 4.4 s.
+- `fixes047` checks the gate customer's way in and out (Levels 1, 4, 5, 8), that no planned walk between the work spots
+  crosses a wall, and walks a sample of routes asking the way again every 0.8 m: each must arrive within 1.3 times the
+  distance first planned. That check fails on the build before the smoothing fix, at Bolt's lamp post.
 - `workday`'s "the saw starts for the customer at the gate" counts the crates cut while he walks in (the saw starts as he
   is seen coming, by design).
 
