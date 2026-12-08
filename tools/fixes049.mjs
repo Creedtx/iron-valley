@@ -26,7 +26,8 @@ const r = await ev(async wxk => { const v = window.__iv, S = v.S; while (v.cardO
   const w = v.veraWalk; if (!w) return { err:'no Vera' };
   const fo = v.P.frontOut, fz = v.siteBounds()[3], out = [];
   const pts = [[-9.5, 13.9], [-8.9, 13.9], [-8.3, 13.9], [-7.7, 13.9], [-8.3, 13.95], [-8.9, 14.0], [-8.3, 13.83]];
-  for (let i = 0; i <= pts.length - (wxk === 'snow' ? 0 : 1); i++) {   // the lorry once, in the snow: after that it stands in its bay const lorry = i === pts.length, at = lorry ? [-8.3, 13.9] : pts[i], c = w.c;
+  for (let i = 0; i <= pts.length - (wxk === 'snow' ? 0 : 1); i++) {   // the lorry once, in the snow: after that it stands in its bay
+    const lorry = i === pts.length, at = lorry ? [-8.3, 13.9] : pts[i], c = w.c;
     c.o.position.set(at[0], 0, at[1]); w.st = 'in'; w.t = 0; c.path = v.findPath(at[0], at[1], fo[0], fo[1]); c.goal = fo.slice(); c.wd = null;
     let px = at[0], pz = at[1], legWall = null; for (const q of c.path) { const k = v.wallCrossKey(px, pz, q[0], q[1]); if (k && !legWall) legWall = k; px = q[0]; pz = q[1]; }
     const first = c.path.slice(0, 2).map(q => q.map(e => +e.toFixed(2)));
