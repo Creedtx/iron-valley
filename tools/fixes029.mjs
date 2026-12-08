@@ -42,10 +42,12 @@ check(await ev(() => { const v = window.__iv; return new Set(v.carts.map(k => k.
 // office hours
 await ev(() => { const v = window.__iv, S = v.S; S.order = null; S.call = null; S.time = v.dayNo() * v.DAY_S + 585; });
 await run(25); check(await ev(() => !window.__iv.S.call && !window.__iv.officeHours()), 'no call rings after 16:40 (no lorry could come today)');
-await ev(() => { const v = window.__iv, S = v.S; S.time = v.dayNo() * v.DAY_S + 560; S.call = { qty:10, pq:0, tq:0, client:'Test Ltd', pay:100, deadline:300 }; });
-await run(1); check(await ev(() => !!(window.__iv.S.call || window.__iv.S.order)), 'a call in office hours stays on the line (or is taken)');
-await ev(() => { const v = window.__iv; v.S.time = v.dayNo() * v.DAY_S + 581; }); await run(.5);
-check(await ev(() => !window.__iv.S.call), 'at 16:40 the caller hangs up and will ring back in the morning');
+// the whistle went during that run: let the evening finish (the game's own frames run between these steps, and after the
+// whistle it rightly hangs up on any caller), then ring at 16:20 the next day
+await run(90, '!S.day.closing'); const oh0 = await ev(() => { const v = window.__iv, S = v.S; S.order = null; S.time = v.dayNo() * v.DAY_S + 560; S.call = { qty:10, pq:0, tq:0, client:'Test Ltd', pay:100, deadline:300 }; return v.officeHours(); });
+await run(1); check(oh0 && await ev(() => !!(window.__iv.S.call || window.__iv.S.order)), 'a call in office hours stays on the line (or is taken)');
+// a fresh call still on the line at 16:41, the game stepped directly (the run helper would answer it)
+check(await ev(() => { const v = window.__iv, S = v.S; S.order = null; S.time = v.dayNo() * v.DAY_S + 581; S.call = { qty:10, pq:0, tq:0, client:'Late Ltd', pay:100, deadline:300 }; const on = !!S.call; for (let i = 0; i < 10; i++) v.step(.05); return on && !S.call && !S.order; }), 'at 16:40 the caller hangs up and will ring back in the morning');
 await ev(() => { const v = window.__iv, S = v.S; S.order = null; S.call = null; S.time = v.dayNo() * v.DAY_S + 200; }); await run(300, 'S.call || S.order');
 check(await ev(() => { const v = window.__iv; return !!(v.S.call || v.S.order) && v.officeHours(); }), 'in the morning the phone rings again');
 await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); if (v.S.call) v.acceptCall(); v.closeOffice(); v.S.order = null; });
