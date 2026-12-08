@@ -60,6 +60,10 @@ just before CAMERA. Test: `node tools/prologue.mjs <url> <outdir> [play|skip|old
   newspaper is laid out wide (CSS `@media (max-height:520px) and (min-aspect-ratio:4/3)`). Cameras keep clear of the verge
   pine at (-6, 21), the desk lamp (-8.54, 1.06, -8.51) and the walkers' paths. The phone is at (-9.45, .84, -8.37) on the
   desk; the film lays its own handset over it, which rattles while it rings.
+- The far set's hand-built meshes (the hill ring and the river strip) are wound to face up; both use the default front side,
+  so a mesh wound the other way is invisible from above and shows only its undersides (it once left a pale band of hill
+  backs in the sky and trees floating in the mist). Check a new hand-built mesh from a high camera and a low one, with the
+  fog off.
 
 ## Done in build 0.20b (fixes from phone play, whole-game audit)
 - Gate customers: when the pallet or pipe rack is empty, the owner (and Gus) serve from the warehouse stock

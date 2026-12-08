@@ -9265,13 +9265,13 @@ function proBuild(){
       const f = Math.abs(Math.sin(Math.floor(cx / 46) * 12.9898 + Math.floor(cz / 38) * 78.233) * 43758.5453) % 1; c.set(fields[Math.floor(f * fields.length)]);
       if (cy > 18) c.lerp(moor, clamp((cy - 18) / 40, 0, 1)); if (cy > 70) c.lerp(rock, clamp((cy - 70) / 80, 0, .8)); c.lerp(hz, clamp((d - 300) / 1300, 0, .55));
       for (const P_ of [A, Bv, C]) { pos.push(...P_); col.push(c.r, c.g, c.b); } };
-    for (let i = 0; i < N; i++) for (let j = 0; j < RAD.length - 1; j++) { const a = pt(i, j), b = pt(i + 1, j), cc = pt(i + 1, j + 1), d = pt(i, j + 1); tri(a, d, cc); tri(a, cc, b); }
+    for (let i = 0; i < N; i++) for (let j = 0; j < RAD.length - 1; j++) { const a = pt(i, j), b = pt(i + 1, j), cc = pt(i + 1, j + 1), d = pt(i, j + 1); tri(a, cc, d); tri(a, b, cc); }   // wound to face up: the camera is always above the hillsides it looks at
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors:true, flatShading:true })); m.receiveShadow = false; far.add(m); B.hills = m; }
   // the river, with a stone bridge for Mill Road and a girder bridge for the railway
   { const pts = PRO_RIVER.map(([x, z]) => PV(x, 0, z)), curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = 360, pos = [], idx = [];
     for (let i = 0; i <= N; i++) { const p = curve.getPointAt(i / N), tg = curve.getTangentAt(i / N), nx = -tg.z, nz = tg.x, w = 3.6, inField = Math.abs(p.x - 5) < 109 && Math.abs(p.z) < 109;
-      for (const sd of [-1, 1]) { const x = p.x + nx * w * sd, z = p.z + nz * w * sd; pos.push(x, inField ? -.035 : Math.max(-.035, proHillH(x, z) + .12), z); } if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); } }
+      for (const sd of [-1, 1]) { const x = p.x + nx * w * sd, z = p.z + nz * w * sd; pos.push(x, inField ? -.035 : Math.max(-.035, proHillH(x, z) + .12), z); } if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } }   // wound to face up
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const water = new THREE.Mesh(g, proStd('#7e98a6', .22, .05, { emissive:'#24323b', polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4 })); water.receiveShadow = true; far.add(water); B.water = water;
     const stone = [], gr = new THREE.Color('#8d8678');
