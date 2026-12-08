@@ -45,5 +45,24 @@ const len = (pth, a) => { let L = 0, px = a[0], pz = a[1]; for (const [x, z] of 
       if (c.path.cut) continue; let px = a[0], pz = a[1]; for (const [x, z] of c.path) { const k = v.wallCrossKey(px, pz, x, z); if (k) { wall++; ex ||= `${a} -> ${b} through ${k}`; } px = x; pz = z; } }
     return { n, wall, ex }; });
   check(r.wall === 0, `${r.n} walks between the work spots, ${r.wall} legs through a wall${r.ex ? ' (' + r.ex + ')' : ''}`); }
+// 4. walking a route and asking the way again every 0.8 m (the dog asks every 0.4 s, at a trot): he still arrives, in about the
+//    distance first planned (Bolt went to and fro beside a lamp post at Level 4, sent back to the way point behind him on
+//    every new plan, and never reached the owner)
+{ const r = await ev(() => { const v = window.__iv, lim = v.siteBounds(), spots = [], seen = new Set();
+    for (const q of Object.values(v.P)) { if (!Array.isArray(q) || q.length < 2 || typeof q[0] !== 'number' || typeof q[1] !== 'number') continue;
+      const x = q[0], z = q[q.length === 3 ? 2 : 1]; if (x < lim[0] || x > lim[1] || z < lim[2] || z > lim[3] || v.wallAt(x, z)) continue;
+      const k = x.toFixed(1) + ',' + z.toFixed(1); if (!seen.has(k)) { seen.add(k); spots.push([x, z]); } }
+    let n = 0, late = 0, ex = null;
+    for (let i = 0; i < spots.length; i += 2) for (let j = 1; j < spots.length; j += 9) { const a = spots[i], g = spots[(j + i) % spots.length]; if (Math.hypot(g[0] - a[0], g[1] - a[1]) < 3) continue;
+      const c = { o:{ position:{ x:a[0], z:a[1] } } }; v.goTo(c, ...g); if (c.path.cut) continue; n++;
+      let L0 = 0, qx = a[0], qz = a[1]; for (const [x, z] of c.path) { L0 += Math.hypot(x - qx, z - qz); qx = x; qz = z; }
+      let px = a[0], pz = a[1], path = c.path.slice(), walked = 0, ok = false;
+      while (walked < L0 * 1.3 + 2) { if (!path.length) { ok = true; break; } const [tx, tz] = path[0], d = Math.hypot(tx - px, tz - pz);
+        if (d <= .8) { walked += d; px = tx; pz = tz; path.shift(); if (!path.length) { ok = true; break; } }
+        else { px += (tx - px) / d * .8; pz += (tz - pz) / d * .8; walked += .8; }
+        const c2 = { o:{ position:{ x:px, z:pz } } }; v.goTo(c2, ...g); if (c2.path.cut) break; path = c2.path.slice(); }
+      if (!ok) { late++; ex ||= `${a.map(q => q.toFixed(1))} -> ${g.map(q => q.toFixed(1))}: planned ${L0.toFixed(1)} m, at (${px.toFixed(2)}, ${pz.toFixed(2)}) after ${walked.toFixed(1)} m`; } }
+    return { n, late, ex }; });
+  check(r.late === 0, `${r.n} routes walked, asking the way again every 0.8 m: ${r.late} did not arrive${r.ex ? ' (' + r.ex + ')' : ''}`); }
 check(!errs.length, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
 console.log(fail.length ? `${fail.length} FAILED` : 'ALL PASS'); await b.close(); process.exit(fail.length ? 1 : 0);

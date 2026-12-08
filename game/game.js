@@ -774,11 +774,13 @@ function findPath(x, z, tx, tz){
     const part = [[NAV[b].x, NAV[b].z]]; let k = b; while (came.has(k)) { k = came.get(k); part.unshift([NAV[k].x, NAV[k].z]); }
     const res = [...part, [tx, tz]]; res.cut = true; return res; }   // the last leg is blocked: walk() waits at the nearest point and asks again
   const path = [[tx, tz]]; let c = end; while (c !== undefined) { path.unshift([NAV[c].x, NAV[c].z]); c = came.get(c); }
-  // smooth: never walk back to a waypoint when a later one is already in plain sight
-  while (path.length > 1 && !segBlocked(x, z, path[1][0], path[1][1], .15) && !lorryBlocked(x, z, path[1][0], path[1][1])) path.shift();
+  // smooth: never walk back to a waypoint when a later one is already in plain sight. "In sight" is the same 0.12 m test the
+  // way points at either end were picked by (0.41f: at 0.15 a point picked as in sight was not, so a dog 0.6 m past a way
+  // point was sent back to it on every new plan, to and fro beside a lamp post, and never reached the owner)
+  while (path.length > 1 && !segBlocked(x, z, path[1][0], path[1][1], .12) && !lorryBlocked(x, z, path[1][0], path[1][1])) path.shift();
   // and the same at the far end (0.41f): from the first way point that can see where he is going, straight there, not on to
   // the way point nearest it and back (the customer at the gate went past the hatch to the point by the fence and back)
-  while (path.length > 2) { const q = path[path.length - 3]; if (segBlocked(q[0], q[1], tx, tz, .15) || lorryBlocked(q[0], q[1], tx, tz)) break; path.splice(path.length - 2, 1); }
+  while (path.length > 2) { const q = path[path.length - 3]; if (segBlocked(q[0], q[1], tx, tz, .12) || lorryBlocked(q[0], q[1], tx, tz)) break; path.splice(path.length - 2, 1); }
   return path;
 }
 const RAD = 0.27;
