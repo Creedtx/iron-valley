@@ -1,0 +1,350 @@
+{
+ "wx": "wet",
+ "pacing": [
+  {
+   "lv": 1,
+   "mins": 44,
+   "up": true,
+   "ok": false
+  },
+  {
+   "lv": 2,
+   "mins": 27,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 3,
+   "mins": 42,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 4,
+   "mins": 42,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 5,
+   "mins": 52,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 6,
+   "mins": 42,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 7,
+   "mins": 57,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 8,
+   "mins": 68,
+   "up": true,
+   "ok": false
+  }
+ ],
+ "rules": {
+  "n": {
+   "stuck": 5,
+   "vehicleStuck": 2
+  },
+  "ev": {
+   "stuck": [
+    "L7 day 28 07:47 · Frank (crew, toWhTake2) at (14.5, 12.9) [beside Pat:toCoilBay] for 20 s, heading for (20.1, -5.4), next (14.4, 11.9) 7 pts",
+    "L7 day 28 07:47 · Pat (crew, toCoilBay) at (14.5, 12.0) [beside Frank:toWhTake2] for 20 s, heading for (9.8, -1.3), next (14.0, 10.3) 3 pts",
+    "L7 day 28 12:22 · Harry (crew, lunch) at (14.5, 12.9) [beside Frank:lunch, Pat:lunch] for 20 s, heading for (-7.3, -5.1), next (14.4, 11.9) 9 pts",
+    "L8 day 38 07:52 · Joe (crew, patrol) at (-18.3, -5.0) for 20 s, heading for (-20.2, -8.0), next (-17.1, -6.3) 3 pts",
+    "L8 day 39 15:53 · Joe (crew, patrol) at (-18.3, -5.0) for 20 s, heading for (-20.2, -8.0), next (-17.1, -6.3) 3 pts"
+   ],
+   "vehicleStuck": [
+    "L7 day 28 07:57 · the car (park) stopped 30 s at (16.8, 11.7), waiting for people or the gate",
+    "L7 day 28 08:44 · the lorry (leave) stopped 30 s at (17.7, 7.4), waiting for gate"
+   ]
+  },
+  "steps": 458036,
+  "days": {
+   "1": {
+    "from": 0,
+    "to": 5
+   },
+   "2": {
+    "from": 5,
+    "to": 8
+   },
+   "3": {
+    "from": 8,
+    "to": 13
+   },
+   "4": {
+    "from": 13,
+    "to": 18
+   },
+   "5": {
+    "from": 18,
+    "to": 24
+   },
+   "6": {
+    "from": 24,
+    "to": 28
+   },
+   "7": {
+    "from": 28,
+    "to": 34
+   },
+   "8": {
+    "from": 34,
+    "to": 40
+   }
+  },
+  "wxSeen": {
+   "1:0": [
+    "shower"
+   ],
+   "1:1": [
+    "shower"
+   ],
+   "1:2": [
+    "shower"
+   ],
+   "1:3": [
+    "shower"
+   ],
+   "1:4": [
+    "shower"
+   ],
+   "1:5": [
+    "shower"
+   ],
+   "2:0": [
+    "shower"
+   ],
+   "2:1": [
+    "shower"
+   ],
+   "2:2": [
+    "shower"
+   ],
+   "2:3": [
+    "shower"
+   ],
+   "3:0": [
+    "shower"
+   ],
+   "3:1": [
+    "shower"
+   ],
+   "3:2": [
+    "shower"
+   ],
+   "3:3": [
+    "shower"
+   ],
+   "3:4": [
+    "shower"
+   ],
+   "3:5": [
+    "shower"
+   ],
+   "4:0": [
+    "shower"
+   ],
+   "4:1": [
+    "shower"
+   ],
+   "4:2": [
+    "shower"
+   ],
+   "4:3": [
+    "shower"
+   ],
+   "4:4": [
+    "shower"
+   ],
+   "4:5": [
+    "shower"
+   ],
+   "5:0": [
+    "shower"
+   ],
+   "5:1": [
+    "shower"
+   ],
+   "5:2": [
+    "shower"
+   ],
+   "5:3": [
+    "shower"
+   ],
+   "5:4": [
+    "shower"
+   ],
+   "5:5": [
+    "shower"
+   ],
+   "5:6": [
+    "shower"
+   ],
+   "6:0": [
+    "shower"
+   ],
+   "6:1": [
+    "shower"
+   ],
+   "6:2": [
+    "shower"
+   ],
+   "6:3": [
+    "shower"
+   ],
+   "6:4": [
+    "shower"
+   ],
+   "7:0": [
+    "shower"
+   ],
+   "7:1": [
+    "shower"
+   ],
+   "7:2": [
+    "shower"
+   ],
+   "7:3": [
+    "shower"
+   ],
+   "7:4": [
+    "shower"
+   ],
+   "7:5": [
+    "shower"
+   ],
+   "7:6": [
+    "shower"
+   ],
+   "8:0": [
+    "shower"
+   ],
+   "8:1": [
+    "shower"
+   ],
+   "8:2": [
+    "shower"
+   ],
+   "8:3": [
+    "shower"
+   ],
+   "8:4": [
+    "shower"
+   ],
+   "8:5": [
+    "shower"
+   ],
+   "8:6": [
+    "shower"
+   ]
+  },
+  "info": {
+   "lunch": [
+    "L1 day 0: 2/2",
+    "L1 day 1: 2/2",
+    "L1 day 2: 2/2",
+    "L1 day 3: 2/2",
+    "L1 day 4: 2/2",
+    "L2 day 5: 5/5",
+    "L2 day 6: 5/5",
+    "L2 day 7: 5/5",
+    "L3 day 8: 8/8",
+    "L3 day 9: 7/8",
+    "L3 day 10: 8/8",
+    "L3 day 11: 8/8",
+    "L4 day 13: 13/13",
+    "L4 day 14: 12/13",
+    "L4 day 15: 13/13",
+    "L4 day 16: 13/13",
+    "L5 day 18: 14/15",
+    "L5 day 19: 17/17",
+    "L5 day 20: 17/17",
+    "L5 day 21: 16/17",
+    "L5 day 22: 17/17",
+    "L6 day 24: 17/18",
+    "L6 day 25: 15/18",
+    "L6 day 26: 17/18",
+    "L6 day 27: 17/18",
+    "L7 day 28: 19/20",
+    "L7 day 29: 19/20",
+    "L7 day 30: 19/20",
+    "L7 day 31: 19/20",
+    "L7 day 32: 19/20",
+    "L8 day 34: 22/23",
+    "L8 day 35: 22/23",
+    "L8 day 36: 23/24",
+    "L8 day 37: 23/25",
+    "L8 day 38: 23/25",
+    "L8 day 39: 24/25"
+   ],
+   "payDays": [
+    "L1 day 4",
+    "L2 day 7",
+    "L3 day 11",
+    "L4 day 16",
+    "L5 day 22",
+    "L6 day 27",
+    "L7 day 32",
+    "L8 day 38"
+   ],
+   "faults": {
+    "L3": {
+     "die": 4,
+     "powercut": 11
+    },
+    "L4": {
+     "powercut": 12,
+     "roller": 1,
+     "spring": 1
+    },
+    "L5": {
+     "bearing": 1,
+     "spring": 1,
+     "powercut": 14,
+     "belt": 1
+    },
+    "L6": {
+     "svcMill2": 3,
+     "svcPipe": 8,
+     "svcSaw": 2,
+     "svcSaw2": 1,
+     "powercut": 10,
+     "roller": 1,
+     "svcTool": 1
+    },
+    "L7": {
+     "svcPipe": 10,
+     "powercut": 13,
+     "blade": 1,
+     "svcMill2": 4,
+     "svcTool": 1,
+     "bearing": 3,
+     "roller": 1,
+     "svcSaw": 1
+    },
+    "L8": {
+     "svcPipe": 12,
+     "powercut": 19,
+     "svcMill2": 4,
+     "svcTool": 3,
+     "spring": 1,
+     "svcSaw": 1,
+     "svcSaw2": 1,
+     "bearing": 1
+    }
+   }
+  }
+ },
+ "errs": []
+}

@@ -205,6 +205,12 @@ day were waiting places and his walk to the gate taking the long way round a pav
 the fence); Reggie `stuck` at 16:59 was a forklift driver sent home through his own parked forklift; `throughWall
 hat_pipe2` was Mill 2's hard-hat post in the coil bay aisle.
 
+The second 8 Dec run (`reports/2026-12-08b/`) was on 0.41f: no walk through a wall, nobody on the road, no visitor at
+the shut and Dock 2 never waiting (all four broken in the morning run). What it found is fixed in 0.41g: Joe `stuck` by
+the cooling bed in every weather (the beam forklift's square box), Wilf `stuck` by the dock ramp (the same), and in the
+wet Frank, Pat and Harry `stuck` at the works wicket with the car `vehicleStuck` (its step-aside sent a man across its
+line). Its pacing lines show Level 8 in the wet at 68 minutes, the forklift held up by Joe.
+
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 
 The first report here (`reports/2026-12-01/`) is the run made just before the last fix (the owner's walk out at the

@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (8 Dec 2026, build 0.41f, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
+# Handover: where Iron Valley stands (8 Dec 2026, build 0.41g, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
 
 Read this first when continuing in a new session.
 
@@ -436,6 +436,26 @@ Build 0.41f (found by the 8 Dec regression; test `tools/fixes047.mjs <url> l1|l4
     hung up on it (seen once under load). It now lets the evening finish and rings at 16:20 the next day. Its 16:40 check
     passed only because the run helper had already answered the call; it now rings a fresh call at 16:41 and steps the
     game directly.
+
+Build 0.41g (found by the watchdog run on 0.41f, `watchdog/reports/2026-12-08b/`; test `tools/fixes048.mjs <url> l6|l8`):
+
+- **Joe and the beam forklift waited on each other at the cooling bed** (Level 8, all three weathers; it slowed the wet
+  run's Level 8 to 68 minutes). A forklift that has stood 0.6 s is an obstacle for the way search (`FORK_STILL`), but it
+  was its square box: turned at an angle the box was far larger than the forklift, so a man pushed off its body was still
+  "inside" it, and every leg from inside counted as free, the one straight through the forklift too. A leg may also end
+  inside (its driver climbing on), so way points inside it were still offered, and 0.41f's choice of four starting points
+  made that likelier. Joe was sent to a point in the forklift, pushed off its body every frame, and the forklift stood
+  waiting for him in its lane. Now the standing forklift is its own turned outline, 0.22 m round (a walker is pushed off
+  to 0.27), for legs and for way points (`inForkFoot`, `segHitsFork`, `navOk`). On the build before, three 20-minute
+  Level 8 runs gave Joe 3 stops; after, none. While the forklift stands in the lane north of the bed, the way out of
+  that corner is round the bed, which is right: the buildings close it to the north-east.
+- **The car backing in and two crew through the works wicket waited on each other all morning** (Level 7, wet). The
+  car's give-way (`carGiveWay`) asks people in its line to step aside; for the man beside its back corner the step back
+  through the wicket was blocked (by its post, at 0.15 m), so he was sent across the car's line, a step walkers may not
+  take while it backs in. The car's step-aside now keeps to the walker's own side and tries 1.3 m and 0.9 m (0.1 m
+  clearance) before giving up; forklifts keep the old rule. Staged, the car parks in 4-7 s and both are at work in about
+  20 s, never on the road (the build before: both stood 90 s).
+- Wilf's 20 s at lunch beside the dock ramp in the Level 5 snow run was the same standing-forklift way point.
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**

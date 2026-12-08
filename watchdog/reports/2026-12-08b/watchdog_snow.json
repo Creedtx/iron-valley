@@ -1,0 +1,321 @@
+{
+ "wx": "snow",
+ "pacing": [
+  {
+   "lv": 1,
+   "mins": 34,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 2,
+   "mins": 27,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 3,
+   "mins": 35,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 4,
+   "mins": 42,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 5,
+   "mins": 52,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 6,
+   "mins": 42,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 7,
+   "mins": 58,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 8,
+   "mins": 54,
+   "up": true,
+   "ok": true
+  }
+ ],
+ "rules": {
+  "n": {
+   "stuck": 2
+  },
+  "ev": {
+   "stuck": [
+    "L5 day 16 12:21 · Wilf (crew, lunch) at (14.3, 1.1) for 20 s, heading for (-7.8, -5.1), next (14.0, 1.1) 7 pts",
+    "L8 day 36 10:09 · Joe (crew, patrol) at (-18.3, -5.0) for 20 s, heading for (-20.2, -8.0), next (-17.1, -6.3) 3 pts"
+   ]
+  },
+  "steps": 420144,
+  "days": {
+   "1": {
+    "from": 0,
+    "to": 4
+   },
+   "2": {
+    "from": 4,
+    "to": 7
+   },
+   "3": {
+    "from": 7,
+    "to": 11
+   },
+   "4": {
+    "from": 11,
+    "to": 16
+   },
+   "5": {
+    "from": 16,
+    "to": 22
+   },
+   "6": {
+    "from": 22,
+    "to": 26
+   },
+   "7": {
+    "from": 26,
+    "to": 32
+   },
+   "8": {
+    "from": 32,
+    "to": 37
+   }
+  },
+  "wxSeen": {
+   "1:0": [
+    "heavysnow"
+   ],
+   "1:1": [
+    "heavysnow"
+   ],
+   "1:2": [
+    "heavysnow"
+   ],
+   "1:3": [
+    "heavysnow"
+   ],
+   "1:4": [
+    "heavysnow"
+   ],
+   "2:0": [
+    "heavysnow"
+   ],
+   "2:1": [
+    "heavysnow"
+   ],
+   "2:2": [
+    "heavysnow"
+   ],
+   "2:3": [
+    "heavysnow"
+   ],
+   "3:0": [
+    "heavysnow"
+   ],
+   "3:1": [
+    "heavysnow"
+   ],
+   "3:2": [
+    "heavysnow"
+   ],
+   "3:3": [
+    "heavysnow"
+   ],
+   "3:4": [
+    "heavysnow"
+   ],
+   "4:0": [
+    "heavysnow"
+   ],
+   "4:1": [
+    "heavysnow"
+   ],
+   "4:2": [
+    "heavysnow"
+   ],
+   "4:3": [
+    "heavysnow"
+   ],
+   "4:4": [
+    "heavysnow"
+   ],
+   "4:5": [
+    "heavysnow"
+   ],
+   "5:0": [
+    "heavysnow"
+   ],
+   "5:1": [
+    "heavysnow"
+   ],
+   "5:2": [
+    "heavysnow"
+   ],
+   "5:3": [
+    "heavysnow"
+   ],
+   "5:4": [
+    "heavysnow"
+   ],
+   "5:5": [
+    "heavysnow"
+   ],
+   "5:6": [
+    "heavysnow"
+   ],
+   "6:0": [
+    "heavysnow"
+   ],
+   "6:1": [
+    "heavysnow"
+   ],
+   "6:2": [
+    "heavysnow"
+   ],
+   "6:3": [
+    "heavysnow"
+   ],
+   "6:4": [
+    "heavysnow"
+   ],
+   "7:0": [
+    "heavysnow"
+   ],
+   "7:1": [
+    "heavysnow"
+   ],
+   "7:2": [
+    "heavysnow"
+   ],
+   "7:3": [
+    "heavysnow"
+   ],
+   "7:4": [
+    "heavysnow"
+   ],
+   "7:5": [
+    "heavysnow"
+   ],
+   "7:6": [
+    "heavysnow"
+   ],
+   "8:0": [
+    "heavysnow"
+   ],
+   "8:1": [
+    "heavysnow"
+   ],
+   "8:2": [
+    "heavysnow"
+   ],
+   "8:3": [
+    "heavysnow"
+   ],
+   "8:4": [
+    "heavysnow"
+   ],
+   "8:5": [
+    "heavysnow"
+   ]
+  },
+  "info": {
+   "lunch": [
+    "L1 day 0: 2/2",
+    "L1 day 1: 2/2",
+    "L1 day 2: 2/2",
+    "L2 day 4: 5/5",
+    "L2 day 5: 5/5",
+    "L2 day 6: 5/5",
+    "L3 day 7: 8/8",
+    "L3 day 8: 8/8",
+    "L3 day 9: 8/8",
+    "L3 day 10: 8/8",
+    "L4 day 11: 13/13",
+    "L4 day 12: 12/13",
+    "L4 day 13: 13/13",
+    "L4 day 14: 13/13",
+    "L5 day 16: 14/15",
+    "L5 day 17: 17/17",
+    "L5 day 18: 16/17",
+    "L5 day 19: 17/17",
+    "L5 day 20: 17/17",
+    "L6 day 22: 17/18",
+    "L6 day 23: 17/18",
+    "L6 day 24: 17/18",
+    "L6 day 25: 17/18",
+    "L7 day 26: 18/20",
+    "L7 day 27: 19/20",
+    "L7 day 28: 19/20",
+    "L7 day 29: 19/20",
+    "L7 day 30: 19/20",
+    "L7 day 31: 19/20",
+    "L8 day 32: 22/23",
+    "L8 day 33: 22/23",
+    "L8 day 34: 23/24",
+    "L8 day 35: 23/25",
+    "L8 day 36: 24/25"
+   ],
+   "payDays": [
+    "L2 day 6",
+    "L3 day 10",
+    "L4 day 14",
+    "L5 day 20",
+    "L6 day 25",
+    "L7 day 30",
+    "L8 day 36"
+   ],
+   "faults": {
+    "L3": {
+     "die": 3,
+     "powercut": 10
+    },
+    "L4": {
+     "powercut": 12,
+     "die": 1
+    },
+    "L5": {
+     "powercut": 13,
+     "bearing": 1
+    },
+    "L6": {
+     "svcPipe": 9,
+     "svcTool": 1,
+     "svcMill2": 3,
+     "powercut": 11,
+     "die": 1,
+     "svcSaw": 1
+    },
+    "L7": {
+     "powercut": 15,
+     "svcPipe": 10,
+     "svcMill2": 4,
+     "bearing": 1,
+     "svcTool": 1,
+     "svcSaw": 1
+    },
+    "L8": {
+     "powercut": 16,
+     "svcPipe": 9,
+     "svcMill2": 3,
+     "svcTool": 2,
+     "svcSaw": 1
+    }
+   }
+  }
+ },
+ "errs": []
+}

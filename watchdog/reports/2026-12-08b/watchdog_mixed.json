@@ -1,0 +1,353 @@
+{
+ "wx": "mixed",
+ "pacing": [
+  {
+   "lv": 1,
+   "mins": 31,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 2,
+   "mins": 26,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 3,
+   "mins": 34,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 4,
+   "mins": 38,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 5,
+   "mins": 52,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 6,
+   "mins": 42,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 7,
+   "mins": 48,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 8,
+   "mins": 55,
+   "up": true,
+   "ok": true
+  }
+ ],
+ "rules": {
+  "n": {
+   "stuck": 1
+  },
+  "ev": {
+   "stuck": [
+    "L8 day 33 15:46 · Joe (crew, patrol) at (-18.3, -5.0) for 20 s, heading for (-20.2, -8.0), next (-17.1, -6.3) 3 pts"
+   ]
+  },
+  "steps": 403678,
+  "days": {
+   "1": {
+    "from": 0,
+    "to": 3
+   },
+   "2": {
+    "from": 3,
+    "to": 6
+   },
+   "3": {
+    "from": 6,
+    "to": 10
+   },
+   "4": {
+    "from": 10,
+    "to": 14
+   },
+   "5": {
+    "from": 14,
+    "to": 20
+   },
+   "6": {
+    "from": 20,
+    "to": 24
+   },
+   "7": {
+    "from": 24,
+    "to": 29
+   },
+   "8": {
+    "from": 29,
+    "to": 34
+   }
+  },
+  "wxSeen": {
+   "1:0": [
+    "overcast"
+   ],
+   "1:1": [
+    "overcast",
+    "shower"
+   ],
+   "1:2": [
+    "clear",
+    "overcast"
+   ],
+   "1:3": [
+    "clear"
+   ],
+   "2:0": [
+    "clear"
+   ],
+   "2:1": [
+    "overcast",
+    "shower",
+    "clear",
+    "rainbow"
+   ],
+   "2:2": [
+    "clear",
+    "rainbow",
+    "overcast"
+   ],
+   "2:3": [
+    "overcast"
+   ],
+   "3:0": [
+    "clear"
+   ],
+   "3:1": [
+    "fog",
+    "clear"
+   ],
+   "3:2": [
+    "overcast",
+    "clear"
+   ],
+   "3:3": [
+    "clear"
+   ],
+   "3:4": [
+    "overcast"
+   ],
+   "4:0": [
+    "clear"
+   ],
+   "4:1": [
+    "clear",
+    "overcast"
+   ],
+   "4:2": [
+    "heat",
+    "icecream"
+   ],
+   "4:3": [
+    "heat",
+    "icecream",
+    "storm",
+    "overcast"
+   ],
+   "4:4": [
+    "clear"
+   ],
+   "5:0": [
+    "heavysnow",
+    "snow"
+   ],
+   "5:1": [
+    "frost",
+    "overcast"
+   ],
+   "5:2": [
+    "frost",
+    "clear"
+   ],
+   "5:3": [
+    "overcast",
+    "snow"
+   ],
+   "5:4": [
+    "overcast",
+    "snow"
+   ],
+   "5:5": [
+    "overcast"
+   ],
+   "5:6": [
+    "clear"
+   ],
+   "6:0": [
+    "overcast",
+    "shower",
+    "clear",
+    "blossom"
+   ],
+   "6:1": [
+    "overcast",
+    "hail",
+    "clear",
+    "rainbow"
+   ],
+   "6:2": [
+    "clear",
+    "rainbow",
+    "overcast"
+   ],
+   "6:3": [
+    "overcast",
+    "shower",
+    "clear",
+    "rainbow"
+   ],
+   "6:4": [
+    "overcast",
+    "blossom"
+   ],
+   "7:0": [
+    "fog",
+    "clear"
+   ],
+   "7:1": [
+    "overcast",
+    "clear"
+   ],
+   "7:2": [
+    "fog",
+    "overcast"
+   ],
+   "7:3": [
+    "overcast",
+    "gale"
+   ],
+   "7:4": [
+    "fog",
+    "clear",
+    "overcast"
+   ],
+   "7:5": [
+    "overcast"
+   ],
+   "8:0": [
+    "overcast",
+    "drizzle"
+   ],
+   "8:1": [
+    "clear"
+   ],
+   "8:2": [
+    "overcast",
+    "downpour"
+   ],
+   "8:3": [
+    "clear",
+    "blossom",
+    "overcast"
+   ],
+   "8:4": [
+    "overcast",
+    "clear",
+    "rainbow"
+   ],
+   "8:5": [
+    "fog"
+   ]
+  },
+  "info": {
+   "lunch": [
+    "L1 day 0: 2/2",
+    "L1 day 1: 2/2",
+    "L1 day 2: 2/2",
+    "L2 day 3: 5/5",
+    "L2 day 4: 5/5",
+    "L2 day 5: 5/5",
+    "L3 day 6: 8/8",
+    "L3 day 7: 8/8",
+    "L3 day 8: 8/8",
+    "L3 day 9: 8/8",
+    "L4 day 10: 13/13",
+    "L4 day 11: 13/13",
+    "L4 day 12: 13/13",
+    "L4 day 13: 13/13",
+    "L5 day 14: 14/15",
+    "L5 day 15: 17/17",
+    "L5 day 16: 17/17",
+    "L5 day 17: 17/17",
+    "L5 day 18: 17/17",
+    "L6 day 20: 17/18",
+    "L6 day 21: 16/18",
+    "L6 day 22: 17/18",
+    "L6 day 23: 16/18",
+    "L7 day 24: 19/20",
+    "L7 day 25: 19/20",
+    "L7 day 26: 19/20",
+    "L7 day 27: 19/20",
+    "L7 day 28: 19/20",
+    "L8 day 29: 22/23",
+    "L8 day 30: 22/23",
+    "L8 day 31: 23/24",
+    "L8 day 32: 23/25",
+    "L8 day 33: 24/25"
+   ],
+   "payDays": [
+    "L2 day 5",
+    "L3 day 9",
+    "L4 day 13",
+    "L5 day 18",
+    "L6 day 23",
+    "L7 day 28",
+    "L8 day 33"
+   ],
+   "faults": {
+    "L3": {
+     "die": 2,
+     "powercut": 9,
+     "roller": 1
+    },
+    "L4": {
+     "powercut": 10,
+     "die": 1,
+     "bearing": 1
+    },
+    "L5": {
+     "powercut": 13,
+     "bearing": 2
+    },
+    "L6": {
+     "svcMill2": 4,
+     "svcPipe": 9,
+     "powercut": 10,
+     "svcSaw": 1,
+     "blade": 2,
+     "die": 1
+    },
+    "L7": {
+     "powercut": 14,
+     "svcPipe": 10,
+     "svcMill2": 4,
+     "svcSaw": 1,
+     "svcTool": 2
+    },
+    "L8": {
+     "powercut": 17,
+     "svcPipe": 11,
+     "svcMill2": 4,
+     "svcSaw": 1
+    }
+   }
+  }
+ },
+ "errs": []
+}
