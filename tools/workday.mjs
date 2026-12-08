@@ -108,7 +108,11 @@ await ev(() => { const v = window.__iv; v.S.time = v.dayNo() * v.DAY_S + v.DAY_S
 check(await until(() => /CLOSING/.test(document.getElementById('clock').textContent), 20), 'clock reads 17:00 CLOSING');
 check(await until(() => [...window.__iv.staffObj.values()].some(c => c.leaving), 20), 'the crew sets off for the gate');
 await ev(() => { const v = window.__iv; v.camLock = [v.P.frontIn[0], v.P.frontIn[1] - 2]; }); await wait(2500); await p.screenshot({ path:path.join(out, 'w5_going_home.png') });
-check(await until(() => window.__iv.cardOpen && /Day book/i.test(document.getElementById('storyBody').innerText), 150), 'the day book opens once the yard is empty');
+// the wait is counted on the game's own clock after the whistle (the gates shut by 120 s whatever is still moving, the book
+// opens 2.2 s later): with other browsers drawing on the same machine a frame can take a second, and 150 s of real time
+// was 18 s of the closing (0.41i regression run)
+await until(() => { const v = window.__iv, C = v.S.day && v.S.day.closing; return (v.cardOpen && /Day book/i.test(document.getElementById('storyBody').innerText)) || (C && C.t > 130); }, 1500);
+check(await ev(() => { const v = window.__iv, C = v.S.day.closing; return v.cardOpen && /Day book/i.test(document.getElementById('storyBody').innerText) && !!C; }), `the day book opens once the yard is empty (${await ev(() => (window.__iv.S.day.closing || {}).t?.toFixed(1))} s after the whistle)`);
 check(await ev(() => [...window.__iv.staffObj.values()].every(c => c.gone && !c.o.visible)), 'everyone has gone home');
 check(await ev(() => { const g = window.__iv.folk.get('gus'); return !g || g.gone; }), 'Gus has gone home');
 check(await ev(() => window.__iv.gateShut()), 'the main gate is shut for the night');

@@ -508,6 +508,11 @@ Build 0.41i (from the 8 Dec runs on 0.41h; test `tools/fixes050.mjs <url> l2|l4`
 - Left: two crew 20 s side by side at Level 7's coil drop (once; two walkers started on one spot separate and arrive in
   a staged test); a cold start at Level 5 makes Level 6 take 73-85 minutes (its "900 crates shipped in all" counts from
   Level 1).
+- Full regression on 0.41i: every script passes. `workday` failed twice ("the day book opens once the yard is empty")
+  and 0.41f failed it the same way beside it: with other browsers drawing on the machine the game ran at under one
+  frame a second, and the test's 150 s of real time was 18 s of the closing. Alone it passes (49 checks). The check
+  now waits on the game's own clock after the whistle (the gates shut by 120 s, the book 2.2 s later), so a busy
+  machine no longer fails it.
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**
