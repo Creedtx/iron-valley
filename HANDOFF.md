@@ -428,6 +428,14 @@ Build 0.41f (found by the 8 Dec regression; test `tools/fixes047.mjs <url> l1|l4
   distance first planned. That check fails on the build before the smoothing fix, at Bolt's lamp post.
 - `workday`'s "the saw starts for the customer at the gate" counts the crates cut while he walks in (the saw starts as he
   is seen coming, by design).
+- Two test races found by the full regression on 0.41f, both in the tests, not the game (each passes on the build before
+  0.41f too):
+  - `level6`'s automatic changeover check read any power cut in progress: a natural cut that began in the 3 s before it
+    made the changeover look slow. It clears existing cuts first and prints what it found (`cut0:`).
+  - `fixes029` rang its "office hours" call while the knock-off evening still ran; a game frame between test steps rightly
+    hung up on it (seen once under load). It now lets the evening finish and rings at 16:20 the next day. Its 16:40 check
+    passed only because the run helper had already answered the call; it now rings a fresh call at 16:41 and steps the
+    game directly.
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**
