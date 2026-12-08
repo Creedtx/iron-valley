@@ -27,6 +27,11 @@ if (mode === 'l8') await p.evaluate(async () => { const v = window.__iv; v.S.lv3
 const ev = (f, a) => p.evaluate(f, a); const fail = []; const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) fail.push(what); };
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 
+// 0. the empty machines' hard-hat posts stand off the walking routes (Level 5: mill 2's stood in the aisle the crew walk)
+{ const hr = await ev(() => { const v = window.__iv; for (let i = 0; i < 40; i++) v.step(.05); const nav = v.navGraph(), out = [];
+    for (const [k, h] of Object.entries(v.M.hats || {})) { if (!h.visible) continue; const d = Math.min(...nav.map(n => Math.hypot(n.x - h.position.x, n.z - h.position.z))); out.push([k, +d.toFixed(2)]); }
+    return out; });
+  check(hr.every(([, d]) => d >= .9), `hard-hat posts stand off the walking routes (${hr.map(([k, d]) => k + ' ' + d + ' m').join(', ') || 'none up'})`); }
 // 1. the waiting places along the pavement (a full crew and Gus: up to 30 of them) and the walk to the gateway
 const r = await ev(() => { const v = window.__iv, bad = [], R = .25;
   for (let k = 0; k < 30; k++) { const w = v.wayIn(k), q = w.q;

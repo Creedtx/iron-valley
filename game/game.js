@@ -731,15 +731,18 @@ function siteBounds(){ const l5 = S.level >= 5 && M.l5Built;
 const rebuildNav = () => { solidProps(); const held = [...COL].filter(([k]) => k.startsWith('gateShut')); for (const [k] of held) COL.delete(k); try { buildNav(); } finally { for (const [k, b] of held) COL.set(k, b); } };
 // the nearest way point in sight, else the nearest. Build 0.41e: tried nearest first, stopping at the first in sight (the same
 // answer for a fraction of the sight tests: the whole crew leaving the mess at 12:30 froze a phone for half a second)
+// And one a standing forklift or lorry is not in the way of (a parked forklift is not in COL: the driver climbing down sent
+// home by the way point on the far side of it stood pushed against it, the watchdog's Reggie at 17:00)
 function nearestVisible(x, z){ if (!NAV.length) return -1; const ord = NAV.map((n, i) => [Math.hypot(n.x - x, n.z - z), i]).sort((a, b) => a[0] - b[0]);
+  for (const [, i] of ord) if (!segBlocked(x, z, NAV[i].x, NAV[i].z, 0.12) && !lorryBlocked(x, z, NAV[i].x, NAV[i].z)) return i;
   for (const [, i] of ord) if (!segBlocked(x, z, NAV[i].x, NAV[i].z, 0.12)) return i; return ord[0][1]; }
 function findPath(x, z, tx, tz){
   if (!segBlocked(x, z, tx, tz, 0.15) && !lorryBlocked(x, z, tx, tz)) return [[tx, tz]];
   const s = nearestVisible(x, z), t = nearestVisible(tx, tz);
-  if (s < 0 && P.frontOut && !inYard({ x, z }, 0) && inYard({ x:tx, z:tz }) && typeof wayIn === 'function') { const w = wayIn(0), e = w.path[w.path.length - 1]; if (Math.hypot(x - e[0], z - e[1]) > .3) return [...w.path, ...findPath(e[0], e[1], tx, tz)]; }   /* out on the pavement with nothing in sight: in by the open way */
+  if (s < 0 && P.frontOut && !inYard({ x, z }, 0) && inYard({ x:tx, z:tz }) && typeof wayIn === 'function') { const w = wayIn(0), e = w.path[w.path.length - 1]; if (Math.hypot(x - e[0], z - e[1]) > .3) return [...kerbLeg([x, z], w.path[0]), ...w.path.slice(1), ...findPath(e[0], e[1], tx, tz)]; }   /* out on the pavement with nothing in sight: in by the open way */
   if (s < 0 || t < 0) return [[tx, tz]];
   // from outside, with no way point in sight (on the pavement, the gate shut when the way was asked): in by the main gateway
-  if (P.frontOut && !inYard({ x, z }, 0) && inYard({ x:tx, z:tz }) && segBlocked(x, z, NAV[s].x, NAV[s].z, .12) && Math.hypot(x - P.frontOut[0], z - P.frontOut[1]) > .3) return [P.frontOut.slice(), [P.frontOut[0], 12.0], ...findPath(P.frontIn[0], P.frontIn[1], tx, tz)];
+  if (P.frontOut && !inYard({ x, z }, 0) && inYard({ x:tx, z:tz }) && segBlocked(x, z, NAV[s].x, NAV[s].z, .12) && Math.hypot(x - P.frontOut[0], z - P.frontOut[1]) > .3) return [...kerbLeg([x, z], P.frontOut.slice()), [P.frontOut[0], 12.0], ...findPath(P.frontIn[0], P.frontIn[1], tx, tz)];   // round a bush or a sign on the pavement on the way
   // build 0.37: from the yard, a target outside it that no way point can see (out on the road beyond the fence) cannot be
   // walked to: the way goes to the reachable point nearest it and waits there (walk() asks again), never through the fence
   if (inYard({ x, z }) && !inYard({ x:tx, z:tz }) && segBlocked(tx, tz, NAV[t].x, NAV[t].z, .12)) { /* a work spot tucked against a machine inside the yard is still walked to */ const near = findPath(x, z, NAV[t].x, NAV[t].z); const res = [...near, [tx, tz]]; res.cut = true; return res; }
@@ -1086,7 +1089,10 @@ function buildWorld(){
   const trees = [[-17, -16, 'pine'], [-8, -17.5, 'round'], [-2, -15.5, 'pine'], [26.5, -16, 'round'], [30, -4, 'pine'], [29.5, 6, 'round'], [31, 11, 'pine'], [-18, 9, 'round'],
     [-19, -2, 'pine'], [-30, 4, 'round'], [-28, -9, 'pine'], [-22, 21, 'round'], [-6, 21, 'pine'], [10, 22, 'round'], [26, 21.5, 'pine'], [38, 4, 'round'], [-1, -27, 'round'], [18, -28, 'pine'], [-24, -18, 'round'], [36, -12, 'pine']];
   for (const [x, z, k] of trees) { const t = put(inst(k === 'round' ? 'env_tree_round' : 'env_tree_pine'), x, z, Math.random() * 6, 0, .9 + Math.random() * .4); if (x === 26 && z === 21.5) { M.cornerTree = t; t.userData.dyn = true; }   /* kept out of the static bake, or felling it at Level 5 left it standing in dock 2's lorry bay (build 0.40) */ (M.trees ||= []).push(t); }   // the pine on Ada's corner is felled for dock 2 at Level 5
-  for (const [x, z] of [[-14.8, 13.0], [-2, 13.2], [9.6, 13.4], [24.8, -12.6], [24.6, 13.0], [-14.7, -12.8], [13.6, 13.3], [27, 1]]) put(inst('env_bush'), x, z, Math.random() * 6);
+  // build 0.41e: the ones on the public pavement grow against the front fence, narrow side out, so a metre of pavement stays
+  // clear (in mid-pavement, solid since 0.41, one left less than a body's width to pass and the morning queue stood in it)
+  for (const [x, z] of [[-14.8, 13.0], [-2, 13.2], [9.6, 13.4], [24.8, -12.6], [24.6, 13.0], [-14.7, -12.8], [13.6, 13.3], [27, 1]]) { const kerb = z > SITE.z1 && z < 14.3;
+    put(inst('env_bush'), x, kerb ? SITE.z1 + .45 : z, kerb ? Math.PI + (Math.random() - .5) * .3 : Math.random() * 6); }
   // the truck and the (spare) flatbed
   M.truck = put(A.truck.scene.getObjectByName('truck_lorry').clone(true), -60, ROAD_Z, 0); M.truck.userData.dyn = true; M.truck.add(blob(5.2, 2.4));
   M.flat = put(A.truck.scene.getObjectByName('truck_flatbed').clone(true), -80, ROAD_Z, 0); M.flat.userData.dyn = true; M.flat.add(blob(5.2, 2.4));
@@ -6320,6 +6326,7 @@ function hatSpot(x, z){ const spots = Object.values(P).filter(q => Array.isArray
     if ([...COL].some(([k, b]) => !k.startsWith('hat_') && hx > b[0] - .55 && hx < b[2] + .55 && hz > b[1] - .55 && hz < b[3] + .55)) continue;
     if (spots.some(q => Math.hypot(q[0] - hx, q[1] - hz) < .75)) continue;
     if (peopleNear(hx, hz, .8)) continue;
+    if (NAV.some(n => Math.hypot(n.x - hx, n.z - hz) < .9)) continue;   // nor on a walking route (the way points it runs by): the crew brushed past one in mill 2's aisle
     return [hx, hz]; }
   return peopleNear(x + .7, z + .5, .8) ? null : [x + .7, z + .5]; }
 // ---- the crew dress for the weather: donkey jackets in the cold, oilskins in the rain, shirtsleeves in the heat ---------

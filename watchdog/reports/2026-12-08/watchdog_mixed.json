@@ -1,0 +1,376 @@
+{
+ "wx": "mixed",
+ "pacing": [
+  {
+   "lv": 1,
+   "mins": 33,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 2,
+   "mins": 27,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 3,
+   "mins": 35,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 4,
+   "mins": 39,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 5,
+   "mins": 55,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 6,
+   "mins": 44,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 7,
+   "mins": 51,
+   "up": true,
+   "ok": true
+  },
+  {
+   "lv": 8,
+   "mins": 49,
+   "up": true,
+   "ok": true
+  }
+ ],
+ "rules": {
+  "n": {
+   "stuck": 22,
+   "throughWall": 2,
+   "vehicleStuck": 1
+  },
+  "ev": {
+   "stuck": [
+    "L5 day 15 16:59 · Reggie (crew, leave) at (-22.4, 9.5) for 20 s, heading for (5.5, 13.8), next (-23.4, 10.2) 8 pts",
+    "L5 day 16 10:03 · Bert (crew, toWhTake) at (17.6, -3.3) [beside Reggie:driving] for 20 s, heading for (18.8, -5.4), next (18.8, -5.4) 1 pts",
+    "L5 day 16 16:59 · Reggie (crew, leave) at (-22.3, 9.6) for 20 s, heading for (5.5, 13.8), next (-23.4, 10.2) 8 pts",
+    "L5 day 17 16:59 · Reggie (crew, leave) at (-22.3, 9.6) for 20 s, heading for (4.5, 13.8), next (-23.4, 10.2) 8 pts",
+    "L5 day 18 16:59 · Reggie (crew, leave) at (-22.3, 9.6) for 20 s, heading for (4.5, 13.8), next (-23.4, 10.2) 8 pts",
+    "L5 day 19 16:59 · Reggie (crew, leave) at (-22.3, 9.6) for 20 s, heading for (4.5, 13.8), next (-23.4, 10.2) 8 pts",
+    "L6 day 21 16:59 · Reggie (crew, leave) at (-22.3, 9.6) for 20 s, heading for (5.5, 13.8), next (-23.4, 10.2) 8 pts",
+    "L6 day 22 16:59 · Reggie (crew, leave) at (-22.3, 9.6) for 20 s, heading for (5.5, 13.8), next (-23.4, 10.2) 8 pts",
+    "L6 day 23 16:59 · Reggie (crew, leave) at (-22.3, 9.6) for 20 s, heading for (4.5, 13.8), next (-23.4, 10.2) 8 pts",
+    "L6 day 24 16:59 · Reggie (crew, leave) at (-22.3, 9.6) for 20 s, heading for (5.5, 13.8), next (-23.4, 10.2) 8 pts"
+   ],
+   "throughWall": [
+    "L5 day 16 09:02 · Ray (crew, toCoilBay) went through hat_pipe2 to (16.6, 22.5)",
+    "L5 day 18 08:06 · Ray (crew, toCoilBay) went through hat_pipe2 to (16.6, 22.5)"
+   ],
+   "vehicleStuck": [
+    "L8 day 30 07:40 · the flatbed (arrive) stopped 30 s at (-17.5, 15.3), waiting for people or the gate"
+   ]
+  },
+  "steps": 410492,
+  "days": {
+   "1": {
+    "from": 0,
+    "to": 4
+   },
+   "2": {
+    "from": 4,
+    "to": 7
+   },
+   "3": {
+    "from": 7,
+    "to": 11
+   },
+   "4": {
+    "from": 11,
+    "to": 15
+   },
+   "5": {
+    "from": 15,
+    "to": 21
+   },
+   "6": {
+    "from": 21,
+    "to": 25
+   },
+   "7": {
+    "from": 25,
+    "to": 30
+   },
+   "8": {
+    "from": 30,
+    "to": 34
+   }
+  },
+  "wxSeen": {
+   "1:0": [
+    "overcast"
+   ],
+   "1:1": [
+    "overcast",
+    "shower"
+   ],
+   "1:2": [
+    "clear",
+    "overcast"
+   ],
+   "1:3": [
+    "clear",
+    "blossom"
+   ],
+   "1:4": [
+    "overcast",
+    "blossom"
+   ],
+   "2:0": [
+    "clear",
+    "blossom"
+   ],
+   "2:1": [
+    "overcast",
+    "shower",
+    "clear",
+    "rainbow"
+   ],
+   "2:2": [
+    "clear",
+    "rainbow",
+    "overcast"
+   ],
+   "2:3": [
+    "overcast"
+   ],
+   "3:0": [
+    "clear"
+   ],
+   "3:1": [
+    "fog",
+    "clear"
+   ],
+   "3:2": [
+    "overcast",
+    "clear"
+   ],
+   "3:3": [
+    "clear"
+   ],
+   "3:4": [
+    "overcast"
+   ],
+   "4:0": [
+    "clear"
+   ],
+   "4:1": [
+    "clear",
+    "overcast"
+   ],
+   "4:2": [
+    "heat",
+    "icecream"
+   ],
+   "4:3": [
+    "heat",
+    "icecream",
+    "storm",
+    "overcast"
+   ],
+   "4:4": [
+    "overcast"
+   ],
+   "5:0": [
+    "heavysnow",
+    "snow"
+   ],
+   "5:1": [
+    "frost",
+    "overcast"
+   ],
+   "5:2": [
+    "frost",
+    "clear"
+   ],
+   "5:3": [
+    "overcast",
+    "snow"
+   ],
+   "5:4": [
+    "overcast",
+    "snow"
+   ],
+   "5:5": [
+    "snow"
+   ],
+   "5:6": [
+    "snow"
+   ],
+   "6:0": [
+    "overcast",
+    "shower",
+    "clear",
+    "blossom"
+   ],
+   "6:1": [
+    "overcast",
+    "hail",
+    "clear",
+    "rainbow"
+   ],
+   "6:2": [
+    "clear",
+    "rainbow",
+    "overcast"
+   ],
+   "6:3": [
+    "overcast",
+    "shower",
+    "clear",
+    "rainbow"
+   ],
+   "6:4": [
+    "fog",
+    "blossom"
+   ],
+   "7:0": [
+    "fog",
+    "blossom",
+    "clear"
+   ],
+   "7:1": [
+    "overcast",
+    "clear"
+   ],
+   "7:2": [
+    "fog",
+    "overcast"
+   ],
+   "7:3": [
+    "overcast",
+    "gale"
+   ],
+   "7:4": [
+    "fog",
+    "clear",
+    "overcast"
+   ],
+   "7:5": [
+    "overcast"
+   ],
+   "8:0": [
+    "overcast",
+    "drizzle"
+   ],
+   "8:1": [
+    "clear"
+   ],
+   "8:2": [
+    "overcast",
+    "downpour"
+   ],
+   "8:3": [
+    "clear",
+    "blossom",
+    "overcast"
+   ],
+   "8:4": [
+    "overcast",
+    "clear",
+    "rainbow"
+   ]
+  },
+  "info": {
+   "lunch": [
+    "L1 day 0: 2/2",
+    "L1 day 1: 2/2",
+    "L1 day 2: 2/2",
+    "L2 day 4: 5/5",
+    "L2 day 5: 5/5",
+    "L2 day 6: 5/5",
+    "L3 day 7: 8/8",
+    "L3 day 8: 8/8",
+    "L3 day 9: 8/8",
+    "L3 day 10: 8/8",
+    "L4 day 11: 13/13",
+    "L4 day 12: 13/13",
+    "L4 day 13: 13/13",
+    "L4 day 14: 12/13",
+    "L5 day 15: 14/15",
+    "L5 day 16: 16/17",
+    "L5 day 17: 17/17",
+    "L5 day 18: 17/17",
+    "L5 day 19: 16/17",
+    "L6 day 21: 16/18",
+    "L6 day 22: 16/18",
+    "L6 day 23: 17/18",
+    "L6 day 24: 16/18",
+    "L7 day 25: 18/20",
+    "L7 day 26: 19/20",
+    "L7 day 27: 19/20",
+    "L7 day 28: 19/20",
+    "L7 day 29: 19/20",
+    "L8 day 30: 22/23",
+    "L8 day 31: 22/23",
+    "L8 day 32: 23/24",
+    "L8 day 33: 24/25"
+   ],
+   "payDays": [
+    "L2 day 6",
+    "L3 day 10",
+    "L4 day 14",
+    "L5 day 19",
+    "L6 day 24",
+    "L7 day 29"
+   ],
+   "faults": {
+    "L3": {
+     "die": 1,
+     "powercut": 13
+    },
+    "L4": {
+     "powercut": 12,
+     "die": 1
+    },
+    "L5": {
+     "powercut": 15,
+     "roller": 1,
+     "belt": 1
+    },
+    "L6": {
+     "svcMill2": 3,
+     "svcTool": 1,
+     "svcPipe": 8,
+     "powercut": 9,
+     "svcSaw": 1,
+     "die": 1,
+     "roller": 1
+    },
+    "L7": {
+     "svcPipe": 10,
+     "powercut": 13,
+     "svcMill2": 4,
+     "svcTool": 2,
+     "svcSaw": 1,
+     "bearing": 1
+    },
+    "L8": {
+     "powercut": 14,
+     "svcPipe": 7,
+     "svcTool": 1,
+     "svcMill2": 2,
+     "svcSaw": 1,
+     "roller": 1
+    }
+   }
+  }
+ },
+ "errs": []
+}
