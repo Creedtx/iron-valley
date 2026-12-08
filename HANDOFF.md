@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (7 Dec 2026, build 0.41e, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
+# Handover: where Iron Valley stands (8 Dec 2026, build 0.41f, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
 
 Read this first when continuing in a new session.
 
@@ -401,6 +401,24 @@ moved, and these went into 0.41e too:
   way point must not be across a standing forklift or lorry (`nearestVisible` checks `lorryBlocked` first).
 - **Mill 2's hard-hat post** stood in the aisle Ray walked to the coil bay (`throughWall hat_pipe2`). Posts stand at
   least 0.9 m from the walking routes' way points; fixes046 checks this first.
+
+Build 0.41f (found by the 8 Dec regression; test `tools/fixes047.mjs <url> l1|l4|l5|l8`):
+
+- **A customer at the main gate walked 15-18 m for a hatch 4.6 m inside it** (the old build too). The workday test caught
+  it only because the saw had already cut his crates by the time he reached the hatch. The open leaves stand at 69 degrees,
+  leaning into the gateway, boxed as a staircase of small boxes; the way point nearest the pavement stood in the pocket
+  beside the right-hand leaf, and every link out of it ran deep into the yard (to (0.8, 7.6) and back). The way out ran to
+  the same point. Three changes to the route search, for every walk in the game:
+  - a walk sets off for the best of up to four way points in sight, each counted at its distance, and may arrive by any of
+    up to four that can see the goal (`startsFrom`; the A* guess is now the distance to the goal itself);
+  - from the first way point that can see the goal it walks straight there, not on to the way point nearest it and back;
+  - a way point placed 0.12 m from a box leaves it at that clearance for the first 0.35 m of each link (`HUG`); links were
+    tested at 0.18 from their first step, so a point beside a box reached only places whose way ran straight off it.
+  The customer now walks 6 m in and 6 m out through the middle of the gateway. Over every pair of work spots (probe
+  `tools/_probe_paths.mjs`, not committed): detours of 3 m or more cut by 37% (Level 1), 30% (4), 22% (5) and 27% (8),
+  Level 5's 312 unreachable pairs all reachable, no leg through a wall. The 12:30 step is no slower.
+- `workday`'s "the saw starts for the customer at the gate" counts the crates cut while he walks in (the saw starts as he
+  is seen coming, by design).
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**
