@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (8 Dec 2026, build 0.41h, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
+# Handover: where Iron Valley stands (8 Dec 2026, build 0.41i, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
 
 Read this first when continuing in a new session.
 
@@ -476,6 +476,38 @@ Build 0.41h (found by the watchdog run on 0.41g, `watchdog/reports/2026-12-08c/`
 - The snow Level 7 at 77 minutes was Hollis Reed's three-in-a-row broken by late snow lorries, not a regression: Level 7
   alone in snow took 60 minutes on 0.41f and 58 on 0.41g. A cold start at Level 7 (`watchdog/run.sh 7 7`) flags Ada and
   Vera at the shop plot after the shut: the skip never buys that plot, which Level 5's second mill needs in play.
+
+Checked on 0.41h (`watchdog/reports/2026-12-08d/`, then a second run with a trap on every late call and lorry): snow went
+from 33 flags to 1, every level on pace but Level 1 in the wet (40 minutes, known). The full regression passed except
+`sim` (Level 4 at 31 minutes in the chained run, one under the band; ~40 chained runs on disk range 35-43, 0.41g's
+watchdog had 32 and 58, and Level 4 alone took 46, 48 and 49: a fast run, the forklift line done at minute 27) and
+`fixes049`, whose staging line a comment had swallowed (fixed, passes).
+
+- The "calls at 16:59" seen at Levels 7-8 are the bot taking cards off the order board in the last moment of the day
+  (`takeCard` has no office-hours check, and accepts at once). That is tomorrow's work booked, nothing more: neither
+  lorry sets off while the yard is closing (`!closingTime()`), and the order clock holds through the closing. Left as
+  is. The one at Level 6 (no board there) did not come back in three replays of Levels 5-6 or in the trapped full run.
+
+Build 0.41i (from the 8 Dec runs on 0.41h; test `tools/fixes050.mjs <url> l2|l4`):
+
+- **The owner walked through a mess table at 07:00** (Level 4, snow). Up off the office couch he is sent a step into the
+  room, 1.2 m straight on: once the crew is big enough for the mess room's fourth table, that step ended inside it and
+  he was pushed through. The step now goes to the first of a few spots round the couch that is clear (`nightMorning`).
+  The build before sends him into the table every such morning.
+- **The gates shut on Abel in his field** (Level 2, snow, twice). At the whistle he walks home across his field to his
+  own gate; the shut waited for the neighbours walking off (Rusty, Ada, Vera) but not for him, and with the owner on the
+  office couch (no drive home) it came 2-3 s before he was in. He counts now (`folkLeaving`), and the 120 s fail-safe
+  sends him home with the others.
+- **A 0.4 s step on Level 4 mornings** (every weather). The crew clocking in ask their way from the pavement, where no
+  way point is in sight, and every way point's sight line was tested three times over (`nearestVisible`'s three passes)
+  against every box in the yard at each sample (`segBlocked`). Now one pass, and only the boxes a segment's extent can
+  touch: the same answers (20,000 random segments each at Levels 2 and 4, against the old test), the 07:00 step 40-70 ms
+  where it was 120-165 ms in the same staging, and the way search faster everywhere.
+- The watchdog's `inForklift` line now names what the person is pressed against (Bert inside the outline at Level 7's
+  warehouse front, once in nine weather runs: the forklift's push and a box's push meeting in a gap too narrow for him).
+- Left: two crew 20 s side by side at Level 7's coil drop (once; two walkers started on one spot separate and arrive in
+  a staged test); a cold start at Level 5 makes Level 6 take 73-85 minutes (its "900 crates shipped in all" counts from
+  Level 1).
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**

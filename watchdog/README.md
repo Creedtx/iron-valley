@@ -221,6 +221,14 @@ alone in snow: 60 minutes on 0.41f, 58 on 0.41g). Left unexplained: Wilf 20 s at
 A cold start at a later level (`run.sh 7 7`) flags Ada and Vera at the unbought shop plot after the shut: in play that
 plot is always bought by Level 5.
 
+The fourth 8 Dec run (`reports/2026-12-08d/`) was on 0.41h: snow from 33 flags to 1 (Vera's stall is gone). A second run
+with a trap on every call and lorry after the whistle showed the Level 7-8 "calls at 16:59" are cards taken off the
+order board in the last moment of the day: tomorrow's work booked, no lorry sets off while the yard is closing. What it
+found is fixed in 0.41i: the owner pushed through the mess room's fourth table by his first step off the office couch at
+07:00 (Level 4), the gates shutting on Abel in his field (Level 2, snow), and a 0.4 s step on Level 4 mornings (the way
+search's sight tests from the pavement). `inForklift` lines now name what the person is pressed against. Left: two crew
+20 s side by side at Level 7's coil drop (once), and one Level 6 call at 16:59 that did not come back.
+
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 
 The first report here (`reports/2026-12-01/`) is the run made just before the last fix (the owner's walk out at the
