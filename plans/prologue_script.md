@@ -1,4 +1,4 @@
-# Iron Valley: the prologue, "The Keys" (script draft 1, for approval)
+# Iron Valley: the prologue, "The Keys" (approved script; built in 0.42)
 
 About 80 to 90 seconds if left to play. A tap hurries a line along; SKIP (top right) jumps straight to the end state at
 any moment; Esc skips too. It plays once, on a new game, before the first morning, and can be watched again from
@@ -98,6 +98,14 @@ The black bars slide away, the top bar and the joystick come in, and the first h
 are playing: the day runs on as the game does now (the first order, the saw, the first lorry).
 
 ---
+
+## As built (build 0.42)
+The lines and the order of events are as above. Staging details settled while filming:
+- Scene 3: the padlock is first seen wide as Gus goes to it with his key, then in an insert as it clicks open.
+- Scene 5: the office is first seen empty (dust in the light, the photograph); a cut, and the two of you are at the desk.
+- Scene 8: the phone rings in the office (an insert of the handset rattling in its cradle) while you and Gus are out by the
+  uncovered machine; he points you to it.
+- Running time: about 2 min 40 s at reading pace (the times above were estimates); a tap hurries a line, SKIP ends it.
 
 ## How it is made (after approval)
 - Played in the game's own yard: the camera moves between set shots, Gus and you walk set routes, the lines come up

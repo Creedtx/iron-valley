@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (8 Dec 2026, build 0.41i, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
+# Handover: where Iron Valley stands (8 Dec 2026, build 0.42, Bible v2.0, Act II done, the opening film)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,35 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.42: the opening film, "The Keys" (script approved: `plans/prologue_script.md`)
+A new game opens on a short film played in the game's own yard (no video file): the PROLOGUE section of `game.js`,
+just before CAMERA. Test: `node tools/prologue.mjs <url> <outdir> [play|skip|old|all]`.
+- How it runs: `proStart()` builds the set (`proBuild()`: sky dome, hills, river and bridges, the town, trees, mist, the bus,
+  chain and padlock, Gus's crate and tea, ivy, the dust sheet, pigeons, the office photograph, calendars, blinds, the drawer
+  with keys, toffee tin and envelope, the starting handle), hides the crew and vehicles, and plays `proScenes()` (scenes 0-8
+  as scripted) on its own clock `PRO.t` with a perspective camera `PRO.cam`. `step()` hands the frame to `proStep()` and the
+  view to `proView()` while `PRO` is set; the works does not run, nothing is saved (`save()` returns), and `proDark()`
+  keeps the power off until Old Faithful starts in scene 7. The letter card opens in scene 5 and the film waits for it.
+- The end (played out, or SKIP / Esc at any moment) is one state: `proApply()` (S.letter, S.met.gus, S.prologue = 1),
+  `proSwap()` (the real owner at (.55, 5.55) by the crate machine, Gus walks back to P.gus, both gates open), `proDone()`
+  (the set disposed, the game's light, fog and camera back, `save()`); `newCall()` runs in `proApply()`, so the phone is
+  already ringing as the HUD fades in. The set is built by `proBuildSafe()`: a build that fails part-way is taken down whole
+  and the game falls back to the old opening (a half-built set once broke every step of the film). The last shot
+  pulls back into the game's own camera (`proHandoff()`, 2.6 s) while the bars slide away and the HUD fades in; the first
+  hint reads "Answer the phone in the workshop office" (TUT[0]).
+- Sound and music are procedural (WebAudio) through the film's own bus: the bus, chain, gate groan and clank, pigeons, drawer,
+  calendar tear, the crank's ratchet, coughs, kick and roar, the lamps' ticks, the phone; an original 8-bar theme in D at 70 bpm
+  (music box and pad, lifting to a cornet tune with bass on the bar where the gates clank open).
+- Who sees it: a new game only (`!S.letter`). Old saves never do. Automated browsers (navigator.webdriver) keep the old
+  opening (the letter card) unless `?prologue` or `localStorage.ivPrologue = 'force'`; `ivPrologue = 'off'` or `?noprologue`
+  turns it off. It can be watched again from More > Settings > Opening film (nothing in the game changes; SKIP returns).
+- Running time: about 2 min 40 s left to play (20 lines at reading pace; the letter card pauses it). A tap finishes the line
+  being typed, a second tap moves on; SKIP or Esc ends it at once.
+- Framing: every shot was checked in portrait (300x650) and landscape (640x296) frames; on a short landscape screen the
+  newspaper is laid out wide (CSS `@media (max-height:520px) and (min-aspect-ratio:4/3)`). Cameras keep clear of the verge
+  pine at (-6, 21), the desk lamp (-8.54, 1.06, -8.51) and the walkers' paths. The phone is at (-9.45, .84, -8.37) on the
+  desk; the film lays its own handset over it, which rattles while it rings.
 
 ## Done in build 0.20b (fixes from phone play, whole-game audit)
 - Gate customers: when the pallet or pipe rack is empty, the owner (and Gus) serve from the warehouse stock

@@ -15,6 +15,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
+// the opening film (the PROLOGUE section): while it runs the yard is the film's set, and until Old Faithful starts the works is dark
+let PRO = null, proTail = null; const proDark = () => !!PRO && !PRO.power;
 
 /* =====================================================================
    DESIGN DATA — Level 1
@@ -406,7 +408,7 @@ function newGame(){
   done();
 }
 function save(){
-  if (!owner || !saveLoaded || resetting) return;
+  if (!owner || !saveLoaded || resetting || PRO) return;   // nothing is saved mid-film: a reload plays it again
   S.owner = trip ? [...P.carDoor] : [+owner.o.position.x.toFixed(2), +owner.o.position.z.toFixed(2)];   // out on a trip: a reload puts you back by the car
   // Items in someone's hands live on the character, not in S. Build 0.10 saved without them, so a reload
   // lost every crate a loader was carrying while the order still counted it as cut (Walt idle on order #34).
@@ -1226,12 +1228,12 @@ const genRunning = () => S.power.fuel > 0 && !S.faults.some(f => f.kind === 'eng
 const MAINS_PRICE = 500, MAINS_PERMIT = 45, MAINS_FIT = 30, MAINS_KW = 25;
 const mainsLive = () => S.mains.st >= 3;
 const mainsUp = () => mainsLive() && !S.faults.some(f => f.kind === 'powercut');
-const genActive = () => !mainsUp() && genRunning();
+const genActive = () => !proDark() && !mainsUp() && genRunning();
 const supplyKW = () => (mainsUp() ? MAINS_KW : genKW()) + (S.l8 && S.l8.hd && mainsUp() ? 40 : 0);   // the heavy-duty supply (L8) is a second mains transformer
 // v2.0 13.5, Level 6: on a mains cut the generator needs about 20 s to run up and be switched over by hand; the automatic
 // changeover takes the load by itself in 3 s
 const cutDark = () => S.level >= 6 && mainsLive() && S.faults.some(f => f.kind === 'powercut' && f.t < [20, 3, 2, 1][Math.min(3, S.up.changeover || 0)]);
-const powerOn = () => mainsUp() || (genRunning() && !S.faults.some(f => f.kind === 'alternator') && !stalled() && !cutDark());
+const powerOn = () => !proDark() && (mainsUp() || (genRunning() && !S.faults.some(f => f.kind === 'alternator') && !stalled() && !cutDark()));
 function circuitOn(c, upstream){
   if (!powerOn() || !S.power.breakers[c]) return false;
   if (c === 'saw' && !upstream && S.faults.some(f => f.kind === 'junction')) return false;
@@ -2697,7 +2699,8 @@ cv.addEventListener('pointermove', e => { if (!joy.on || e.pointerId !== joy.id)
   joy.x = dx / JR; joy.y = dy / JR; $('knob').style.transform = `translate(${dx}px,${dy}px)`; });
 const endJoy = e => { if (e.pointerId !== joy.id) return; joy.on = false; joy.x = joy.y = 0; $('joy').hidden = true; };
 cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
-addEventListener('keydown', e => { if ($('office').hidden && $('levelup').hidden) keys.add(e.key.toLowerCase()); audioOn();
+addEventListener('keydown', e => { if (PRO && !cardOpen) { audioOn(); if (e.key === 'Escape') proSkip(); else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); proTap(); } return; }   // the opening film: Esc skips it, Enter or Space hurries a line
+  if ($('office').hidden && $('levelup').hidden && !PRO) keys.add(e.key.toLowerCase()); audioOn();
   if (e.key === 'Escape') { closeOffice(); if (cardOpen) { const nx = $('storyBody').querySelector('[data-next]'); if (nx) nx.click(); } }
   if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { const b = !$('levelup').hidden ? $('luOk') : cardOpen ? $('storyBody').querySelector('.btn.primary:not([disabled])') : null; if (b) { e.preventDefault(); b.click(); } } });   // v2.0 20.5
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
@@ -3839,6 +3842,7 @@ function renderOffice(){
   B.querySelectorAll('[data-reorder]').forEach(b => b.onclick = () => { S.reorderT = clamp((S.reorderT ?? 12) + +b.dataset.reorder, 0, 96); save(); renderOffice(); });
   B.querySelectorAll('[data-set]').forEach(b => b.oninput = () => { S[b.dataset.set] = +b.value / 100; save(); });
   B.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => { const k = b.dataset.toggle; if (k === 'reduced') { S.reduced = !(S.reduced ?? REDUCED); REDUCED = S.reduced; } else S[k] = !S[k]; if (k === 'haptics' && S.haptics) buzz(20); save(); renderOffice(); });
+  B.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => { sfx('tap'); closeOffice(); proStart(true); });   // the opening film again (nothing in the game changes)
   B.querySelectorAll('[data-water]').forEach(b => b.onclick = orderWater);
   B.querySelectorAll('[data-mains]').forEach(b => b.onclick = applyMains);
   B.querySelectorAll('[data-paybill],[data-payacc]').forEach(b => b.onclick = () => { payAccounts(); });
@@ -6511,7 +6515,8 @@ function settingsHtml(){ return `<div class="dept"><div class="dept-h"><span cla
   <span>Effects</span><span><input type="range" min="0" max="100" value="${Math.round((S.fxVol ?? 1) * 100)}" data-set="fxVol" aria-label="Effects volume"></span>
   <span>Music</span><span><input type="range" min="0" max="100" value="${Math.round((S.musicVol ?? 1) * 100)}" data-set="musicVol" aria-label="Music volume"></span>
   <span>Haptics</span><span><button class="btn" data-toggle="haptics" type="button">${S.haptics ? 'On' : 'Off'}</button></span>
-  <span>Reduced motion</span><span><button class="btn" data-toggle="reduced" type="button">${S.reduced ?? REDUCED ? 'On' : 'Off'}</button></span></div></div>`; }
+  <span>Reduced motion</span><span><button class="btn" data-toggle="reduced" type="button">${S.reduced ?? REDUCED ? 'On' : 'Off'}</button></span>
+  <span>Opening film</span><span><button class="btn" data-replay type="button">Watch</button></span></div></div>`; }
 /* =====================================================================
    TUTORIAL + OBJECTIVES
    ===================================================================== */
@@ -6521,8 +6526,8 @@ const posOfC = c => c ? [c.o.position.x, c.o.position.z] : null;
 // two hires take the saw and the carrying off his hands.
 const ownerCrates = () => owner && owner.carryType === 'crate' ? owner.stack.length : 0;
 const TUT = [   // day one (Gameplay Bible, level 1): the owner and old Gus open the gates; the owner works the first order, then hires and posts the crew
-  { t:'The phone is ringing in the workshop office. Take the order', at:() => P.deskRing, alert:true, done:() => !!S.order || S.delivered > 0,
-    text:() => S.call ? 'The phone is ringing in the workshop office. Take the order' : 'Wait for the phone to ring', gus:'That\'s the telephone in the office. Go on, answer it.' },
+  { t:'Answer the phone in the workshop office', at:() => P.deskRing, alert:true, done:() => !!S.order || S.delivered > 0,
+    text:() => S.call ? 'Answer the phone in the workshop office' : 'Wait for the phone to ring', gus:'That\'s the telephone in the office. Go on, answer it.' },
   { t:'Stand at the crate machine: you run it yourself', at:() => P.op, done:() => (S.order && S.order.cut >= S.order.qty) || S.delivered > 0,
     text:() => sawBy === owner ? `Making crates: ${S.order ? S.order.cut : 0} / ${S.order ? S.order.qty : 0}. Stay at the machine` : 'Stand on the white spot at the crate machine: you run it yourself', gus:'Stand at the machine and she runs. Your grandfather did it the same way.' },
   { t:'Pick up the crates at the output pallet', at:() => P.pallet, done:() => ownerCrates() > 0 || S.bed > 0 || S.delivered > 0, gus:'Grab the crates off the pallet. Two in your arms, or fetch a trolley from the bay and take five.' },
@@ -6902,7 +6907,7 @@ function updateAudio(dt){
     s.dt = dt; let lvl = 0, at = null;
     try { at = src.at(); if (at) lvl = src.tick(s.v || NO_VOICE, s); } catch(e) { lvl = 0; }   // with no voice built yet the source still reports its level
     let g = 0;
-    if (at && lvl > 0 && !quiet) { const e = earOf(at[0], at[1]); g = src.vol * lvl * e.g; s.lp.frequency.setTargetAtTime(600 + 7400 * (1 - e.k) * (1 - e.k), t, .1); if (s.pn) s.pn.pan.setTargetAtTime(e.pan, t, .1); }
+    if (at && lvl > 0 && !quiet && !(PRO && src.id !== 'gen')) { const e = earOf(at[0], at[1]); g = src.vol * lvl * e.g; s.lp.frequency.setTargetAtTime(600 + 7400 * (1 - e.k) * (1 - e.k), t, .1); if (s.pn) s.pn.pan.setTargetAtTime(e.pan, t, .1); }
     if (!s.v && g >= 2e-3) try { s.v = src.voice(s.out); } catch(e) {}   // heard now: build its voice
     s.out.gain.setTargetAtTime(g, t, quiet ? .05 : .15);
     // build 0.34: a voice silent for a few seconds (a lorry gone, a machine stopped, a card open) is switched off, and built
@@ -8955,6 +8960,919 @@ function updateHud(dt){
 let curObj = { t:'', at:null };
 
 /* =====================================================================
+   PROLOGUE: "The Keys" (the approved script is plans/prologue_script.md)
+   A new game opens on a short film played in the game's own yard, with its own models and light: a perspective camera
+   moves between set shots, Gus and the owner walk set routes, and the lines come up as subtitles. A tap hurries a line
+   along; SKIP or Esc lands on exactly the state the film ends in (gates open, Old Faithful running, the letter read,
+   the phone ringing). It plays once, on a new game, before the first morning, and can be watched again from Settings.
+   Everything in it is scheduled on the film's own clock (PRO.t), which stands still while the letter is open.
+   ===================================================================== */
+const PRO_SKIP = new Error('prologue skipped');
+const PV = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const proEase = k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, proOut = k => 1 - (1 - k) ** 3, proIn = k => k * k * k, proLin = k => k, proSine = k => .5 - Math.cos(Math.PI * k) / 2;
+const proEsc = s => s.replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' })[c]);
+const proHz = m => 440 * Math.pow(2, (m - 69) / 12);
+// automated runs (navigator.webdriver) keep the old opening unless asked for the film; ?prologue or ivPrologue=force asks for it
+function proWanted(){
+  let ls = null; try { ls = localStorage.getItem('ivPrologue'); } catch(e){}
+  const q = location.search;
+  if (/[?&]noprologue\b/.test(q) || ls === 'off') return false;
+  if (/[?&]prologue\b/.test(q) || ls === 'force') return true;
+  return !navigator.webdriver;
+}
+// the film's light: grey before the first touch, a cool misty dawn, the office, and the sun breaking through on Mill Road
+const PRO_LIGHT = {
+  grey: { hemi:1.45, sky:'#b9c2cb', gnd:'#7a7265', sun:.7, sunC:'#d3d9e0', exp:1.08, fog:'#a8b1b8', fogN:20, fogF:250, top:'#8e9bab', glow:.2, mist:1 },
+  dawn: { hemi:1.45, sky:'#c3cbd2', gnd:'#857868', sun:1.5, sunC:'#f3cfb2', exp:1.08, fog:'#b7bbbc', fogN:28, fogF:330, top:'#8c9db2', glow:.6, mist:1 },
+  room: { hemi:1.55, sky:'#cdd3d8', gnd:'#8a7c6a', sun:1.5, sunC:'#f3d4bc', exp:1.15, fog:'#b7bbbc', fogN:28, fogF:330, top:'#8c9db2', glow:.6, mist:1 },
+  sun:  { hemi:1.3, sky:'#d6e2ee', gnd:'#7d6c55', sun:2.4, sunC:'#ffd6a2', exp:1.12, fog:'#d6d2c6', fogN:80, fogF:1200, top:'#7aa0c6', glow:1, mist:.12 },
+};
+const PRO_LK = ['sky', 'gnd', 'sunC', 'fog', 'top'];
+function proLightOf(name){ const s = PRO_LIGHT[name], o = { ...s }; for (const k of PRO_LK) o[k] = new THREE.Color(s[k]); return o; }
+
+/* ---- the film's clock: waits and tweens a skip can cancel ---------------------------------------------------- */
+function proP(reg){
+  const R = PRO; let rej = null;
+  const p = new Promise((res, rj) => { rej = rj; if (!R || R.dead) { rj(PRO_SKIP); return; } R.pend.add(rj); reg(v => { R.pend.delete(rj); res(v); }, R); });
+  p.catch(() => {}); return p;
+}
+const proWait = s => proP((res, R) => R.waits.push({ at:R.t + s, res }));
+const proUntil = fn => proP((res, R) => R.waits.push({ fn, res }));
+function proTween(d, fn, ez = proEase){ return proP((res, R) => { const tw = { t0:R.t, d:Math.max(1e-3, d), fn, ez, res }; R.tweens.push(tw); fn(ez(0)); }); }
+// a tap ends a hold early (after its minimum); without a tap it runs to its maximum
+function proHold(min, max){ const R = PRO, t0 = R.t; R.tapT = -1; return proUntil(() => R.t - t0 >= max || (R.tapT >= 0 && R.t - t0 >= min)); }
+// work started alongside the main line of the film: a skip is not an error
+function proBg(p){ p.catch(e => { if (e !== PRO_SKIP) { console.error('[iv] prologue', e); S.errors = (S.errors || 0) + 1; } }); return p; }
+
+/* ---- the camera ------------------------------------------------------------------------------------------------ */
+// shots are framed for a phone held upright; a wider screen narrows the vertical field so the framing reads the same
+const proFov = (f, a) => f * (1 - .36 * clamp((a - .5) / 1.28, 0, 1));
+function proCut(p, t, f){ const R = PRO; R.camId++; R.follow = null; R.cp.set(...p); R.ct.set(...t); if (f) R.cf = f; }
+function proMove(p, t, f, d, ez = proEase){
+  const R = PRO, id = ++R.camId; R.follow = null;
+  const p0 = R.cp.clone(), t0 = R.ct.clone(), f0 = R.cf, p1 = PV(...p), t1 = PV(...t), f1 = f || f0;
+  return proTween(d, k => { if (R.camId !== id) return; R.cp.lerpVectors(p0, p1, k); R.ct.lerpVectors(t0, t1, k); R.cf = lerp(f0, f1, k); }, ez);
+}
+// a camera that keeps a moving subject in frame: fn() gives the wanted position and target, the camera eases after them
+function proFollow(fn, rate = 2.2){ const R = PRO; R.camId++; R.follow = { fn, rate }; }
+
+/* ---- the cast --------------------------------------------------------------------------------------------------- */
+function proActor(who){
+  const c = who === 'gus' ? makeChar('worker', 0, 0, { parts:PEOPLE.gus.look.parts, cols:PEOPLE.gus.look.cols }) : makeChar('owner', 0, 0, { parts:[] });
+  c.who = who; c.play('idle'); c.bones = {}; c.o.traverse(b => { if (b.isBone) c.bones[b.name] = b; });
+  PRO.acts.push(c); return c;
+}
+const proPlace = (c, x, z, a) => { c.o.position.set(x, 0, z); if (a != null) c.faceNow(a); c.route = null; };
+const proAng = (c, x, z) => Math.atan2(x - c.o.position.x, z - c.o.position.z);
+// walk a set route at a walking pace; the clip runs at the pace, so the feet do not slide
+function proGo(c, pts, sp = 1.15, anim = 'walk'){ return proP(res => { c.route = { pts:pts.map(p => [p[0], p[1]]), sp, anim, res }; }); }
+// across the yard: the game's own paths round the machines and through the doors
+function proGoTo(c, x, z, sp = 1.15){ let pts = []; try { pts = findPath(c.o.position.x, c.o.position.z, x, z) || []; } catch(e){} if (!pts.length || Math.hypot(pts[pts.length - 1][0] - x, pts[pts.length - 1][1] - z) > .05) pts.push([x, z]); return proGo(c, pts, sp); }
+function proTurn(c, a, d = .45){ const a0 = c.dir; let da = ((a - a0 + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return proTween(d, k => c.faceNow(a0 + da * k), proSine); }
+const proFace = (c, x, z, d) => proTurn(c, proAng(c, x, z), d);
+function proRoute(c, dt){
+  const r = c.route; if (!r) return;
+  const p = c.o.position, [tx, tz] = r.pts[0], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), s = r.sp * dt;
+  if (d <= s) { p.x = tx; p.z = tz; r.pts.shift(); if (!r.pts.length) { c.route = null; c.play('idle'); r.res(); return; } }
+  else { p.x += dx / d * s; p.z += dz / d * s; c.face(dx, dz, dt * .7); }
+  c.play(r.anim, r.sp / 2.2);
+}
+// something carried in a hand: follows the forearm through the walk, turned with the body
+function proHoldIn(obj, c, off = [0, -.16, .02]){ PRO.att = PRO.att.filter(a => a.obj !== obj); if (c) PRO.att.push({ obj, c, off:PV(...off) }); }
+const _pa = PV();
+function proAttach(){
+  for (const a of PRO.att) { const b = a.c.bones.forearmR; if (!b) continue; b.getWorldPosition(_pa); const s = Math.sin(a.c.dir), co = Math.cos(a.c.dir);
+    a.obj.position.set(_pa.x + a.off.x * co + a.off.z * s, _pa.y + a.off.y, _pa.z - a.off.x * s + a.off.z * co); a.obj.rotation.set(0, a.c.dir, 0); }
+}
+
+/* ---- lines: a subtitle typed out letter by letter, the speaker's name over it ------------------------------------- */
+const PRO_WHO = { gus:'GUS', you:'YOU' };
+function proSay(who, raw, o = {}){
+  const R = PRO, el = R.el.querySelector('.psub'), sp = el.querySelector('span');
+  el.querySelector('b').textContent = PRO_WHO[who] || '';
+  let text = '', t = o.beat || 0; const at = [];
+  for (let i = 0; i < raw.length; i++) { const ch = raw[i]; if (ch === '|') { t += .85; continue; } text += ch; at.push(t); t += 1 / 34 + (ch === ',' ? .12 : '.?!'.includes(ch) && raw[i + 1] === ' ' ? .26 : 0); }
+  const L = R.line = { who, text, at, t0:R.t, n:-1, typed:false, end:false, hold:o.hold ?? (.95 + text.length * .022), sp, el };
+  sp.innerHTML = '<i>' + proEsc(text) + '</i>'; el.classList.add('on');
+  return proUntil(() => L.end).then(() => { if (R.line === L) R.line = null; if (!o.keep) el.classList.remove('on'); });
+}
+function proLines(dt){
+  const R = PRO, L = R.line; if (!L) return;
+  if (!L.typed) { const e = L.skip ? 1e9 : R.t - L.t0; let n = Math.max(0, L.n); while (n < L.text.length && L.at[n] <= e) n++;
+    if (n !== L.n) { if (L.who && !L.skip && n > L.n && /[a-z]/i.test(L.text[n - 1]) && (R.blip = (R.blip || 0) + 1) % 2) proBlip(L.who);
+      L.n = n; L.sp.innerHTML = proEsc(L.text.slice(0, n)) + '<i>' + proEsc(L.text.slice(n)) + '</i>'; }
+    if (n >= L.text.length) { L.typed = true; L.typedAt = R.t; } }
+  else if (!L.end && R.t - L.typedAt >= L.hold) L.end = true;
+}
+// a caption typed at the foot of the picture (the date), with the clack of a typewriter
+function proCaption(text, hold = 3.2){
+  const R = PRO, el = R.el.querySelector('.pcap'); let n = 0, t0 = R.t; el.textContent = ''; el.classList.add('on');
+  return proUntil(() => { const k = Math.floor((R.t - t0) * 16); while (n < Math.min(k, text.length)) { n++; if (text[n - 1] !== ' ') proKey(); } el.innerHTML = proEsc(text.slice(0, n)) + '<i>' + proEsc(text.slice(n)) + '</i>'; return n >= text.length; })
+    .then(() => proWait(hold)).then(() => el.classList.remove('on'));
+}
+function proTap(){
+  const R = PRO; if (!R || R.dead) return; audioOn(); proAudioInit();
+  if (!R.begun) { R.begun = true; return; }
+  const L = R.line; if (L) { if (!L.typed) L.skip = true; else L.end = true; return; }
+  R.tapT = R.t;
+}
+
+/* ---- sound: everything the film plays goes through its own bus into the game's effects volume ---------------------- */
+function proAudioInit(){
+  const R = PRO; if (!R || R.au || !AC) return;
+  const out = AC.createGain(); out.gain.value = 1; out.connect(master());
+  const mus = AC.createGain(); mus.gain.value = 0; mus.connect(LIMITER || AC.destination);
+  R.au = { out, mus, eng:[], loops:[] };
+  if (R.musicWanted) proMusicStart();
+  if (R.ambWanted) proAmbience(true);
+}
+const proAt = (d = 0) => AC.currentTime + d;
+function proTone(f, d, o = {}){
+  const A = PRO && PRO.au; if (!A) return; const t0 = proAt(o.at), os = AC.createOscillator(), g = AC.createGain();
+  os.type = o.type || 'sine'; os.frequency.setValueAtTime(f, t0); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t0 + d);
+  if (o.det) os.detune.value = o.det;
+  const v = o.v ?? .04, a = o.a ?? .004; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + a); g.gain.exponentialRampToValueAtTime(1e-4, t0 + d);
+  let n = os; if (o.f) { const fl = AC.createBiquadFilter(); fl.type = o.ft || 'lowpass'; fl.frequency.value = o.f; fl.Q.value = o.q || .8; os.connect(fl); n = fl; }
+  n.connect(g).connect(o.dest || A.out); os.start(t0); os.stop(t0 + d + .05);
+}
+function proNoise(d, o = {}){
+  const A = PRO && PRO.au; if (!A) return null; const t0 = proAt(o.at), s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf(); s.loop = true; fl.type = o.ft || 'bandpass'; fl.Q.value = o.q ?? 1;
+  fl.frequency.setValueAtTime(o.f || 800, t0); if (o.f1) fl.frequency.exponentialRampToValueAtTime(o.f1, t0 + (o.fd || d));
+  const v = o.v ?? .05, a = o.a ?? .01; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + a);
+  if (o.hold) g.gain.setValueAtTime(v, t0 + o.hold); g.gain.exponentialRampToValueAtTime(1e-4, t0 + d);
+  s.connect(fl).connect(g).connect(o.dest || A.out); s.start(t0, Math.random() * 1.5); s.stop(t0 + d + .05); return g;
+}
+// an engine for the film (the bus, Old Faithful's first breaths): the game's diesel voice through its own gain
+function proEng(f0, rough, v = 0){
+  const A = PRO && PRO.au; if (!A) return { set(){}, stop(){} };
+  const g = AC.createGain(); g.gain.value = v; g.connect(A.out); const e = engineVoice(g, f0, rough), E = { g, e, dead:false };
+  E.set = (f, vol, tau = .25) => { if (E.dead) return; if (f != null) e.f(f, tau); if (vol != null) g.gain.setTargetAtTime(vol, AC.currentTime, tau); };
+  E.stop = (fade = .4) => { if (E.dead) return; E.dead = true; g.gain.setTargetAtTime(0, AC.currentTime, fade / 3); setTimeout(() => { try { e.stop(); g.disconnect(); } catch(x){} }, fade * 1000 + 300); };
+  A.eng.push(E); return E;
+}
+function proBlip(who){ const g = who === 'gus'; proTone((g ? 150 : 232) + Math.random() * (g ? 26 : 34), .05, { type:'triangle', v:.016, f:g ? 900 : 1500 }); }
+function proKey(){ proNoise(.035, { ft:'highpass', f:2600, v:.03, a:.001 }); proTone(170 + Math.random() * 40, .03, { type:'square', v:.008, f:700 }); }
+const PRO_SFX = {
+  gust(){ proNoise(2.4, { f:260, f1:1300, fd:1.1, q:.7, v:.14, a:.5 }); proNoise(1.6, { at:.9, f:1100, f1:380, q:.8, v:.08, a:.2 }); },
+  paper(){ for (let i = 0; i < 7; i++) proNoise(.05 + Math.random() * .05, { at:i * .07 + Math.random() * .04, ft:'highpass', f:2600 + Math.random() * 2400, v:.05, a:.002 }); },
+  whoosh(){ proNoise(1.0, { f:500, f1:2200, fd:.6, q:.6, v:.07, a:.25 }); },
+  brake(){ proNoise(1.1, { ft:'highpass', f:3400, v:.05, a:.02, hold:.4 }); proTone(1250, .5, { type:'sine', v:.008, to:1150 }); },
+  door(){ proNoise(.55, { ft:'highpass', f:2200, v:.05, a:.01 }); proTone(95, .14, { type:'triangle', v:.06, at:.42 }); },
+  clink(n = 3){ for (let i = 0; i < n; i++) { const f = 1900 + Math.random() * 1700; proTone(f, .14, { type:'triangle', v:.022, at:i * .06 + Math.random() * .03 }); proTone(f * 1.51, .09, { v:.01, at:i * .06 }); } },
+  click(){ proTone(1900, .03, { type:'square', v:.03, f:4000 }); proNoise(.05, { ft:'highpass', f:3000, v:.05, a:.001 }); proTone(1250, .05, { type:'square', v:.02, at:.07, f:3000 }); },
+  chainDown(){ for (let i = 0; i < 11; i++) PRO_SFX.clink(1 + (i % 2)); for (let i = 0; i < 9; i++) { const f = 1600 + Math.random() * 2000; proTone(f, .12, { type:'triangle', v:.02, at:.04 + i * .055 }); } proTone(85, .2, { type:'triangle', v:.07, at:.5 }); proNoise(.25, { at:.5, f:300, v:.06, a:.004 }); },
+  creak(d = 1.2, v = .05){ const A = PRO && PRO.au; if (!A) return; const t0 = proAt(), o = AC.createOscillator(), g = AC.createGain(), bp = AC.createBiquadFilter(), lfo = AC.createOscillator(), lg = AC.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(86, t0); o.frequency.linearRampToValueAtTime(112, t0 + d * .5); o.frequency.linearRampToValueAtTime(74, t0 + d);
+    lfo.frequency.value = 13; lg.gain.value = 9; lfo.connect(lg).connect(o.frequency); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 2.2;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + .15); g.gain.setValueAtTime(v, t0 + d - .2); g.gain.linearRampToValueAtTime(0, t0 + d);
+    o.connect(bp).connect(g).connect(A.out); o.start(t0); lfo.start(t0); o.stop(t0 + d + .05); lfo.stop(t0 + d + .05);
+    for (let i = 0; i < Math.round(d * 2.5); i++) proTone(380 + Math.random() * 300, .22, { type:'sawtooth', v:.012, at:Math.random() * d, to:300 + Math.random() * 200, f:1400 }); },
+  clank(v = 1){ for (const [f, k] of [[210, 1], [337, .7], [523, .5], [781, .35], [1187, .2]]) proTone(f * (1 + Math.random() * .02), 1.1 * k + .3, { v:.05 * k * v, a:.002 }); proNoise(.3, { f:180, v:.12 * v, a:.002 }); },
+  coo(){ proTone(330, .32, { v:.02, to:250, type:'triangle', f:900 }); proTone(300, .38, { v:.018, at:.38, to:230, type:'triangle', f:900 }); },
+  flaps(){ for (let i = 0; i < 26; i++) proNoise(.06, { at:i * .045 + Math.random() * .05, ft:'lowpass', f:1300, v:.05 + Math.random() * .03, a:.003 }); },
+  drawer(){ proNoise(.45, { ft:'lowpass', f:700, v:.05, a:.05 }); proTone(130, .12, { type:'triangle', v:.05, at:.42 }); },
+  keys(){ for (let i = 0; i < 6; i++) proTone(3200 + Math.random() * 2400, .18, { v:.012, at:i * .045 + Math.random() * .04 }); },
+  tear(){ for (let i = 0; i < 18; i++) proNoise(.03 + Math.random() * .03, { at:i * .028, f:1800 + Math.random() * 1500, q:1.4, v:.06, a:.002 }); },
+  rustle(){ for (let i = 0; i < 4; i++) proNoise(.08, { at:i * .09, ft:'highpass', f:2200, v:.03, a:.004 }); },
+  ratchet(d, n){ for (let i = 0; i < n; i++) { const k = i / n; proNoise(.025, { at:d * Math.sqrt(k), f:2400, q:2, v:.05, a:.001 }); } },
+  cough(){ const E = proEng(11, 1.1, 0); E.set(16, .14, .05); setTimeout(() => { E.set(7, 0, .12); E.stop(.3); }, 330); proNoise(.5, { f:120, f1:60, v:.12, a:.01 }); proTone(48, .3, { type:'triangle', v:.1 }); },
+  kick(){ proTone(70, .25, { type:'triangle', v:.12, to:45 }); proNoise(.18, { f:240, v:.14, a:.002 }); PRO_SFX.clank(.6); },
+  tick(){ proTone(2600, .02, { type:'square', v:.012, f:5000 }); proTone(100, .18, { type:'square', v:.012, f:400 }); },
+  ring(){ sfx('ring', .85); },
+  bird(){ const f = 2400 + Math.random() * 1800, n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) proTone(f * (1 + Math.random() * .2), .07 + Math.random() * .05, { v:.006 + Math.random() * .006, at:i * (.09 + Math.random() * .05), to:f * (Math.random() < .5 ? 1.3 : .8) }); },
+  swell(){ proNoise(2.6, { ft:'highpass', f:5200, v:.045, a:1.6, q:.4 }); proNoise(1.8, { at:1.5, ft:'highpass', f:6000, v:.05, a:.01, q:.3 }); },
+};
+// wind across the valley and the birds waking: a looped noise bed whose gusts wander
+function proAmbience(on){
+  const R = PRO; if (!R) return; R.ambWanted = on; const A = R.au; if (!A) return;
+  if (on && !A.wind) { const s = AC.createBufferSource(), lp = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf(); s.loop = true; lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = .4; g.gain.value = 0;
+    s.connect(lp).connect(g).connect(A.out); s.start(); A.wind = { s, lp, g, next:0 }; }
+  if (!on && A.wind) { const w = A.wind; A.wind = null; w.g.gain.setTargetAtTime(0, AC.currentTime, .6); setTimeout(() => { try { w.s.stop(); w.g.disconnect(); } catch(e){} }, 2500); }
+}
+function proAmbTick(){
+  const R = PRO, A = R.au; if (!A || !A.wind) return; const t = AC.currentTime;
+  if (t > A.wind.next) { A.wind.next = t + 1 + Math.random() * 2; const k = R.windK ?? 1; A.wind.g.gain.setTargetAtTime((.012 + Math.random() * .022) * k, t, .8); A.wind.lp.frequency.setTargetAtTime(300 + Math.random() * 350, t, 1); }
+  if ((R.birds || 0) > 0 && t > (A.birdT || 0)) { A.birdT = t + (1.6 + Math.random() * 3.2) / R.birds; PRO_SFX.bird(); }
+}
+
+/* ---- music: an original theme in D for the film (70 bpm, eight bars round), lifting when the gates open ------------ */
+// each bar: bass root, the pad's chord, the bells' four notes
+const PRO_CH = [[50, [62, 66, 69], [74, 69, 66, 69]], [47, [59, 62, 66], [71, 66, 62, 66]], [43, [59, 62, 67], [71, 67, 62, 67]], [45, [61, 64, 69], [73, 69, 64, 69]],
+  [50, [62, 66, 69], [74, 69, 66, 69]], [42, [61, 66, 69], [73, 69, 66, 69]], [43, [59, 62, 67], [71, 67, 62, 67]], [45, [61, 64, 69], [73, 69, 64, 67]]];
+// the cornet's tune after the lift: [midi note, beats] (0 is a rest)
+const PRO_MEL = [[[66, 2], [64, 1], [62, 1]], [[62, 1.5], [64, .5], [66, 2]], [[67, 1], [66, 1], [64, 1], [62, 1]], [[64, 3], [0, 1]],
+  [[69, 2], [66, 1], [62, 1]], [[73, 1.5], [71, .5], [69, 2]], [[71, 1], [69, 1], [67, 1], [64, 1]], [[64, 2], [61, 1], [57, 1]]];
+const PRO_BEAT = 60 / 70, PRO_BAR = PRO_BEAT * 4;
+function proMusicStart(){ const R = PRO; R.musicWanted = true; if (!R.au || R.mu) return; R.mu = { next:AC.currentTime + .15, bar:0, lift:null, vol:1 }; }
+function proMusicTick(){
+  const R = PRO, A = R.au, Mu = R.mu; if (!A || !Mu || !AC || AC.state !== 'running') return;
+  while (Mu.next < AC.currentTime + .5 && !Mu.stopped) { proBar(Mu.bar, Mu.next); Mu.bar++; Mu.next += PRO_BAR; }
+  const want = Mu.stopped ? 0 : .55 * (S.musicVol ?? 1) * Mu.vol * (R.line ? .72 : 1);
+  if (Math.abs(want - (Mu.g ?? -1)) > .01) { Mu.g = want; A.mus.gain.setTargetAtTime(want, AC.currentTime, Mu.stopped ? 1.2 : .5); }
+}
+// the next bar boundary at least `min` seconds away (the gates are timed to clank on it, where the music lifts)
+function proNextBar(min){ const Mu = PRO.mu; if (!Mu || !AC) return null; let t = Mu.next - PRO_BAR; while (t < AC.currentTime + min) t += PRO_BAR; return t; }
+function proBar(b, tb){
+  const A = PRO.au, Mu = PRO.mu, [root, pad, arp] = PRO_CH[b % 8], lift = Mu.lift != null && b >= Mu.lift;
+  // the pad: two gently detuned saws to a note, through a soft low-pass that opens when the sun comes out
+  const lp = AC.createBiquadFilter(), g = AC.createGain(), pv = lift ? .05 : .04; lp.type = 'lowpass'; lp.frequency.value = lift ? 1700 : 640; lp.Q.value = .4;
+  g.gain.setValueAtTime(0, tb); g.gain.linearRampToValueAtTime(pv, tb + 1.2); g.gain.setValueAtTime(pv, tb + PRO_BAR - .25); g.gain.linearRampToValueAtTime(0, tb + PRO_BAR + 1.0);
+  lp.connect(g).connect(A.mus);
+  for (const m of pad) for (const det of [-8, 7]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = proHz(m); o.detune.value = det; o.connect(lp); o.start(tb); o.stop(tb + PRO_BAR + 1.1); }
+  // the bells: a music box before the lift, an octave down and softer after it
+  arp.forEach((m, i) => { const f = proHz(m + (lift ? 0 : 12)), t = tb + i * PRO_BEAT; for (const [k, v] of [[1, lift ? .012 : .018], [2.76, lift ? .003 : .006]]) {
+    const o = AC.createOscillator(), e = AC.createGain(); o.frequency.value = f * k; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + .004); e.gain.exponentialRampToValueAtTime(1e-4, t + 1.5); o.connect(e).connect(A.mus); o.start(t); o.stop(t + 1.6); } });
+  if (!lift) return;
+  // after the lift: a walking bass and the cornet's tune
+  for (const [k, n] of [[0, 0], [2, 7]]) { const o = AC.createOscillator(), e = AC.createGain(), t = tb + k * PRO_BEAT; o.type = 'triangle'; o.frequency.value = proHz(root - 12 + n);
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.075, t + .02); e.gain.setTargetAtTime(.0001, t + .25, .5); o.connect(e).connect(A.mus); o.start(t); o.stop(t + PRO_BEAT * 2); }
+  if (b === Mu.lift) { const t = tb; for (let i = 0; i < 2; i++) { const s = AC.createBufferSource(), hp = AC.createBiquadFilter(), e = AC.createGain(); s.buffer = noiseBuf(); hp.type = 'highpass'; hp.frequency.value = 5000; e.gain.setValueAtTime(.05, t); e.gain.exponentialRampToValueAtTime(1e-4, t + 2.2); s.connect(hp).connect(e).connect(A.mus); s.start(t); s.stop(t + 2.3); } }
+  let off = 0; for (const [m, beats] of PRO_MEL[b % 8]) { if (m) proCornet(proHz(m), tb + off * PRO_BEAT, beats * PRO_BEAT); off += beats; }
+}
+function proCornet(f, t, d){
+  const A = PRO.au, o = AC.createOscillator(), o2 = AC.createOscillator(), mx = AC.createGain(), bp = AC.createBiquadFilter(), lp = AC.createBiquadFilter(), g = AC.createGain(), vib = AC.createOscillator(), vg = AC.createGain();
+  o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = f; o2.frequency.value = f; o2.detune.value = 5; mx.gain.value = .4;
+  vib.frequency.value = 5.2; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * .007, t + Math.min(.45, d * .6)); vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.frequency);
+  bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = .7; lp.type = 'lowpass'; lp.frequency.setValueAtTime(800, t); lp.frequency.linearRampToValueAtTime(2700, t + .09);
+  o.connect(bp); o2.connect(mx).connect(bp); bp.connect(lp).connect(g).connect(A.mus);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.075, t + .05); g.gain.setTargetAtTime(.055, t + .05, .25); g.gain.setTargetAtTime(0, t + d - .07, .05);
+  for (const x of [o, o2, vib]) { x.start(t); x.stop(t + d + .35); }
+}
+function proAudioStop(fade = 1.5){
+  const R = PRO, A = R && R.au; if (!A) return;
+  if (R.mu) R.mu.stopped = true; A.mus.gain.setTargetAtTime(0, AC.currentTime, fade / 3);
+  for (const E of A.eng) E.stop(.6); proAmbience(false);
+  const out = A.out, mus = A.mus; setTimeout(() => { try { out.disconnect(); mus.disconnect(); } catch(e){} }, fade * 1000 + 1500);
+}
+
+/* ---- the film's set: the valley beyond the yard, and the props in it ------------------------------------------------- */
+let PROB = null;
+const proMat = (c, o = {}) => new THREE.MeshLambertMaterial(Object.assign({ color:c }, o));
+const proStd = (c, r = .8, m = 0, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color:c, roughness:r, metalness:m }, o));
+function proMesh(geo, mat, par, x = 0, y = 0, z = 0, cast = true){ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; par.add(m); return m; }
+const proBox = (w, h, d, mat, par, x, y, z, cast) => proMesh(new THREE.BoxGeometry(w, h, d), mat, par, x, y, z, cast);
+const proCyl = (r0, r1, h, mat, par, x, y, z, seg = 12) => proMesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, par, x, y, z);
+// coloured geometry merged into one mesh (the town, the trees, the hills): one draw call each
+function proVC(g, col, m4){ g = g.index ? g.toNonIndexed() : g; if (m4) g.applyMatrix4(m4); if (g.attributes.uv) g.deleteAttribute('uv'); if (g.attributes.normal) g.deleteAttribute('normal');
+  const c = col.isColor ? col : new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
+function proMerged(list, par, o = {}){ if (!list.length) return null; const g = mergeGeometries(list); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(Object.assign({ vertexColors:true, flatShading:true }, o))); m.matrixAutoUpdate = false; par.add(m); return m; }
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+const proTRS = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(PV(x, y, z), _q.setFromEuler(_e.set(0, ry, 0)), PV(sx, sy, sz));
+function proPrism(w, h, d){   // a pitched roof: ridge along x, eaves at y 0
+  const hw = w / 2, hd = d / 2, v = [-hw, 0, hd, hw, 0, hd, hw, h, 0, -hw, 0, hd, hw, h, 0, -hw, h, 0, hw, 0, -hd, -hw, 0, -hd, -hw, h, 0, hw, 0, -hd, -hw, h, 0, hw, h, 0, -hw, 0, -hd, -hw, 0, hd, -hw, h, 0, hw, 0, hd, hw, 0, -hd, hw, h, 0];
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return g; }
+// the ground beyond the game's own field: a wide valley floor along Mill Road, hills rising north and south, far tops in the haze
+function proHillH(x, z){
+  const dx = x - 5, r = Math.hypot(dx, z), e = r - 116; if (e <= 0) return -.4;
+  const s = Math.abs(z) / r, a = Math.atan2(z, dx), n = Math.sin(a * 5 + 1.3) * .5 + Math.sin(a * 11 + .7) * .3 + Math.sin(a * 23 + 2.1) * .2 + Math.sin(r * .011 + a * 3) * .4, k = .05 + .32 * s * s;
+  return -.4 + Math.min(e, 90) * k * (1 + .35 * n) * Math.min(1, e / 25) + Math.max(0, e - 90) * k * .6 * (1 + .5 * n) + Math.max(0, e - 520) * .1 * (1 + n);
+}
+// the river: in from the west past the town, round the end of the works, under the railway and Mill Road, away south-east
+const PRO_RIVER = [[-900, -50], [-420, -49], [-160, -46], [-40, -44], [60, -42], [98, -36], [114, -20], [121, -4], [125, 16.2], [131, 40], [168, 64], [300, 80], [900, 96]];
+function proRiverZ(x){ for (let i = 0; i < PRO_RIVER.length - 1; i++) { const [x0, z0] = PRO_RIVER[i], [x1, z1] = PRO_RIVER[i + 1]; if (x >= x0 && x <= x1) return lerp(z0, z1, (x - x0) / (x1 - x0)); } return null; }
+function proCanvasTex(w, h, draw){ const t = tex(w, h, draw); t.anisotropy = 4; return t; }
+
+// a set that fails part-way is taken down whole: a half-built set would break every step of the film
+function proBuildSafe(){
+  try { proBuild(); return true; } catch(e) { console.error('[iv] prologue set', e); if (PROB) { scene.remove(PROB.root); proDispose(PROB.root); PROB = null; } return false; }
+}
+function proBuild(){
+  if (PROB) return PROB;
+  scene.updateMatrixWorld(true);
+  const root = new THREE.Group(); root.name = 'prologue'; scene.add(root);
+  const far = new THREE.Group(), props = new THREE.Group(); root.add(far, props);
+  const B = PROB = { root, far, props, mist:[], fade:[] }, R = rng(1973);
+  const r = (a, b) => a + R() * (b - a);
+  // the sky: a gradient dome with the sun's glow, carried with the camera
+  B.skyU = { top:{ value:new THREE.Color('#8d9db2') }, hor:{ value:new THREE.Color('#b7bbbc') }, sunDir:{ value:PV(15, 11, 12).normalize() }, sunCol:{ value:new THREE.Color('#f0cdb4') }, glow:{ value:.6 } };
+  B.sky = new THREE.Mesh(new THREE.SphereGeometry(1900, 32, 16), new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, fog:false, uniforms:B.skyU,
+    vertexShader:'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader:`uniform vec3 top; uniform vec3 hor; uniform vec3 sunDir; uniform vec3 sunCol; uniform float glow; varying vec3 vD;
+      void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = mix(hor, top, pow(clamp(h, 0., 1.), .5)); if (h < 0.) c = hor * (1. + h * .4);
+        float s = max(dot(d, normalize(sunDir)), 0.); c += sunCol * (pow(s, 6.) * .28 + pow(s, 48.) * .6 + pow(s, 700.) * 5.) * glow;
+        gl_FragColor = vec4(c, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+  B.sky.renderOrder = -10; B.sky.frustumCulled = false; root.add(B.sky);
+  // the hills: a ring of ground from under the edge of the game's field out to the far tops
+  { const RAD = [100, 112, 122, 134, 150, 172, 200, 236, 282, 340, 412, 500, 610, 750, 930, 1150, 1450, 1800], N = 144, list = [], fields = ['#5f7d44', '#6b8a4a', '#78904c', '#8a8c55', '#5a7340', '#6f8a52', '#857f4c'];
+    const pt = (i, j) => { const a = i / N * Math.PI * 2, rr = RAD[j], x = 5 + Math.cos(a) * rr, z = Math.sin(a) * rr; return [x, proHillH(x, z), z]; };
+    const pos = [], col = [], c = new THREE.Color(), hz = new THREE.Color('#9aa8b2'), moor = new THREE.Color('#7b7656'), rock = new THREE.Color('#77786c');
+    const tri = (A, Bv, C) => { const cx = (A[0] + Bv[0] + C[0]) / 3, cy = (A[1] + Bv[1] + C[1]) / 3, cz = (A[2] + Bv[2] + C[2]) / 3, d = Math.hypot(cx - 5, cz);
+      const f = Math.abs(Math.sin(Math.floor(cx / 46) * 12.9898 + Math.floor(cz / 38) * 78.233) * 43758.5453) % 1; c.set(fields[Math.floor(f * fields.length)]);
+      if (cy > 18) c.lerp(moor, clamp((cy - 18) / 40, 0, 1)); if (cy > 70) c.lerp(rock, clamp((cy - 70) / 80, 0, .8)); c.lerp(hz, clamp((d - 300) / 1300, 0, .55));
+      for (const P_ of [A, Bv, C]) { pos.push(...P_); col.push(c.r, c.g, c.b); } };
+    for (let i = 0; i < N; i++) for (let j = 0; j < RAD.length - 1; j++) { const a = pt(i, j), b = pt(i + 1, j), cc = pt(i + 1, j + 1), d = pt(i, j + 1); tri(a, d, cc); tri(a, cc, b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors:true, flatShading:true })); m.receiveShadow = false; far.add(m); B.hills = m; }
+  // the river, with a stone bridge for Mill Road and a girder bridge for the railway
+  { const pts = PRO_RIVER.map(([x, z]) => PV(x, 0, z)), curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = 360, pos = [], idx = [];
+    for (let i = 0; i <= N; i++) { const p = curve.getPointAt(i / N), tg = curve.getTangentAt(i / N), nx = -tg.z, nz = tg.x, w = 3.6, inField = Math.abs(p.x - 5) < 109 && Math.abs(p.z) < 109;
+      for (const sd of [-1, 1]) { const x = p.x + nx * w * sd, z = p.z + nz * w * sd; pos.push(x, inField ? -.035 : Math.max(-.035, proHillH(x, z) + .12), z); } if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const water = new THREE.Mesh(g, proStd('#7e98a6', .22, .05, { emissive:'#24323b', polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4 })); water.receiveShadow = true; far.add(water); B.water = water;
+    const stone = [], gr = new THREE.Color('#8d8678');
+    stone.push(proVC(new THREE.BoxGeometry(12, .5, 4.6), gr, proTRS(125.2, .35, 16.2)), proVC(new THREE.BoxGeometry(12, .55, .3), gr, proTRS(125.2, .85, 14.05)), proVC(new THREE.BoxGeometry(12, .55, .3), gr, proTRS(125.2, .85, 18.35)));
+    for (const sx of [-4, 0, 4]) stone.push(proVC(new THREE.BoxGeometry(1.2, 1.2, 4.6), new THREE.Color('#7a7366'), proTRS(125.2 + sx, -.4, 16.2)));
+    stone.push(proVC(new THREE.BoxGeometry(14, .7, 3.4), new THREE.Color('#5b5550'), proTRS(118.5, .55, -24)), proVC(new THREE.BoxGeometry(14, .9, .25), new THREE.Color('#3f4447'), proTRS(118.5, 1.25, -25.6)), proVC(new THREE.BoxGeometry(14, .9, .25), new THREE.Color('#3f4447'), proTRS(118.5, 1.25, -22.4)));
+    proMerged(stone, far); }
+  // Mill Road and the railway on out of the valley, beyond the game's own stretch
+  { const asp = TX.asphalt.clone(); asp.needsUpdate = true; asp.wrapS = asp.wrapT = THREE.RepeatWrapping; asp.repeat.set(1, 6); asp.rotation = Math.PI / 2;
+    const segs = [], verge = [], rail = [];
+    for (const [a, b] of [[75, 600], [-600, -65]]) for (let x = a; x < b; x += 24) { const cx = x + 12, y = Math.max(-.02, proHillH(cx, ROAD_Z) + .06);
+      const s = new THREE.PlaneGeometry(24.2, 3.9); s.rotateX(-Math.PI / 2); s.translate(cx, y, ROAD_Z); segs.push(s);
+      verge.push(proVC(new THREE.BoxGeometry(24.2, .1, .14), new THREE.Color('#cfc8b8'), proTRS(cx, y + .02, ROAD_Z - 1.95)), proVC(new THREE.BoxGeometry(24.2, .1, .14), new THREE.Color('#cfc8b8'), proTRS(cx, y + .02, ROAD_Z + 1.95))); }
+    if (segs.length) { const m = new THREE.Mesh(mergeGeometries(segs), proMat('#ffffff', { map:asp, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2 })); m.receiveShadow = true; far.add(m); }
+    for (const [a, b] of [[70, 600], [-600, -46]]) for (let x = a; x < b; x += 20) { const cx = x + 10, y = Math.max(0, proHillH(cx, RAIL_Z) + .05);
+      rail.push(proVC(new THREE.BoxGeometry(20.1, .25, 2.6), new THREE.Color('#77706a'), proTRS(cx, y + .12, RAIL_Z)));
+      for (const dz of [-.72, .72]) rail.push(proVC(new THREE.BoxGeometry(20.1, .12, .08), new THREE.Color('#4b4d50'), proTRS(cx, y + .31, RAIL_Z + dz))); }
+    proMerged([...verge, ...rail], far); }
+  // the town across the river: terraces in brick and slate, a church, the mill and its cold chimney, lamps lit in a few windows
+  { const geo = [], lit = [], dark = [], bricks = ['#8c4a3a', '#7c4536', '#94604a', '#86523f', '#6f4033'], slate = new THREE.Color('#4b5058');
+    const house = (x, z, w, d, h, ry, col) => { const m = proTRS(x, h / 2, z, ry); geo.push(proVC(new THREE.BoxGeometry(w, h, d), col, m));
+      geo.push(proVC(proPrism(w + .3, 1.7, d + .4), slate, proTRS(x, h, z, ry))); if (R() < .7) geo.push(proVC(new THREE.BoxGeometry(.5, 1.2, .7), col, proTRS(x + Math.cos(ry) * w * .3, h + 1.3, z - Math.sin(ry) * w * .3, ry)));
+      for (const fy of [1.3, h - .9]) for (const fx of [-w * .25, w * .25]) { const wx = x + Math.cos(ry) * fx + Math.sin(ry) * (d / 2 + .02), wz = z - Math.sin(ry) * fx + Math.cos(ry) * (d / 2 + .02), pl = new THREE.PlaneGeometry(.6, .8);
+        pl.applyMatrix4(proTRS(wx, fy, wz, ry)); (R() < .22 ? lit : dark).push(pl); } };
+    for (const zr of [-60, -69, -78, -88, -97]) { let x = -95 + r(0, 6); while (x < 62) { const run = 4 + Math.floor(r(0, 6)), col = new THREE.Color(bricks[Math.floor(R() * bricks.length)]), h = r(4.2, 5.2);
+        for (let k = 0; k < run && x < 62; k++) { const w = 3.1; house(x, zr + r(-.2, .2), w, 5, h, 0, col.clone().offsetHSL(0, 0, r(-.03, .03))); x += w; } x += r(7, 14); } }
+    for (const [x, z] of [[-150, -64], [-132, -72], [-118, -58], [80, -66], [96, -74], [140, 40], [152, 48], [-140, 36]]) house(x, z, 3.4, 5, 4.6, r(-.4, .4), new THREE.Color(bricks[Math.floor(R() * bricks.length)]));
+    const st = new THREE.Color('#9b9384'); geo.push(proVC(new THREE.BoxGeometry(14, 7, 6.5), st, proTRS(-26, 3.5, -108)), proVC(proPrism(14.4, 3.4, 7.2), slate, proTRS(-26, 7, -108)),
+      proVC(new THREE.BoxGeometry(3.6, 13, 3.6), st, proTRS(-35, 6.5, -108)), proVC(new THREE.ConeGeometry(2.6, 10, 4), slate, proTRS(-35, 18, -108, Math.PI / 4)));
+    const mill = new THREE.Color('#7d4a3b'); geo.push(proVC(new THREE.BoxGeometry(34, 11, 11), mill, proTRS(-48, 5.5, -60)), proVC(proPrism(34.4, 3, 11.6), slate, proTRS(-48, 11, -60)),
+      proVC(new THREE.CylinderGeometry(.9, 1.4, 30, 10), new THREE.Color('#6e4034'), proTRS(-28, 15, -64)));
+    for (let i = 0; i < 9; i++) for (const fy of [2.5, 5.5, 8.5]) { const pl = new THREE.PlaneGeometry(1.4, 1.6); pl.applyMatrix4(proTRS(-62 + i * 3.6, fy, -54.48)); (R() < .12 ? lit : dark).push(pl); }
+    proMerged(geo, far);
+    if (lit.length) far.add(new THREE.Mesh(mergeGeometries(lit), new THREE.MeshBasicMaterial({ color:'#ffcf86' })));
+    if (dark.length) far.add(new THREE.Mesh(mergeGeometries(dark), proMat('#2c3236'))); }
+  // trees along the river and the hedgerows, and up the lower slopes
+  { const list = [], greens = ['#3f5a2f', '#4a6634', '#56713a', '#3b5530', '#5d7442'], add = (x, z, s = 1) => { const y = Math.max(-.05, proHillH(x, z)); if (Math.abs(x - 5) < 26 && z > -14 && z < 21) return;
+      if (Math.abs(z - ROAD_Z) < 4 || Math.abs(z - RAIL_Z) < 3.5) return; const rz = proRiverZ(x); if (rz != null && Math.abs(z - rz) < 5) return;
+      { const ax = -70, az = 79, bx = -10, bz = 27, t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); if (Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) < 10) return; }   // clear of the opening shot's way down
+      list.push(proVC(new THREE.BoxGeometry(.5 * s, 2.4 * s, .5 * s), new THREE.Color('#4a3a2c'), proTRS(x, y + 1.2 * s, z)));
+      const c = new THREE.Color(greens[Math.floor(R() * greens.length)]); if (R() < .5) list.push(proVC(new THREE.IcosahedronGeometry(2.2 * s, 0), c, proTRS(x, y + 3.2 * s, z, r(0, 3), 1, r(.9, 1.3), 1)));
+      else list.push(proVC(new THREE.ConeGeometry(1.8 * s, 5 * s, 6), c, proTRS(x, y + 4.2 * s, z, r(0, 3)))); };
+    for (const [x0, , ] of PRO_RIVER.slice(1, -1)) for (let k = 0; k < 6; k++) { const x = x0 + r(-40, 40), rz = proRiverZ(x); if (rz != null) add(x, rz + (R() < .5 ? -1 : 1) * r(6, 10), r(.9, 1.4)); }
+    for (let i = 0; i < 70; i++) { const x = r(-140, 150), z = r(24, 108); add(x, z, r(.8, 1.3)); }
+    for (let x = -200; x < 210; x += r(9, 16)) add(x, 40 + Math.sin(x * .05) * 4, r(.8, 1.2));
+    for (let x = -200; x < 210; x += r(10, 18)) add(x, 74 + Math.sin(x * .04 + 1) * 5, r(.8, 1.2));
+    for (let i = 0; i < 160; i++) { const a = r(0, Math.PI * 2), rr = r(120, 330), x = 5 + Math.cos(a) * rr, z = Math.sin(a) * rr; if (proHillH(x, z) < 45) add(x, z, r(1, 1.8)); }
+    for (let i = 0; i < 40; i++) add(r(-100, 60), r(-104, -52), r(.8, 1.1));
+    proMerged(list, far); }
+  // morning mist: a veil over the valley floor seen from high up, and low drifts on the fields
+  { const mt = proCanvasTex(256, 256, (g, w, h) => { const q = rng(7); g.clearRect(0, 0, w, h); for (let i = 0; i < 60; i++) { const x = q() * w, y = q() * h, rr = 20 + q() * 60, gr = g.createRadialGradient(x, y, 0, x, y, rr);
+        gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } });
+    mt.wrapS = mt.wrapT = THREE.RepeatWrapping; mt.repeat.set(3, 3);
+    for (const [y, op] of [[.7, .42], [1.6, .26]]) {   // low on the valley floor: the trees and roofs stand up out of it
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshBasicMaterial({ map:mt, color:'#e8ecef', transparent:true, opacity:op, depthWrite:false }));
+      m.rotation.x = -Math.PI / 2; m.position.set(5, y, -40); m.renderOrder = 3; m.userData.op = op; m.userData.hi = true; far.add(m); B.mist.push(m); }
+    const pt = proCanvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,.7)'); gr.addColorStop(.6, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    for (let i = 0; i < 26; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:pt, color:'#eef1f2', transparent:true, depthWrite:false, opacity:.2 })), s = r(9, 16);
+      let z = R() < .7 ? r(21, 60) : r(-60, -30), x = r(-50, 60); if (Math.hypot(x + 13.5, z - 31) < 22) x += 44;   // none in front of the bus-stop shot
+      sp.position.set(x, r(.8, 1.8), z); sp.scale.set(s * 1.8, s * .5, 1); sp.userData.op = .2; sp.userData.v = r(.15, .4); far.add(sp); B.mist.push(sp); } }
+
+  // ---- the props ------------------------------------------------------------------------------------------------
+  const wood = proMat('#7a5a3c'), dkwood = proMat('#5a3f2a'), brass = proStd('#b5903e', .35, .75), iron = proStd('#3d3f42', .55, .7), stoneM = proMat('#8e8a80');
+  // the bus: a green single-decker of the valley's own buses
+  { const g = new THREE.Group(), green = proMat('#2f6a40'), cream = proMat('#e7dcc0'), glass = proStd('#26323b', .2, .35), black = proMat('#1c1c1e'), chrome = proStd('#c7cacd', .3, .8), L = 6.3, W = 2.0;
+    proBox(L, .78, W, green, g, 0, .68, 0); proBox(L, .12, W + .02, cream, g, 0, 1.13, 0); proBox(L - .1, .66, W - .06, glass, g, 0, 1.52, 0);
+    for (let x = -L / 2 + .25; x < L / 2; x += .95) proBox(.1, .66, W + .01, cream, g, x, 1.52, 0);
+    proBox(L, .3, W, cream, g, 0, 2.0, 0); proBox(L - .4, .12, W - .3, cream, g, 0, 2.2, 0);
+    proBox(.06, .7, W - .2, glass, g, L / 2 + .01, 1.5, 0); proBox(.08, .16, 1.1, black, g, L / 2 + .02, 1.97, 0);
+    const blind = new THREE.Mesh(new THREE.PlaneGeometry(1.0, .13), new THREE.MeshBasicMaterial({ map:textTex([['MILL ROAD', 74, 64]], 512, 128, { bg:'#121212', fg:'#f2e6c2' }) })); blind.rotation.y = Math.PI / 2; blind.position.set(L / 2 + .07, 1.97, 0); g.add(blind);
+    proBox(.12, .14, W + .04, black, g, L / 2 + .02, .36, 0); proBox(.12, .14, W + .04, black, g, -L / 2 - .02, .36, 0);
+    const hl = new THREE.MeshBasicMaterial({ color:'#fff1c8' }); for (const z of [-.72, .72]) { const h = new THREE.Mesh(new THREE.CircleGeometry(.1, 12), hl); h.rotation.y = Math.PI / 2; h.position.set(L / 2 + .03, .62, z); g.add(h); }
+    B.busTail = []; for (const z of [-.8, .8]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(.18, .12), new THREE.MeshBasicMaterial({ color:'#5a1612' })); t.rotation.y = -Math.PI / 2; t.position.set(-L / 2 - .03, .6, z); g.add(t); B.busTail.push(t); }
+    const fleet = textTex([['VALLEY TRANSPORT', 60, 64]], 512, 128, { fg:'#e7dcc0' }); for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .3), new THREE.MeshBasicMaterial({ map:fleet, transparent:true })); p.position.set(-.5, .72, sd * (W / 2 + .01)); if (sd < 0) p.rotation.y = Math.PI; g.add(p); }
+    B.door = proBox(.86, 1.35, .05, glass, g, L / 2 - .95, .98, -W / 2 - .01); B.doorX = L / 2 - .95;
+    B.wheels = []; for (const x of [-L / 2 + 1.15, L / 2 - 1.05]) for (const z of [-W / 2 + .14, W / 2 - .14]) { const w = new THREE.Group(); w.position.set(x, .42, z); g.add(w);
+      const t = proMesh(new THREE.CylinderGeometry(.42, .42, .26, 16), black, w); t.rotation.x = Math.PI / 2; const hb = proMesh(new THREE.CylinderGeometry(.2, .2, .28, 10), chrome, w); hb.rotation.x = Math.PI / 2; B.wheels.push(w); }
+    g.position.set(-60, 0, 15.4); props.add(g); B.bus = g; B.busL = L; }
+  // the bus stop on the pavement by the works, and the owner's suitcase
+  { const g = new THREE.Group(); proCyl(.035, .035, 2.3, iron, g, 0, 1.15, 0, 8);
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(.46, .34), new THREE.MeshBasicMaterial({ map:textTex([['BUS STOP', 64, 70], ['VALLEY TRANSPORT', 26, 132, 600]], 256, 190, { bg:'#f1ead8', fg:'#8a1f1a', border:'#8a1f1a', bw:10 }) }));
+    f.position.set(0, 2.08, .02); g.add(f); const f2 = f.clone(); f2.rotation.y = Math.PI; f2.position.z = -.02; g.add(f2); g.position.set(2.05, 0, 14.15); props.add(g);
+    const sc = new THREE.Group(), lea = proMat('#6b4529'); proBox(.32, .22, .1, lea, sc, 0, -.15, 0); proBox(.33, .02, .105, proMat('#4a2f1c'), sc, 0, -.06, 0);
+    proBox(.1, .02, .02, dkwood, sc, 0, -.025, 0); for (const x of [-.155, .155]) proBox(.02, .22, .11, brass, sc, x, -.15, 0); sc.position.set(1.2, .4, 14.1); props.add(sc); B.case = sc; }
+  // the chain and padlock round the two leaves where they meet
+  { const g = new THREE.Group(), link = new THREE.TorusGeometry(.022, .0065, 5, 10), N = 14; B.links = [];
+    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, m = proMesh(link, iron, g, Math.cos(a) * .16, 0, Math.sin(a) * .055); m.rotation.set(i % 2 ? Math.PI / 2 : 0, -a, 0); B.links.push(m); }
+    for (let i = 0; i < 4; i++) { const m = proMesh(link, iron, g, .02, -.04 - i * .036, .06); m.rotation.set(0, i % 2 ? Math.PI / 2 : 0, 0); B.links.push(m); }
+    const lock = new THREE.Group(); proBox(.07, .075, .03, brass, lock, 0, -.04, 0); const sh = proMesh(new THREE.TorusGeometry(.024, .006, 6, 10, Math.PI), iron, lock, 0, 0, 0); B.shackle = sh;
+    lock.position.set(.02, -.19, .07); g.add(lock); B.lock = lock; g.position.set(5.0, .66, 12.5); props.add(g); B.chain = g; }
+  // Gus's upturned crate behind the east pillar, his tin cup on a stone by the post, his flask
+  { const ct = proCanvasTex(64, 64, (g, w, h) => { g.fillStyle = '#8a6a46'; g.fillRect(0, 0, w, h); g.fillStyle = '#5d452c'; for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 3); g.fillStyle = 'rgba(0,0,0,.15)'; for (let i = 0; i < 40; i++) g.fillRect(Math.random() * w, Math.random() * h, 8, 1); });
+    B.crate = proBox(.44, .28, .36, proMat('#ffffff', { map:ct }), props, 7.88, .14, 13.22); B.crate.rotation.y = .25;
+    proBox(.3, .3, .28, stoneM, props, 7.0, .15, 12.92);
+    const cup = new THREE.Group(); proCyl(.034, .03, .065, proStd('#e9edf0', .4, .1), cup, 0, .0325, 0); proMesh(new THREE.TorusGeometry(.034, .004, 4, 14), proStd('#26405c', .4, .2), cup, 0, .065, 0).rotation.x = Math.PI / 2;
+    proMesh(new THREE.TorusGeometry(.018, .004, 4, 8, Math.PI), proStd('#e9edf0', .4, .1), cup, .04, .035, 0).rotation.z = -Math.PI / 2; cup.position.set(7.02, .3, 12.9); props.add(cup); B.cup = cup;
+    proCyl(.035, .035, .17, proStd('#3e5c3a', .5, .3), props, 8.22, .085, 13.38); }
+  // ivy up the two gate pillars and a few weeds at the threshold
+  { const it = proCanvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 60); for (let i = 0; i <= 5; i++) { const a = Math.PI * (1.1 + i * .16), rr = i % 2 ? 18 : 30; g.lineTo(32 + Math.cos(a) * rr, 36 + Math.sin(a) * rr); } g.lineTo(32, 60); g.fill(); });
+    const leaves = [], cols = ['#2f4a26', '#3a5a2c', '#284020', '#46642f'];
+    for (const px of [3.0, 7.0]) for (let i = 0; i < 70; i++) { const y = Math.pow(R(), .7) * 1.7, side = Math.floor(R() * 3), s = r(.07, .12), pl = new THREE.PlaneGeometry(s, s);
+      const x = side === 0 ? px + r(-.24, .24) : px + (side === 1 ? -.255 : .255), z = side === 0 ? 12.5 + .255 : 12.5 + r(-.24, .24), ry = side === 0 ? 0 : side === 1 ? -Math.PI / 2 : Math.PI / 2;
+      pl.applyMatrix4(new THREE.Matrix4().compose(PV(x, y, z), _q.setFromEuler(_e.set(r(-.4, .4), ry, r(-.8, .8))), PV(1, 1, 1))); const c = new THREE.Color(cols[Math.floor(R() * cols.length)]), n = pl.attributes.position.count, a = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) { a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b; } pl.setAttribute('color', new THREE.BufferAttribute(a, 3)); leaves.push(pl); }
+    const ivy = new THREE.Mesh(mergeGeometries(leaves), proMat('#ffffff', { map:it, alphaTest:.5, side:THREE.DoubleSide, vertexColors:true })); ivy.castShadow = true; props.add(ivy);
+    const tuft = [], tg = TX.tuft; for (let i = 0; i < 16; i++) { const x = r(3.2, 6.8), z = r(12.55, 13.2), s = r(.18, .32); for (const a of [0, Math.PI / 2]) { const pl = new THREE.PlaneGeometry(s, s * .8); pl.applyMatrix4(proTRS(x, s * .38, z, a + r(0, 1))); tuft.push(pl); } }
+    if (tg) props.add(new THREE.Mesh(mergeGeometries(tuft), proMat('#8fae6a', { map:tg, alphaTest:.45, side:THREE.DoubleSide }))); }
+  // the dust sheet over the crate machine: draped over the machine's own shape, laid on a height grid
+  { const boxes = []; M.saw.updateMatrixWorld(true); M.saw.traverse(o => { if (o.isMesh && o.visible) { const b = new THREE.Box3().setFromObject(o); if (!b.isEmpty() && b.max.y > .05) boxes.push(b); } });
+    const X0 = -2.95, X1 = 2.15, Z0 = 1.2, Z1 = 4.3, NX = 60, NZ = 37, H = [], dx = (X1 - X0) / NX, dz = (Z1 - Z0) / NZ;
+    for (let i = 0; i <= NX; i++) { H.push([]); for (let j = 0; j <= NZ; j++) { const x = X0 + i * dx, z = Z0 + j * dz; let h = 0; for (const b of boxes) if (x >= b.min.x - .02 && x <= b.max.x + .02 && z >= b.min.z - .02 && z <= b.max.z + .02) h = Math.max(h, b.max.y + .025); H[i].push(h); } }
+    const blur = A => A.map((row, i) => row.map((v, j) => { let s = 0, n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = A[i + a] && A[i + a][j + b]; if (q != null) { s += q; n++; } } return s / n; }));
+    let D = H.map((row, i) => row.map((v, j) => { let m = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const q = H[i + a] && H[i + a][j + b]; if (q != null) m = Math.max(m, q); } return m; }));
+    for (let k = 0; k < 4; k++) D = blur(D);
+    const pos = [], idx = [], keep = []; for (let i = 0; i <= NX; i++) for (let j = 0; j <= NZ; j++) { const x = X0 + i * dx, z = Z0 + j * dz, h = Math.max(D[i][j] * .96, H[i][j]), w = h > .12 ? Math.sin(x * 11 + z * 4) * .012 + Math.sin(z * 17) * .008 : 0;
+      pos.push(x, Math.max(.02, h + w), z); keep.push(D[i][j] > .015); }
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { const a = i * (NZ + 1) + j, b = a + NZ + 1; if (keep[a] && keep[b] && keep[a + 1] && keep[b + 1]) idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.translate(.4, 0, -2.75); g.computeVertexNormals();
+    B.sheetMat = proMat('#bcb6a8', { side:THREE.DoubleSide, flatShading:true, transparent:false }); B.sheet = new THREE.Mesh(g, B.sheetMat); B.sheet.position.set(-.4, 0, 2.75); B.sheet.castShadow = true; B.sheet.receiveShadow = true; props.add(B.sheet);
+    B.heap = proMesh(new THREE.IcosahedronGeometry(.32, 1), B.sheetMat, props, 2.05, .1, 3.25); B.heap.scale.set(1.3, .34, 1); B.heap.visible = false; }
+  // pigeons along the front edge of the dock canopy
+  { const ray = new THREE.Raycaster(); ray.camera = cam;   // a smoke sprite in the way needs a camera to be tested against
+    const hits = (x, z) => { ray.set(PV(x, 12, z), PV(0, -1, 0)); const h = ray.intersectObjects(world.children, true).find(q => q.object.isMesh && !q.object.isSkinnedMesh && q.point.y > 2.5); return h ? h.point.y : 4.2; };
+    const body = proMat('#8c929c'), neck = proMat('#5f7c77'), wing = proMat('#7a808b'); B.birds = [];
+    for (let i = 0; i < 8; i++) { const x = 16.4 + i * .8 + r(-.2, .2), z = 4.45, y = hits(x, z), g = new THREE.Group();
+      proMesh(new THREE.SphereGeometry(.07, 8, 6), body, g, 0, .06, 0).scale.set(1, .85, 1.45); proMesh(new THREE.SphereGeometry(.042, 8, 6), neck, g, 0, .12, .07);
+      proMesh(new THREE.ConeGeometry(.012, .035, 5), proMat('#3a3330'), g, 0, .118, .115).rotation.x = Math.PI / 2; proBox(.07, .012, .09, wing, g, 0, .07, -.12);
+      const wl = new THREE.Group(), wr = new THREE.Group(); wl.position.set(-.05, .09, 0); wr.position.set(.05, .09, 0); proBox(.14, .01, .1, wing, wl, -.07, 0, 0); proBox(.14, .01, .1, wing, wr, .07, 0, 0); g.add(wl, wr);
+      g.position.set(x, y, z); g.rotation.y = r(-.5, .5); props.add(g); B.birds.push({ g, wl, wr, y0:y, ph:r(0, 6), v:null, t:0 }); } }
+  // the office: the photograph of Walter at the gates in 1921, the calendar still on December 1972, blinds, light and dust
+  { const ray = new THREE.Raycaster(); ray.camera = cam;
+    const cast = (o, d) => { ray.set(o, d); const h = ray.intersectObjects(world.children, true).find(q => q.object.isMesh && !q.object.isSkinnedMesh && q.distance > .05); return h ? h.point : null; };
+    const wallAt = x => { const p = cast(PV(x, 1.45, -8.2), PV(0, 0, -1)); return p && p.z > -10.8 && p.z < -9.8 ? p.z : -10.2; };
+    const topAt = (x, z) => { const p = cast(PV(x, 1.5, z), PV(0, -1, 0)); return p && p.y > .3 && p.y < 1.3 ? p.y : .62; };
+    B.deskY = topAt(-9.4, -8.3);
+    // the telephone's handset, laid over the desk model's own, so it can rattle in its cradle when the phone rings
+    B.handset = proBox(.206, .046, .066, proMat('#151515'), props, -9.45, .842, -8.37); B.handset.castShadow = false;
+    const photo = proCanvasTex(256, 320, (g, w, h) => { g.fillStyle = '#3b2a1c'; g.fillRect(0, 0, w, h); g.fillStyle = '#e9dfc6'; g.fillRect(14, 14, w - 28, h - 28);
+      const X = 34, Y = 34, PW = w - 68, PH = 214, gr = g.createLinearGradient(0, Y, 0, Y + PH); gr.addColorStop(0, '#d9c49a'); gr.addColorStop(1, '#a88a5c'); g.fillStyle = gr; g.fillRect(X, Y, PW, PH);
+      g.fillStyle = '#8a6c46'; g.fillRect(X, Y + 150, PW, PH - 150); g.fillStyle = '#5e4630'; g.fillRect(X + 18, Y + 52, 26, 120); g.fillRect(X + PW - 44, Y + 52, 26, 120); g.fillRect(X + 14, Y + 44, 34, 12); g.fillRect(X + PW - 48, Y + 44, 34, 12);
+      g.strokeStyle = '#4a3624'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(X + 50 + i * 15, Y + 80); g.lineTo(X + 50 + i * 15, Y + 160); g.stroke(); }
+      g.fillStyle = '#2e2218'; g.beginPath(); g.arc(X + 88, Y + 86, 11, 0, 7); g.fill(); g.fillRect(X + 74, Y + 98, 28, 52); g.fillRect(X + 76, Y + 148, 10, 32); g.fillRect(X + 90, Y + 148, 10, 32); g.fillRect(X + 72, Y + 74, 32, 6);
+      g.beginPath(); g.arc(X + 122, Y + 118, 8, 0, 7); g.fill(); g.fillRect(X + 113, Y + 127, 18, 32); g.fillRect(X + 115, Y + 158, 6, 22); g.fillRect(X + 123, Y + 158, 6, 22);
+      g.fillStyle = 'rgba(60,40,20,.18)'; for (let i = 0; i < 400; i++) g.fillRect(X + Math.random() * PW, Y + Math.random() * PH, 1.5, 1.5);
+      g.fillStyle = '#3b2a1c'; g.font = 'italic 21px Georgia, serif'; g.textAlign = 'center'; g.fillText('Mill Road, 1921', w / 2, Y + PH + 36); });
+    const calDraw = (month, year, first, days, mark) => (g, w, h) => { g.fillStyle = '#f3eee2'; g.fillRect(0, 0, w, h);
+      const gr = g.createLinearGradient(0, 0, 0, 150); gr.addColorStop(0, '#9fb7c9'); gr.addColorStop(1, '#dfe6e3'); g.fillStyle = gr; g.fillRect(10, 10, w - 20, 150);
+      g.fillStyle = '#6f8a5a'; g.beginPath(); g.moveTo(10, 120); g.quadraticCurveTo(80, 70, 150, 110); g.quadraticCurveTo(200, 90, w - 10, 105); g.lineTo(w - 10, 160); g.lineTo(10, 160); g.fill();
+      g.fillStyle = '#4f6a40'; g.beginPath(); g.moveTo(10, 150); g.quadraticCurveTo(120, 118, w - 10, 140); g.lineTo(w - 10, 160); g.lineTo(10, 160); g.fill();
+      g.fillStyle = '#7a4a34'; g.fillRect(150, 118, 46, 24); g.fillStyle = '#4b5058'; g.beginPath(); g.moveTo(146, 118); g.lineTo(173, 104); g.lineTo(200, 118); g.fill();
+      g.fillStyle = '#5b4632'; g.font = 'bold 13px Georgia, serif'; g.textAlign = 'center'; g.fillText('VALLEY TIMBER CO.', w / 2, 180);
+      g.fillStyle = '#2a2622'; g.font = 'bold 26px Georgia, serif'; g.fillText(month + ' ' + year, w / 2, 214);
+      g.font = 'bold 12px Arial'; 'MTWTFSS'.split('').forEach((d, i) => { g.fillStyle = i === 6 ? '#a32a22' : '#4a443d'; g.fillText(d, 30 + i * 33, 238); });
+      g.font = '15px Arial'; for (let d = 1; d <= days; d++) { const k = first + d - 1, cx = 30 + (k % 7) * 33, cy = 262 + Math.floor(k / 7) * 22; g.fillStyle = k % 7 === 6 ? '#a32a22' : '#2a2622'; g.fillText(String(d), cx, cy);
+        if (d === mark) { g.strokeStyle = '#b0302a'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(cx, cy - 5, 13, 10, -.2, 0, 7); g.stroke(); } } };
+    const wp = wallAt(-9.45), wc = wallAt(-10.55), deskW = (B.deskY || .62);
+    const fr = new THREE.Mesh(new THREE.PlaneGeometry(.34, .425), proMat('#ffffff', { map:photo })); fr.position.set(-9.45, Math.max(deskW + .55, 1.15), wp + .012); props.add(fr); B.photo = fr;
+    const apr = proCanvasTex(256, 384, calDraw('APRIL', 1973, 6, 30, 2)), dec = proCanvasTex(256, 384, calDraw('DECEMBER', 1972, 4, 31, 0));
+    const cy = Math.max(deskW + .5, 1.08), base = new THREE.Mesh(new THREE.PlaneGeometry(.3, .45), proMat('#ffffff', { map:apr })); base.position.set(-10.55, cy, wc + .012); props.add(base);
+    const page = new THREE.Group(); page.position.set(-10.55, cy + .225, wc + .02); const pm = new THREE.Mesh(new THREE.PlaneGeometry(.3, .45), proMat('#ffffff', { map:dec, side:THREE.DoubleSide })); pm.position.y = -.225; page.add(pm); props.add(page); B.calPage = page; B.calY = cy; B.wallZ = wc;
+    proBox(.05, .02, .02, iron, props, -10.55, cy + .24, wc + .02);
+    // blinds over the west window, and the daylight through them
+    const wx = (() => { const p = cast(PV(-10.2, 2.0, -7.1), PV(-1, 0, 0)); return p && p.x < -11.6 ? p.x + .05 : -11.95; })(), sl = [];
+    for (let y = 1.42; y < 2.6; y += .065) { const b = new THREE.BoxGeometry(.045, .006, 1.36); b.applyMatrix4(new THREE.Matrix4().compose(PV(wx, y, -7.1), _q.setFromEuler(_e.set(.55, 0, 0)), PV(1, 1, 1))); sl.push(b); }
+    props.add(new THREE.Mesh(mergeGeometries(sl), proMat('#e2d9c2')));
+    const st = proCanvasTex(64, 128, (g, w, h) => { g.clearRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,240,215,.9)'); gr.addColorStop(1, 'rgba(255,240,215,0)'); g.fillStyle = gr; g.fillRect(0, y, w, 5); } });
+    B.shafts = []; for (let k = 0; k < 5; k++) { const z = -7.7 + k * .3, sh = new THREE.Shape(); sh.moveTo(0, 2.55); sh.lineTo(0, 1.45); sh.lineTo(2.1, .02); sh.lineTo(2.9, .9); sh.closePath();
+      const g = new THREE.ShapeGeometry(sh); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, g.attributes.position.getX(i) / 2.9, g.attributes.position.getY(i) / 2.55);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map:st, transparent:true, opacity:.07, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, fog:false })); m.position.set(wx, 0, z); m.renderOrder = 7; props.add(m); B.shafts.push(m); }
+    const N = 110, mp = new Float32Array(N * 3); for (let i = 0; i < N; i++) { mp[i * 3] = r(-11.8, -9.4); mp[i * 3 + 1] = r(.3, 2.4); mp[i * 3 + 2] = r(-7.8, -6.3); }
+    const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
+    B.motes = new THREE.Points(mg, new THREE.PointsMaterial({ map:TX.dot, color:'#fff0d0', size:.03, transparent:true, opacity:.75, depthWrite:false, blending:THREE.AdditiveBlending })); props.add(B.motes);
+    // the desk drawer: his keys, a toffee tin, the envelope
+    const dr = new THREE.Group(), dy = B.deskY - .13; proBox(.36, .09, .42, proMat('#6e4b30'), dr, 0, 0, 0); proBox(.34, .02, .4, proMat('#3e2a1c'), dr, 0, .036, 0); proBox(.36, .1, .02, proMat('#7a5436'), dr, 0, .005, .21);
+    proMesh(new THREE.SphereGeometry(.012, 6, 4), brass, dr, 0, .01, .225);
+    const keys = new THREE.Group(); proMesh(new THREE.TorusGeometry(.022, .003, 4, 12), brass, keys, 0, 0, 0).rotation.x = Math.PI / 2; for (let i = 0; i < 3; i++) proBox(.012, .004, .05, brass, keys, Math.cos(i * 2) * .02, 0, .03 + Math.sin(i * 2) * .01).rotation.y = i * .6 - .6;
+    keys.position.set(-.1, .052, .08); dr.add(keys); B.keys = keys;
+    const tinT = proCanvasTex(64, 32, (g, w, h) => { g.fillStyle = '#a8241e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1e4a2a'; g.lineWidth = 3; for (let i = 0; i < w; i += 10) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); } for (let j = 0; j < h; j += 10) { g.beginPath(); g.moveTo(0, j); g.lineTo(w, j); g.stroke(); } g.strokeStyle = '#e9c45a'; g.lineWidth = 1; for (let i = 5; i < w; i += 10) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); } });
+    const tin = new THREE.Group(); proCyl(.055, .055, .035, proStd('#ffffff', .4, .4, { map:tinT }), tin, 0, .0175, 0, 16); tin.position.set(.08, .04, -.04); dr.add(tin); B.tin = tin;
+    const env = new THREE.Mesh(new THREE.PlaneGeometry(.15, .095), proMat('#efe6cf', { side:THREE.DoubleSide })); env.rotation.x = -Math.PI / 2; env.rotation.z = .2; env.position.set(-.04, .048, -.08); dr.add(env); B.env = env;
+    dr.rotation.y = Math.PI; dr.position.set(-8.55, dy, -8.8 + .2); props.add(dr); B.drawer = dr; B.drawerZ = dr.position.z; }   // on the chair's side of the desk, under the top
+  // Old Faithful's starting handle, in her front
+  { const h = new THREE.Group(); proCyl(.016, .016, .24, iron, h, 0, 0, .12, 8).rotation.x = Math.PI / 2; proBox(.03, .2, .03, iron, h, 0, .09, .24); const gp = proCyl(.02, .02, .1, proMat('#5a3f2a'), h, 0, .18, .29, 8); gp.rotation.x = Math.PI / 2;
+    h.position.set(4.55, .52, -5.26); props.add(h); B.handle = h; }
+  for (const o of [B.sky]) o.castShadow = false;
+  far.traverse(o => { o.castShadow = false; });
+  return B;
+}
+
+/* ---- running the film ------------------------------------------------------------------------------------------------ */
+const PRO_PHOTO = `<svg class="pphoto" viewBox="0 0 300 140" aria-hidden="true"><defs><pattern id="proHt" width="3.4" height="3.4" patternUnits="userSpaceOnUse"><circle cx="1.7" cy="1.7" r="1" fill="#1d1a16"/></pattern>
+  <linearGradient id="proSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4cdbb"/><stop offset="1" stop-color="#9a9385"/></linearGradient></defs>
+  <rect width="300" height="140" fill="url(#proSk)"/><path d="M0 112 L300 106 L300 140 L0 140Z" fill="#706a5f"/><path d="M22 46 L118 18 L214 46Z" fill="#4c473f"/><rect x="30" y="46" width="176" height="64" fill="#5c564c"/>
+  <rect x="222" y="8" width="10" height="70" fill="#3f3b35"/><rect x="92" y="62" width="15" height="54" fill="#2c2925"/><rect x="186" y="62" width="15" height="54" fill="#2c2925"/>
+  <g stroke="#2a2723" stroke-width="3">${Array.from({ length:10 }, (_, i) => `<line x1="${113 + i * 7.6}" y1="72" x2="${113 + i * 7.6}" y2="116"/>`).join('')}</g><line x1="107" y1="94" x2="186" y2="94" stroke="#2a2723" stroke-width="3"/>
+  <circle cx="146" cy="95" r="5" fill="none" stroke="#151310" stroke-width="2.4"/><path d="M240 112 q20 -30 60 -20 L300 140 L240 140Z" fill="#5d6455"/>
+  <rect width="300" height="140" fill="url(#proHt)" opacity=".26"/></svg>`;
+function proUI(){
+  const old = $('pro'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'pro';
+  el.innerHTML = `<div class="pbar t"></div><div class="pbar b"></div>
+    <div class="ptitle"><b>IRON VALLEY</b><small>Mill Road · since 1921</small><i>tap to begin</i></div>
+    <div class="ppaper" aria-hidden="true"><div class="pmast">The Valley Courier</div><div class="pdate"><span>Winter 1972</span><span>Iron Valley</span><span>Price 5c</span></div>
+      <h2>Mill Road Works Falls Silent</h2>${PRO_PHOTO}<p class="plead">Walter Ashford, who opened its gates in 1921, has died. The works stands locked.</p><div class="pcols"><i></i><i></i><i></i><i></i></div></div>
+    <div class="pcap"></div><div class="psub" aria-live="polite"><b></b><span></span></div><div class="pfade"></div>
+    <button class="pskip" type="button" aria-label="Skip the opening film">SKIP</button>`;
+  document.body.appendChild(el);
+  el.addEventListener('pointerdown', e => { if (e.target.closest('.pskip')) return; e.preventDefault(); proTap(); });
+  el.querySelector('.pskip').addEventListener('click', e => { e.stopPropagation(); audioOn(); proSkip(); });
+  return el;
+}
+function proStart(replay = false){
+  if (PRO || !owner || !M.gateLeaves || (replay && cardOpen)) return false;
+  if (!proBuildSafe()) { S.errors = (S.errors || 0) + 1; return false; }
+  const B = PROB;
+  const R = PRO = { t:0, dead:false, pend:new Set(), waits:[], tweens:[], acts:[], att:[], camId:0, cp:PV(5, 1.1, 19.6), ct:PV(5, .95, 12.4), cf:50, follow:null, hand:.4, shake:0, kickK:0,
+    power:false, ring:false, begun:false, replay, scene:0, line:null, L:proLightOf('grey'), sunOff:PV(15, 11, 12), shT:PV(1e9, 0, 0), hid:[], lampOn:[], lampsOn:false, steam:true, rev:0,
+    tapT:-1, birds:0, windK:1, hiMist:1 };
+  R.cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 2600);
+  // what the film changes, kept to put back
+  R.keep = { hemi:hemi.intensity, hemiC:hemi.color.clone(), hemiG:hemi.groundColor.clone(), sun:sun.intensity, sunC:sun.color.clone(), exp:renderer.toneMappingExposure, bg:scene.background.clone(), fog:scene.fog,
+    leaves:M.gateLeaves.map(L => L.g.rotation.y), owner:[owner.o.position.x, owner.o.position.z, owner.dir] };
+  const hide = o => { if (o && o.visible) { R.hid.push([o, true]); o.visible = false; } };
+  hide(owner.o); for (const c of folk.values()) hide(c.o); for (const c of staffObj.values()) hide(c.o); for (const c of temps) hide(c.o);
+  for (const f of [() => walker && walker.c && walker.c.o, () => bolt.o, () => fork.o, () => fork8.o, () => rail && rail.g, () => guideRing, () => trail]) try { hide(f()); } catch(e){}
+  for (const o of [M.truck, M.flat, M.truck2, M.iceVan, M.car && M.car.visible && trip ? M.car : null, guide, guideFoot]) hide(o);
+  for (const r of Object.values(M.rings)) hide(r.g);
+  for (const L of M.gateLeaves) L.g.rotation.y = L.shut;
+  // the works as Gus kept it: the power off, every lamp dark
+  updatePowerFx(); try { updateBeacons(); } catch(e){} setLamp(M.gen.getObjectByName('status_lamp'), ...LAMP_STOP); if (!deskRings.length) updateDeskRing();
+  B.root.visible = true; scene.fog = R.fog = new THREE.Fog('#b7bbbc', 30, 330);
+  R.you = proActor('you'); R.gus = proActor('gus'); R.you.o.visible = false; B.case.visible = false;
+  proPlace(R.gus, 7.88, 13.22, -Math.PI / 2 + .3); R.gus.o.position.y = .28; R.gus.play('sit');
+  R.el = proUI(); document.body.classList.add('cine'); R.el.querySelector('.ptitle').classList.add('on');
+  proView(0); try { renderer.compile(scene, R.cam); } catch(e){}
+  proRun(); return true;
+}
+async function proRun(){ try { await proScenes(); } catch(e) { if (e !== PRO_SKIP) { console.error('[iv] prologue', e); S.errors = (S.errors || 0) + 1; if (PRO) proDone(); } } }
+function proStep(dt){
+  const R = PRO; proMusicTick(); proAmbTick();
+  if (cardOpen || R.dead) return;
+  R.t += dt; T += dt; R.stepped = true;
+  for (const m of mixers) m.update(dt);
+  for (const c of R.acts) proRoute(c, dt);
+  for (let i = R.tweens.length - 1; i >= 0; i--) { const tw = R.tweens[i]; if (!R.tweens.includes(tw)) continue; const k = clamp((R.t - tw.t0) / tw.d, 0, 1); tw.fn(tw.ez(k)); if (k >= 1) { R.tweens.splice(R.tweens.indexOf(tw), 1); tw.res(); } }
+  for (let i = R.waits.length - 1; i >= 0; i--) { const w = R.waits[i]; if (w.at != null ? R.t >= w.at : w.fn()) { R.waits.splice(i, 1); w.res(); } }
+  proLines(dt); proFx(dt);
+}
+function proFx(dt){
+  const R = PRO, B = PROB;
+  for (let i = sprites.length - 1; i >= 0; i--) { const s = sprites[i], u = s.userData; u.t += dt; u.v.y += u.grav * dt; s.position.addScaledVector(u.v, dt);
+    if (s.position.y < .03 && u.grav) { s.position.y = .03; u.v.set(0, 0, 0); }
+    const k = u.t / u.life; s.material.opacity = Math.max(0, 1 - k) * (u.grav ? 1 : .55); if (!u.grav) s.scale.setScalar(u.size * (1 + k * 2.4));
+    if (u.t > u.life) { s.visible = false; sprites.splice(i, 1); spritePool.push(s); } }
+  // steam off Gus's tea
+  if (R.steam && B.cup.visible && (R.steamT = (R.steamT || 0) - dt) <= 0) { R.steamT = .2; const p = B.cup.position; sprite('#f6f6f3', p.x + rand(-.01, .01), p.y + .07, p.z + rand(-.01, .01), rand(-.02, .03), rand(.1, .17), rand(-.02, .02), 2.6, .04); }
+  // Old Faithful running: flywheel, fan, a shudder, the exhaust (black at first, then clean)
+  const fw = M.gen.getObjectByName('flywheel');
+  if (R.power) { R.rev = Math.min(1, R.rev + dt * .7); const fan = M.gen.userData.fan ||= M.gen.getObjectByName('fan'); if (fw) fw.rotation.x += dt * 9 * R.rev; if (fan) fan.rotation.y += dt * 16 * R.rev;
+    M.gen.position.z = P.gen[1] + Math.sin(T * 61) * .004 * R.rev; M.gen.rotation.z = Math.sin(T * 47) * .0025 * R.rev;
+    if ((R.smokeT = (R.smokeT || 0) - dt) <= 0) { R.smokeT = R.rev < .7 ? .18 : .45; const dark = R.rev < .7; sprite(dark ? pick(['#2e2c2a', '#3a3835']) : '#8a8780', P.exhaust[0], P.exhaust[1], P.exhaust[2], rand(.05, .2), rand(.5, .8), rand(-.05, .05), dark ? 3.2 : 2.6, dark ? .34 : .25); } }
+  if (R.fw > 0 && fw) { fw.rotation.x += dt * R.fw; R.fw = Math.max(0, R.fw - dt * 9); }
+  // the handset jumps in its cradle while the bell rings (a ring every 2.4 s)
+  if (B.handset) { const on = R.ring && R.ringT0 != null && (R.t - R.ringT0) % 2.4 < 1.15; B.handset.position.y = .842 + (on ? Math.abs(Math.sin(R.t * 47)) * .007 : 0); B.handset.rotation.z = on ? Math.sin(R.t * 59) * .045 : 0; }
+  // the pigeons: a peck now and then, and away when they go
+  for (const b of B.birds) { if (!b.g.visible) continue;
+    if (!b.v) { b.ph += dt; b.g.rotation.x = Math.pow(Math.max(0, Math.sin(b.ph * 1.3)), 12) * .5; continue; }
+    b.t += dt; if (b.t < 0) continue; b.v.y += dt * .5; b.g.position.addScaledVector(b.v, dt); b.g.rotation.set(-.35, Math.atan2(b.v.x, b.v.z), 0); const fl = Math.sin(b.t * 40) * 1.0; b.wl.rotation.z = fl; b.wr.rotation.z = -fl; if (b.t > 4.5) b.g.visible = false; }
+  // dust turning in the office light; the mist drifting over the fields
+  if (B.motes.visible) { const p = B.motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + Math.sin(R.t * .4 + i) * dt * .02 - dt * .008, x = p.getX(i) + Math.sin(R.t * .23 + i * 1.7) * dt * .012; if (y < .25) y = 2.4; p.setXY(i, x, y); } p.needsUpdate = true; }
+  for (const m of B.mist) if (m.isSprite) { m.position.x += m.userData.v * dt; if (m.position.x > 75) m.position.x = -60; }
+}
+const _prv = PV(), _prt = PV(), _prh = PV();
+function proView(raw){
+  const R = PRO, B = PROB, c = R.cam, a = innerWidth / innerHeight;
+  if (R.follow) { const [p, t] = R.follow.fn(), k = 1 - Math.exp(-R.follow.rate * raw); R.cp.lerp(_prh.set(...p), k); R.ct.lerp(_prh.set(...t), k); }
+  let fov = proFov(R.cf, a), near = null, far = 2600; _prv.copy(R.cp); _prt.copy(R.ct);
+  // the hand-over: the shot pulls back and up into the game's own view (a perspective camera far away is all but square-on)
+  if (R.ho) { const H = R.ho, k = proSine(clamp((R.t - H.t0) / H.d, 0, 1)); H.k = k;
+    _prt.lerpVectors(H.t0v, H.t1v, k); _prh.lerpVectors(H.dir0, H.dir1, k).normalize(); const D = Math.exp(lerp(Math.log(H.D0), Math.log(H.D1), k)), Hh = lerp(H.H0, H.H1, k);
+    _prv.copy(_prt).addScaledVector(_prh, D); fov = THREE.MathUtils.radToDeg(2 * Math.atan(Hh / 2 / D)); near = Math.max(.05, D * .04); far = D + 2600; R.sunOff.lerpVectors(H.sun0, SUN_OFF, k); }
+  const h = REDUCED ? 0 : R.hand * (R.ho ? 1 - R.ho.k : 1), tt = R.t;
+  if (h) { _prt.x += (Math.sin(tt * .61) + Math.sin(tt * 1.37 + 1) * .5) * .011 * h; _prt.y += Math.sin(tt * .83 + 2) * .008 * h; _prv.x += Math.sin(tt * .43 + .5) * .014 * h; _prv.y += Math.sin(tt * .71 + 1.7) * .009 * h; }
+  if (R.shake > .001) { if (!REDUCED) { _prv.x += (Math.random() - .5) * R.shake * .05; _prv.y += (Math.random() - .5) * R.shake * .04; } R.shake = Math.max(0, R.shake - raw * 2.5); }
+  c.position.copy(_prv); c.lookAt(_prt); c.fov = fov; c.aspect = a; c.near = near ?? clamp(_prv.distanceTo(_prt) * .03, .05, 2); c.far = far; c.updateProjectionMatrix();
+  // the low sun of an April dawn in the east; its shadow box moves with the shot in steps, so the shadows do not swim
+  if (Math.hypot(_prt.x - R.shT.x, _prt.z - R.shT.z) > 4) R.shT.set(Math.round(_prt.x), 0, Math.round(_prt.z));
+  sun.target.position.copy(R.shT); sun.position.copy(R.shT).add(R.sunOff);
+  const L = R.L; hemi.intensity = L.hemi; hemi.color.copy(L.sky); hemi.groundColor.copy(L.gnd); sun.intensity = L.sun; sun.color.copy(L.sunC); renderer.toneMappingExposure = L.exp;
+  if (scene.fog) { scene.fog.color.copy(L.fog); scene.fog.near = L.fogN; scene.fog.far = L.fogF; } scene.background.copy(L.fog);
+  B.skyU.top.value.copy(L.top); B.skyU.hor.value.copy(L.fog); B.skyU.sunCol.value.copy(L.sunC); B.skyU.glow.value = L.glow; B.skyU.sunDir.value.copy(R.sunOff).normalize(); B.sky.position.copy(_prv);
+  const hk = clamp((_prv.y - 9) / 14, 0, 1) * R.hiMist;   // the veil over the valley floor reads from high up; low down it would be a grey sheet across the shot
+  for (const m of B.mist) m.material.opacity = m.userData.op * L.mist * (m.userData.hi ? hk : 1);
+  // the lamps coming on one by one when Old Faithful starts, each with a flicker
+  if (R.lampsOn) for (let i = 0; i < M.lamps.length; i++) { const Lp = M.lamps[i], t0 = R.lampOn[i]; let k = 0;
+    if (t0 != null) { const e = R.t - t0; k = e < 0 ? 0 : e > .75 ? 1 : [1, 0, .55, 0, 0, 1, .25, 1][Math.floor(e / .095)] ?? 1; }
+    const kk = k * (Lp === M.officeLamp || S.restored.lights ? 2.6 : 1.8); if (Lp._pk !== kk) { Lp._pk = kk; setLamp(Lp.bulb, '#ffd28a', kk); Lp.poolMesh.material.opacity = kk * .085; } }
+  for (const m of deskRings) m.visible = false;   // the game's ringing marker is a HUD cue: the film shows the handset rattling instead
+  // Gus's kick at Old Faithful: the right leg swung on top of whatever the clip is doing
+  if (R.kickK > 0 && R.stepped) { const b = R.gus.bones; if (b.thighR) b.thighR.rotation.x -= R.kickK * 1.15; if (b.shinR) b.shinR.rotation.x += R.kickK * .55; }
+  R.stepped = false;
+  proAttach();
+  if (!R.swapped && R.you) { if (R.fadeAt) owner.o.position.set(R.fadeAt[0], 0, R.fadeAt[1]); else owner.o.position.copy(R.you.o.position); }   // the roofs lift for the owner: inside the workshop, the film sees in
+}
+function proLightBlend(to, d){ const R = PRO, from = { ...R.L }; for (const k of PRO_LK) from[k] = R.L[k].clone();
+  return proTween(d, k => { for (const key of Object.keys(to)) { if (PRO_LK.includes(key)) R.L[key].copy(from[key]).lerp(to[key], k); else if (typeof to[key] === 'number') R.L[key] = lerp(from[key], to[key], k); } }, proSine); }
+const proLightTo = (name, d) => proLightBlend(proLightOf(name), d);
+// the game's own light, to hand over to (the weather's light where the weather has set one)
+function proGameLight(){
+  const R = PRO, lit = circuitOn('lights'), p = powerOn(), wl = wx.light || { hemi:WX.overcast.hemi, sun:WX.overcast.sun, exp:WX.overcast.exp, tint:new THREE.Color(WX.overcast.tint) };
+  return { hemi:(lit ? (S.restored.lights ? 1.15 : 1.0) : .82) * (p ? 1 : .9) * wl.hemi, sky:R.keep.hemiC.clone(), gnd:R.keep.hemiG.clone(), sun:(lit ? (S.restored.lights ? 2.15 : 1.9) : 1.6) * wl.sun,
+    sunC:SUN_COL.clone().multiply(wl.tint), exp:1.12 * wl.exp, fog:R.L.fog.clone(), fogN:900, fogF:2600, top:R.L.top.clone(), glow:R.L.glow, mist:0 };
+}
+function proOrthoGoal(){
+  camPos.set(owner.o.position.x, 0, owner.o.position.z); placeCam(1); cam.updateMatrixWorld();
+  const t = PV(camPos.x, 0, camPos.z); return { t, dir:cam.position.clone().sub(t).normalize(), H:cam.top - cam.bottom };
+}
+// the film's end state (the same whether it played out or was skipped)
+const PRO_END = { you:[.55, 5.55, -2.55] };
+function proApply(){
+  const R = PRO; if (!R || R.applied) return; R.applied = true; R.power = true;
+  if (!R.replay) { S.letter = true; S.met.gus = true; S.prologue = 1; if (!S.call && !S.order) newCall(); }   // the phone is already ringing as the HUD comes in
+}
+// the film's two actors make way for the real owner and Gus
+function proSwap(){
+  const R = PRO; if (R.swapped) return; R.swapped = true;
+  for (const [o, v] of R.hid) o.visible = v; R.hid = [];
+  const you = R.you, gus = R.gus, nat = !!R.natural;
+  if (R.replay) { owner.o.position.set(R.keep.owner[0], 0, R.keep.owner[1]); owner.faceNow(R.keep.owner[2]); M.gateLeaves.forEach((L, i) => { L.g.rotation.y = R.keep.leaves[i]; }); }
+  else { owner.o.position.set(nat ? you.o.position.x : PRO_END.you[0], 0, nat ? you.o.position.z : PRO_END.you[1]); owner.faceNow(nat ? you.dir : PRO_END.you[2]); owner.play('idle');
+    M.gateLeaves.forEach(L => { L.g.rotation.y = L.open; });
+    const g = folk.get('gus') || (S.level === 1 && !S.tutDone ? spawnFolk('gus', P.gus, Math.PI * .8) : null);
+    if (g) { g.o.visible = true; g.play('idle'); if (nat && S.level === 1 && !S.tutDone) { g.o.position.set(gus.o.position.x, 0, gus.o.position.z); g.faceNow(gus.dir); proTail = { c:g }; } else { g.o.position.set(P.gus[0], 0, P.gus[1]); g.faceNow(Math.PI * .8); } } }
+  you.o.visible = false; gus.o.visible = false;
+}
+// after a natural end Gus walks back to his spot by the workshop, where the guided day expects him
+function proTailStep(dt){
+  const t = proTail, c = t.c; if (!folk.has('gus') || folk.get('gus') !== c || S.tutDone) { proTail = null; return; }
+  if (!t.go) { t.go = true; goTo(c, P.gus[0], P.gus[1]); }
+  if (walk(c, dt * .55)) { c.faceNow(Math.PI * .8); c.play('idle'); proTail = null; } else c.play('walk', .55);
+}
+async function proHandoff(){
+  const R = PRO, B = PROB; R.natural = true; proApply(); proSwap();
+  R.el.classList.add('out'); R.el.style.pointerEvents = 'none'; R.el.querySelector('.psub').classList.remove('on');
+  document.body.classList.add('cineT'); document.body.classList.remove('cine');
+  const mats = new Set(); B.props.traverse(o => { if (o.material) mats.add(o.material); }); for (const m of mats) { m.userData.op0 = m.opacity; m.transparent = true; }
+  const g = proOrthoGoal(), a = innerWidth / innerHeight, D0 = Math.max(1, R.cp.distanceTo(R.ct)), f0 = THREE.MathUtils.degToRad(proFov(R.cf, a));
+  R.ho = { t0:R.t, d:2.6, k:0, t0v:R.ct.clone(), t1v:g.t, dir0:R.cp.clone().sub(R.ct).normalize(), dir1:g.dir, D0, D1:600, H0:2 * D0 * Math.tan(f0 / 2), H1:g.H, sun0:R.sunOff.clone() };
+  R.follow = null; R.camId++; proAudioStop(2.6);
+  proBg(proTween(R.ho.d, k => { for (const m of mats) m.opacity = (m.userData.op0 ?? 1) * (1 - k); }, proLin));
+  proBg(proLightBlend(proGameLight(), R.ho.d));
+  await proWait(R.ho.d);
+}
+function proDone(){
+  const R = PRO; if (!R) return;
+  R.dead = true; for (const rj of R.pend) rj(PRO_SKIP); R.pend.clear(); R.waits.length = 0; R.tweens.length = 0;
+  proApply(); proSwap(); proAudioStop(R.ho ? 2.6 : .8);
+  for (const c of R.acts) { c.o.removeFromParent(); const i = mixers.indexOf(c.mixer); if (i >= 0) mixers.splice(i, 1); }
+  hemi.intensity = R.keep.hemi; hemi.color.copy(R.keep.hemiC); hemi.groundColor.copy(R.keep.hemiG); sun.intensity = R.keep.sun; sun.color.copy(R.keep.sunC);
+  renderer.toneMappingExposure = R.keep.exp; scene.background.copy(R.keep.bg); scene.fog = R.keep.fog;
+  if (PROB) { scene.remove(PROB.root); proDispose(PROB.root); PROB = null; }
+  M.gen.position.set(P.gen[0], M.gen.position.y, P.gen[1]); M.gen.rotation.z = 0; for (const L of M.lamps) L._pk = undefined;
+  // the black of a skip lifts on the game; the film's bars and lines are gone
+  R.el.querySelectorAll(':scope > :not(.pfade)').forEach(e => e.remove()); R.el.style.pointerEvents = 'none';
+  const f = R.el.querySelector('.pfade'); f.style.transitionDuration = '.55s'; requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on'))); setTimeout(() => R.el.remove(), 900);
+  document.body.classList.add('cineT'); document.body.classList.remove('cine'); setTimeout(() => { if (!PRO) document.body.classList.remove('cineT'); }, 2000);   // after the HUD's fade (.4 s wait + 1.3 s)
+  PRO = null; clock.getDelta();
+  updatePowerFx(); try { updateBeacons(); } catch(e){}
+  camPos.set(owner.o.position.x, 0, owner.o.position.z); placeCam(1);
+  if (!R.replay) { if (!S.call && !S.order) newCall(); save(); }
+}
+function proSkip(){
+  const R = PRO; if (!R || R.skipping || cardOpen) return; R.skipping = true; R.dead = true;
+  for (const rj of R.pend) rj(PRO_SKIP); R.pend.clear();
+  const f = R.el.querySelector('.pfade'); f.style.transitionDuration = '.22s'; f.style.zIndex = 9; f.classList.add('on');
+  setTimeout(() => { if (PRO === R) proDone(); }, 260);
+}
+function proDispose(o){ o.traverse(m => { if (m.geometry) m.geometry.dispose(); const ms = m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : []; for (const x of ms) { if (x.map && x.map !== TX.asphalt && x.map !== TX.tuft && x.map !== TX.dot) x.map.dispose(); x.dispose(); } }); }
+
+/* ---- the nine scenes, as the approved script has them ------------------------------------------------------------- */
+async function proScenes(){
+  const R = PRO, B = PROB, you = R.you, gus = R.gus, [LL, LR] = M.gateLeaves, el = R.el, fade = el.querySelector('.pfade');
+  const leafL = b => { LL.g.rotation.y = LL.shut + b; }, leafR = a => { LR.g.rotation.y = LR.shut - a; };
+  // where somebody stands to push a leaf: along it from the hinge, a shoulder's width off its outer face, facing into it
+  const atL = (b, t = 1.3, o = .3) => [LL.g.position.x + Math.cos(b) * t + Math.sin(b) * o, 12.5 - Math.sin(b) * t + Math.cos(b) * o], faceL = b => Math.atan2(-Math.sin(b), -Math.cos(b));
+  const atR = (a, t = 1.3, o = .3) => [LR.g.position.x - Math.cos(a) * t - Math.sin(a) * o, 12.5 - Math.sin(a) * t + Math.cos(a) * o], faceR = a => Math.atan2(Math.sin(a), -Math.cos(a));
+  const pos = c => [c.o.position.x, c.o.position.z];
+  const both = (...ps) => Promise.all(ps);
+
+  // ---- Scene 0: tap to begin. The works gate in grey early light, still and silent --------------------------------
+  R.scene = 0; proCut([5, 1.1, 19.6], [5, .95, 12.4], 50); R.hand = .35;
+  await proUntil(() => R.begun);
+  el.querySelector('.ptitle').classList.remove('on'); proAmbience(true); R.windK = .5;
+
+  // ---- Scene 1: The Courier ------------------------------------------------------------------------------------------
+  R.scene = 1; fade.classList.add('on'); await proWait(.9);
+  const paper = el.querySelector('.ppaper'); paper.classList.add('in'); PRO_SFX.paper();
+  await proHold(1.8, 5.2);
+  PRO_SFX.gust(); R.windK = 1.7; await proWait(.4); paper.classList.add('fly'); PRO_SFX.paper(); await proWait(.5);
+
+  // ---- Scene 2: the valley at dawn ------------------------------------------------------------------------------------
+  R.scene = 2; R.L = proLightOf('dawn'); R.windK = 1; R.birds = .5;
+  const bus = B.bus, stopX = 1.2 - B.doorX; let lx = -36; bus.position.x = lx;
+  const roll = () => { const dx = bus.position.x - lx; lx = bus.position.x; for (const w of B.wheels) w.rotation.z -= dx / .42; };
+  proCut([-64, 42, 74], [14, 0, -12], 44); R.hand = .2;
+  fade.style.transitionDuration = '1.6s'; fade.classList.remove('on'); proMusicStart();
+  proBg(proMove([-13.5, 7.6, 31], [2.4, .75, 13.6], 38, 10.5, proSine));
+  proBg(proWait(1.6).then(() => proCaption('Monday 2 April 1973 · 06:52', 3.2)));
+  const eng = proEng(26, .8, 0); eng.set(38, .06, .4);
+  await proTween(5.2, k => { bus.position.x = lerp(-36, stopX, k); roll(); eng.set(24 + (1 - k) * 16, .035 + .03 * (1 - k)); }, proOut);
+  PRO_SFX.brake(); eng.set(22, .03); B.busTail.forEach(t => t.material.color.set('#e0281e')); await proWait(.45);
+  B.busTail.forEach(t => t.material.color.set('#5a1612'));
+  PRO_SFX.door(); await proTween(.4, k => { B.door.position.x = B.doorX - .5 * k; B.door.position.z = -1.01 - .06 * k; });
+  proPlace(you, 1.2, 14.3, Math.PI); you.o.visible = true; B.case.visible = true; proHoldIn(B.case, you);
+  await proGo(you, [[1.2, 13.75]], .75); proBg(proTurn(you, Math.PI / 2, .5));
+  PRO_SFX.door(); await proTween(.35, k => { B.door.position.x = B.doorX - .5 * (1 - k); B.door.position.z = -1.01 - .06 * (1 - k); });
+  eng.set(40, .07, .4);
+  proBg(proTween(6, k => { bus.position.x = lerp(stopX, 95, k); roll(); eng.set(26 + k * 30, .07 * (1 - k * .85)); }, proIn).then(() => { eng.stop(1); bus.visible = false; }));
+  // the bus pulls away and leaves the owner at the kerb with a suitcase, looking up at the gates
+  proBg(proMove([-3.2, 3.0, 20.0], [2.6, .95, 13.8], 38, 4.6, proSine));   // east of the verge pine at (-6, 21), which filled the corner
+  await proWait(4.4);
+
+  // ---- Scene 3: the gate ------------------------------------------------------------------------------------------------
+  R.scene = 3; proBg(proTween(2.5, k => { R.hiMist = 1 - k; }));
+  // low at the gates: the chain and padlock, the weeds; footsteps along the pavement
+  proCut([3.45, .48, 15.1], [4.85, .74, 12.5], 40); R.hand = .45;
+  proBg(proGo(you, [[3.0, 13.6], [4.5, 13.45]], 1.0));
+  await proWait(1.6);
+  // the camera finds the tin cup steaming by the post, and Gus on his crate behind the pillar
+  await proMove([5.15, .72, 14.85], [7.35, .38, 13.0], 38, 1.7);
+  await proWait(.3); gus.play('idle'); await proTween(.55, k => { gus.o.position.y = .28 * (1 - k); }, proSine);
+  proBg(proMove([5.25, 1.02, 16.4], [6.05, .62, 13.35], 44, 2.0));
+  await proGo(gus, [[7.25, 13.55], [6.6, 13.5]], .85);
+  proBg(proGo(you, [[5.6, 13.45]], .7)); await proFace(gus, 5.6, 13.45, .35); await proWait(.2);
+  const otsGus = () => proCut([4.9, 1.0, 13.95], [6.6, .74, 13.5], 40), otsYou = () => proCut([7.45, 1.02, 14.35], [5.6, .76, 13.45], 40);
+  otsGus(); await proSay('gus', 'You\'ll be Walter\'s. You\'ve got his walk.');
+  otsYou(); await proSay('you', 'Mr Mallory?');
+  otsGus(); proBg(proWait(1.4).then(() => { gus.play('point'); return proWait(1.5); }).then(() => gus.play('idle')));
+  await proSay('gus', 'Gus. Fifty-two years at these gates. Started the week he did.');
+  proCut([7.6, 1.15, 16.9], [6.05, .82, 13.45], 44); await proSay('gus', 'Fourteen, I was. All elbows and no sense.');
+  otsYou(); await proSay('you', 'He wrote about you. Every Christmas.');
+  otsGus(); proBg(proMove([5.15, .95, 13.85], [6.6, .76, 13.5], 36, 4.5, proSine));
+  proBg(proTurn(gus, gus.dir + .55, .6).then(() => proWait(.5)).then(() => proFace(gus, 5.6, 13.45, .5)));
+  await proSay('gus', 'Did he now. Well. I kept her ticking for him.', { beat:1.1 });
+  // the padlock: Gus goes to the chain with his key (seen wide), then an insert as it clicks open and rattles down
+  proCut([7.2, 1.3, 16.5], [5.3, .78, 12.85], 44);
+  proBg(proGo(you, [[4.6, 13.7]], .7).then(() => proFace(you, 5.4, 13.0, .3)));   // the owner steps back out of the way, and watches
+  await proGo(gus, [[5.4, 13.0]], .8); await proTurn(gus, Math.PI - .25, .3); gus.play('work'); PRO_SFX.keys(); await proWait(.45);
+  proCut([4.1, .72, 13.45], [5.0, .52, 12.55], 40);   // from the west onto the chain (the owner stands clear, behind the camera's right)
+  await proWait(.5); PRO_SFX.click(); B.shackle.position.y = .03; B.shackle.rotation.y = .9; await proWait(.3);
+  PRO_SFX.chainDown();
+  await proTween(.55, k => { B.chain.position.y = .66 - .62 * k; B.chain.rotation.z = .5 * k; B.chain.scale.set(1 + .3 * k, 1 - .7 * k, 1 + .5 * k); }, proIn);
+  gus.play('idle'); proBg(proFace(you, 5.7, 12.8, .3)); await proWait(.5);
+  // he shoulders one leaf open a gap: it sticks, then gives (seen from the east, the owner stepped back out of the way)
+  proCut([7.6, 1.25, 15.4], [5.6, .7, 12.3], 46);
+  await proGo(gus, [atR(0, 1.2)], .8); await proTurn(gus, faceR(0), .25);
+  const push = (a0, a1, d, ez) => proTween(d, k => { const a = lerp(a0, a1, k), p = atR(a, 1.2); leafR(a); gus.o.position.set(p[0], 0, p[1]); gus.faceNow(faceR(a)); }, ez);
+  gus.play('carry', .45); PRO_SFX.creak(.7, .05); await push(0, .2, .7, proOut);
+  R.shake = .5; PRO_SFX.clank(.3); gus.play('idle');
+  const stick = proSay('gus', 'She sticks.| Squeeze through.', { hold:1.4 });
+  await proWait(1.05); gus.play('carry', .7); PRO_SFX.creak(1.25, .07); await push(.2, .75, 1.25, proEase); gus.play('idle');
+  await stick;
+  // through the gap
+  proCut([3.7, 1.3, 9.1], [5.3, .72, 12.4], 46);   // from inside the yard, far enough back that the owner never walks into the lens
+  await proGo(you, [[5.12, 13.25], [5.32, 12.55], [5.28, 11.75], [4.85, 10.9]], .75);
+
+  // ---- Scene 4: the yard -------------------------------------------------------------------------------------------------
+  R.scene = 4;
+  proBg(proMove([6.6, 2.7, 9.9], [1.4, .9, 2.2], 46, 4.6, proSine));
+  proBg(proWait(.6).then(() => proGo(gus, [[5.25, 11.2], [4.7, 8.4], [4.15, 5.4]], 1.05)));
+  await proGo(you, [[4.3, 8.7], [3.2, 5.15]], 1.05);
+  await both(proFace(you, 4.15, 5.4, .4), proUntil(() => !gus.route));
+  await proFace(gus, 16, 5.5, .4);
+  proCut([1.55, 1.05, 8.1], [3.95, .72, 5.1], 46);
+  gus.play('point'); await proSay('gus', 'Lorries queued to the bridge once. Now it\'s me and the pigeons.'); gus.play('idle');
+  // the pigeons burst up off the dock
+  proCut([16.0, 4.7, 7.8], [19.0, 4.1, 4.45], 38); R.hand = .3; PRO_SFX.coo(); await proWait(1.0);   // above the canopy's edge, so the birds are not hidden behind it
+  PRO_SFX.flaps(); B.birds.forEach((b, i) => { b.v = PV(rand(-.9, .9), rand(1.3, 2.1), rand(-3.2, -1.6)); b.t = -i * .05 - rand(0, .12); }); await proWait(1.9);
+  R.hand = .45; proFace(gus, -.4, 2.9, .4);
+  proCut([5.65, 1.15, 7.7], [2.3, .85, 3.9], 48);
+  await proSay('gus', 'Every Monday I came in. Oiled the saw. Had a word with her.');
+  await both(proFace(gus, 3.2, 5.15, .35), proFace(you, 4.15, 5.4, .3));
+  proCut([5.05, 1.0, 6.35], [3.2, .74, 5.15], 40); await proSay('you', 'With the saw?');
+  proCut([2.6, 1.05, 3.6], [4.15, .78, 5.4], 40); await proSay('gus', 'She listens better than most.');   // the owner just out of frame to the right
+  // over to the workshop
+  // Gus leads (he knows the way); a cut straight to the follow, so nobody walks past the lens of the last shot
+  { const p = you.o.position; proCut([p.x + 3.4, 1.55, p.z + 4.4], [p.x - .6, .75, p.z - .8], 46); }
+  proBg(proGoTo(gus, -4.3, -3.1, 1.1)); await proWait(.35); proBg(proGoTo(you, -5, -3.3, 1.1));
+  proFollow(() => { const p = you.o.position; return [[p.x + 3.4, 1.55, p.z + 4.4], [p.x - .6, .75, p.z - .8]]; }, 1.4);
+  await proWait(3.3);
+
+  // ---- Scene 5: the office -------------------------------------------------------------------------------------------------
+  R.scene = 5; you.route = null; gus.route = null; proLightBlend(proLightOf('room'), .01);
+  proHoldIn(B.case, null); B.case.position.set(-7.45, .27, -6.35); B.case.rotation.y = .4;
+  const OY = [-8.38, -9.28], OG = [-8.3, -7.38];   // the owner on the chair's side of the desk; Gus across it
+  proPlace(you, -7.25, -6.55, -2.2); proPlace(gus, -6.55, -5.9, -2.3);   // still outside: the office stands empty
+  // dust in the light through the blinds, Walter's photograph over the desk; then a cut, and the two of them are at it
+  proCut([-7.7, 1.3, -6.05], [-9.35, .74, -9.2], 52); proBg(proMove([-7.9, 1.27, -6.4], [-9.45, .8, -9.5], 50, 2.6, proSine)); await proWait(2.2);
+  proPlace(you, OY[0], OY[1], 0); proPlace(gus, OG[0], OG[1], Math.atan2(OY[0] - OG[0], OY[1] - OG[1]));
+  proCut([-8.9, 1.5, -9.95], [-8.3, 1.0, -7.38], 42); await proWait(.3);   // from behind the chair, just over the desk lamp, onto Gus (further west a post of the workshop is in the way)
+  await proSay('gus', 'His keys are in the desk. I never had the heart.');
+  // the drawer: a ring of keys, a tin of toffees, an envelope in his hand
+  proCut([-8.98, B.deskY + .78, -9.5], [-8.55, B.deskY - .12, -8.88], 42);   // an insert from above, past the owner's left shoulder
+  you.play('work'); await proWait(.4); PRO_SFX.drawer(); await proTween(.45, k => { B.drawer.position.z = B.drawerZ - .26 * k; }, proOut); PRO_SFX.keys();
+  you.play('idle'); await proHold(1.4, 2.4);
+  PRO_SFX.rustle(); B.env.visible = false; you.play('inspect'); await proWait(.7);
+  R.letterOpen = true; story({ kind:'letter' }); await proUntil(() => !cardOpen); R.letterOpen = false; you.play('idle');
+  // Gus tears December off the calendar: April 1973
+  proPlace(gus, -10.08, B.wallZ + .42); gus.faceNow(proAng(gus, -10.55, B.wallZ));
+  proCut([-10.9, 1.2, -7.9], [-10.35, B.calY - .1, B.wallZ + .1], 44); await proWait(.6);
+  gus.play('point'); await proWait(.45); PRO_SFX.tear();
+  const pg = B.calPage, py = pg.position.y, pz = pg.position.z;
+  await proTween(.35, k => { pg.rotation.x = -.9 * k; pg.position.y = py - .05 * k; pg.position.z = pz + .1 * k; });
+  proBg(proTween(1.4, k => { pg.position.y = lerp(py - .05, .02, k); pg.position.x = -10.55 + Math.sin(k * 7) * .12; pg.position.z = pz + .1 + k * .4; pg.rotation.x = lerp(-.9, -Math.PI / 2, k); pg.rotation.z = Math.sin(k * 9) * .5 * (1 - k); }, proIn));
+  gus.play('idle'); await proWait(1.6);
+  // the toffee tin
+  B.tin.visible = false; const tin = B.tin.clone(); tin.visible = true; B.props.add(tin); proPlace(gus, -9.12, -9.9, proAng(gus, ...OY)); gus.faceNow(Math.atan2(OY[0] + 9.12, OY[1] + 9.9)); proHoldIn(tin, gus, [0, -.12, .12]);
+  you.faceNow(Math.atan2(-9.12 - OY[0], -9.9 - OY[1]));
+  proCut([-7.75, 1.45, -9.6], [-9.12, 1.0, -9.9], 58); await proWait(.4);   // from the east wall, wide: Gus three-quarters on, the tin held out
+  await proSay('gus', 'Toffee? He always had a tin going.');
+  fade.style.transitionDuration = '.8s'; fade.classList.add('on'); await proWait(1.0); proHoldIn(tin, null); tin.visible = false;
+
+  // ---- Scene 6: open the gates -----------------------------------------------------------------------------------------
+  R.scene = 6; R.L = proLightOf('dawn'); B.case.visible = false;
+  leafL(0); leafR(.75); { const p = atL(0), q = atR(.75); proPlace(you, p[0], p[1], faceL(0)); proPlace(gus, q[0], q[1], faceR(.75)); }
+  proCut([5, .55, 19.8], [5, 1.3, 11.2], 50); R.hand = .3;
+  fade.style.transitionDuration = '1s'; fade.classList.remove('on'); await proWait(1.0);
+  // the push is timed so the leaves clank against their stops on a bar of the music, where it lifts
+  let dur = 3.4; const tb = proNextBar(2.6); if (tb != null && R.mu) { dur = clamp(tb - AC.currentTime, 2.6, 6.2); R.mu.lift = R.mu.bar + Math.round((tb - R.mu.next) / PRO_BAR); }
+  you.play('carry', .4); gus.play('carry', .4); PRO_SFX.creak(dur, .075); proBg(proWait(.3).then(() => PRO_SFX.creak(dur - .3, .05)));
+  proBg(proMove([5, .72, 18.5], [5, 1.25, 11.0], 50, dur + 1.6, proSine));
+  await proTween(dur, k => { const b = 1.2 * k, a = .75 + .45 * k, p = atL(b), q = atR(a); leafL(b); leafR(a); you.o.position.set(p[0], 0, p[1]); you.faceNow(faceL(b)); gus.o.position.set(q[0], 0, q[1]); gus.faceNow(faceR(a)); }, proEase);
+  // against the stops; the sun breaks through the mist down Mill Road and the music lifts
+  PRO_SFX.clank(1); proBg(proWait(.14).then(() => PRO_SFX.clank(.75))); R.shake = .8; you.play('idle'); gus.play('idle');
+  proBg(proLightTo('sun', 3.4)); R.birds = 2.4; R.windK = .7; R.steam = false; if (!R.mu) PRO_SFX.swell();
+  await proWait(1.4);
+  proCut([-3.2, 1.2, 15.75], [40, 2.4, 15.3], 42); proBg(proMove([-1.4, 1.32, 15.65], [40, 3.1, 15.0], 40, 3.6, proSine));
+  await proWait(3.0);
+  proPlace(you, 4.5, 11.6, 0); proPlace(gus, 5.5, 11.55, 0);
+  proCut([4.95, 1.0, 9.3], [5.0, .95, 14.5], 50);
+  proBg(proGo(you, [[4.5, 12.35]], .85)); await proGo(gus, [[5.5, 12.3]], .85);
+  await both(proTurn(you, 0, .3), proTurn(gus, 0, .3)); await proWait(.5); proBg(proTurn(gus, -.9, .6));
+  await proSay('gus', 'There. Let the valley see we\'re open.');
+
+  // ---- Scene 7: Old Faithful -----------------------------------------------------------------------------------------------
+  R.scene = 7; B.chain.visible = false;
+  proPlace(gus, 4.62, -4.55); proPlace(you, 3.3, -3.7); gus.faceNow(proAng(gus, 3.3, -3.7)); you.faceNow(proAng(you, 4.62, -4.55));
+  proCut([2.9, 1.2, -2.0], [4.4, .85, -4.9], 48); await proWait(.5);
+  await proSay('gus', '"Mind the old generator." He means Old Faithful.');
+  await proSay('you', 'Does she bite?');
+  await proSay('gus', 'Only on Mondays. Stand back.');
+  proBg(proGo(you, [[2.75, -3.15]], .8).then(() => proFace(you, 4.62, -4.55, .3))); await proTurn(gus, Math.PI, .35);
+  // the crank: a cough... a cough... nothing
+  proCut([5.8, .8, -3.85], [4.6, .5, -5.15], 44);
+  const crank = (d, turns) => { PRO_SFX.ratchet(d, Math.round(turns * 8)); const r0 = B.handle.rotation.z; return proTween(d, k => { B.handle.rotation.z = r0 - turns * Math.PI * 2 * k; }, proIn); };
+  const puff = (n, big) => { for (let i = 0; i < n; i++) sprite(pick(['#262422', '#33312e', '#3d3a36']), P.exhaust[0] + rand(-.05, .05), P.exhaust[1] + .05, P.exhaust[2] + rand(-.05, .05), rand(-.15, .2), rand(.5, 1.1), rand(-.15, .15), big ? 3.4 : 2.2, big ? .42 : .26); };
+  gus.play('work'); await proWait(.4);
+  await crank(1.35, 3); PRO_SFX.cough(); puff(3); R.fw = 9; R.shake = .25; await proWait(.8);
+  await crank(1.05, 2.5); PRO_SFX.cough(); puff(2); R.fw = 8; await proWait(.32); PRO_SFX.cough(); puff(2); R.fw = 6;
+  gus.play('idle'); await proWait(1.25);
+  // a kick, and she catches
+  proCut([6.3, .95, -3.5], [4.7, .48, -4.75], 46);
+  await proTween(.18, k => { R.kickK = k; }, proOut); PRO_SFX.kick(); R.shake = .9; R.fw = 10; await proTween(.3, k => { R.kickK = 1 - k; }, proSine); R.kickK = 0;
+  await proWait(.25);
+  const roar = proEng(14, .95, 0); roar.set(60, .17, .35); puff(9, true); R.power = true; R.rev = .15; R.shake = .6;
+  updatePowerFx(); try { updateBeacons(); } catch(e){} setLamp(M.gen.getObjectByName('status_lamp'), ...LAMP_RUN());
+  proBg(proWait(1.3).then(() => { roar.set(50, .0, 1.4); return proWait(4); }).then(() => roar.stop(.4)));
+  await proWait(.5); B.handle.visible = false; gus.play('cheer'); await proWait(.9);
+  // the lights flicker on one by one; smoke over the works for the first time in months
+  gus.play('idle'); proCut([13.4, 7.2, 7.6], [1, 2.4, -5], 46); proBg(proMove([12.2, 7.8, 6.4], [1, 2.6, -5.6], 46, 4.2, proSine));
+  R.lampsOn = true; for (const L of M.lamps) L._pk = undefined; [0, 1, 3, 2].forEach((i, n) => { R.lampOn[i] = R.t + .55 + n * .6; proBg(proWait(.55 + n * .6).then(() => PRO_SFX.tick())); });
+  await proWait(3.6);
+  // Gus pulls the dust sheet off the crate machine
+  proPlace(gus, 2.55, 2.75, -Math.PI / 2); proPlace(you, .55, 5.55, Math.atan2(-.95, -2.6));
+  proCut([6.6, 1.8, 5.9], [.8, .8, 2.6], 44); await proWait(.6);
+  gus.play('work'); await proWait(.45); PRO_SFX.whoosh();
+  const sx = B.sheet.position.x;
+  await proTween(.85, k => { B.sheet.position.x = sx + 1.4 * k; B.sheet.scale.set(1 - .55 * k, 1 - .85 * k, 1 - .3 * k); }, proIn);
+  B.sheet.visible = false; B.heap.visible = true; gus.play('idle');
+  for (let i = 0; i < 26; i++) sprite(pick(['#cfc8b8', '#bdb6a6', '#e0dacd']), rand(-2.6, 1.8), rand(.3, 1.3), rand(1.6, 4), rand(-.3, .3), rand(.05, .3), rand(-.3, .3), rand(1.6, 2.6), rand(.08, .16));
+  await proWait(.7); await proFace(gus, .55, 5.55, .4);
+  await proSay('gus', 'Fifty-two years, and she still makes me nervous.');
+
+  // ---- Scene 8: the phone ---------------------------------------------------------------------------------------------------
+  R.scene = 8; R.ring = true; R.ringT0 = R.t; R.fadeAt = [-8.5, -7.6];
+  proBg((async () => { while (PRO === R && R.ring) { PRO_SFX.ring(); await proWait(2.4); } })());
+  proCut([-9.2, 1.55, -7.72], [-9.45, .8, -8.37], 40);   // from above, the black telephone against the wooden desk top at its west end
+  proBg(proGo(gus, [[1.5, 4.75]], .95)); await proWait(2.1);   // meanwhile Gus comes over from the machine
+  // a two-shot side on to the pair, the uncovered machine behind them
+  proCut([3.73, 1.2, 8.36], [1.03, .84, 5.15], 44); R.fadeAt = null;   // square on to the pair, far enough back for both in portrait
+  await proUntil(() => !gus.route); await both(proFace(you, 1.5, 4.75, .4), proFace(gus, .55, 5.55, .4)); await proWait(.5);
+  await proSay('gus', 'Hear that? The office phone. First order in years.');
+  await proFace(gus, -6, -5, .45); gus.play('point');
+  await proSay('gus', 'Go on, Boss. It\'s your works now.');
+  gus.play('idle'); await proFace(you, -9, -7.15, .5);
+  // the bars slide away and the day begins
+  await proHandoff();
+  proDone();
+}
+
+/* =====================================================================
    CAMERA
    ===================================================================== */
 const camPos = new THREE.Vector3();
@@ -8998,7 +9916,7 @@ function frame(){
   // any change to the drawing buffer happens here, right before the render: resizing a canvas clears it, and
   // a resize after the render showed one blank frame (the "blink" while walking, when the frame rate dipped
   // and the quality governor changed resolution, or when a phone's address bar moved)
-  guard('view', () => { adaptQuality(raw); if (needResize) { needResize = false; resize(); } placeCam(raw); updateFade(); updateGuide(curObj); renderer.render(scene, cam); });
+  guard('view', () => { adaptQuality(raw); if (needResize) { needResize = false; resize(); } if (PRO) proView(raw); else { placeCam(raw); updateGuide(curObj); } updateFade(); renderer.render(scene, PRO ? PRO.cam : cam); });
   guard('labels', updateLabels); guard('hud', () => updateHud(raw)); guard('audio', () => updateAudio(raw)); fpsMeter();
 }
 // development FPS meter (preview builds): frames a second, the slowest frame of the last second, and hitches
@@ -9023,6 +9941,7 @@ function guard(where, fn){
   }
 }
 function step(dt){
+  if (PRO) { if (!paused) proStep(dt); return; }   // the opening film runs on its own clock; the works waits
   if (paused || cardOpen) return;
   const before = [...staffObj.values(), ...folk.values()].map(c => [c, c.o.position.x, c.o.position.z, c.o.visible, c.state]);
   stepInner(dt);
@@ -9035,7 +9954,7 @@ function step(dt){
     const k = wallAt(p.x, p.z) || wallCrossKey(x0, z0, p.x, p.z); if (k && TRACE.length < 3000 && !(c.trK === k && c.trD === dayNo())) { c.trK = k; c.trD = dayNo(); TRACE.push(`wholeStep ${c.st ? c.st.name : c.folk || '?'} (${st0} -> ${c.state}${c.lunch ? ', lunch ' + c.lunch : ''}${c.path ? ', path ' + c.path.length : ''}) ${x0.toFixed(2)},${z0.toFixed(2)} -> ${p.x.toFixed(2)},${p.z.toFixed(2)} ${k} #${c.st?.id}`); } }
 }
 function stepInner(dt){
-  T += dt; S.time += dt;
+  T += dt; S.time += dt; if (proTail) proTailStep(dt);
   for (const m of mixers) m.update(dt);
   if (!officeOpen && !trip) { updateOwner(dt); updateCarDoor(); } else target = null;
   healthCheck(dt); trolleyWatch(); updateFacilities(dt); updateSupplier(dt); updateGenerator(dt); updateFaults(dt); updateStall(dt); selfFeed(dt); coilSelfFeed(dt); updatePlots(dt); updateAbel(dt); updateRusty(dt); updateCornerFolk(dt); solidProps(); updateSaw(dt); updateSaw2(dt); updateForklift(dt); updateStall4(dt); updatePipeMill(dt); updateToolPress(dt); updateBuilder(dt); updateLevel3(dt); updateLevel5(dt); updateLevel6(dt); updateLevel7(dt); updateLevel8(dt); updatePolish(dt); updateReorder(); updateLowLoaders(dt); if (AC && MASTER) MASTER.gain.value = S.fxVol ?? 1; updateTruck(dt); updateTrip(dt); updateCarFx(dt); carTip(); updateDay(dt); updateTarget(); updateEvents(dt); updateWalkin(dt); updateStaff(dt); updateGus(dt); updateBolt(dt); updateTracks(); updateVeraVisit(dt); updateMains(dt); updateDock(dt); updateZoneRing(dt); updateContractors(dt); updateFlights(dt); syncCarry(); updateTutorial(dt); updateFx(dt);
@@ -9084,6 +10003,7 @@ async function boot(){
   applyUpgradeVisuals();
   if (S.order) { truck.state = 'docked'; const q = pathAt(ARRIVE, ARRIVE.len); M.truck.position.set(q.x, 0, q.z); M.truck.rotation.y = q.yaw; addCol([P.truck[0] - 1.15, P.truck[1] - 2.45, P.truck[0] + 1.15, P.truck[1] + 2.75], 'truck'); syncBed(); syncPBed(); syncTBed(); }
   camPos.set(owner.o.position.x, 0, owner.o.position.z); cashShown = S.cash; resize();
+  const proOn = !S.letter && proWanted(); if (proOn) proBuildSafe();   // the opening film's set, built before the shaders are warmed
   prog(90, 'Warming the machines'); warmShaders(true);
   requestAnimationFrame(frame);
   // Playables lifecycle: pause everything on onPause, resume only on onResume, respect YouTube's mute.
@@ -9100,9 +10020,10 @@ async function boot(){
   prog(100, 'Ready');
   const ld = $('loading'); setTimeout(() => { ld.style.opacity = 0; setTimeout(() => { ld.remove(); try { yt && yt.game.gameReady(); } catch(e){} }, 600); }, 350);
   // a new game opens on the grandfather's letter, then Gus at the gates
-  if (!S.letter) { S.letter = true; story({ kind:'letter' }); meet('gus'); save(); }
+  // (build 0.42: a new game opens on the film, which shows the letter in the office desk and ends with the phone ringing)
+  if (!S.letter) { if (!(proOn && proStart(false))) { if (PROB) { scene.remove(PROB.root); proDispose(PROB.root); PROB = null; } S.letter = true; story({ kind:'letter' }); meet('gus'); save(); } }
   else { loginCalendar(); restoreNight(); }
   window.__iv = { PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
-    COL, NAV, findPath, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
+    COL, NAV, findPath, get PRO(){ return PRO; }, get PROB(){ return PROB; }, get proTail(){ return proTail; }, proStart, proSkip, proTap, proWanted, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
 }
 boot().catch(e => { $('loading').innerHTML = `<div style="padding:24px;color:#aab0b7">The workshop could not load: ${e.message}</div>`; console.error(e); });
