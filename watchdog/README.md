@@ -200,6 +200,11 @@ Gus at the shut, Ada and Vera across dock 2, the 12:30 long step, hard-hat posts
 forklift's lane (see HANDOFF, build 0.41e). The `briefFirst` rule now counts the forklift only with its load on the way
 to the lorry: before 0.41e a "forklift (cratesTruck)" report was a job name left over from the last order.
 
+The 8 Dec run (`reports/2026-12-08/`) was on 0.41e before its last three fixes: `onRoad` 28 in snow and Gus stuck all
+day were waiting places and his walk to the gate taking the long way round a pavement bush (the bushes now grow against
+the fence); Reggie `stuck` at 16:59 was a forklift driver sent home through his own parked forklift; `throughWall
+hat_pipe2` was Mill 2's hard-hat post in the coil bay aisle.
+
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 
 The first report here (`reports/2026-12-01/`) is the run made just before the last fix (the owner's walk out at the

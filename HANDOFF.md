@@ -388,6 +388,20 @@ Build 0.41e (the 7 Dec watchdog, `watchdog/reports/2026-12-07/`, run on 0.41d; t
   farewell (16:42 at the latest) one packet was out. The line goes by arrival now (`c.pay.here`): those standing in it
   in the order they got there, then those still walking over. Anyone left is paid at the gate at 17:00, as before.
 
+Then the 8 Dec watchdog (`watchdog/reports/2026-12-08/`, run on 0.41e before these three) found what the queue fix had
+moved, and these went into 0.41e too:
+
+- **The bushes on the front pavement** (1.6 x 1.1 m, solid since 0.41) stood in mid-pavement and left less than a
+  body's width. Places to wait past one took their walk round it out onto the road edge (`onRoad` in snow), and a
+  retired Gus set down past it walked straight through it to the gate and stood stuck all day. They grow against the
+  front fence now, narrow side out, with a metre of pavement clear, and `findPath`'s legs from outside to the main
+  gateway go round anything on the pavement (`kerbLeg`, as the queue does).
+- **A forklift driver climbing down at 17:00** (Reggie, Levels 5-8, `stuck` every evening) was sent home by the way
+  point on the far side of his own parked forklift, which is not in `COL`, and stood pushed against it. A walk's first
+  way point must not be across a standing forklift or lorry (`nearestVisible` checks `lorryBlocked` first).
+- **Mill 2's hard-hat post** stood in the aisle Ray walked to the coil bay (`throughWall hat_pipe2`). Posts stand at
+  least 0.9 m from the walking routes' way points; fixes046 checks this first.
+
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**
   - No office block across Mill Road (`buildOfficeBlock` is no longer called).
