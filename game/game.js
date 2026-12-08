@@ -7687,9 +7687,13 @@ function payStep(c, dt){
     if ([...staffObj.values()].filter(o => o.pay).length >= PAY_Q.length) return false;
     releaseCart(c); c.state = 'pay'; if (cartHome(c, dt)) return true;
     c.pay = { seq:++pd.seq, t:0, slot:-1 }; c.task = null; }
-  const line = [...staffObj.values()].filter(o => o.pay).sort((a, b) => a.pay.seq - b.pay.seq), k = line.indexOf(c), spot = PAY_Q[Math.min(k, PAY_Q.length - 1)];
+  // build 0.41e: the line goes by arrival, as a real queue does: those standing in it first, in the order they got there,
+  // then those still walking over (one called first from the far end of the works no longer holds the hatch while the
+  // men already standing at it wait behind him)
+  const line = [...staffObj.values()].filter(o => o.pay).sort((a, b) => (a.pay.here || 1e9) - (b.pay.here || 1e9) || a.pay.seq - b.pay.seq), k = line.indexOf(c), spot = PAY_Q[Math.min(k, PAY_Q.length - 1)];
   if (c.pay.slot !== k) { c.pay.slot = k; goTo(c, ...spot); c.state = 'pay'; }
   if (c.path && c.path.length) { walk(c, dt); return true; }
+  if (!c.pay.here) c.pay.here = ++pd.seq;
   c.play('idle'); c.faceTo(k === 0 ? PAY_AT : line[k - 1] ? [line[k - 1].o.position.x, line[k - 1].o.position.z] : PAY_AT, dt);
   const giver = ownerAtHatch() ? owner : clerkAtHatch() ? clerkChar() : null;
   if (k === 0 && giver) { c.pay.t += dt; giver.faceTo([c.o.position.x, c.o.position.z], dt);
