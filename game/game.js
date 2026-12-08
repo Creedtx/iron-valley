@@ -752,7 +752,9 @@ function startsFrom(x, z, s){ const d0 = Math.hypot(NAV[s].x - x, NAV[s].z - z),
   for (const [d, i] of ord.slice(0, 8)) { if (out.length >= 4) break; if (!segBlocked(x, z, NAV[i].x, NAV[i].z, .12) && !lorryBlocked(x, z, NAV[i].x, NAV[i].z)) out.push([i, d]); }
   return out; }
 function findPath(x, z, tx, tz){
-  if (!segBlocked(x, z, tx, tz, 0.15) && !lorryBlocked(x, z, tx, tz)) return [[tx, tz]];
+  // the goal in plain sight: straight there. The same 0.12 m sight test as everywhere in the search (0.41f: at 0.15, a man
+  // half way along a last leg picked at 0.12 lost sight of the goal and was sent back round, to and fro for ever)
+  if (!segBlocked(x, z, tx, tz, 0.12) && !lorryBlocked(x, z, tx, tz)) return [[tx, tz]];
   const s = nearestVisible(x, z), t = nearestVisible(tx, tz);
   if (s < 0 && P.frontOut && !inYard({ x, z }, 0) && inYard({ x:tx, z:tz }) && typeof wayIn === 'function') { const w = wayIn(0), e = w.path[w.path.length - 1]; if (Math.hypot(x - e[0], z - e[1]) > .3) return [...kerbLeg([x, z], w.path[0]), ...w.path.slice(1), ...findPath(e[0], e[1], tx, tz)]; }   /* out on the pavement with nothing in sight: in by the open way */
   if (s < 0 || t < 0) return [[tx, tz]];

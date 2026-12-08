@@ -50,14 +50,15 @@ const len = (pth, a) => { let L = 0, px = a[0], pz = a[1]; for (const [x, z] of 
 //    every new plan, and never reached the owner)
 { const r = await ev(() => { const v = window.__iv, lim = v.siteBounds(), spots = [], seen = new Set();
     for (const q of Object.values(v.P)) { if (!Array.isArray(q) || q.length < 2 || typeof q[0] !== 'number' || typeof q[1] !== 'number') continue;
-      const x = q[0], z = q[q.length === 3 ? 2 : 1]; if (x < lim[0] || x > lim[1] || z < lim[2] || z > lim[3] || v.wallAt(x, z)) continue;
+      const x = q[0], z = q[q.length === 3 ? 2 : 1]; if (x < lim[0] || x > lim[1] || z < lim[2] || z > lim[3] || v.wallAt(x, z) || v.segBlocked(x - .1, z, x + .1, z, .001)) continue;   /* not a spot inside a vehicle's or the tarp's box */
       const k = x.toFixed(1) + ',' + z.toFixed(1); if (!seen.has(k)) { seen.add(k); spots.push([x, z]); } }
     let n = 0, late = 0, ex = null;
     for (let i = 0; i < spots.length; i += 2) for (let j = 1; j < spots.length; j += 9) { const a = spots[i], g = spots[(j + i) % spots.length]; if (Math.hypot(g[0] - a[0], g[1] - a[1]) < 3) continue;
       const c = { o:{ position:{ x:a[0], z:a[1] } } }; v.goTo(c, ...g); if (c.path.cut) continue; n++;
       let L0 = 0, qx = a[0], qz = a[1]; for (const [x, z] of c.path) { L0 += Math.hypot(x - qx, z - qz); qx = x; qz = z; }
       let px = a[0], pz = a[1], path = c.path.slice(), walked = 0, ok = false;
-      while (walked < L0 * 1.3 + 2) { if (!path.length) { ok = true; break; } const [tx, tz] = path[0], d = Math.hypot(tx - px, tz - pz);
+      for (let it = 0; it < 400 && walked < L0 * 1.3 + 2; it++) { while (path.length > 1 && Math.hypot(path[0][0] - px, path[0][1] - pz) < .05) path.shift();   /* standing on a way point the new plan starts at */
+        if (!path.length) { ok = true; break; } const [tx, tz] = path[0], d = Math.hypot(tx - px, tz - pz);
         if (d <= .8) { walked += d; px = tx; pz = tz; path.shift(); if (!path.length) { ok = true; break; } }
         else { px += (tx - px) / d * .8; pz += (tz - pz) / d * .8; walked += .8; }
         const c2 = { o:{ position:{ x:px, z:pz } } }; v.goTo(c2, ...g); if (c2.path.cut) break; path = c2.path.slice(); }
