@@ -772,6 +772,11 @@ function findPath(x, z, tx, tz){
   const s = nearestVisible(x, z), t = nearestVisible(tx, tz);
   if (s < 0 && P.frontOut && !inYard({ x, z }, 0) && inYard({ x:tx, z:tz }) && typeof wayIn === 'function') { const w = wayIn(0), e = w.path[w.path.length - 1]; if (Math.hypot(x - e[0], z - e[1]) > .3) return [...kerbLeg([x, z], w.path[0]), ...w.path.slice(1), ...findPath(e[0], e[1], tx, tz)]; }   /* out on the pavement with nothing in sight: in by the open way */
   if (s < 0 || t < 0) return [[tx, tz]];
+  // build 0.41h: out on the pavement with no way point in sight, going somewhere else out in front of the yard: along the
+  // pavement, round whatever stands on it. The search fell back on the nearest way point unseen, behind the front fence:
+  // Vera, 2 cm in front of her sale board (nothing in sight at 0.12 m), walked into the board for good, and the lorry
+  // waited on her for two levels (the 8 Dec snow watchdog, Level 2)
+  { const fz = siteBounds()[3]; if (z > fz && tz > fz && segBlocked(x, z, NAV[s].x, NAV[s].z, .12)) return kerbLeg([x, z], [tx, tz]); }
   // from outside, with no way point in sight (on the pavement, the gate shut when the way was asked): in by the main gateway
   if (P.frontOut && !inYard({ x, z }, 0) && inYard({ x:tx, z:tz }) && segBlocked(x, z, NAV[s].x, NAV[s].z, .12) && Math.hypot(x - P.frontOut[0], z - P.frontOut[1]) > .3) return [...kerbLeg([x, z], P.frontOut.slice()), [P.frontOut[0], 12.0], ...findPath(P.frontIn[0], P.frontIn[1], tx, tz)];   // round a bush or a sign on the pavement on the way
   // build 0.37: from the yard, a target outside it that no way point can see (out on the road beyond the fence) cannot be
