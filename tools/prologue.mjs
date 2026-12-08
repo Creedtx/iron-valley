@@ -55,7 +55,8 @@ async function firstCrate(p){
   const route = to => p.evaluate(to => { const v = window.__iv, o = v.owner; o.autoPath = v.findPath(o.o.position.x, o.o.position.z, to[0], to[1]); o.stepTo = null; }, to);
   const near = (to, d) => p.evaluate(([to, d]) => { const o = window.__iv.owner.o.position; return Math.hypot(o.x - to[0], o.z - to[1]) < d; }, [to, d]);
   const P = await p.evaluate(() => window.__iv.P);
-  await route(P.deskRing); for (let i = 0; i < 400 && !(await near(P.deskRing, .5)); i++) await wait(150);
+  // at the desk the game opens the office (the phone) and the owner stops there: that is arriving
+  await route(P.deskRing); for (let i = 0; i < 400 && !(await near(P.deskRing, .5)) && !(await p.evaluate(() => window.__iv.officeOpenNow)); i++) await wait(150);
   await p.evaluate(() => { const v = window.__iv; if (v.S.call) v.acceptCall(); v.closeOffice(); if (v.cardOpen) v.nextCard(); });
   await route(P.op); let cut = false;
   for (let i = 0; i < 900; i++) { cut = await p.evaluate(() => { const v = window.__iv; if (v.cardOpen) v.nextCard(); return !!(v.S.order && v.S.order.cut >= 1); }); if (cut) break; await wait(150); }
