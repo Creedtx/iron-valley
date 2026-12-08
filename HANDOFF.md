@@ -383,6 +383,10 @@ Build 0.41e (the 7 Dec watchdog, `watchdog/reports/2026-12-07/`, run on 0.41d; t
 - `briefFirst` for the forklift was a stale label: it never put crates on an unbriefed lorry (it checks at the ramp and
   at the drop and turns for the warehouse or waits). Its job now reads `cratesWh` when it turns for the warehouse, and
   the watchdog counts the forklift only with its load on the way to the lorry.
+- Found by the regression (level5 failed 1 run in 3, on 0.41d too): the line at the wages hatch went by who was called
+  first, so a man walking over from the far end of the works held the hatch while those standing at it waited; by the
+  farewell (16:42 at the latest) one packet was out. The line goes by arrival now (`c.pay.here`): those standing in it
+  in the order they got there, then those still walking over. Anyone left is paid at the gate at 17:00, as before.
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**
