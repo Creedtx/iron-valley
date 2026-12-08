@@ -211,6 +211,16 @@ the cooling bed in every weather (the beam forklift's square box), Wilf `stuck` 
 wet Frank, Pat and Harry `stuck` at the works wicket with the car `vehicleStuck` (its step-aside sent a man across its
 line). Its pacing lines show Level 8 in the wet at 68 minutes, the forklift held up by Joe.
 
+The third 8 Dec run (`reports/2026-12-08c/`) was on 0.41g: Joe, Wilf at the dock ramp and the works wicket are gone
+(no `stuck` at Levels 5-8 in wet or snow, no `vehicleStuck` there). What it found is fixed in 0.41h: in the snow, Vera
+`stuck` in front of her sale board at Level 2 from day 4 and the lorry `vehicleStuck` behind her every day, so Levels 2
+and 3 never finished in snow (its `lateShut` and `visitorAtNight` lines are the same stall), and the money short made
+Level 4 58 minutes. Its Level 7 in snow at 77 minutes was Hollis Reed's run of three broken by late snow lorries (Level 7
+alone in snow: 60 minutes on 0.41f, 58 on 0.41g). Left unexplained: Wilf 20 s at the far kerb on his way to dock 2 (Level
+7, mixed) and one call at 16:59 (Level 6, snow); the `stuck` and `afterHours` lines now carry more detail for next time.
+A cold start at a later level (`run.sh 7 7`) flags Ada and Vera at the unbought shop plot after the shut: in play that
+plot is always bought by Level 5.
+
 Known and left: walkers can wait up to 20 s while the forklift loads in the narrow passage at the coil bay corner.
 
 The first report here (`reports/2026-12-01/`) is the run made just before the last fix (the owner's walk out at the

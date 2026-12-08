@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (8 Dec 2026, build 0.41g, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
+# Handover: where Iron Valley stands (8 Dec 2026, build 0.41h, Bible v2.0, Act II done, gap audit and pacing simulator for 1-8)
 
 Read this first when continuing in a new session.
 
@@ -456,6 +456,26 @@ Build 0.41g (found by the watchdog run on 0.41f, `watchdog/reports/2026-12-08b/`
   clearance) before giving up; forklifts keep the old rule. Staged, the car parks in 4-7 s and both are at work in about
   20 s, never on the road (the build before: both stood 90 s).
 - Wilf's 20 s at lunch beside the dock ramp in the Level 5 snow run was the same standing-forklift way point.
+
+Build 0.41h (found by the watchdog run on 0.41g, `watchdog/reports/2026-12-08c/`; test `tools/fixes049.mjs <url>`):
+
+- **Vera stood in front of her sale board for two levels, and the lorry waited on her every day** (Level 2, snow; Levels
+  2 and 3 never finished: 0 of 100 pipes, 0 of 50 tools, and the money short at Level 4 made it 58 minutes). The board's
+  box runs 2 cm from her walking line (z 13.78-13.88 against 13.9). From in front of it nothing is in sight at the 0.12 m
+  test (the pavement has no way points; the yard's are behind the front fence), so a re-asked way fell back on the
+  nearest way point unseen, behind the fence: she walked into the board and stayed. The lorry stops for anybody within
+  1.45 m of its line, which takes in the edge of the pavement. Now a walk from such a spot to somewhere else in front of
+  the front fence goes along the pavement, round whatever stands on it (`findPath`, `kerbLeg`). Staged from eight spots
+  in front of the board: the build before froze her at five to eight of them (and the lorry behind her waited the full
+  90 s in snow); now she is at the gateway in 6-7 s from each, and the lorry docks. What first pushed her back in front
+  of the board was not found (a staged sweep of lorry timings never did it); the fix does not depend on it.
+- The watchdog's `stuck` lines now say when a vehicle holds the walker (and whether it is the car's kerb rule) or he is
+  pausing after a step-aside, and an `afterHours` call says its dock, minute and source. Two lines from the 0.41g run
+  stay unexplained: Wilf 20 s at the far kerb on his way to dock 2 (Level 7, mixed; one pause, not a deadlock) and one
+  call at 16:59 (Level 6, snow; every call source checks office hours, and a staged afternoon gave none after 16:40).
+- The snow Level 7 at 77 minutes was Hollis Reed's three-in-a-row broken by late snow lorries, not a regression: Level 7
+  alone in snow took 60 minutes on 0.41f and 58 on 0.41g. A cold start at Level 7 (`watchdog/run.sh 7 7`) flags Ada and
+  Vera at the shop plot after the shut: the skip never buys that plot, which Level 5's second mill needs in play.
 
 ## Done in build 0.38 (the user's L4/L5 play; tests `fixes038.mjs` (L4), `fixes038b.mjs` (L5))
 - **One office (the user's choice):**
