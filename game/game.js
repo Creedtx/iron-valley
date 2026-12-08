@@ -711,14 +711,21 @@ function buildNav(){
   for (let i = 0; i < NAV.length; i++) for (let j = i + 1; j < NAV.length; j++) { const a = NAV[i], b = NAV[j];
     if (Math.hypot(a.x - b.x, a.z - b.z) < 9 && !linkBlocked(a.x, a.z, b.x, b.z, BX, cand)) { a.nb.push(j); b.nb.push(i); } }
 }
+// Build 0.41f: a way point may stand 0.12 m from a box (the test above), so a link leaves it at that clearance from that
+// box for its first 0.35 m (tested at 0.18 every link began inside the padding, so a point beside a box reached only the
+// places whose way out ran straight off it); further on, the full 0.18 as before, so no squeeze opens along the box
+const HUG = .06, HUG_L = .35;   // PAD (0.18) less the way points' own 0.12; over the first stretch of the link
 function linkBlocked(ax, az, bx, bz, BX, cand){
   const mx0 = Math.min(ax, bx), mx1 = Math.max(ax, bx), mz0 = Math.min(az, bz), mz1 = Math.max(az, bz); let nc = 0;
+  const inB = (q, x, z, s = 0) => x > BX[q] + s && x < BX[q + 2] - s && z > BX[q + 1] + s && z < BX[q + 3] - s;
   for (let q = 0; q < BX.length; q += 4) if (BX[q + 2] > mx0 && BX[q] < mx1 && BX[q + 3] > mz0 && BX[q + 1] < mz1) cand[nc++] = q;
   const no = NAVOUT.filter(([x0, z0, x1, z1]) => x1 > mx0 && x0 < mx1 && z1 > mz0 && z0 < mz1 && !(ax > x0 && ax < x1 && az > z0 && az < z1));
   if (!nc && !no.length) return false;
-  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.15);
+  const len = Math.hypot(bx - ax, bz - az), n = Math.ceil(len / 0.15);
   for (let i = 1; i < n; i++) { const t = i / n, x = lerp(ax, bx, t), z = lerp(az, bz, t);
-    for (let c = 0; c < nc; c++) { const q = cand[c]; if (x > BX[q] && x < BX[q + 2] && z > BX[q + 1] && z < BX[q + 3]) return true; }
+    for (let c = 0; c < nc; c++) { const q = cand[c]; if (!inB(q, x, z)) continue;
+      if ((t * len < HUG_L && inB(q, ax, az)) || ((1 - t) * len < HUG_L && inB(q, bx, bz))) { if (inB(q, x, z, HUG)) return true; continue; }
+      return true; }
     for (const [x0, z0, x1, z1] of no) if (x > x0 && x < x1 && z > z0 && z < z1) return true; }
   return false;
 }
@@ -736,6 +743,14 @@ const rebuildNav = () => { solidProps(); const held = [...COL].filter(([k]) => k
 function nearestVisible(x, z){ if (!NAV.length) return -1; const ord = NAV.map((n, i) => [Math.hypot(n.x - x, n.z - z), i]).sort((a, b) => a[0] - b[0]);
   for (const [, i] of ord) if (!segBlocked(x, z, NAV[i].x, NAV[i].z, 0.12) && !lorryBlocked(x, z, NAV[i].x, NAV[i].z)) return i;
   for (const [, i] of ord) if (!segBlocked(x, z, NAV[i].x, NAV[i].z, 0.12)) return i; return ord[0][1]; }
+// Build 0.41f: a walk sets off for the best of the few way points in sight, each counted at its distance, not only the
+// nearest: the nearest from the pavement was a point tucked beside the open gate leaf whose links all ran deep into the yard,
+// so a customer walked in 7 m past the hatch and back; now he comes in through the middle of the gateway
+function startsFrom(x, z, s){ const d0 = Math.hypot(NAV[s].x - x, NAV[s].z - z), out = [[s, d0]], ord = [];
+  for (let i = 0; i < NAV.length; i++) { if (i === s) continue; const d = Math.hypot(NAV[i].x - x, NAV[i].z - z); if (d < d0 + 2.5) ord.push([d, i]); }
+  ord.sort((a, b) => a[0] - b[0]);
+  for (const [d, i] of ord.slice(0, 8)) { if (out.length >= 4) break; if (!segBlocked(x, z, NAV[i].x, NAV[i].z, .12) && !lorryBlocked(x, z, NAV[i].x, NAV[i].z)) out.push([i, d]); }
+  return out; }
 function findPath(x, z, tx, tz){
   if (!segBlocked(x, z, tx, tz, 0.15) && !lorryBlocked(x, z, tx, tz)) return [[tx, tz]];
   const s = nearestVisible(x, z), t = nearestVisible(tx, tz);
@@ -746,18 +761,24 @@ function findPath(x, z, tx, tz){
   // build 0.37: from the yard, a target outside it that no way point can see (out on the road beyond the fence) cannot be
   // walked to: the way goes to the reachable point nearest it and waits there (walk() asks again), never through the fence
   if (inYard({ x, z }) && !inYard({ x:tx, z:tz }) && segBlocked(tx, tz, NAV[t].x, NAV[t].z, .12)) { /* a work spot tucked against a machine inside the yard is still walked to */ const near = findPath(x, z, NAV[t].x, NAV[t].z); const res = [...near, [tx, tz]]; res.cut = true; return res; }
-  const g = new Map([[s, 0]]), came = new Map(), open = new Set([s]);
-  const h = i => Math.hypot(NAV[i].x - NAV[t].x, NAV[i].z - NAV[t].z);
-  while (open.size) { let cur = -1, bf = 1e9; for (const i of open) { const f = g.get(i) + h(i); if (f < bf) { bf = f; cur = i; } }
-    if (cur === t) break; open.delete(cur);
+  // the same at the far end: he may arrive by any of the few way points that can see the goal, each counted at its distance
+  // to it (the way out to the pavement ran to that same point by the gate leaf, deep into the yard and back)
+  const st = startsFrom(x, z, s), en = new Map(startsFrom(tx, tz, t)), g = new Map(st), came = new Map(), open = new Set(st.map(e => e[0]));
+  const h = i => Math.hypot(NAV[i].x - tx, NAV[i].z - tz);   // never more than the way still to go: the shortest way is found
+  let best = Infinity, end = -1;
+  while (open.size) { let cur = -1, bf = Infinity; for (const i of open) { const f = g.get(i) + h(i); if (f < bf) { bf = f; cur = i; } }
+    if (bf >= best) break; open.delete(cur);
+    if (en.has(cur) && g.get(cur) + en.get(cur) < best) { best = g.get(cur) + en.get(cur); end = cur; }
     for (const nb of NAV[cur].nb) { if (lorryBlocked(NAV[cur].x, NAV[cur].z, NAV[nb].x, NAV[nb].z)) continue; const ng = g.get(cur) + Math.hypot(NAV[cur].x - NAV[nb].x, NAV[cur].z - NAV[nb].z); if (!g.has(nb) || ng < g.get(nb)) { g.set(nb, ng); came.set(nb, cur); open.add(nb); } } }
-  if (s !== t && !came.has(t)) { let b = s, bh = h(s); for (const i of g.keys()) if (h(i) < bh) { bh = h(i); b = i; }
-    const part = [[NAV[b].x, NAV[b].z]]; let k = b; while (came.has(k) && k !== s) { k = came.get(k); part.unshift([NAV[k].x, NAV[k].z]); }
+  if (end < 0) { let b = s, bh = h(s); for (const i of g.keys()) if (h(i) < bh) { bh = h(i); b = i; }
+    const part = [[NAV[b].x, NAV[b].z]]; let k = b; while (came.has(k)) { k = came.get(k); part.unshift([NAV[k].x, NAV[k].z]); }
     const res = [...part, [tx, tz]]; res.cut = true; return res; }   // the last leg is blocked: walk() waits at the nearest point and asks again
-  const path = [[tx, tz]]; let c = t; while (c !== undefined) { path.unshift([NAV[c].x, NAV[c].z]); c = came.get(c); if (c === s) { path.unshift([NAV[s].x, NAV[s].z]); break; } }
-  if (s === t) path.splice(0, path.length, [NAV[s].x, NAV[s].z], [tx, tz]);
+  const path = [[tx, tz]]; let c = end; while (c !== undefined) { path.unshift([NAV[c].x, NAV[c].z]); c = came.get(c); }
   // smooth: never walk back to a waypoint when a later one is already in plain sight
   while (path.length > 1 && !segBlocked(x, z, path[1][0], path[1][1], .15) && !lorryBlocked(x, z, path[1][0], path[1][1])) path.shift();
+  // and the same at the far end (0.41f): from the first way point that can see where he is going, straight there, not on to
+  // the way point nearest it and back (the customer at the gate went past the hatch to the point by the fence and back)
+  while (path.length > 2) { const q = path[path.length - 3]; if (segBlocked(q[0], q[1], tx, tz, .15) || lorryBlocked(q[0], q[1], tx, tz)) break; path.splice(path.length - 2, 1); }
   return path;
 }
 const RAD = 0.27;

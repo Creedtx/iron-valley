@@ -55,11 +55,12 @@ check(await ev(() => window.__iv.carts.filter(k => !k.by).length === 3), 'the cu
 await walkTo(spot[0], spot[1] - .8); await walkTo(...spot); check(await until(() => !window.__iv.owner.cart, 10), 'the owner parks the empty trolley back in the bay');
 check(await ev(() => window.__iv.carts.every(k => !k.by)), 'all four trolleys are in the bay');
 // 1b. the pallet is empty and no order wants crates: the saw cuts what the customer at the gate needs
-await ev(() => { const v = window.__iv; v.S.pallet = 0; v.syncPallet(); v.spawnWalker(true); });
+// (the saw starts as he is seen walking in: by the time he stands at the gate it may be cutting, or done, build 0.41f)
+const made0 = await ev(() => { const v = window.__iv; v.S.pallet = 0; v.syncPallet(); v.spawnWalker(true); return v.S.made; });
 await until(() => window.__iv.walker && window.__iv.walker.state === 'wait', 120);
 const want2 = await ev(() => window.__iv.walker.n);
 check(await ev(() => !window.__iv.S.order || !window.__iv.S.order.qty), 'no crates on order (the case from the phone)');
-check(await until(() => window.__iv.sawOn, 60), 'the saw starts for the customer at the gate');
+check(await until(m => window.__iv.sawOn || window.__iv.S.made > m, 60, made0), 'the saw starts for the customer at the gate (cutting, or cut while he walked in)');
 check(await until(n => window.__iv.S.pallet >= n, 90, want2), `the saw cuts the ${want2} crates the customer wants`);
 await wait(4000); check(await ev(n => window.__iv.S.pallet <= n + 1, want2), 'and stops there (no extra stock)');
 if (want2 > 2) { await walkTo(P.pallet[0], P.pallet[1] + 1); const s2 = await ev(() => window.__iv.cartSpot(window.__iv.freeCart().slot)); await walkTo(s2[0], s2[1] - .8); await walkTo(...s2); check(await until(() => !!window.__iv.owner.cart, 10), 'the owner takes a trolley again'); }
