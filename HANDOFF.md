@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (8 Dec 2026, build 0.42, Bible v2.0, Act II done, the opening film)
+# Handover: where Iron Valley stands (9 Dec 2026, build 0.42a, Bible v2.0, Act II done, the opening film)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,16 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.42a: a finished charter always opens the next level (a player's report: Level 3 did not open after Level 2)
+- The charter was checked only on certain events (a lorry signed off, the takings collected, a hire, a build finished). A
+  line can also tick over on the daily target's bonus, a chalkboard job, the login calendar, a part-paid gate customer or a
+  change in reputation, none of which checked it: the charter then showed 8 of 8 with no level card until some later event.
+  `stepInner()` now runs `checkCharter()` every game second as well (`chartT`).
+- The level opens the morning after the early whistle through `openLevel(n)`: if the new level's models fail to load (a
+  dropped connection on a phone) it tries again after 4 s, up to three times, then keeps the level booked (`S.nextLevel`)
+  for the next morning instead of losing it.
+- Test: `node tools/fixes051.mjs <url>` (fails on 0.41i/0.42 at the target bonus, passes on 0.42a).
 
 ## Build 0.42: the opening film, "The Keys" (script approved: `plans/prologue_script.md`)
 A new game opens on a short film played in the game's own yard (no video file): the PROLOGUE section of `game.js`,

@@ -7367,7 +7367,16 @@ function updateTarget(){
     toast(`Today's target met: ${TARGETS[t.kind].txt(t.need).toLowerCase()}. Bonus ${fmt(t.bonus)}, reputation +2.`, 'good'); const g = gusChar(); if (g && !S.gus.retired) gusSay(g, 'That\'s the target, boss. Your grandad would have bought a round.'); save(); }
 }
 const targetProg = () => { if (chalkOn()) return null; const D = S.day, t = D && D.target; if (!t) return null; return [Math.min(t.need, Math.max(0, TARGETS[t.kind].got(D.at || daySnap()))), t.need, t]; };
-function morning(){ clockIn(); if (S.nextLevel && S.levelUp && S.nextLevel === S.level + 1) { const n = S.nextLevel; S.nextLevel = 0; startLevel(n).then(() => { whistle(); sfxAt('clank', 5, SITE.z1); toast(`${dayDate(dayNo())}. 07:00: the first morning of Level ${n}.`, 'gold'); }); return; } S.nextLevel = 0; whistle(); sfxAt('clank', 5, SITE.z1); toast(`${dayDate(dayNo())}. 07:00: the shift whistle. The gates swing open.`, 'gold'); wxForecastToast(); const g = gusChar(); if (g && !S.gus.retired) gusSay(g, pick(['Morning, boss. Kettle\'s on.', 'Another day, another lorry.', 'Frost on the timber. She\'ll cut fine.', 'Morning. The radio says rain later.'])); }
+// the new level loads its machines before it opens; a load that fails (a dropped connection on a phone) is tried again,
+// and if it still fails the level stays booked for the next morning instead of being lost with the charter done
+function openLevel(n, tries = 0){
+  startLevel(n).then(() => { whistle(); sfxAt('clank', 5, SITE.z1); toast(`${dayDate(dayNo())}. 07:00: the first morning of Level ${n}.`, 'gold'); }).catch(e => {
+    console.error('[iv] level', n, e); S.errors = (S.errors || 0) + 1; if (S.level >= n) return;
+    S.nextLevel = n; save();
+    if (tries < 3) { toast(`Level ${n}'s machines are still on the lorry: trying again.`, ''); setTimeout(() => { if (S.nextLevel === n && S.level === n - 1 && S.levelUp) { S.nextLevel = 0; openLevel(n, tries + 1); } }, 4000); }
+    else { whistle(); toast(`Level ${n} could not be loaded today. It opens tomorrow morning.`, 'bad'); } });
+}
+function morning(){ clockIn(); if (S.nextLevel && S.levelUp && S.nextLevel === S.level + 1) { const n = S.nextLevel; S.nextLevel = 0; openLevel(n); return; } S.nextLevel = 0; whistle(); sfxAt('clank', 5, SITE.z1); toast(`${dayDate(dayNo())}. 07:00: the shift whistle. The gates swing open.`, 'gold'); wxForecastToast(); const g = gusChar(); if (g && !S.gus.retired) gusSay(g, pick(['Morning, boss. Kettle\'s on.', 'Another day, another lorry.', 'Frost on the timber. She\'ll cut fine.', 'Morning. The radio says rain later.'])); }
 
 /* =====================================================================
    BOLT (Bible v2.0 2.1, 7 Level 2, 17.5). A stray dog wanders in at lunch on Level 2's Thursday; the owner shares a
@@ -9912,7 +9921,7 @@ function placeCam(dt){
 /* =====================================================================
    LOOP + BOOT
    ===================================================================== */
-const clock = new THREE.Clock(); let paused = false, hold = false, T = 0, saveT = 0, SPEED = 1, frames = 0;
+const clock = new THREE.Clock(); let paused = false, hold = false, T = 0, saveT = 0, chartT = 0, SPEED = 1, frames = 0;
 function frame(){
   // YouTube paused the game: no simulation, no rendering, no audio until onResume
   if (hold || pageHidden) { requestAnimationFrame(frame); return; }   /* hidden page: the game stands still */
@@ -9969,6 +9978,10 @@ function stepInner(dt){
   healthCheck(dt); trolleyWatch(); updateFacilities(dt); updateSupplier(dt); updateGenerator(dt); updateFaults(dt); updateStall(dt); selfFeed(dt); coilSelfFeed(dt); updatePlots(dt); updateAbel(dt); updateRusty(dt); updateCornerFolk(dt); solidProps(); updateSaw(dt); updateSaw2(dt); updateForklift(dt); updateStall4(dt); updatePipeMill(dt); updateToolPress(dt); updateBuilder(dt); updateLevel3(dt); updateLevel5(dt); updateLevel6(dt); updateLevel7(dt); updateLevel8(dt); updatePolish(dt); updateReorder(); updateLowLoaders(dt); if (AC && MASTER) MASTER.gain.value = S.fxVol ?? 1; updateTruck(dt); updateTrip(dt); updateCarFx(dt); carTip(); updateDay(dt); updateTarget(); updateEvents(dt); updateWalkin(dt); updateStaff(dt); updateGus(dt); updateBolt(dt); updateTracks(); updateVeraVisit(dt); updateMains(dt); updateDock(dt); updateZoneRing(dt); updateContractors(dt); updateFlights(dt); syncCarry(); updateTutorial(dt); updateFx(dt);
   forkBodies(dt);
   saveT += dt; if (saveT > 8) { saveT = 0; save(); }
+  // the charter is checked every game second as well as on the events that usually finish it: a line can also tick over on a
+  // target bonus, a chalkboard job, the login calendar, a part-paid gate customer or a change in reputation, and a charter
+  // finished that way sat at 8 of 8 with no level card (a player's Level 2, build 0.42)
+  chartT += dt; if (chartT > 1) { chartT = 0; if (!S.levelUp) checkCharter(); }
 }
 const MAX_DPR = Math.min(2, devicePixelRatio || 1); let dpr = MAX_DPR, perfT = 0, perfN = 0, perfGood = 0, perfBad = 0, lastDpr = 0, dprSettled = false, needResize = false;
 let rsW = 0, rsH = 0;
