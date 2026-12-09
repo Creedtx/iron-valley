@@ -9408,7 +9408,14 @@ function proBuild(){
     const topAt = (x, z) => { const p = cast(PV(x, 1.5, z), PV(0, -1, 0)); return p && p.y > .3 && p.y < 1.3 ? p.y : .62; };
     B.deskY = topAt(-9.4, -8.3);
     // the telephone's handset, laid over the desk model's own, so it can rattle in its cradle when the phone rings
-    B.handset = proBox(.206, .046, .066, proMat('#151515'), props, -9.45, .842, -8.37); B.handset.castShadow = false;
+    // shaped like a handset (an ear cup and a mouth cup joined by the grip) in glossy black bakelite, so it reads as a telephone at a glance
+    { const g = B.handset = new THREE.Group(), bk = proStd('#141414', .32, 0); g.position.set(-9.45, .842, -8.37); props.add(g);
+      for (const sx of [-1, 1]) proCyl(.031, .034, .04, bk, g, sx * .071, -.004, 0, 16).castShadow = false;
+      proBox(.118, .02, .03, bk, g, 0, .017, 0, false); for (const sx of [-1, 1]) { const n = proBox(.034, .02, .03, bk, g, sx * .052, .01, 0, false); n.rotation.z = sx * .38; }
+      // the shine on the bakelite, painted on as the game paints its lamp light: no light in the office reaches a black phone
+      const hi = new THREE.MeshBasicMaterial({ color:'#8a8580' });
+      for (const sx of [-1, 1]) { const s = proMesh(new THREE.CylinderGeometry(.011, .011, .001, 12), hi, g, sx * .071 - .006, .0165, -.008, false); s.scale.set(1.5, 1, .55); }
+      proBox(.1, .001, .005, hi, g, 0, .0275, -.007, false); }
     const photo = proCanvasTex(256, 320, (g, w, h) => { g.fillStyle = '#3b2a1c'; g.fillRect(0, 0, w, h); g.fillStyle = '#e9dfc6'; g.fillRect(14, 14, w - 28, h - 28);
       const X = 34, Y = 34, PW = w - 68, PH = 214, gr = g.createLinearGradient(0, Y, 0, Y + PH); gr.addColorStop(0, '#d9c49a'); gr.addColorStop(1, '#a88a5c'); g.fillStyle = gr; g.fillRect(X, Y, PW, PH);
       g.fillStyle = '#8a6c46'; g.fillRect(X, Y + 150, PW, PH - 150); g.fillStyle = '#5e4630'; g.fillRect(X + 18, Y + 52, 26, 120); g.fillRect(X + PW - 44, Y + 52, 26, 120); g.fillRect(X + 14, Y + 44, 34, 12); g.fillRect(X + PW - 48, Y + 44, 34, 12);
@@ -9858,7 +9865,9 @@ async function proScenes(){
   // ---- Scene 8: the phone ---------------------------------------------------------------------------------------------------
   R.scene = 8; R.ring = true; R.ringT0 = R.t; R.fadeAt = [-8.5, -7.6];
   proBg((async () => { while (PRO === R && R.ring) { PRO_SFX.ring(); await proWait(2.4); } })());
-  proCut([-9.2, 1.55, -7.72], [-9.45, .8, -8.37], 40);   // from above, the black telephone against the wooden desk top at its west end
+  // three-quarter on to the black telephone at the west end of the desk, the typewriter's corner and the doorway beside it,
+  // pushing in slowly on the rattling handset
+  proCut([-8.55, 1.3, -7.55], [-9.4, .85, -8.4], 40); proBg(proMove([-9.02, 1.2, -7.93], [-9.45, .86, -8.38], 36, 2.1, proSine));
   proBg(proGo(gus, [[1.5, 4.75]], .95)); await proWait(2.1);   // meanwhile Gus comes over from the machine
   // a two-shot side on to the pair, the uncovered machine behind them
   proCut([3.73, 1.2, 8.36], [1.03, .84, 5.15], 44); R.fadeAt = null;   // square on to the pair, far enough back for both in portrait

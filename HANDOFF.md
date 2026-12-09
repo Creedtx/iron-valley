@@ -59,7 +59,8 @@ just before CAMERA. Test: `node tools/prologue.mjs <url> <outdir> [play|skip|old
 - Framing: every shot was checked in portrait (300x650) and landscape (640x296) frames; on a short landscape screen the
   newspaper is laid out wide (CSS `@media (max-height:520px) and (min-aspect-ratio:4/3)`). Cameras keep clear of the verge
   pine at (-6, 21), the desk lamp (-8.54, 1.06, -8.51) and the walkers' paths. The phone is at (-9.45, .84, -8.37) on the
-  desk; the film lays its own handset over it, which rattles while it rings.
+  desk; the film lays its own handset over it (two cups and a grip in glossy black, with a painted shine, since no light in
+  the office reaches a black phone), which rattles while it rings; the insert opens three-quarter on and pushes in on it.
 - The far set's hand-built meshes (the hill ring and the river strip) are wound to face up; both use the default front side,
   so a mesh wound the other way is invisible from above and shows only its undersides (it once left a pale band of hill
   backs in the sky and trees floating in the mist). Check a new hand-built mesh from a high camera and a low one, with the
