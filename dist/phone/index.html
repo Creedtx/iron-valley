@@ -207,6 +207,7 @@ button{font:inherit;color:inherit}
 #card p{margin:2px 0 0;font-size:12px;line-height:1.35;color:var(--steel-200)}
 #obj{align-self:flex-start;max-width:min(calc(100% - 172px),520px);font-size:13px!important;box-sizing:border-box;padding:7px 11px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;line-height:1.25}
 #obj i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 3px rgba(232,171,44,.25)}
+#obj.tap{pointer-events:auto;cursor:pointer} #obj.tap #objT::after{content:"\00a0\203A";font-size:1.25em;line-height:0;opacity:.85}
 #obj.alert{border-color:var(--red)} #obj.alert i{background:var(--red);box-shadow:0 0 0 3px rgba(210,73,58,.3)}
 #ticket,#ticket2{position:absolute;right:max(12px,env(safe-area-inset-right,0px));pointer-events:auto;cursor:pointer;width:150px;box-sizing:border-box;
   background-color:var(--paper);background-image:repeating-linear-gradient(transparent 0 19px,rgba(70,50,25,.07) 19px 20px);color:var(--paper-ink);
@@ -568,6 +569,7 @@ button{font:inherit;color:inherit}
 #offBody::before{content:"";position:sticky;display:block;top:-22px;margin:-22px auto 8px;width:110px;height:16px;border-radius:0 0 8px 8px;background:linear-gradient(180deg,#d9dde0,#8d9499);box-shadow:0 2px 0 #50565a;z-index:2}
 #offBody p,#offBody .note,#offBody small,#offBody .kv span{font-family:var(--f-ticket)}
 #offBody .dept{background:rgba(255,255,255,.35)!important;border:1.5px solid rgba(44,38,33,.3)!important;box-shadow:none}
+#offBody .dept.need{border-color:#c9a24a!important;box-shadow:0 0 0 3px rgba(232,171,44,.45)!important}
 #offBody .dept-h b{font-family:var(--f-slab);font-weight:700;color:#2c2621}
 #offBody .dept-h .ic{background:#47522c!important;color:#ece2c6!important}
 #offBody .btn{background:linear-gradient(180deg,#56623a,#3f4927)!important;color:#ece2c6!important;border:2px solid var(--wb-edge)!important;font-family:var(--f-slab);font-weight:700}
@@ -767,7 +769,7 @@ body.cineT :is(#hud,#dock,#labels,#officeBtn,#toasts,#ticket,#ticket2,#callc,#ca
 })();
 </script></div>
 
-<script type="module" src="game.js?v=8e2eb94d7c"></script>
+<script type="module" src="game.js?v=0ca56aba01"></script>
 
 </body>
 </html>

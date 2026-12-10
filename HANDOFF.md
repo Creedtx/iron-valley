@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (10 Dec 2026, build 0.43, Bible v2.0, Act II done, the opening film)
+# Handover: where Iron Valley stands (10 Dec 2026, build 0.43b, Bible v2.0, Act II done, the opening film)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,16 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.43b: Level 6's tier 2 refits could not be found (a player's report; test: `node tools/fixes053.mjs <url> [outDir]`)
+- `refitHtml()` (the tier 2 refits and the service book) was written with Level 6 but never put in a tab: the objective said
+  "Choose a machine for its tier 2 refit (office, Machines)" and the Machines tab had no refits, nor the Book buttons. The tests
+  all called `orderRefit()`/`bookService()` directly. It is now in the Machines tab, outlined while the objective asks for it
+  (`.dept.need`). fixes053 does it all by tapping, on a phone-sized screen.
+- `obTab(o)`: the office tab an objective is done in (from its text: Machines, Upgrades, Stock, Staff/Hire/Promote, the
+  phone). The red banner is then a button (`#obj.tap`, with a ›) that opens the office there; the Needs-you card's button
+  reads "Take me there" and turns to that tab (on it, "Show me" scrolls to the marked panel); walking in at the desk opens
+  that tab. Before, "Show me" closed the office and pointed back at the desk.
 
 ## Build 0.43: eight bugs from a player's Level 4 and 5 play on the phone (test: `node tools/fixes052.mjs <url> l4|l5`)
 1. **Road frontage across Mill Road.** The plot is south of the road, so its sale board (`PLOTS.road.sign` [22.4, 18.75])

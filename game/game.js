@@ -2790,7 +2790,7 @@ function updateOwner(dt){
   }
   // office desk
   const atDesk = near(o, P.deskRing, .6), billFirst = S.level >= 5 && S.l5.bill && (!S.l5.paid || S.l5.bill.late || S.l5.bill.due - S.time < 60 || !S.call);
-  if (atDesk && !inDesk) openOffice(billFirst ? 'finance' : S.call ? 'orders' : undefined); inDesk = atDesk;
+  if (atDesk && !inDesk) openOffice(billFirst ? 'finance' : S.call ? 'orders' : (curObj && curObj.alert && curObj.at === P.deskRing && obTab(curObj)) || undefined); inDesk = atDesk;
   ownerL5(dt);
   // sign the delivery note
   const dr = M.rings.drop; dr.g.visible = truck.state === 'docked';
@@ -3713,6 +3713,7 @@ $('offClose').addEventListener('click', closeOffice);
 $('office').addEventListener('click', e => { if (e.target.id === 'office') closeOffice(); });
 $('officeBtn').addEventListener('click', () => openOffice());
 $('lvl').addEventListener('click', () => S.levelUp && S.level < MAX_LEVEL ? showLevelUp() : openOffice('charter'));
+$('obj').addEventListener('click', () => { const t = obTab(curObj); if (t) openOffice(t); });   // build 0.43b: a banner that names an office tab opens it
 $('ticket').addEventListener('click', () => openOffice('orders')); $('ticket2').addEventListener('click', () => openOffice('orders'));
 // the owner can answer a ringing phone anywhere: the office line forwards to his mobile
 function answerCall(){ if (!S.call) return; owner.say = { text:'Iron Valley Works, hello?', until:T + 1.8 }; S.answeredRemote = (S.answeredRemote || 0) + 1; openOffice('orders'); }
@@ -3781,6 +3782,7 @@ function renderOffice(){
     h += `<div class="dept"><div class="dept-h"><span class="ic">${icon('saw')}</span><div><b>Machines</b><small>Ratings run from 10% (as found) to 100% (the best in the whole game): upgrades raise them</small></div></div>
       <div class="kv"><span>Crate machine ${bar(sawRating())}</span><span>${sawRating()}% · ${Math.round(60 / (SAW_CYCLE / sawK()))} crates/min</span>
       <span>Generator load ${bar(kwL / cap * 100, kwL > cap ? 'low' : '')}</span><span>${kwL.toFixed(1)} of ${cap} kW</span></div></div>`;
+    h += refitHtml();   // build 0.43b: Level 6's tier 2 refits and service book were written but never shown in any tab (a player's report)
     const kw = load(), run = genRunning();
     h += mainsHtml(); if (S.level >= 8 && M.l8Built) h += l8Html();
     h += `<div class="dept"><div class="dept-h"><span class="ic">${icon('bolt')}</span><div><b>Power</b><small>${mainsUp() ? 'Mains transformer' : S.up.gen2 ? 'Generator Mk II' : 'Diesel generator'} → switchboard → ${pressReady() ? 'five' : millReady() ? 'four' : 'three'} circuits</small></div><span class="cap ${powerOn() ? 'ok' : 'badt'}">${powerOn() ? 'ON' : 'OFF'}</span></div>
@@ -3900,7 +3902,8 @@ function renderOffice(){
   }
   B.innerHTML = needsYouHtml(tab !== 'orders') + h;   // in full on the Orders page; one line on the others
   B.querySelectorAll('.dept-h .cap').forEach(c => { if (c.textContent.trim().length > 9) c.classList.add('below'); });
-  B.querySelectorAll('[data-showme]').forEach(b => b.onclick = () => closeOffice());
+  B.querySelectorAll('[data-showme]').forEach(b => b.onclick = () => { const to = b.dataset.tabTo; if (!to) return closeOffice();
+    if (tab !== to) { tab = to; pageTurn(); renderOffice(); sfx('tap', .5); } const el = B.querySelector('.dept.need'); if (el) el.scrollIntoView({ block:'start', behavior:'smooth' }); });
   B.querySelectorAll('[data-reorder]').forEach(b => b.onclick = () => { S.reorderT = clamp((S.reorderT ?? 12) + +b.dataset.reorder, 0, 96); save(); renderOffice(); });
   B.querySelectorAll('[data-set]').forEach(b => b.oninput = () => { S[b.dataset.set] = +b.value / 100; save(); });
   B.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => { const k = b.dataset.toggle; if (k === 'reduced') { S.reduced = !(S.reduced ?? REDUCED); REDUCED = S.reduced; } else S[k] = !S[k]; if (k === 'haptics' && S.haptics) buzz(20); save(); renderOffice(); });
@@ -5941,7 +5944,7 @@ function updateLevel6(dt){
 // the Machines tab: tier 2 refits and the service book
 function refitHtml(){
   if (S.level < 6) return ''; const R = S.l6.refit;
-  let h = `<div class="dept"><div class="dept-h"><span class="ic">${icon('gear')}</span><div><b>Tier 2 refits</b><small>+25% each · which three first is your choice · one job at a time</small></div><span class="cap">${S.l6.refits || 0} refitted</span></div>`;
+  let h = `<div class="dept${/tier 2 refit/.test(objective().t || '') ? ' need' : ''}"><div class="dept-h"><span class="ic">${icon('gear')}</span><div><b>Tier 2 refits</b><small>+25% each · which three first is your choice · one job at a time</small></div><span class="cap">${S.l6.refits || 0} refitted</span></div>`;
   for (const [k, r] of Object.entries(REFIT)) { if (!r.has()) continue; const t2 = tierOf(k) >= 2, busy = R && R.k === k;
     h += `<div class="up"><span class="ic">${icon(k.startsWith('saw') ? 'saw' : 'gear')}</span><div><b>${r.name}</b><span class="note">${t2 ? 'Tier 2: 25% faster' : busy ? (r.crane ? (R.st === 'book' ? 'The crane is booked' : 'The crane is lifting') : 'Big Tom\'s crew is fitting it') : r.crane ? 'Swapped whole by a mobile crane; grandad\'s machine is kept' : 'Refitted in place by Big Tom\'s crew'}</span></div>
       ${t2 ? '<span class="note">Done</span>' : busy ? '<span class="note">Under way</span>' : `<button class="btn primary" data-refit="${k}" type="button" ${S.cash >= r.price && !R ? '' : 'disabled'}>${fmt(r.price)}</button>`}</div>`; }
@@ -6688,7 +6691,12 @@ function updatePolish(dt){ syncFaultTags(); updateBeats(); if (S.reduced !== und
 }
 
 // ---- office: the "Needs you" card, the Plant tab's line table, the Stock tab's cover and tied-up cash, settings --------
-function needsYouHtml(mini){ const ob = objective(); if (!ob || !ob.t || !ob.alert) return ''; if (mini) return `<div class="needsmini"><span class="t"><b>Needs you:</b> ${ob.t}</span>${ob.at ? '<button class="btn primary" data-showme type="button">Show me</button>' : ''}</div>`; return `<div class="call needs"><div class="call-h">${icon('alert')}<div><b>Needs you</b><small>${ob.t}</small></div></div>${ob.at ? '<div class="call-b"><button class="btn primary" data-showme type="button">Show me</button></div>' : ''}</div>`; }
+// build 0.43b: the office tab an objective is done in (its text names it), so the banner and Show me take you there
+function obTab(o){ if (!o || !o.t) return null; if (o.tab) return o.tab; const t = o.t;
+  return /\bMachines\b|tier 2 refit|spot price|build zone/.test(t) ? 'plant' : /\bUpgrades\b/.test(t) ? 'upgrades' : /\bStock\b|Order more/.test(t) ? 'stock'
+    : /\bStaff\b|^Hire |^Promote |^Take .* as your clerk/.test(t) ? 'staff' : /phone is ringing/.test(t) ? 'orders' : null; }
+function needsYouHtml(mini){ const ob = objective(); if (!ob || !ob.t || !ob.alert) return ''; const ot = obTab(ob), show = ot || ob.at ? `<button class="btn primary" data-showme${ot ? ` data-tab-to="${ot}"` : ''} type="button">${ot && ot === tab ? 'Show me' : ot ? 'Take me there' : 'Show me'}</button>` : '';
+  if (mini) return `<div class="needsmini"><span class="t"><b>Needs you:</b> ${ob.t}</span>${show}</div>`; return `<div class="call needs"><div class="call-h">${icon('alert')}<div><b>Needs you</b><small>${ob.t}</small></div></div>${show ? `<div class="call-b">${show}</div>` : ''}</div>`; }
 function linesHtml(){ const lines = [['Crate machine', SAW_CYCLE, () => (1 + .2 * S.up.saw) * tierK('saw'), () => sawOn, () => sawReason()], ...(millReady() ? [['Pipe mill', PIPE_CYCLE, () => (1 + .2 * S.up.pipe) * tierK('pipe'), () => pipeOn, () => pipeReason()]] : []), ...(pressReady() ? [['Tool press', TOOL_CYCLE, () => (1 + .2 * S.up.press) * tierK('tool'), () => toolOn, () => toolReason()]] : []), ...(saw2Ready() ? [['Second crate machine', SAW_CYCLE, () => sawSpeedK() * tierK('saw2'), () => saw2On, () => saw2Reason()]] : []), ...(mill2Ready() ? [['Second pipe mill', PIPE_CYCLE, () => (1 + .2 * S.up.pipe) * tierK('mill2'), () => mill2On, () => mill2Reason()]] : []), ...(S.l8 && S.l8.lit ? [['Furnace', 12, () => furnK(), () => furnOn, () => ({ label:['', furnOn ? 'Running' : rawLeft() === 0 ? 'Starved' : furnOps().length < 2 ? 'Idle' : 'Blocked', furnOn ? 'beams' : rawLeft() === 0 ? 'no scrap or ore' : furnOps().length < 2 ? 'needs two operators' : 'cooling bed full'] })]] : [])];
   return `<div class="dept"><div class="dept-h"><span class="ic">${icon('gear')}</span><div><b>Lines</b><small>Rate now, best rate and the cause</small></div></div><div class="kv">${lines.map(([n, cyc, k, on, why]) => { const best = 60 / (cyc / k()), now = on() ? best * pf() : 0, r = why(); return `<span>${n}</span><span class="${on() ? 'ok' : 'badt'}">${now.toFixed(0)} / ${best.toFixed(0)} a min · ${on() ? 'running' : `${r.label[1]}: ${r.label[2]}`}</span>`; }).join('')}</div></div>`; }
 function coverHtml(){ if (S.level < 3) return ''; const use = 60, stockVal = S.store * 11 + S.timber * 11 + S.coils * 65 + S.pallet * 10 + S.pipes * 16 + (S.tools || 0) * 11, kept = S.order ? Math.min(S.pallet, S.order.qty || 0) + Math.min(S.pipes, S.order.pq || 0) : 0;
@@ -9122,7 +9130,7 @@ function updateHud(dt){
   const done = charterDone(), ch = charter(), money = ch.find(c => c.money); $('lvFill').style.width = (S.levelUp ? 100 : done / ch.length * 100) + '%';
   $('lvProg').textContent = S.levelUp ? 'Charter complete' : `Charter ${done} of ${ch.length}${money ? ` · ${fmt(lineVal(money))} / ${fmt(money.need)}` : ''}`;
   const L = LEVELS[S.level]; if ($('lvName')._l !== S.level) { $('lvName')._l = S.level; $('lvN').textContent = 'LEVEL ' + String(S.level).padStart(2, '0'); $('lvName').textContent = L.name; $('lvNext').textContent = 'Next: ' + L.next; }
-  const o = objective(); $('objT').textContent = o.t; $('obj').classList.toggle('alert', !!o.alert); curObj = o;
+  const o = objective(); $('objT').textContent = o.t; $('obj').classList.toggle('alert', !!o.alert); curObj = o; const ot = obTab(o); $('obj').classList.toggle('tap', !!ot); $('obj').title = ot ? 'Tap to open the office there' : '';
   const tk = $('ticket'), od = S.order;
   if (od) { tk.hidden = false; const left = od.deadline - od.time, late = !od.nodl && left < 0; tk.classList.toggle('late', late);
     // the ticket names what is holding the order up right now, so a stall is never a mystery
