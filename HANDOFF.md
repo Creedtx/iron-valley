@@ -41,6 +41,7 @@ those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = tru
    0.6 m wicket). Mill 2 moved back (`P.mill2` [15.5, 22.0]) with a clear apron; its coil spot, rack and fix spot moved with it.
    Pipes carried by hand turn lengthwise onto the shoulder through any tight gap, everywhere (`pipeTurns()`, looking 0.3 and
    0.9 m ahead). layout_lint has new L5 zones: 'plot goods gate', 'mill 2 apron', 'works zebra'.
+   Mill 2's hard-hat post: `hatSpot()` also tries a ring 1.5 m out and, if no place is clear of the way points, the farthest.
 3. **Order cards on a phone.** They start below every HUD panel that reaches into their column (`rightColTop()`): on a phone
    the chip row (clock, crew, Jobs, issues) wraps under the cash panel and the cards used to cover its right end.
 4. **The supervisor always takes the order.** The new order is planned again from the facts every time they are between jobs
@@ -62,6 +63,10 @@ those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = tru
 8. **The car and the works zebra.** The car waited for walkers on the zebra while they waited for the car. Now whoever a
    vehicle is waiting for never waits for it (`V.yieldFor`, `waitsOn()`), a stream of walkers cannot starve it (after 4 s the
    ones still on the kerb let it by: `kerbCourtesy()`), and `carGiveWay()` never sends a walker off the zebra into the road.
+
+Regression for 0.43: everything passes (fixes038b and fixes039 now walk to mill 2's new apron and coil stand). Pacing, two
+full L1-8 chains: L1 31/31, L2 26/26, L3 36/36, L4 36/40, L5 49/44, L6 42/42, L7 45/60, L8 52/48 game minutes (one
+earlier chain had L3 at 30, under the 32 floor; Level 3 alone ran 47 and 48).
 
 ## Build 0.42a: a finished charter always opens the next level (a player's report: Level 3 did not open after Level 2)
 - The charter was checked only on certain events (a lorry signed off, the takings collected, a hire, a build finished). A
