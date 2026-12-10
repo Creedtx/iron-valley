@@ -133,7 +133,7 @@ const PADS = [
   // level 3: the tool press on the North field (bought in level 2 through Vera Lind)
   { id:'fork',    label:'Buy the forklift', get price(){ return FORK_PRICE; }, at:[-23.4, 7.4], icon:'truck', after:s => s.level >= 4 && s.plots.scrap.st >= 3 && !forkOwned(), note:'Second-hand, on bottled gas: it comes on a low-loader', lv:4 },
   { id:'saw2',    label:'Second crate machine', get price(){ return S.perks.freeCrateMachine ? 0 : SAW2_PRICE; }, at:[-20.6, 6.3], icon:'saw', after:s => s.level >= 4 && s.plots.scrap.st >= 3 && !s.lv4.saw2, get note(){ return S.perks.freeCrateMachine ? 'Rusty\'s machine, refitted free' : 'Big Tom\'s crew installs it'; }, lv:4 },
-  { id:'mill2',   label:'Second pipe mill', get price(){ return MILL2_PRICE; }, at:[15.5, 22.4], icon:'gear', after:s => s.level >= 5 && s.plots.shop.st >= 1 && !s.l5.mill2, note:'Big Tom\'s crew installs it on Ada\'s corner plot', lv:5 },
+  { id:'mill2',   label:'Second pipe mill', get price(){ return MILL2_PRICE; }, at:[15.5, 23.5], icon:'gear', after:s => s.level >= 5 && s.plots.shop.st >= 1 && !s.l5.mill2, note:'Big Tom\'s crew installs it on Ada\'s corner plot', lv:5 },
   { id:'grit',    label:'Grit bin and shovels', price:2400, at:[-7.0, 1.1], icon:'brush', after:s => s.level >= 5, note:'Lanes gritted at 07:00 on icy days', lv:5 },
   { id:'chains',  label:'Snow chains and plough blade', price:2400, at:[21.2, 10.9], icon:'truck', after:s => s.level >= 5, note:'Lorries and the forklift at full speed in snow', lv:5 },
   { id:'press',   label:'Install the tool press', price:PRESS_PRICE, at:[14.0, -13.5], icon:'gear', after:s => s.level >= 3 && s.lv3.field && !s.lv3.press, note:'A contractor builds it', lv:3 },
@@ -178,7 +178,7 @@ const CHARTER4 = [
   { id:'fork', k:'Output', text:'The forklift moves 100 crates', need:100, get:s => s.lv4.forkMoved || 0 },   // Bible 200 (VERIFY): since the forklift knocks off at the whistle (0.38) the simulator's average player reaches 100 in the level's 40 minutes
   { id:'saw2', k:'Growth', text:'Run the second crate machine', need:1, get:s => +(s.lv4.saw2 >= 2 && (s.lv4.made2 || 0) > 0) },
   { id:'mixed', k:'Output', text:'Deliver 3 mixed orders', need:3, get:s => s.lv4.mixed || 0 },
-  { id:'road', k:'Papers', text:'Hold the road-frontage permit', need:1, get:s => +(s.plots.road.st >= 2), detail:s => s.plots.road.st >= 2 ? 'Permit held' : s.plots.road.st === 1 ? 'Permit pending' : 'Stand at the council\'s notice by bay 2' },
+  { id:'road', k:'Papers', text:'Hold the road-frontage permit', need:1, get:s => +(s.plots.road.st >= 2), detail:s => s.plots.road.st >= 2 ? 'Permit held' : s.plots.road.st === 1 ? 'Permit pending' : 'The land across Mill Road: make an offer in the office (Town)' },
   { id:'ontime', k:'Output', text:'10 deliveries on time', need:10, get:s => s.ontime - (s.lv4.ot0 || 0) },
   { id:'rep', k:'Standing', text:'Reputation 66%', need:66, get:s => Math.round(s.rep), pct:true },
 ];
@@ -710,7 +710,7 @@ function buildNav(){
   if (M.scrapOpen) pts.push([-15.0, 5.1], [-15.0, -0.45], [-16.6, 8.2], [-20.0, 8.6], [-22.6, 6.6], [-24.4, 1.2], [-20.0, -2.4], [-16.4, -2.6]);
   if (S.level === 4 && M.forkLane) pts.push(...LANE4.pts.filter(q => groundY(q[0], q[1]) < .02));
   if (S.level >= 4 && M.l4Built) pts.push(P.feed2Ring, P.forkFeed2, P.saw2Fix, P.forkPark, P.forkHome, P.stallRing, P.forkDock, P.forkStore, P.forkWh, ...(P.op2 ? [P.op2] : []), ...(P.fork2 ? [P.fork2] : []));
-  if (S.level >= 5 && M.l5Built) pts.push(P.drop2, P.coil2Ring, P.rack2Spot, P.mill2Fix, PLOTS.shop.ring, P.crossS, [P.crossS[0] + 1.1, P.crossS[1] + .4], [14.6, 18.6], [14.6, 19.9], [13.98, 20.9], [13.98, 23.2], [XC2, 18.7], [XC2, 13.55], [XC2, 11.9], [XC2, 9.6], [DK2[0] - 6.0, DK2[1] - 1.2], [DK2[0] - 6.8, DK2[1] - 1.2], ...(P.pop2 ? [P.pop2] : []));   // the zebra, round the office to its door, the plot's wicket, dock 2's ramp foot
+  if (S.level >= 5 && M.l5Built) pts.push(P.drop2, P.coil2Ring, P.rack2Spot, P.mill2Fix, PLOTS.shop.ring, P.crossS, [P.crossS[0] + 1.1, P.crossS[1] + .4], [15.45, 18.6], [15.45, 19.9], [14.6, 20.65], [16.3, 20.65], [13.98, 21.1], [13.98, 23.3], [XC2, 18.7], [XC2, 13.55], [XC2, 11.9], [XC2, 9.6], [DK2[0] - 6.0, DK2[1] - 1.2], [DK2[0] - 6.8, DK2[1] - 1.2], ...(P.pop2 ? [P.pop2] : []));   // the zebra, round the office to its door, the plot's wicket, dock 2's ramp foot
   if (S.level >= 2) pts.push(P.whSpotC, P.whSpotP, P.whSpotT, P.whBuild, P.pfeedRing, P.pfix, P.prackSpot, P.coilSpot, ...(P.pop ? [P.pop] : []));
   if (S.level >= 3 && S.lv3.field) pts.push(P.tfeedRing, P.tfix, P.trackSpot, P.pressBuild, ...(P.top ? [P.top] : []));
   const lim = siteBounds(), pd = .42;
@@ -1642,6 +1642,15 @@ function syncCarry(){
   for (const ch of list) if (ch._carryN !== ch.stack.length) { ch._carryN = ch.stack.length; layoutCarry(ch); }
 }
 function layoutCarry(ch){ if (ch.carryType === 'fuel') return; const n = ch.stack.length, cart = !!ch.cart; ch.stack.forEach((m, i) => { if (m.userData.flying) return; const par = cart ? ch.cart : ch.o; if (m.parent !== par) par.add(m); m.position.copy(carriedPos(ch.carryType, i, n, cart)); m.rotation.set(0, cart && ch.carryType === 'pipe' ? Math.PI / 2 : 0, 0); if (ch.carryType === 'fuel') m.scale.setScalar(.8); }); }
+// build 0.43: a man carrying pipes through a gateway or past a post turns them lengthwise (carried square across the chest, a pair of
+// 0.9 m pipes went through the posts of every wicket, the user's Level 5); back in the open they carry them across again
+function pipeTurns(dt){
+  for (const c of [owner, ...staffObj.values()]) { if (!c) continue; if (!c.o.visible || c.carryType !== 'pipe' || c.cart || !c.stack.length) { c.pTurn = 0; continue; }
+    const p = c.o.position, a = c.o.rotation.y, fx = Math.sin(a), fz = Math.cos(a), sx = Math.cos(a), sz = -Math.sin(a);
+    for (const f of [.3, .9]) { const cx = p.x + fx * f, cz = p.z + fz * f; if (wallAt(cx + sx * .52, cz + sz * .52) || wallAt(cx - sx * .52, cz - sz * .52) || wallAt(cx + sx * .3, cz + sz * .3) || wallAt(cx - sx * .3, cz - sz * .3)) { c.pTightT = T; break; } }   // looking a stride ahead, so they are turned before the posts
+    const want = T - (c.pTightT ?? -9) < .7 ? 1 : 0, k0 = c.pTurn || 0, k = clamp(k0 + Math.sign(want - k0) * dt * 4, 0, 1); if (k === 0 && k0 === 0) continue; c.pTurn = k;
+    const n = c.stack.length; c.stack.forEach((m, i) => { if (m.userData.flying) return; const q = carriedPos('pipe', i, n); m.rotation.set(0, k * Math.PI / 2, 0); m.position.set(q.x + k * (.05 + (i % 2) * .07 - q.x), q.y + k * .1, q.z + k * (.08 - q.z)); }); }   // lengthwise on the shoulder, close to the centre line
+}
 const flights = [];
 function fly(obj, toParent, toLocal, dur = .25, done, arc = .5){
   const from = obj.getWorldPosition(new THREE.Vector3()); scene.add(obj); obj.position.copy(from); obj.userData.flying = true;
@@ -2124,7 +2133,7 @@ function runBuilder(key, site, rec, tk, total, finish, dt){
   if (b.state === 'toSite') { if (walk(b, dt)) { b.state = 'build'; b.faceNow(Math.PI); } return; }
   if (b.state === 'build') { b.faceTo(site, dt); b.play('fix', 1.1); rec[tk] += dt;
     if (Math.random() < dt * 4) spark(site[0] + rand(-.8, .8), rand(.4, 1.4), site[1] + rand(-.3, .3)); if (Math.random() < dt * 1.5) sfx('clank', .4);
-    if (rec[tk] >= total) { finish(true); b.state = 'leave'; goTo(b, ...P.frontOut); } return; }
+    if (rec[tk] >= total) { finish(true); b.state = 'leave'; if (b.home) { b.path = [b.home.slice()]; b.goal = b.home.slice(); b.wd = null; } else goTo(b, ...P.frontOut); } return; }
   if (b.state === 'leave') { if (walk(b, dt)) { b.o.removeFromParent(); mixers.splice(mixers.indexOf(b.mixer), 1); M[key] = null; } }
 }
 function updateBuilder(dt){ runBuilder('builder', P.pmill, S.lv2, 'buildT', MILL_BUILD, finishMill, dt); runBuilder('whBuilder', P.wh, S.lv2, 'whT', WH_BUILD, finishWh, dt); }
@@ -2571,7 +2580,7 @@ function acceptCall(terms){
   const gus = !sup && !op && S.order.qty && gusOnSaw();   // Gus minds the saw while there is no operator: he has to be told, like any operator
   if (!sup && !op && !gus) { briefOrder(null); toast(`Order taken${S.order.nodl ? ', no deadline on the first one' : ''}. Stand at the crate machine to make it yourself.`, 'good'); }
   else if (gus) toast('Order taken. Now go and tell Gus: he\'ll run the crate machine.', 'good');
-  else toast(sup ? `${sup.st.name} is coming to take the order from you.` : `Order taken. Now brief ${op.st.name} at the ${where}.`, 'good');
+  else { const sp = sup && orderSup(); toast(sp ? (supAway(sp) ? `Order taken. ${sp.st.name} is on a break: brief ${op ? op.st.name : 'the crew'} yourself, or wait.` : `${sp.st.name} is coming to take the order from you.`) : `Order taken. Now brief ${op.st.name} at the ${where}.`, 'good'); }
   save(); renderOffice();
 }
 function declineCall(){ if (!S.call) return; S.call = null; callT = 0; repChange(-2); toast('Order declined. Reputation −2.', 'bad'); save(); renderOffice(); }
@@ -2738,6 +2747,7 @@ function ownerTarget(){
 function inspectStaff(c){
   const st = c.st; S.checked[st.role] = true;
   if (st.role === 'operator' && S.order && !S.order.briefed) { briefOrder(owner); return; }
+  if (st.role === 'supervisor' && S.order && !S.order.briefed && !S.order.met && !supAway(c) && !['meet', 'toBrief', 'brief'].includes(c.state)) { if (c.talking) endTalkFor(c); if (c.state === 'follow') c.resumeFollow = true; supMeet(c, { who:'owner', c:owner }); return; }   // build 0.43: the owner walks up to the supervisor with it
   if (c.state !== 'slack' && (c.idleT || 0) > 2.5 && !(c.talkCD > 0) && st.role !== 'supervisor') { startTalk(owner, c); return; }
   if (c.state === 'slack') { endSlack(c, 100); owner.play('point'); owner.lock = .9; owner.faceTo([c.o.position.x, c.o.position.z]); floatText('Back to work!', c.o.position.x, 1.7, c.o.position.z, 'info'); sfx('tap'); }
   else if ((st.focus ?? 100) < 70) { st.focus = 100; floatText('Checked', c.o.position.x, 1.7, c.o.position.z, 'info'); }
@@ -2765,8 +2775,8 @@ function updateOwner(dt){
     if (Math.random() < dt * 2.5) sfx('clank', .4);
     if (handFix.prog >= 1 && FAULTS[handFix.kind].svc) svcDone(handFix, owner); else if (handFix.prog >= 1) { clearFault(handFix, owner); toast(handFix.guided ? 'Fixed by hand. A mechanic does that twice as fast: hire one in the office.' : 'Fixed it yourself.', 'good'); } }
   const working = owner.working && T - owner.working < .2;
-  if (owner.lock > 0) {} else if (k > 0) owner.play(owner.stack.length || owner.cart || owner.iceTray ? 'carry' : 'walk', (.6 + k * .65) * (1 + .12 * S.up.boots));
-  else if (owner.stepV > .2) owner.play(owner.stack.length || owner.cart || owner.iceTray ? 'carry' : 'walk', owner.stepV / 2.72);   // on a route (out of the car, the night round): the legs walk at the pace he moves, 2.72 m a cycle like the joystick's
+  if (owner.lock > 0) {} else if (k > 0) owner.play(owner.stack.length || owner.cart || owner.iceTray || owner.shovel ? 'carry' : 'walk', (.6 + k * .65) * (1 + .12 * S.up.boots));
+  else if (owner.stepV > .2) owner.play(owner.stack.length || owner.cart || owner.iceTray || owner.shovel ? 'carry' : 'walk', owner.stepV / 2.72);   // on a route (out of the car, the night round): the legs walk at the pace they move, 2.72 m a cycle like the joystick's
   else if (working) { owner.play('work'); if (owner.workAt) owner.faceTo(owner.workAt, dt); }
   else if (handFix) { owner.play(FAULTS[handFix.kind].anim); owner.faceTo(jobFace(handFix), dt); }
   else if (owner.stack.length || owner.iceTray) owner.play('carry', 0);
@@ -2775,7 +2785,7 @@ function updateOwner(dt){
   // people of the valley and land for sale: walk up to them
   if (!cardOpen && S.letter) {
     for (const [id, c] of folk) if (!S.met[id] && (near(o, c.home, 1.3) || (c.o.visible && near(o, [c.o.position.x, c.o.position.z], 1.6)))) meet(id);   // where he first stood, or where he is now (Abel comes over to the fence from his field)
-    let atPlot = null; for (const id of Object.keys(PLOTS)) if (S.tutDone && plotSt(id) === 0 && S.level >= PLOTS[id].lv && near(o, PLOTS[id].ring, .6)) atPlot = id;
+    let atPlot = null; for (const id of Object.keys(PLOTS)) if (S.tutDone && plotSt(id) === 0 && S.level >= PLOTS[id].lv && PLOTS[id].ring && near(o, PLOTS[id].ring, .6)) atPlot = id;
     if (atPlot && atPlot !== owner.atPlot) openDeal(atPlot); owner.atPlot = atPlot;
   }
   // office desk
@@ -2848,7 +2858,7 @@ function walk(c, dt){
   if (c.path.cut && c.path.length === 1 && segBlocked(c.o.position.x, c.o.position.z, c.path[0][0], c.path[0][1], .05)) {   // no way through yet (a lorry in the bay, a stopped vehicle): wait here and ask again
     c.play('idle'); if (!(c.cutT > T)) { c.cutT = T + 2; const g = c.path[0]; c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); } return false; }
   const [tx, tz] = c.path[0], dx = tx - c.o.position.x, dz = tz - c.o.position.z, d = Math.hypot(dx, dz);
-  const sp = 2.2 * crewSpeed(c) * (c.stack.length ? .92 * (c.st && c.st.role === 'loader' ? 1 + .1 * S.up.truck2 : 1) : 1), last = c.path.length === 1;
+  const sp = 2.2 * crewSpeed(c) * (c.pushing ? .22 : 1) * (c.stack.length ? .92 * (c.st && c.st.role === 'loader' ? 1 + .1 * S.up.truck2 : 1) : 1), last = c.path.length === 1;
   // arrival tolerance grows with the step size: at a low frame rate one step (and one crowd push) can be
   // larger than a fixed 6 cm, and the walker would circle the spot for ever (build 0.7: Walt stuck at 8 cm
   // from the saw while the owner stood beside it). The last waypoint snaps so the work spot is exact.
@@ -2880,7 +2890,7 @@ function walk(c, dt){
   { const nx = c.o.position.x + dx / d * s, nz = c.o.position.z + dz / d * s, wk = wallAt(nx, nz) || wallCrossKey(c.o.position.x, c.o.position.z, nx, nz); if (wk && !wallAt(c.o.position.x, c.o.position.z) && wallAt(tx, tz) !== wk) {   /* the whole step is checked: a long one never hops a thin rail */ /* a work spot inside a low box (the furnace men's stands at the cooling bed's edge) is still stepped to */ S.wallStops = (S.wallStops || 0) + 1; const dr = (c.detourN || 0) < 6 && detourRound(c.o.position.x, c.o.position.z, tx, tz, wk); if (dr) { c.path.unshift(dr); c.detourN = (c.detourN || 0) + 1; c.wd = null; }   /* round it, then on */
       if ((S.wallStops & 31) === 1) { (S.wallLog ||= []).push(`${c.st ? c.st.name + '/' + c.st.role : c.name || '?'}:${c.state} ${nx.toFixed(1)},${nz.toFixed(1)} ${wallAt(nx, nz)} -> ${tx.toFixed(1)},${tz.toFixed(1)}`); if (S.wallLog.length > 12) S.wallLog.shift(); } c.play('idle'); c.face(dx, dz, dt); return false; } }
   { const x0 = c.o.position.x, z0 = c.o.position.z; c.o.position.x += dx / d * s; c.o.position.z += dz / d * s; traceMove(c, 'step', x0, z0); } c.face(dx, dz, dt);
-  c.play(c.trolley || c.cart || (c.stack.length && c.carryType !== 'fuel') ? 'carry' : 'walk', crewSpeed(c)); return false;
+  c.play(c.trolley || c.cart || c.pushing || (c.stack.length && c.carryType !== 'fuel') ? 'carry' : 'walk', crewSpeed(c) * (c.pushing ? .5 : 1)); return false;
 }
 // two walkers face to face (a doorway, the wicket): the one with the lower crew number steps out of the line, to the side
 // or back, onto open floor, and lets the other by; then carries on (walk() asks the way again from there)
@@ -2912,19 +2922,35 @@ function stepAside(c, m, cross = true){
 function footBox(m, len, half, pad){ const o = m.position, a = m.rotation.y, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), hx = len * c + half * s + pad, hz = len * s + half * c + pad; return [o.x - hx, o.z - hz, o.x + hx, o.z + hz]; }
 // a vehicle that is driving is waited for; one standing (parked at work, or stopped for somebody in front of it) is walked round
 // on a zebra or at its kerb (the office one by the main gate, the works one at Level 5+): a pedestrian there has the right of way
-const onZebra = p => p.z > 13.4 && p.z < 18.9 && ((p.x > 3.9 && p.x < 6.1) || (!!M.zebra2 && p.x > XC2 - 1 && p.x < XC2 + 1));
+// build 0.43: the same two places the vehicles stop short of (roadYield's crossing zones), so a walker the car waits for there
+// never takes the car for a moving one
+const crossZone = (x, z) => z > 13.4 && z < 18.9 && ((x > 2.2 && x < 7.8) || (!!M.zebra2 && x > XC2 - 1 && x < XC2 + 1));
+const onZebra = p => crossZone(p.x, p.z);
+const onCarriage = z => z > ROAD_Z - 1.8 && z < ROAD_Z + 1.4;   // Mill Road itself (14.4 to 17.6), not its pavements
+// a vehicle stopped for this person: whoever a vehicle is waiting for never waits for it in turn (the user's Level 5: the car
+// pulling out stopped for the crew on the works zebra while the kerb rule stopped them for the car, all morning)
+const waitsOn = (V, c) => V.yieldT > T - .25 && !!V.yieldFor && V.yieldFor.includes(c);
+// the courtesy at a crossing: once a vehicle has waited 4 s there, the people still on the pavement let it go first (3.5 s
+// each, never twice running), so a stream of crew over the zebra cannot hold the car all day
+function kerbCourtesy(c, V, cur, x, z){
+  if (!(V.crossSince != null && T - V.crossSince > 4 && V.yieldT > T - .25)) return false;
+  if (!crossZone(...cur) || onCarriage(cur[1]) || !onCarriage(z)) return false;
+  if (c.kerbFor !== V || c.kerbT < T - 3) { if (c.kerbT > T - 9 && c.kerbFor === V) return false; c.kerbFor = V; c.kerbT = T + 3.5; }
+  return c.kerbT > T; }
 // the strip the car will sweep while it backs into its spot or pulls out of the yard: the next 7 m of its way, 1.4 m each side
 function carLane(x, z){ if (!trip || !M.car || !M.car.visible) return false; const ph = trip.phase; if (!(ph === 'park' || (ph === 'out' && M.car.position.z < 14))) return false;
   const path = ph === 'park' ? CAR_REV : CAR_OUT; for (let s = Math.max(0, CAR.s - .5); s <= Math.min(path.len, CAR.s + 7); s += .4) { const q = pathAt(path, s); if (Math.hypot(x - q.x, z - q.z) < 1.4) return true; } return false; }
 function vehInWay(c, x, z){
   if (c.seated || (c === owner && trip)) return null;
   const cur = [c.o.position.x, c.o.position.z];
-  if (c !== owner && carLane(x, z) && !carLane(...cur)) return 'wait';   /* the kerb rule: nobody steps into the car's way while it parks; anybody already in it walks on and clears it */
+  if (c !== owner && carLane(x, z) && !carLane(...cur) && !waitsOn(CAR, c)) return 'wait';   /* the kerb rule: nobody steps into the car's way while it parks; anybody already in it walks on and clears it; nobody the car is waiting for */
+  if (c !== owner && trip && kerbCourtesy(c, CAR, cur, x, z)) return 'wait';
+  for (const V of [truck, truckB]) if (V && kerbCourtesy(c, V, cur, x, z)) return 'wait';
   const fresh = V => !(V.yieldT > T - .25);
   const list = [];
   if (typeof fork !== 'undefined' && fork.o && fork.state !== 'park') { const drv = /^to/.test(fork.state) && !fork.blockBy; list.push(drv ? [fork.o, true, 1.6, 1.9, 1.0, 1.3, .6] : [fork.o, false, 1.3, 1.5, .62, 1.3, .6]); }   // moving: a margin round it; standing: its own outline
   list.push([M.truck, ['arrive', 'leave'].includes(truck.state) && fresh(truck), 3.5, 3.5, 1.65, 3.3, 1.2], [M.flat, ['arrive', 'leave'].includes(sup.state) && fresh(sup), 3.5, 3.5, 1.65, 3.3, 1.2],
-    [M.car, !!trip && ['out', 'back', 'park'].includes(trip.phase) && (!onZebra(c.o.position) || fresh(CAR)), 2.2, 2.2, 1.05, 2.0, .9]);   /* a car on the move counts as moving while it pauses for somebody (walkers keep clear of it, never walk round it into its way), except for somebody at a zebra: there the walker has the right of way and the car waits */
+    [M.car, !!trip && ['out', 'back', 'park'].includes(trip.phase) && !waitsOn(CAR, c) && (!onZebra(c.o.position) || fresh(CAR)), 2.2, 2.2, 1.05, 2.0, .9]);   /* a car on the move counts as moving while it pauses for somebody (walkers keep clear of it, never walk round it into its way), except for somebody at a zebra: there the walker has the right of way and the car waits */
   for (const [m, driving, back, front, half, len, wid] of list) {
     if (!m || !m.visible || !inFoot(m, x, z, back, front, half)) continue;
     if (inFoot(m, ...cur, back, front, half)) {   // already inside its margin (it set off beside them): only a step out of its way is taken
@@ -2985,7 +3011,7 @@ function updateOperator(c, dt){
   const m = opsOf(c);
   // a pipe-mill operator hired before the mill is finished waits beside the bay
   if (m === OPS.tool && !pressReady()) { if (c.state !== 'bay') { goTo(c, 17.6, .3); c.state = 'bay'; } if (walk(c, dt)) { c.play('idle'); c.faceTo([18.0, -3], dt); } return; }
-  if (m === OPS.pipe2 && !mill2Ready()) { if (c.state !== 'bay') { goTo(c, 13.3, 15.9); c.state = 'bay'; } if (walk(c, dt)) { c.play('idle'); c.faceTo(P.mill2, dt); } return; }
+  if (m === OPS.pipe2 && !mill2Ready()) { if (c.state !== 'bay') { goTo(c, P.loaderWait[0] + 1.4, P.loaderWait[1]); c.state = 'bay'; }   /* build 0.43: the operator waited on Mill Road itself (13.3, 15.9) */ if (walk(c, dt)) { c.play('idle'); c.faceTo(P.mill2, dt); } return; }
   if (m === OPS.pipe && !millReady()) { if (c.state !== 'bay') { goTo(c, 12.9, 5.0); c.state = 'bay'; } if (walk(c, dt)) { c.play('idle'); c.faceTo(P.pmill, dt); } return; }
   if (slacking(c, dt)) return;
   if (breakDue(c) && (!m.on() || m.phase() < .15)) { startBreak(c); return; }
@@ -3010,7 +3036,7 @@ function loaderTask(c){
     if (mach === 'mill2') return S.l5.coil2 + coilsFor('mill2') < 2 && S.coils > 0 ? 'coils2' : 'helperWait';
     if (S.feed < 6 && S.timber > 0) return 'planks'; if (S.timber <= 5 && S.store > 0 && !trolleyBy) return 'restock';
     if (S.up.autofeed >= 1 && millReady() && !coilHelper('mill') && S.coilFeed + coilsFor('mill') < 2 && S.coils > 0 && S.feed >= 4) return 'coils';   // auto-feed: one helper keeps two neighbouring machines fed
-    return 'helperWait'; }
+    return shovelTime() && freeStint(c, 9) ? 'shovel' : 'helperWait'; }   // a helper shovels the lanes near their machine between feeds
   const others = staffOf('loader').filter(o => o !== c).map(o => o.task);
   if (c.forced) { const f = c.forced; c.forced = null;
     if (f === 'restock' && S.store > 0 && !trolleyBy && S.timber < LINE_CAP) return 'restock';
@@ -3045,6 +3071,7 @@ function loaderTask(c){
   if (!helperOn() && S.feed < 4 && S.timber > 0 && !(others.includes('planks') && S.feed >= 2)) return 'planks';
   if (!hasRole('cleaner') && facilityJob(c, true)) return 'facility';
   if ((S.pallet > 0 || S.pipes > 0 || S.tools > 0) && truck.state !== 'docked' && !whReady()) return 'waitDock';
+  if (shovelTime() && freeStint(c)) return 'shovel';   // build 0.43: snow on the lanes and nothing else to do
   return 'idle';
 }
 let trolleyBy = null;
@@ -3109,6 +3136,7 @@ function updateLoader(c, dt){
     if (maybeSlack(c, dt)) return;
     if (!c.stack.length) { c.dest = null; c.fromWh = false; }
     const task = c.stack.length ? (c.dest === 'wh' ? 'deliverWh' : c.carryType === 'plank' ? (S.feed + c.stack.length > 6 && S.timber + c.stack.length <= LINE_CAP ? 'returnPlanks' : 'deliverPlanks') : c.carryType === 'timber' ? 'deliverTimber' : c.carryType === 'coil' ? (c.coilDest === 'bay' ? 'deliverCoilBay' : c.coilDest === 'press' ? 'deliverCoilPress' : c.coilDest === 'mill2' ? 'deliverCoilMill2' : 'deliverCoilMill') : c.carryType === 'fuel' ? 'deliverFuel' : 'deliverCrates') : loaderTask(c); c.task = task;
+    if (c.shovel && task !== 'shovel') dropShovel(c);   // a real job: the shovel is leant against the wall
     // a crate run of more than two: fetch a trolley from the bay first; an empty trolley goes back before any other job
     const crateRun = ['crates', 'stockC', 'whCrates'].includes(task) && cap >= CART_FROM;
     if (!c.stack.length && !c.cart && !c.cartFor && crateRun) { const k = freeCart(); if (k) { k.by = c; c.cartFor = k; goTo(c, ...cartSpot(k.slot)); c.state = 'toCart'; return; } }
@@ -3137,6 +3165,7 @@ function updateLoader(c, dt){
     else if (task === 'deliverFuel') { goTo(c, ...P.filler); c.state = 'toFiller'; }
     else if (task === 'unload') { goTo(c, ...P.unload); c.state = 'toUnload'; }
     else if (task === 'deliverTimber') { goTo(c, ...P.storeSpot); c.state = 'toStore'; }
+    else if (task === 'shovel') { startStint(c); }
     else if (task === 'sweep') { c.sweep = 3; c.state = 'toSweep'; const sp = freeSpot(...pick(SWEEP)); goTo(c, ...sp); }   /* on open floor: a later rack or machine may stand on an old sweeping spot */
     else if (task === 'restock') { trolleyBy = c.st.id; goTo(c, P.trolleyPark[0] + .95, P.trolleyPark[1]); c.state = 'toTrolley'; }
     else { if (c.state !== 'waiting') { const w = task === 'helperWait' ? helperWaitAt(c) : task === 'waitDock' ? P.dockWait : [P.loaderWait[0] + (c.st.id % 2) * .7, P.loaderWait[1]]; goTo(c, ...w); c.state = 'waiting'; } if (walk(c, dt)) c.play('idle'); }
@@ -3145,6 +3174,7 @@ function updateLoader(c, dt){
   if (c.state === 'toCart') { if (walk(c, dt)) { c.faceNow(0); if (c.cartFor) takeCart(c, c.cartFor); c.cartFor = null; c.state = 'idle'; } return; }
   if (c.state === 'toCartBack') { if (walk(c, dt) && cartArrive(c)) c.state = 'idle'; return; }
   if (c.state === 'toPump') { if (walk(c, dt)) { c.state = 'fill'; c.wait = 1.4; } return; }
+  if (c.state === 'toShovel' || c.state === 'shovelling') { stintStep(c, dt); return; }
   if (c.state === 'toSweep') { if (walk(c, dt)) { c.state = 'sweeping'; c.wait = 2.6; if (!c.broom) { c.broom = makeBroom(); c.o.add(c.broom); } } return; }
   if (c.state === 'sweeping') { c.play('work', .7); c.broom.rotation.y = Math.sin(T * 6) * .35; c.wait -= dt; if (Math.random() < dt * 4) puff(c.o.position.x + rand(-.3, .3), c.o.position.z + .5, '#c9c2b4');
     if (c.wait <= 0) { c.sweep--; if (c.sweep > 0) { goTo(c, ...freeSpot(...pick(SWEEP))); c.state = 'toSweep'; } else { c.broom.removeFromParent(); c.broom = null; c.state = 'idle'; c.task = null; giveXp(c.st, 4); } } return; }
@@ -3309,7 +3339,7 @@ const ownerOnSite = () => !!owner && owner.o.visible && !trip && inYard(owner.o.
 // who has the new order: the owner, or (the owner away) Gus, who took the call at the phone
 function orderFrom(){ if (ownerOnSite()) return { who:'owner', c:owner }; const g = gusChar(); if (g && !S.gus.retired && g.o.visible && inYard(g.o.position)) return { who:'gus', c:g }; return null; }
 // the second mill short of steel: its feed nearly empty and no coil on its way to it
-const MILL2_WATCH = [16.4, 22.6];   // where the supervisor looks over the frontage from
+const MILL2_WATCH = [17.55, 20.15];   // where the supervisor looks over the frontage from
 const mill2Short = () => S.l5.coil2 + coilsFor('mill2') < (S.l5.coilLeft2 > 3 ? 1 : 2) && ![...staffObj.values()].some(o => o.coilFor === 'mill2' && /coil|PFeed2/i.test(o.state || '') || o.forceTask === 'coils2');
 // the nearest of the loaders and helpers free to take coils over (empty-handed and between jobs)
 function coilRunner(any = false){ if (S.coils <= 0 && !any) return null; let best = null, bd = 1e9; const sv = supervisor();
@@ -3328,23 +3358,52 @@ function supSend(){
 function steelShort(){ const pipes = Math.max(0, needPipes() - sitePipes()) + pipes2Short(), tools = Math.max(0, needTools() - siteTools());
   const want = Math.ceil(pipes / COIL_PIPES) + Math.ceil(tools / COIL_TOOLS) - (S.coilLeft > 0 ? 1 : 0) - (S.tcoil > 0 ? 1 : 0) - S.coilFeed - S.tfeed - (S.level >= 5 ? S.l5.coil2 : 0) - coilsInHands();
   const have = S.coils + (S.delivery && S.delivery.kind === 'steel' ? S.delivery.left : 0); return want > have ? want - have : 0; }
+// build 0.43: the supervisor hears the new order (from the owner, or Gus at the phone) and goes to brief the crew
+function supMeet(c, src){ c.state = 'meet'; c.wait = 2.6; c.path = null; c.meetWith = src.who; S.meets = (S.meets || 0) + 1;
+  src.c.say = { text:`${src.who === 'gus' ? 'Phone call: ' : ''}${S.order.client}: ${describe(S.order)}, due ${dueAt(S.order.deadline - S.order.time)}.`, until:T + 2.6 };
+  c.say = { text:src.who === 'gus' ? 'Thanks, Gus. I\'ll brief the crew.' : 'Got it, boss. I\'ll brief the crew.', until:T + 2.8 }; }
+function supToBrief(c){ const op = orderOp(S.order);
+  if (!op) { briefOrder(c); c.state = 'idle'; return; }   // no operator for it: the supervisor gets it started on the floor
+  c.briefAt = [op.o.position.x, op.o.position.z]; goTo(c, ...freeSpot(op.o.position.x + .8, op.o.position.z + .5)); c.state = 'toBrief'; }
+// build 0.43: which supervisor has the new order, and what the HUD says about it (never "coming" while they are at lunch)
+const supAway = sp => !!(sp.lunch || ['toBreak', 'break', 'toTraining', 'training'].includes(sp.state) || !sp.o.visible || sp.leaving || sp.gone);
+const orderSup = () => { const all = staffOf('supervisor'); return all.find(o => ['toMeet', 'meet', 'toBrief', 'brief'].includes(o.state)) || all.find(o => !supAway(o)) || all[0]; };
+function supOrderNote(sp){ const op = orderOp(S.order), on = op ? op.st.name : 'the crew';
+  if (supAway(sp)) return `${sp.st.name} is on a break: brief ${on} yourself, or wait`;
+  if (S.order.met || ['toBrief', 'brief'].includes(sp.state)) return `${sp.st.name} is briefing ${on} about the new order`;
+  if (sp.state === 'meet') return `${sp.st.name} is taking the order from you`;
+  if (!orderFrom()) return `${sp.st.name} will take the order when you are back in the yard`;
+  return `${sp.st.name} is coming to take the order from you`; }
+function supOrderShort(){ const sp = orderSup(); if (!sp) return 'Supervisor taking the order'; const op = orderOp(S.order);
+  return supAway(sp) ? (op ? `Brief ${op.st.name}` : 'Supervisor on a break') : S.order.met ? `${sp.st.name} briefing the crew` : `${sp.st.name} taking the order`; }
+const endTalkFor = c => { const w = c.talking; if (w && w.talk) { w.talk = null; w.idleT = 0; w.talkCD = 20; } c.talking = null; };
 function updateSupervisor(c, dt){
-  if (c.state === 'follow') { updateFollow(c, dt); return; }
+  if (c.state === 'follow') { const op = owner && owner.o.position;   // being shown their post: at the owner's side the supervisor hears a new order there and then
+    if (S.order && !S.order.briefed && !S.order.met && ownerOnSite() && dist2(c.o, [op.x, op.z]) < 2) { c.resumeFollow = true; supMeet(c, { who:'owner', c:owner }); return; }
+    updateFollow(c, dt); return; }
   if (updateBreak(c, dt)) return;
   if (c.state === 'arrive') { if (walk(c, dt)) c.state = 'idle'; return; }
-  if (c.state === 'talking') { c.play('point'); if (!c.talking) c.state = 'idle'; return; }
-  const free = ['idle', 'toPatrol', 'patrolWait'].includes(c.state);
-  if (free && S.order && !S.order.met && !S.order.briefed && orderFrom()) { c.state = 'toMeet'; c.meetAt = null; }
-  if (c.state === 'toMeet') { c.rp -= dt; const src = orderFrom(); if (!S.order || S.order.briefed || !src) { c.state = 'idle'; c.path = null; return; }   // nobody to take it from: he waits in the yard
-    c.meetWith = src.who; const op = src.c.o.position, d = dist2(c.o, [op.x, op.z]);
-    if (d < 1.4) { c.state = 'meet'; c.wait = 2.6; c.path = null; S.meets = (S.meets || 0) + 1; src.c.say = { text:`${src.who === 'gus' ? 'Phone call: ' : ''}${S.order.client}: ${describe(S.order)}, due ${dueAt(S.order.deadline - S.order.time)}.`, until:T + 2.6 };
-      c.say = { text:src.who === 'gus' ? 'Thanks, Gus. I\'ll brief the crew.' : 'Got it, boss. I\'ll brief the crew.', until:T + 2.8 }; return; }
-    if (!c.meetAt || Math.hypot(c.meetAt[0] - op.x, c.meetAt[1] - op.z) > 1) { c.meetAt = [op.x, op.z]; goTo(c, op.x + .8, op.z + .3); }
-    if (walk(c, dt)) goTo(c, op.x, op.z); return; }
+  if (c.state === 'talking') { c.play('point'); if (!c.talking) c.state = 'idle'; if (!(S.order && !S.order.briefed)) return; if (c.talking) { endTalkFor(c); c.state = 'idle'; } }   // build 0.43: a new order cuts a chat short
+  // build 0.43: the new order is the supervisor's first job, planned again from the facts whenever they are between jobs (never
+  // a one-shot flag that a break, the lunch whistle, a chat or a walk at the owner's side can lose): not yet heard -> to the
+  // owner (or Gus); heard but nobody briefed -> to the operator; no operator -> the supervisor starts it
+  const pend = !!(S.order && !S.order.briefed), free = ['idle', 'toPatrol', 'patrolWait'].includes(c.state) || (pend && ['toTarget', 'check'].includes(c.state) && c.tgt && ['idle', 'slack', 'send'].includes(c.tgt.type));
+  if (c.resumeFollow && !pend && c.state === 'idle') { c.resumeFollow = false; c.state = 'follow'; return; }   // order passed on: back to being shown their post
+  if (pend && free) { const other = [...staffObj.values()].some(o => o !== c && o.st.role === 'supervisor' && ['meet', 'toBrief', 'brief'].includes(o.state));
+    if (!S.order.met && orderFrom() && !other) { c.state = 'toMeet'; c.meetAt = null; c.meetT = 0; c.path = null; }
+    else if (S.order.met && !other) supToBrief(c); }
+  if (c.state === 'toMeet') { c.meetT = (c.meetT || 0) + dt; const src = orderFrom(); if (!S.order || S.order.briefed || S.order.met || !src) { c.state = 'idle'; c.path = null; return; }   // nobody to take it from: wait in the yard
+    c.meetWith = src.who; const op = src.c.o.position, d = dist2(c.o, [op.x, op.z]), arrived = !c.path || !c.path.length;
+    if (d < 1.4 || (arrived && d < 2.6)) { supMeet(c, src); return; }   // within earshot: a boss standing on a step or behind a bench is spoken to from as near as the supervisor can get
+    if (!c.meetAt || Math.hypot(c.meetAt[0] - op.x, c.meetAt[1] - op.z) > 1) { c.meetAt = [op.x, op.z]; goTo(c, ...freeSpot(op.x + .8, op.z + .3)); }
+    if (walk(c, dt)) { goTo(c, ...freeSpot(op.x, op.z)); if (c.meetT > 12 && !(c.callT > T)) { c.callT = T + 6; c.say = { text:src.who === 'gus' ? 'Gus! Over here.' : 'Boss! Over here, I\'ll take that order.', until:T + 2.4 }; } } return; }
   if (c.state === 'meet') { const src = orderFrom(), mp = src && src.who === c.meetWith ? src.c.o.position : null; c.play('inspect'); if (mp) c.faceTo([mp.x, mp.z], dt); c.wait -= dt;
-    if (!mp || dist2(c.o, [mp.x, mp.z]) > 2.2) { c.state = 'toMeet'; return; }
-    if (c.wait <= 0) { if (S.order) S.order.met = true; const op = orderOp(S.order); if (op) { goTo(c, op.o.position.x + .8, op.o.position.z + .5); c.state = 'toBrief'; } else c.state = 'idle'; } return; }
-  if (c.state === 'toBrief') { if (walk(c, dt)) { c.state = 'brief'; c.wait = 1.6; } return; }
+    if (!S.order || S.order.briefed) { c.state = 'idle'; return; }
+    if (!mp || dist2(c.o, [mp.x, mp.z]) > 3) { c.state = 'toMeet'; c.meetT = 0; return; }
+    if (c.wait <= 0) { S.order.met = true; supToBrief(c); } return; }
+  if (c.state === 'toBrief') { if (!S.order || S.order.briefed) { c.state = 'idle'; return; } const op = orderOp(S.order);
+    if (op && c.briefAt && Math.hypot(op.o.position.x - c.briefAt[0], op.o.position.z - c.briefAt[1]) > 1.2) supToBrief(c);   // the operator moved off: after them
+    if (walk(c, dt) || (op && dist2(c.o, [op.o.position.x, op.o.position.z]) < 1.6)) { c.state = 'brief'; c.wait = 1.6; c.path = null; } return; }
   if (c.state === 'brief') { const op = orderOp(S.order); if (op) c.faceTo([op.o.position.x, op.o.position.z], dt); c.play('point'); c.wait -= dt;
     if (c.wait <= 0) { briefOrder(c); c.play('inspect'); const ld = staffOf('loader').sort((a, b) => dist2(c.o, [a.o.position.x, a.o.position.z]) - dist2(c.o, [b.o.position.x, b.o.position.z]))[0];
       if (ld) { c.briefL = ld.st.id; goTo(c, ld.o.position.x + .7, ld.o.position.z + .4); c.state = 'toBriefL'; } else c.state = 'idle'; } return; }
@@ -3524,7 +3583,9 @@ function updateContractors(dt){
 function statusOf(c){
   const r = c.st.role;
   if (c.lunch) return ['cup', c.lunch === 'go' ? (SEATS[c.lunchI] && SEATS[c.lunchI].kind === 'smoke' ? 'Out for a smoke' : 'Going in to lunch') : SEATS[c.lunchI] && SEATS[c.lunchI].kind === 'smoke' ? 'On a smoke break' : 'At lunch in the mess'];   // build 0.41c
-  if (r === 'forklift') return c.seated ? ['truck', { park:'Parked', idle:'Ready', toPark:'Parking', toPallet2:'Fetching crates', loadPallet2:'Loading crates', toDrop:fork.dest === 'wh' ? 'Crates to the warehouse' : 'Crates to the truck', drop:'Unloading', toStore:'Fetching timber', loadStore:'Loading timber', toFeed2:'Timber to the saw', dropFeed2:'Feeding the saw' }[fork.state] || 'Driving'] : ['walk', 'Walking to the forklift'];
+  if (r === 'forklift') return c.seated ? ['truck', { park:'Parked', idle:'Ready', toPark:'Parking', toPallet2:'Fetching crates', loadPallet2:'Loading crates', toDrop:fork.dest === 'wh' ? 'Crates to the warehouse' : 'Crates to the truck', drop:'Unloading', toStore:'Fetching timber', loadStore:'Loading timber', toFeed2:'Timber to the saw', dropFeed2:'Feeding the saw',
+    toHold:'Off the dock with its load', hold:fork.carryType === 'crate' && S.lv4.pallet2 >= PALLET2_CAP ? 'Holding crates: pallet and warehouse full' : 'Waiting with its load', toPutBack:'Taking the load back', putBack:'Setting the load back',
+    toWhLoad:'Fetching stock crates', whLoad:'Loading stock crates', toRack2:'Fetching pipes', loadRack2:'Loading pipes', toWh2:'Fetching stock', loadWh2:'Loading stock', toDock2:'To dock 2', drop2:'Loading dock 2', toWhBack:'Load back to the warehouse', whBack:'Unloading at the warehouse' }[fork.state] || 'Driving'] : ['walk', 'Walking to the forklift'];
   if (c.state === 'break') return ['zzz', 'On break'];
   if (c.state === 'toBreak') return ['cup', 'Going on break'];
   if (c.state === 'slack') return ['phone', 'Slacking'];
@@ -3547,6 +3608,7 @@ function statusOf(c){
     if (['toUnload', 'takeLorry', 'toStore', 'dropStore'].includes(c.state)) return ['box', 'Unloading timber'];
     if (c.trolley || c.state === 'toTrolley') return ['box', 'Moving timber on the trolley'];
     if (c.state === 'toSweep' || c.state === 'sweeping') return ['wait', 'Sweeping the floor'];
+    if (c.state === 'toShovel' || c.state === 'shovelling') return ['broom', 'Shovelling the lanes'];
     if (c.stack.length) return ['box', c.carryType === 'plank' ? 'Carrying timber' : 'Loading the truck'];
     if (c.state === 'waiting') return ['wait', truck.state === 'docked' ? 'Waiting' : 'Waiting for the truck']; return ['walk', 'Fetching']; }
   if (r === 'supervisor' && c.state === 'talking') return ['clip', 'Giving instructions'];
@@ -3891,13 +3953,18 @@ function ownerHands(dt){
   const o = owner.o, n = owner.stack.length, t = owner.carryType, docked = truck.state === 'docked';
   // load the truck from the owner's arms
   if (n && docked && near(o, P.drop, .85)) { if (t === 'crate' ? loadCrate(owner) : t === 'pipe' ? loadPipe(owner) : t === 'toolbox' ? loadTool(owner) : false) { handT = .2; return; } }
+  // build 0.43: and dock 2's white lorry the same way (the owner stood on dock 2's deck with pipes in their arms and nothing loaded:
+  // only the dock crew could load it)
+  if (n && t === 'pipe' && S.level >= 5 && truckB.state === 'docked' && near(o, P.drop2, .85)) { const o2 = S.order2;
+    if (o2 && !o2.ready && o2.l.p < (o2.pq || 0) && giveTo(owner, 'bed2', M.truck2, pipeBedPos, () => syncBed2())) { o2.l.p++; S.pshipped++; sfxAt('drop', o.position.x, o.position.z); checkLoaded2(); handT = .2; return; } }
   // goods jump onto the owner's back at their stack, up to the carry limit, while the truck still needs them
   const picks = [
     ['crate', () => near(o, P.pallet, 1.0), () => S.pallet, () => needCrates() - truckCrates(), () => { if (takeFrom('pallet', owner, 'crate')) { S.pallet--; syncPallet(); return true; } }, () => { if (giveTo(owner, 'pallet', world, palletPos, () => syncPallet())) { S.pallet++; return true; } }],
     ['pipe', () => !!M.prack && near(o, P.prackSpot, .8), () => S.pipes, () => needPipes() - truckPipes(), () => { if (takeFrom('rack', owner, 'pipe')) { S.pipes--; syncPipes(); return true; } }, () => { if (giveTo(owner, 'rack', world, pipeRackPos, () => syncPipes())) { S.pipes++; return true; } }],
+    ['pipe', () => S.level >= 5 && !!M.rack2 && near(o, P.rack2Spot, .8), () => S.l5.rack2, () => need2('p') - pipes2Out() - (truckBound(owner) && owner.carryType === 'pipe' ? owner.stack.length : 0), () => { if (takeFrom('rack2', owner, 'pipe')) { S.l5.rack2--; syncRack2(); return true; } }, () => { if (S.l5.rack2 < RACK2_CAP && giveTo(owner, 'rack2', world, rack2Pos, () => syncRack2())) { S.l5.rack2++; return true; } }],   // build 0.43: dock 2's rack
     ['toolbox', () => !!M.trackRack && near(o, P.trackSpot, .8), () => S.tools, () => needTools() - truckTools(), () => { if (takeFrom('rack', owner, 'toolbox')) { S.tools--; syncTools(); return true; } }, () => { if (giveTo(owner, 'rack', world, toolRackPos, () => syncTools())) { S.tools++; return true; } }],
     // the warehouse stock: what the racks and the pallet cannot cover (a gate customer, or the lorry) comes from here
-    ...[['crate', 'c', P.whSpotC, whCratePos, () => needCrates() - truckCrates() - S.pallet, whCapC], ['pipe', 'p', P.whSpotP, whPipePos, () => needPipes() - truckPipes() - S.pipes, whCapP], ['toolbox', 't', P.whSpotT, whToolPos, () => needTools() - truckTools() - S.tools, whCapT]]
+    ...[['crate', 'c', P.whSpotC, whCratePos, () => needCrates() - truckCrates() - S.pallet, whCapC], ['pipe', 'p', P.whSpotP, whPipePos, () => needPipes() - truckPipes() - S.pipes + (S.level >= 5 ? Math.max(0, need2('p') - pipes2Out() - S.l5.rack2) : 0), whCapP], ['toolbox', 't', P.whSpotT, whToolPos, () => needTools() - truckTools() - S.tools, whCapT]]
       .map(([type, k, spot, pos, need, cap]) => [type, () => whReady() && !!spot && near(o, spot, .8), () => S.wh[k], need, () => { if (takeFrom('wh', owner, type)) { S.wh[k]--; syncWh(); return true; } }, () => { if (S.wh[k] < cap() && giveTo(owner, 'wh', world, pos, () => syncWh())) { S.wh[k]++; return true; } }]),
   ];
   for (const [type, at, have, need, take, back] of picks) {
@@ -4473,7 +4540,9 @@ function gusCard(){ const [cap, now] = gusDoing();
 const PLOTS = {
   north:{ name:'North field', lv:3, seller:'abel', price:3000, adds:'Tool machine pad and a parts store (level 3)', sign:[13.8, -11.3], ring:[13.8, -10.4],
           sweet:'His two nephews want work: your next two hires cost nothing', quote:'Keep my fence line straight and it\'s yours.' },
-  road:{ name:'Road frontage', lv:4, seller:'council', price:6000, adds:'Second dock and a truck park (level 5)', sign:[8.8, 12.0], ring:[8.8, 10.9], sweetCost:500,
+  // build 0.43: the board stands on the land itself, across Mill Road (it stood inside the works' own front fence, and Big Tom's
+  // site work went on there too); the council sells through its permit office, so the offers are made in the works office
+  road:{ name:'Road frontage', lv:4, seller:'council', price:6000, adds:'Second dock and a truck park (level 5)', sign:[22.4, 18.75], ring:null, office:true, work:[20.9, 18.72], site:[20.9, 21.3], from:[11.6, 18.72], sweetCost:500,
           sweet:'Pay for the road repair as well ($500): +5 reputation in the valley', quote:'The council sells the frontage to whoever keeps the road fit for lorries.' },
   shop:{ name:'Ada Finch\'s corner plot', lv:5, seller:'ada', price:14000, adds:'The second pipe mill and dock 2 (this level)', sign:[19.6, 18.75], ring:[19.6, 18.45],
           sweet:'Give her daughter June a job when the office needs a clerk: the clerk\'s hire at level 6 costs nothing', quote:'Forty years behind that counter. Treat my June right and the plot is yours.' },
@@ -4508,11 +4577,16 @@ function makeOffer(id, kind){
 function updatePlots(dt){
   if (S.level === 2) syncL2Marks();
   for (const id of Object.keys(PLOTS)) { const p = S.plots[id];
-    if (p.st === 1) { p.t += dt; if (p.t >= p.permit) { p.st = 2; p.t = 0; toast(`Council permit approved for the ${PLOTS[id].name}. Big Tom's crew starts the site work.`, 'good'); if (!M['site_' + id]) M['site_' + id] = makeBuilder(PLOTS[id].ring, -96 - Object.keys(PLOTS).indexOf(id)); save(); } }
-    if (p.st === 2) { if (!M['site_' + id]) M['site_' + id] = makeBuilder(PLOTS[id].ring, -96 - Object.keys(PLOTS).indexOf(id)); runBuilder('site_' + id, PLOTS[id].sign, p, 't', ACT_TIMERS.site, () => finishPlot(id, true), dt); }
-    else if (M['site_' + id] && M['site_' + id].state === 'leave') runBuilder('site_' + id, PLOTS[id].sign, p, 't', ACT_TIMERS.site, () => {}, dt);
+    if (p.st === 1) { p.t += dt; if (p.t >= p.permit) { p.st = 2; p.t = 0; toast(`Council permit approved for the ${PLOTS[id].name}. Big Tom's crew starts the site work.`, 'good'); if (!M['site_' + id]) M['site_' + id] = plotBuilder(id); save(); } }
+    const site = PLOTS[id].site || PLOTS[id].sign;
+    if (p.st === 2) { if (!M['site_' + id]) M['site_' + id] = plotBuilder(id); runBuilder('site_' + id, site, p, 't', ACT_TIMERS.site, () => finishPlot(id, true), dt); }
+    else if (M['site_' + id] && M['site_' + id].state === 'leave') runBuilder('site_' + id, site, p, 't', ACT_TIMERS.site, () => {}, dt);
   }
 }
+// Big Tom's man for a plot's site work: from the works' gate to its ring, or (the road frontage, across Mill Road) set down
+// on the far verge and along it to the plot's front, and back the same way
+function plotBuilder(id){ const pl = PLOTS[id], k = -96 - Object.keys(PLOTS).indexOf(id); if (!pl.work) return makeBuilder(pl.ring, k);
+  const b = makeBuilder(pl.work, k); b.o.position.set(pl.from[0], 0, pl.from[1]); b.path = [pl.work.slice()]; b.goal = pl.work.slice(); b.wd = null; b.home = pl.from.slice(); return b; }
 // The scrapyard joins the site: the gate panel comes out of the west fence, the heaps are gone, gravel goes down and
 // a board says what it becomes. Its machines (the forklift yard) arrive at level 4; Rusty's crate machine waits under a tarp.
 function openScrapyard(fx){
@@ -4534,6 +4608,9 @@ function openScrapyard(fx){
 function openFrontage(fx){
   if (M.roadOpen) return; M.roadOpen = true; if (M.roadSign) M.roadSign.visible = false;
   const board = put(inst('env_sale_sign'), ...PLOTS.road.sign, 0); board.userData.dyn = true; M.roadBoard = board; if (S.level >= 5) board.visible = false;
+  if (S.level < 5) { const g = new THREE.Group(); g.userData.dyn = true; world.add(g); M.roadGravel = g;   // Big Tom's site work: the grass stripped and gravelled inside the fence, pegs where dock 2 will stand
+    g.add(plane(14.3, 4.2, decal(std('#ffffff', 1, 0, { map:TX.gravel }), 1), 20.85, 21.45, .006));
+    for (const [x, z] of [[22.9, 20.0], [25.0, 20.0], [22.9, 23.0], [25.0, 23.0], [18.6, 20.9], [18.6, 22.3]]) { const pg = new THREE.Mesh(BX(.05, .45, .05), std('#c9a060', .8)); pg.position.set(x, .22, z); pg.castShadow = true; g.add(pg); const tg = new THREE.Mesh(BX(.06, .06, .06), std('#e2483a', .6)); tg.position.set(x, .46, z); g.add(tg); } }
   const bm = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .7), new THREE.MeshBasicMaterial({ map:signTex('Second dock', 'Building starts at level 5', '#2f5d8a', 'IRON VALLEY') })); bm.position.set(0, 1.3, .08); board.add(bm);
   if (fx) toast('The road frontage is yours and the council permit is on the wall. The second dock goes up there at level 5.', 'gold');
 }
@@ -4578,7 +4655,7 @@ function buildPlots(){
   for (const [x, z, k] of [[-14.7, 1.6, 'red'], [-15.2, 2.1, 'blue'], [-14.6, 2.6, 'olive']]) { const d = put(inst('prop_drum_' + k), x, z, Math.random() * 3); d.userData.dyn = true; M.scrapJunk.push(d); }
   M.scrapSign = plotSign(PLOTS.scrap.sign, 'Scrapyard', 'Rusty Pike · Valley Estates', '#8a4b2a');
   if (plotSt('scrap') >= 1) M.scrapSign.userData.sold.visible = true; if (plotSt('north') >= 1) M.fieldSign.userData.sold.visible = true; if (plotSt('road') >= 1) M.roadSign.userData.sold.visible = true;
-  M.ring('north', ...PLOTS.north.ring, '#6fa6d6', .55); M.ring('scrap', ...PLOTS.scrap.ring, '#6fa6d6', .55); M.ring('road', ...PLOTS.road.ring, '#6fa6d6', .55);
+  M.ring('north', ...PLOTS.north.ring, '#6fa6d6', .55); M.ring('scrap', ...PLOTS.scrap.ring, '#6fa6d6', .55); if (PLOTS.road.ring) M.ring('road', ...PLOTS.road.ring, '#6fa6d6', .55);
 }
 function syncPlotRings(){
   for (const id of Object.keys(PLOTS)) { const r = M.rings[id]; if (!r) continue; r.g.visible = plotSt(id) === 0 && S.level >= PLOTS[id].lv && S.tutDone; }
@@ -4858,8 +4935,16 @@ function updateForklift(dt){
     if (forkGive(crates.wh, world, whCratePos, () => syncWh())) { S.wh.c++; S.lv4.forkMoved = (S.lv4.forkMoved || 0) + 1; fork.wait = .16; } return; }
   if (fork.state === 'toHold') { if (forkDrive(dt)) { fork.state = 'hold'; fork.wait = 1; } return; }
   if (fork.state === 'hold' && S.day && S.day.closing && fork.stack.length) { const n = fork.stack.length; while (fork.stack.length) fork.stack.pop().removeFromParent(); if (fork.carryType === 'plank') { S.store += n; syncStore(); } else { S.lv4.pallet2 = (S.lv4.pallet2 || 0) + n; syncPallet2(); } fork.carryType = null; fork.liftTo = 0; forkRoute(P.forkPark, 'toPark'); return; }   // the whistle with a load nobody can take: set back on the yard pallet for the morning, then to its bay
-  if (fork.state === 'hold') { const o = lorryOrder(); fork.wait = 1;   // at the foot of the ramp with its load, until a lorry can take it (or the warehouse can)
-    if (o && S.bed < o.qty) { fork.dest = 'truck'; forkRoute(P.forkDock, 'toDrop'); } else if (whReady() && S.wh.c < whCapC()) { fork.dest = 'wh'; forkRoute(P.forkWh, 'toDrop'); } return; }
+  if (fork.state === 'hold') { const o = lorryOrder(); fork.wait = 1; fork.holdT = (fork.holdT || 0) + 1;   // at the foot of the ramp with its load, until a lorry can take it (or the warehouse can)
+    if (o && S.bed < o.qty) { fork.holdT = 0; fork.dest = 'truck'; forkRoute(P.forkDock, 'toDrop'); } else if (whReady() && S.wh.c < whCapC()) { fork.holdT = 0; fork.dest = 'wh'; forkRoute(P.forkWh, 'toDrop'); }
+    else if (fork.holdT >= 6 && (fork.carryType === 'plank' || S.lv4.pallet2 < PALLET2_CAP)) { fork.holdT = 0; fork.liftTo = .35; fork.task = null; forkRoute(fork.carryType === 'plank' ? P.forkStore : P.fork2, 'toPutBack'); }   // build 0.43: the order it was for went out without it and nothing else wants crates: set them back where they came from and get on with the next job (never sit loaded at the ramp)
+    return; }
+  if (fork.state === 'toPutBack') { if (forkDrive(dt)) { fork.state = 'putBack'; fork.liftTo = .1; } return; }
+  if (fork.state === 'putBack') { const pl = fork.carryType === 'plank'; forkFace(pl ? P.storeRack : P.pallet2, dt);
+    if (!fork.stack.length) { fork.state = 'idle'; fork.liftTo = 0; fork.task = null; return; }
+    if (pl) { if (forkGive(planks.store, world, storePos, () => syncStore())) { S.store++; fork.wait = .14; } return; }
+    if (S.lv4.pallet2 >= PALLET2_CAP) { forkRoute(P.forkHold, 'toHold'); return; }   // the saw filled the pallet meanwhile: off to the ramp foot again
+    if (forkGive(crates.pallet2, world, pallet2Pos, () => syncPallet2())) { S.lv4.pallet2++; fork.wait = .16; sfx('drop', .4); } return; }
   if (fork.state === 'toStore') { if (!forkDrive(dt)) return; fork.state = 'loadStore'; return; }
   if (fork.state === 'loadStore') { forkFace(P.storeRack, dt);
     if (fork.stack.length < FORK_LOAD && S.store > 0 && S.lv4.feed2 + fork.stack.length < FEED2_CAP) { if (forkTake(planks.store, 'plank')) { S.store--; syncStore(); fork.wait = .14; } return; }
@@ -5023,8 +5108,11 @@ const RUSH_CLIENTS = ['County Hospital', 'Dunmore Docks', 'Valley Rail', 'Ashby 
 // ramp; the white lorry comes along the westbound lane, reverses through the plot's road gate and stands cab-north beside it.
 const DK2 = [24.0, 22.8], CORNER = [13.5, 19.2, 28.2, 26.6];
 P.dock2 = DK2; P.truck2 = [DK2[0] + 2.25, DK2[1] + .05]; P.drop2 = [DK2[0] + .57, DK2[1] - 1.15]; P.forkDock2 = [DK2[0] - .5, DK2[1] - 1.2];
-P.mill2 = [15.5, 20.9]; P.coil2 = [14.25, 22.85]; P.coil2Ring = [14.3, 24.4]; P.mill2Fix = [15.5, 22.25];
-P.rack2 = [17.35, 24.25]; P.rack2Spot = [17.35, 23.2]; P.forkRack2 = P.rack2Spot;
+// build 0.43: mill 2 stands 1.1 m further back from the road, so its goods gate opens onto a clear apron (it stood against the old
+// 0.6 m wicket, and the crew carried pipes through its posts); rack 2 stands 0.35 m east to keep the walk round the mill a body wide
+P.mill2 = [15.5, 22.0]; P.coil2 = [14.25, 23.95]; P.coil2Ring = [14.3, 25.5]; P.mill2Fix = [15.5, 23.35];
+P.rack2 = [17.7, 24.6]; P.rack2Spot = [17.7, 23.55]; P.forkRack2 = P.rack2Spot;
+const GATE5 = [13.95, 16.95];   // the corner plot's goods gate: brick pillars 3 m apart, two steel leaves, 2.6 m clear
 P.office = [.5, 22.0]; P.officeDoor = [.5, 25.45]; P.priya = [-10.45, -8.15]; /* Priya: beside the owner's desk in the works office when she comes down */ P.crossN = [5.0, 13.9]; P.crossS = [5.0, 18.5];
 const ARRIVE2 = samplePath([{ p:[[74, ROAD_Z + .9], [P.truck2[0] - 3.0, ROAD_Z + .9]] }, { bez:true, rev:true, p:[[P.truck2[0] - 3.0, ROAD_Z + .9], [P.truck2[0], ROAD_Z + 1.1], P.truck2] }]);
 const LEAVE2 = samplePath([{ bez:true, p:[P.truck2, [P.truck2[0], ROAD_Z - .2], [P.truck2[0] + 4.5, ROAD_Z - .9]] }, { p:[[P.truck2[0] + 4.5, ROAD_Z - .9], [80, ROAD_Z - .9]] }]);
@@ -5325,7 +5413,7 @@ function buildLevel5(){
   // and a wicket for the crew on the pavement side (the plot is deeper now: a lorry stands in it end to end)
   for (const f of [...(M.cornerFence || []), ...(M.frontEast || [])]) f.visible = false; if (M.cornerTree) M.cornerTree.visible = false; for (const k of ['cornerN', 'cornerW', 'cornerS', 'frontEast']) COL.delete(k);
   const run = (x0, z0, x1, z1, k) => { fenceRun(x0, z0, x1, z1); addCol([Math.min(x0, x1) - .1, Math.min(z0, z1) - .1, Math.max(x0, x1) + .1, Math.max(z0, z1) + .1], k); };
-  const GW = [14.05, 15.15], GL = [24.75, 27.85];   // the crew's wicket and the lorry gate in the north fence
+  const GW = GATE5, GL = [24.75, 27.85];   // the goods gate (crew, coils, pipes) and the lorry gate in the north fence
   run(cx0, cz0, GW[0], cz0, 'c5n1'); run(GW[1], cz0, GL[0], cz0, 'c5n2'); run(GL[1], cz0, cx1, cz0, 'c5n3'); run(cx0, cz0, cx0, cz1, 'c5w'); run(cx0, cz1, cx1, cz1, 'c5s'); run(cx1, cz0, cx1, cz1, 'c5e');
   for (const x of [GW[0], GW[1], GL[0], GL[1]]) { put(inst('env_gate_post'), x, cz0, 0).userData.dyn = true; addCol([x - .2, cz0 - .2, x + .2, cz0 + .2]); }
   // build 0.38: the plot is laid as concrete hardstanding like the yard (it was a thin skin of tarmac), kerbed inside the fence
@@ -5353,7 +5441,8 @@ function buildLevel5(){
   // zebra stays, the public crossing at the works gate
   buildZebra(); if (!S.l5.wing) S.l5.wing = 2; if (S.l5.wing >= 2) buildOfficeWing(); else startWingBuild(false);
   if (M.roadBoard) M.roadBoard.visible = false;   // the 'second dock' board comes down: dock 2 is built
-  M.shopSign = plotSign(PLOTS.shop.sign, 'Corner plot', 'Ada Finch · Valley Estates', '#2f5a3a'); if (plotSt('shop') >= 1) M.shopSign.userData.sold.visible = true; M.ring('shop', ...PLOTS.shop.ring, '#6fa6d6', .55);
+  if (M.roadGravel) M.roadGravel.visible = false;
+  M.shopSign = plotSign(PLOTS.shop.sign, 'Corner plot', 'Ada Finch · Valley Estates', '#2f5a3a'); if (plotSt('shop') >= 1) M.shopSign.userData.sold.visible = true; if (plotSt('shop') >= 3) M.shopSign.visible = false; M.ring('shop', ...PLOTS.shop.ring, '#6fa6d6', .55);
   // walkers keep to the crossing: the road is no place to walk, except on the zebra
   NAVOUT.length = 1; NAVOUT.push([-70, 14.05, 4.15, 18.35], [5.85, 14.05, XC2 - .8, 18.35], [XC2 + .8, 14.05, 80, 18.35]);   // walkers cross Mill Road on a zebra only (the office one, the works one)
   NAVOUT[0] = [15.0, 9.97, 22.45, 12.45];   // the lorries' corner, leaving a walkway down the east side of the car spot to the works wicket
@@ -5447,7 +5536,7 @@ function heavyLeaf(g, w){ const h = 2.1, paint = std('#2f4536', .5, .3), dark = 
   for (const y of [.4, h - .35]) add(BX(.12, .1, .14), dark, .02, y, 0);                                                  // hinge straps
   add(BX(.16, .06, .06), dark, w - .1, 1.1, .08); }
 function buildFrontageGates(cz0, GW, GL){ if (M.frontGates) return; M.frontGates = true; const gw = std('#7a5a3a', .85);
-  gateLeaf(GW[0] + .22, cz0, (GW[1] - GW[0]) - .44, -Math.PI / 2, 0, gw);                                       // the wicket swings in onto the plot, right back square to the fence (build 0.41: at 72 degrees the open leaf, now solid, left 0.39 m of a 0.70 m opening)
+  { const w = ((GW[1] - GW[0]) - .44) / 2 - .01; gateLeaf(GW[0] + .22, cz0, w, -Math.PI / 2, 0, gw, true); gateLeaf(GW[1] - .22, cz0, w, Math.PI * 1.5, Math.PI, gw, true); }   // build 0.43: a pair of steel leaves, swung in square to the fence either side of the apron (the old wicket left 0.6 m)
   const span = (GL[1] - GL[0]) - .44, wl = 1.0; gateLeaf(GL[0] + .22, cz0, wl, -Math.PI / 2, 0, gw, true); gateLeaf(GL[1] - .22, cz0, span - wl, Math.PI * 1.5, Math.PI, gw, true);   // the lorry gate's pair: steel, unequal (the short west leaf folds back clear of dock 2's corner), both swung right back so the white lorry's 2.3 m body passes clear
   const sg = board(textTex([['DOCK 2', 64, 46], ['GOODS IN · LORRIES ONLY', 26, 96, 500], ['Iron Valley Works', 22, 130, 500]], 320, 150, { bg:'#2f4536', fg:'#f1ead8', border:'#d9a12e', bw:8 }), 1.5, .7);
   sg.position.set(GL[0] - 1.25, 1.35, cz0 - .14); sg.rotation.y = Math.PI; sg.userData.dyn = true; world.add(sg);   // on the fence beside the gate, facing Mill Road
@@ -5464,12 +5553,12 @@ function buildWorksCrossing(){ if (M.zebra2) return; const g = new THREE.Group()
   // the zebra and its two Belisha beacons (the north one off the walkway, the south one by the plot's fence)
   const white = decal(new THREE.MeshLambertMaterial({ color:'#efeae0' }), 3), x0 = XC2 - .75, x1 = XC2 + .75;
   for (let z = ROAD_Z - 1.75; z < ROAD_Z + 1.75; z += .5) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, .28), white); m.rotation.x = -Math.PI / 2; m.position.set(XC2, .012, z + .14); m.renderOrder = 3; g.add(m); }
-  for (const [x, z] of [[x0 - .35, ROAD_Z - 2.15], [x1 + .45, ROAD_Z + 2.15]]) { const pole = new THREE.Group(); pole.position.set(x, 0, z); g.add(pole);
+  for (const [x, z] of [[x0 - .35, ROAD_Z - 2.15], [x0 - .35, ROAD_Z + 2.15]]) { const pole = new THREE.Group(); pole.position.set(x, 0, z); g.add(pole);   // build 0.43: both on the west side, the south one off the goods gate's mouth
     for (let i = 0; i < 6; i++) { const sg = new THREE.Mesh(CY(.05, .4, 10), std(i % 2 ? '#efeae0' : '#1c1c1c', .6)); sg.position.y = .2 + i * .4; sg.castShadow = true; pole.add(sg); }
     const globe = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), new THREE.MeshStandardMaterial({ color:'#f0a03a', emissive:'#ff9a1a', emissiveIntensity:1.2, roughness:.3 })); globe.position.y = 2.55; pole.add(globe); (M.beacons ||= []).push(globe); addCol([x - .1, z - .1, x + .1, z + .1]); }
   rebuildNav(); }
 function openShopPlot(fx){
-  if (M.shopSign) M.shopSign.userData.sold.visible = true;
+  if (M.shopSign) { M.shopSign.userData.sold.visible = true; if (S.plots.shop.st >= 3) { M.shopSign.visible = false; rebuildNav(); } }   // build 0.43: the board comes down once the plot is ours (it stood on the pavement with SOLD across it for good)
   if (fx) toast('The corner shop plot is yours. Ada moves to the bench by the gate when level 6 builds the new office there.', 'gold');
 }
 function updateLevel5(dt){
@@ -6336,18 +6425,110 @@ function updateDim(){ const over = !mainsUp() && powerOn() && overloaded(); for 
   if (over && !S.dimTold && S.level <= 3) { S.dimTold = true; toast('Both machines running: the generator is short. The newest machine drops to half speed, the lamps dim and Old Faithful labours.', 'bad'); } }
 // ---- snow: the crew shovel the lanes on a snowy morning; the owner can take a shovel by the workshop door -------------
 const SHOVEL_AT = [-6.6, -1.5];
-function shovelMesh(){ const g = new THREE.Group(); const h = new THREE.Mesh(CY(.025, 1.1, 6), std('#8a6a44', .8)); h.position.y = .55; g.add(h); const b = new THREE.Mesh(BX(.28, .03, .3), std('#5a5f63', .5, .6)); b.position.set(0, 0, .1); b.rotation.x = -.4; g.add(b); g.userData.noSnow = true; return g; }
-const shovelTime = () => snowLying() > .35 && dayMin() < 150 && !(S.day && S.day.closing);
+// build 0.43: a real snow shovel, held as one is: the blade flat on the ground half a metre ahead, the shaft rising back
+// to the hands at the hip and a D-grip at the top (the old one was held blade-up at the hip, shaft pointing away)
+function shovelMesh(){ const g = new THREE.Group(), steel = std('#6b7177', .45, .7), wood = std('#8a6a44', .8), b = new THREE.Group();
+  const blade = new THREE.Mesh(BX(.26, .014, .25), steel); blade.position.set(0, .012, .125); blade.rotation.x = .08;
+  const lip = new THREE.Mesh(BX(.26, .055, .012), steel); lip.position.set(0, .03, .004);
+  const sideL = new THREE.Mesh(BX(.012, .04, .22), steel), sideR = sideL.clone(); sideL.position.set(-.124, .025, .12); sideR.position.set(.124, .025, .12);
+  const h = new THREE.Mesh(CY(.014, .7, 6), wood); h.position.set(0, .3, -.17); h.rotation.x = -.52;   // heel to hands: up and back towards the body
+  const grip = new THREE.Mesh(BX(.1, .02, .022), std('#2c2f33', .6)); grip.position.set(0, .61, -.35);
+  b.add(blade, lip, sideL, sideR, h, grip); g.add(b); g.userData.blade = b; g.userData.noSnow = true; g.traverse(o => { o.userData.noSnow = true; }); return g; }
+// in the hands: heel 0.6 m ahead on the ground; pushing, the blade slides on and back; throwing, it lifts and swings to the side
+function poseShovel(sh, mode, side = 1){ const b = sh.userData.blade; sh.position.set(.05, 0, .6);
+  if (mode === 'push') { sh.position.z = .6 + Math.sin(T * 4.2) * .045; b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); return; }
+  if (mode === 'throw') { const k = clamp(Math.sin(T * 7.5), 0, 1); b.position.set(0, .12 + k * .22, -.12); b.rotation.set(-.35 - k * .4, side * k * .9, side * k * .25); return; }
+  b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); }
+function giveShovel(c){ if (c.shovel) return; c.shovel = shovelMesh(); c.o.add(c.shovel); poseShovel(c.shovel, 'push'); }
+function dropShovel(c){ if (c.shovel) { c.shovel.removeFromParent(); c.shovel = null; } c.pushing = false; if (c.stint) { c.stint.by = null; c.stint = null; } }
+const shovelTime = () => snowLying() > .35 && !(S.day && S.day.closing) && !lunchTime() && dayMin() < SHIFT_MIN - 30;
+
+// ---- build 0.43: shovelling that shows. The yard's snow has a cleared map (2 cells a metre over the whole works) that the
+// ground's snow shader reads, so a blade drawn along a lane takes the snow off a 1 m strip down to the setts; what it lifts
+// is thrown to the lane's edge, where it heaps up. The lanes are the routes the crew and the lorries really use (gate to
+// dock, gate to the workshop, the workshop to the dock, the warehouse, the car's bay, dock 2), cut into 4 m stints that a
+// loader or helper with nothing else to do takes one at a time, so a real job always comes first. Fresh snow covers them.
+const CLR = { x0:-36, z0:-24, x1:44, z1:32, n:2 }; CLR.w = (CLR.x1 - CLR.x0) * CLR.n; CLR.h = (CLR.z1 - CLR.z0) * CLR.n;
+const clrData = new Uint8Array(CLR.w * CLR.h * 4); for (let i = 3; i < clrData.length; i += 4) clrData[i] = 255;
+const CLR_TEX = new THREE.DataTexture(clrData, CLR.w, CLR.h, THREE.RGBAFormat); CLR_TEX.magFilter = THREE.LinearFilter; CLR_TEX.minFilter = THREE.LinearFilter; CLR_TEX.needsUpdate = true;
+const CLR_U = { value:CLR_TEX }, CLR_B = { value:new THREE.Vector4(CLR.x0, CLR.z0, 1 / (CLR.x1 - CLR.x0), 1 / (CLR.z1 - CLR.z0)) };
+let clrDirty = false, clrT = 0;
+const clrIdx = (x, z) => { const i = Math.floor((x - CLR.x0) * CLR.n), j = Math.floor((z - CLR.z0) * CLR.n); return i < 0 || j < 0 || i >= CLR.w || j >= CLR.h ? -1 : (j * CLR.w + i) * 4; };
+const clearAt = (x, z) => { const k = clrIdx(x, z); return k < 0 ? 0 : clrData[k] / 255; };
+// takes up to amt (0..1) of the snow off every cell within r of (x, z); returns how much came off, in cells
+function clearDisc(x, z, r, amt){ let got = 0; const n = CLR.n, a = Math.round(amt * 255); if (a <= 0) return 0;
+  const i0 = Math.max(0, Math.floor((x - r - CLR.x0) * n)), i1 = Math.min(CLR.w - 1, Math.floor((x + r - CLR.x0) * n)), j0 = Math.max(0, Math.floor((z - r - CLR.z0) * n)), j1 = Math.min(CLR.h - 1, Math.floor((z + r - CLR.z0) * n));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const cx = CLR.x0 + (i + .5) / n, cz = CLR.z0 + (j + .5) / n; if ((cx - x) ** 2 + (cz - z) ** 2 > r * r) continue;
+    const k = (j * CLR.w + i) * 4, v = clrData[k], add = Math.min(255 - v, a); if (add > 0) { clrData[k] = v + add; got += add / 255; } }
+  if (got) clrDirty = true; return got; }
+// the heaps at the lanes' edges: low white mounds, growing with every throw, melting away with the snow
+const heaps = []; let heapGeo = null, heapMat = null;
+function heapAt(x, z, vol){ let h = heaps.find(q => Math.hypot(q.x - x, q.z - z) < .75);
+  if (!h) { if (heaps.length >= 80) h = heaps.reduce((a, q) => Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a);
+    else { heapGeo ||= new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2); heapMat ||= std('#eef3f7', .92);
+      const m = new THREE.Mesh(heapGeo, heapMat); m.userData.noSnow = true; m.userData.dyn = true; m.receiveShadow = true; m.castShadow = true; world.add(m); h = { x, z, v:0, m, rot:rand(0, 6.28) }; heaps.push(h); } }
+  h.v += vol; sizeHeap(h); }
+function sizeHeap(h){ const r = clamp(.1 + Math.sqrt(h.v) * .085, .1, .62) * clamp(.35 + snowLying() * .75, .35, 1); h.m.scale.set(r * 1.3, r * .55, r); h.m.position.set(h.x, -.01, h.z); h.m.rotation.y = h.rot; }
+// the lanes: the real walking and driving routes, sampled every half metre, out of doors and inside the fence
+let LANES = null;
+function snowLanes(){ if (LANES && LANES.nav === NAV && LANES.lv === S.level && LANES.n5 === !!M.l5Built) return LANES;
+  const pr = [[P.frontIn, P.drop], [P.frontIn, P.wsDoor], [P.wsDoor, P.drop], [P.carSpot, P.frontIn]];
+  if (whReady() && P.whSpotC) pr.push([P.drop, P.whSpotC]);
+  if (S.level >= 5 && M.l5Built && P.drop2) pr.push([P.frontIn, P.drop2]);
+  const roofs = M.roofList || [], indoor = (x, z) => roofs.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
+  const ok = (x, z) => inYard({ x, z }, -.2) && !wallAt(x, z) && !indoor(x, z) && !crossZone(x, z);
+  const stints = [], pts = [];
+  for (const [a, b] of pr) { if (!a || !b) continue; let path; try { path = findPath(a[0], a[1], b[0], b[1]); } catch(e) { path = null; } if (!path || !path.length) continue;
+    const line = [[a[0], a[1]], ...path.map(q => [q[0], q[1]])], run = [];
+    const flush = () => { for (let i = 0; i + 2 < run.length; i += 8) stints.push({ pts:run.slice(i, i + 9), by:null }); run.length = 0; };
+    for (let i = 1; i < line.length; i++) { const [x0, z0] = line[i - 1], [x1, z1] = line[i], n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / .5));
+      for (let k = i === 1 ? 0 : 1; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n; if (ok(x, z)) { run.push([x, z]); pts.push([x, z]); } else flush(); } }
+    flush(); }
+  LANES = { nav:NAV, lv:S.level, n5:!!M.l5Built, stints, pts }; return LANES; }
+const onLane = (x, z, r = .7) => snowLanes().pts.some(q => Math.abs(q[0] - x) < r && Math.abs(q[1] - z) < r);
+const stintLeft = st => st.pts.reduce((a, q) => a + (1 - clearAt(q[0], q[1])), 0) / st.pts.length;
+const SHOVEL_ST = ['toShovel', 'shovelling'];
+const stintTaken = st => { if (!st.by) return false; const w = staffObj.get(st.by); if (w && SHOVEL_ST.includes(w.state) && w.stint === st) return true; st.by = null; return false; };
+// the nearest stretch of lane still under snow that nobody has (a helper keeps to their own machine's end of the yard)
+function freeStint(c, near = 1e9){ let best = null, bd = 1e9; const p = c.o.position;
+  for (const st of snowLanes().stints) { if (stintTaken(st) || stintLeft(st) < .3) continue; const a = st.pts[0], b = st.pts[st.pts.length - 1], d = Math.min(Math.hypot(a[0] - p.x, a[1] - p.z), Math.hypot(b[0] - p.x, b[1] - p.z));
+    if (d < bd && d < near) { bd = d; best = st; } }
+  return best; }
+function startStint(c){ const st = freeStint(c, c.st.role === 'helper' ? 9 : 1e9); if (!st) { c.state = 'idle'; return; }
+  const p = c.o.position, a = st.pts[0], b = st.pts[st.pts.length - 1], rev = Math.hypot(b[0] - p.x, b[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z);
+  st.by = c.st.id; c.stint = st; c.stintPts = rev ? [...st.pts].reverse() : [...st.pts]; c.load = 0; giveShovel(c); goTo(c, ...c.stintPts[0]); c.state = 'toShovel'; c.say = c.say && c.say.until > T ? c.say : { text:pick(['Lanes first, lads.', 'Where\'s the grit?', 'I\'ll do the dock lane.', 'Mind your backs.']), until:T + 1.8 }; }
+// one stint: push the blade along it at a slow walk, throw each bladeful to the side that is off the lanes and clear of walls
+function throwSide(c){ const a = c.o.rotation.y, fx = Math.sin(a), fz = Math.cos(a), p = c.o.position;
+  for (const d of [1, 1.35]) for (const s of [1, -1]) { const x = p.x + fz * s * d, z = p.z - fx * s * d; if (!wallAt(x, z) && !onLane(x, z, .55) && inYard({ x, z }, -.3) && !crossZone(x, z)) return [x, z, s]; }
+  return null; }
+function stintStep(c, dt){ const st = c.stint; giveShovel(c);
+  if (!st || c.forceTask || c.forced || !shovelTime()) { c.pushing = false; c.state = 'idle'; c.path = null; if (st) st.by = null; c.stint = null; return; }   // the supervisor wants them, or the snow has gone
+  if (c.state === 'toShovel') { poseShovel(c.shovel, 'carry'); if (walk(c, dt)) { c.state = 'shovelling'; c.path = c.stintPts.slice(1); c.pushing = true; } return; }
+  if (c.throwT > 0) { c.throwT -= dt; c.play('work', 1.2); poseShovel(c.shovel, 'throw', c.throwSide || 1); if (c.throwT <= 0) { if (c.throwAt) heapAt(c.throwAt[0], c.throwAt[1], c.load); c.load = 0; c.throwAt = null; sfx('tap', .15); } return; }
+  poseShovel(c.shovel, 'push'); const a = c.o.rotation.y, bx = c.o.position.x + Math.sin(a) * .72, bz = c.o.position.z + Math.cos(a) * .72;
+  const got = clearDisc(bx, bz, .5, dt * 1.6) * snowLying(); c.load += got; if (got > 0 && Math.random() < dt * 6) sprite('#f4f8fb', bx + rand(-.2, .2), .08, bz + rand(-.2, .2), rand(-.3, .3), rand(.3, .7), rand(-.3, .3), .7, .07, -3);
+  if (c.load > 6) { const t = throwSide(c); if (t) { c.throwT = .55; c.throwAt = [t[0], t[1]]; c.throwSide = t[2]; return; } }
+  if (walk(c, dt)) { c.pushing = false; if (c.load > .5) { const t = throwSide(c); if (t) heapAt(t[0], t[1], c.load); } c.load = 0; st.by = null; c.stint = null; c.state = 'idle'; c.path = null; giveXp(c.st, 2); } }
+// the owner with a shovel clears wherever they push it, and heaps what they lift at the side
+function ownerShovel(dt){ if (!owner.shovel) return; const moving = inputDir()[2] > 0 || owner.stepV > .2; poseShovel(owner.shovel, 'push');
+  if (!moving) return; const a = owner.o.rotation.y, bx = owner.o.position.x + Math.sin(a) * .72, bz = owner.o.position.z + Math.cos(a) * .72, got = clearDisc(bx, bz, .5, dt * 2) * snowLying();
+  owner.load = (owner.load || 0) + got; if (got > 0 && Math.random() < dt * 8) sprite('#f4f8fb', bx + rand(-.25, .25), .1, bz + rand(-.25, .25), rand(-.5, .5), rand(.4, .9), rand(-.5, .5), .8, .08, -3);
+  if (got > 0 && Math.random() < dt * 2) noiseS(.12, 1800, .02, 'bandpass');
+  if (owner.load > 6) { const t = throwSide(owner); if (t) heapAt(t[0], t[1], owner.load); owner.load = 0; } }
 function updateShovels(dt){
-  const on = shovelTime(); if (!M.shovelRack && on) { M.shovelRack = shovelMesh(); M.shovelRack.position.set(SHOVEL_AT[0] - .3, 0, SHOVEL_AT[1] - .5); M.shovelRack.rotation.z = .25; world.add(M.shovelRack); M.ring('shovel', ...SHOVEL_AT, '#9fd0e6', .5); }
+  const on = shovelTime(); if (!M.shovelRack && on) { M.shovelRack = shovelMesh(); M.shovelRack.position.set(SHOVEL_AT[0] - .3, 0, SHOVEL_AT[1] - .5); M.shovelRack.rotation.x = -.95; world.add(M.shovelRack); M.ring('shovel', ...SHOVEL_AT, '#9fd0e6', .5); }   // leant against the workshop wall, blade down
   if (M.rings && M.rings.shovel) M.rings.shovel.g.visible = on && !owner.shovel; if (M.shovelRack) M.shovelRack.visible = on && !owner.shovel;
-  if (on && !owner.shovel && !owner.stack.length && !owner.cart && near(owner.o, SHOVEL_AT, .55) && ownerStill()) { owner.shovel = shovelMesh(); owner.o.add(owner.shovel); owner.shovel.position.set(.25, .3, .35); owner.shovel.rotation.x = .9; toast('You take a shovel and pitch in with the crew.', 'good'); }
+  if (on && !owner.shovel && !owner.stack.length && !owner.cart && near(owner.o, SHOVEL_AT, .55) && ownerStill()) { owner.shovel = shovelMesh(); owner.o.add(owner.shovel); poseShovel(owner.shovel, 'push'); toast('You take a shovel and pitch in with the crew: push it along a lane to clear it.', 'good'); }
   if (owner.shovel && (!on || owner.stack.length || owner.cart)) { owner.shovel.removeFromParent(); owner.shovel = null; }
-  if (owner.shovel && inputDir()[2] > 0) { S.wx.cleared = Math.min(1, (S.wx.cleared || 0) + dt / 90); if (Math.random() < dt * 8) sprite('#f4f8fb', owner.o.position.x + rand(-.3, .3), .2, owner.o.position.z + rand(-.3, .3), rand(-.6, .6), rand(.6, 1.2), rand(-.6, .6), .8, .1, -3); if (Math.random() < dt * 2) noiseS(.12, 1800, .02, 'bandpass'); }
-  // the crew with nothing in their hands shovel where they stand
-  for (const c of staffObj.values()) { const can = on && ['loader', 'helper'].includes(c.st.role) && ['waiting', 'helperWait', 'idle'].includes(c.state) && !c.stack.length;
-    if (can && !c.shovel) { c.shovel = shovelMesh(); c.o.add(c.shovel); c.shovel.position.set(.25, .3, .35); c.shovel.rotation.x = .9; } if (!can && c.shovel) { c.shovel.removeFromParent(); c.shovel = null; }
-    if (c.shovel) { c.play('work', .8); if (Math.random() < dt * 4) sprite('#f4f8fb', c.o.position.x + rand(-.3, .3), .2, c.o.position.z + .4, rand(-.4, .4), rand(.5, 1), rand(0, .6), .8, .1, -3); } }
+  ownerShovel(dt);
+  // a shovel only in the hands of somebody on a stint (or between two of them): put down for anything else
+  for (const c of staffObj.values()) if (c.shovel && !SHOVEL_ST.includes(c.state) && !(c.state === 'idle' && on)) dropShovel(c);
+  // fresh snow falling hard covers the lanes again; once the snow has gone the map and the heaps go with it
+  clrT += dt; if (clrT > .5) { const f = snowFall(), lie = snowLying(), cover = f > .6 ? clrT / 300 : 0; clrT = 0;
+    if (lie < .04) { if (heaps.length) { for (const h of heaps) h.m.removeFromParent(); heaps.length = 0; } if (clrData[0] || clrDirty) { for (let i = 0; i < clrData.length; i += 4) clrData[i] = 0; clrDirty = true; } }
+    else { if (cover > 0) { const a = Math.max(1, Math.round(cover * 255)); for (let i = 0; i < clrData.length; i += 4) if (clrData[i]) clrData[i] = Math.max(0, clrData[i] - a); clrDirty = true; } for (const h of heaps) sizeHeap(h); }
+    if (clrDirty) { CLR_TEX.needsUpdate = true; clrDirty = false; }
+    if (lie >= .04) { const L = snowLanes().pts; (S.wx ||= {}).cleared = L.length ? L.reduce((a, q) => a + clearAt(q[0], q[1]), 0) / L.length : 0; } }   // how much of the lanes is clear: for the footsteps and the HUD
 }
 // ---- breath in the cold, crunching steps ---------------------------------------------------------------------------
 function updateBreath(dt){ if (!(seasonOf() === 'winter' || icy())) return; const all = [owner, ...staffObj.values()]; if (Math.random() < dt * 3) { const c = pick(all); if (c && c.o.visible) { const p = c.o.position; sprite('#f2f4f6', p.x + Math.sin(c.o.rotation.y) * .2, 1.55, p.z + Math.cos(c.o.rotation.y) * .2, rand(-.05, .05), .25, rand(-.05, .05), 1.4, .14, -.02); } } }
@@ -6496,7 +6677,7 @@ function updateFootsteps(dt){ const a = owner.action, walking = owner.o.visible 
   owner.steps = (owner.steps || 0) + 1; owner.stepPh = ph;   // counted (and the phase kept) for the tests
   if (snowLying() > .25) { const r = owner.o.rotation.y, fx = Math.sin(r), fz = Math.cos(r), sd = owner.steps % 2 ? .075 : -.075, q = owner.o.position; trackPrint(q.x - fz * sd, q.z + fx * sd, Math.atan2(-fz, fx), .07, .04); }   // a boot print in the snow
   const p = owner.o.position, onDeck = typeof groundY === 'function' && groundY(p.x, p.z) > .5, inYard = p.x > SITE.x0 && p.x < SITE.x1 && p.z > SITE.z0 && p.z < SITE.z1;
-  if (onDeck) tone(330 + Math.random() * 40, .04, 'triangle', .012); else if (snowLying() > .3 && !(inYard && (S.wx.cleared || 0) > .6)) noiseS(.07, 900, .02); else if (wxRain() > .3) noiseS(.05, 2400, .012, 'bandpass'); else if (!inYard) noiseS(.04, 3200, .01, 'bandpass'); else noiseS(.03, 600, .008); }
+  if (onDeck) tone(330 + Math.random() * 40, .04, 'triangle', .012); else if (snowLying() > .3 && !(clearAt(owner.o.position.x, owner.o.position.z) > .6)) noiseS(.07, 900, .02); else if (wxRain() > .3) noiseS(.05, 2400, .012, 'bandpass'); else if (!inYard) noiseS(.04, 3200, .01, 'bandpass'); else noiseS(.03, 600, .008); }
 function updatePolish(dt){ syncFaultTags(); updateBeats(); if (S.reduced !== undefined) REDUCED = S.reduced; updateFootsteps(dt); if (!levelShot && frames > 90 && !cardOpen) levelShot = yardShot();
   updateGusTale(dt); updateLunchTalk(dt); if (T >= (M.messT || 0)) { M.messT = T + .7; syncMess(); bakeWatch(); } updateDim(); updateShovels(dt); updateBreath(dt); updateSledge(dt); updateSnowman(dt); syncHats(); dressFor(); updateHeadlights(); updateGale(dt); updateIcicles(); updateSplash(dt); updatePhoto(dt); updateTally(); updateOrderTags(); updateOfficePegs(); syncLicence();
 }
@@ -6563,6 +6744,7 @@ function plotBeat(id){
   if (p.st === 1) return { t:`Council permit for the ${pl.name}: ${Math.max(0, Math.ceil(p.permit - p.t))} s`, at:null };
   if (p.st === 2) return { t:`Big Tom's crew is preparing the ${pl.name}: ${Math.floor(p.t / ACT_TIMERS.site * 100)}%`, at:pl.sign };
   if (S.cash < offerPrice(id, 'neg')) return null;
+  if (pl.office) return { t:`${who} is selling the ${pl.name} across Mill Road. Make an offer in the office (Town)`, at:P.deskRing, alert:S.cash >= offerPrice(id, 'pay') };
   return { t:`${who} is selling the ${pl.name}. Stand at the sign to see the offers`, at:pl.ring, alert:S.cash >= offerPrice(id, 'pay') };
 }
 function objective(){
@@ -6584,7 +6766,7 @@ function objective(){
   const sp = ownerSurplus(); if (sp) return sp;
   if (S.blade && owner.o.visible) return { t:`The crate machine's blade is blunt (60% speed). Stand at the side of the machine to fit a new one (${fmt(BLADE_COST)})`, at:P.sawFix, alert:true };
   if (!owner.cart && ownerCrates() >= HAND_CRATES && S.pallet > 0 && freeCart() && near(owner.o, P.pallet, 1.6) && ((!loadersHired() && needCrates() - truckCrates() > 0) || walkWant('crate') > HAND_CRATES)) { const k = freeCart(); return { t:'Two crates is all you can carry by hand. Take a trolley from the trolley bay for more', at:cartSpot(k.slot) }; }
-  if (S.order && !S.order.briefed) { const sp = supervisor(), op = orderOp(S.order); return sp ? { t:`${sp.st.name} is coming to take the order from you`, at:null } : op ? { t:`Brief ${op.st.name} at the ${op.st.mach === 'pipe' ? 'pipe mill' : op.st.mach === 'tool' ? 'tool press' : 'saw'} about the new order`, at:posOfC(op) } : gusOnSaw() && S.order.qty ? { t:'Tell Gus about the new order: he\'ll run the saw', at:posOfC(gusOnSaw()) } : { t:'Stand at the saw to start the order', at:P.op }; }
+  if (S.order && !S.order.briefed) { const sp = orderSup(), op = orderOp(S.order), away = sp && supAway(sp); return sp ? { t:supOrderNote(sp), at:away && op ? posOfC(op) : null } : op ? { t:`Brief ${op.st.name} at the ${op.st.mach === 'pipe' ? 'pipe mill' : op.st.mach === 'tool' ? 'tool press' : 'saw'} about the new order`, at:posOfC(op) } : gusOnSaw() && S.order.qty ? { t:'Tell Gus about the new order: he\'ll run the saw', at:posOfC(gusOnSaw()) } : { t:'Stand at the saw to start the order', at:P.op }; }
   if (S.store + S.timber + S.feed === 0 && !S.delivery) return { t:'Out of timber! Order more in the office (Stock)', at:P.deskRing, alert:true };
   if (timberLow()) return { t:`Timber is running low (${S.store + S.timber + S.feed} planks). Order more in the office`, at:P.deskRing };
   if (S.order && S.order.ready && !hasRole('supervisor')) return { t:'Truck loaded. Sign the delivery note at the dock', at:P.drop };
@@ -6695,6 +6877,12 @@ function buildGuide(){
 }
 // the cash box's bottom edge, read at most twice a second (a read each frame forced a layout each frame)
 let mbY = 0, mbT = -9; function moneyBottom(){ if (T - mbT > .5 || T < mbT) { mbT = T; mbY = $('money').getBoundingClientRect().bottom; } return mbY; }
+// build 0.43: the top of the order cards' column: below every HUD panel that reaches into it. On a phone the chip row (clock,
+// crew, jobs, issues) wraps full width under the cash panel, so the cards start under the chips there, not over them
+let rcY = 0, rcT = -9; function rightColTop(){ if (!(T - rcT > .5 || T < rcT)) return rcY; rcT = T;
+  const L = innerWidth - Math.max(12, 0) - 150 - 6; let y = $('money').getBoundingClientRect().bottom;
+  for (const e of [...($('chips') ? $('chips').children : []), $('lvl'), $('obj')]) { if (!e || e.hidden || e.offsetParent === null) continue; const q = e.getBoundingClientRect(); if (q.width && q.height && q.right > L && q.top < innerHeight * .5) y = Math.max(y, q.bottom); }
+  return rcY = y; }
 // The way to the next job (reference: an arcade-idle guide). A dashed orange trail on the ground follows the real walking
 // route from the owner to the target and flows towards it; a ring pulses at the target and the arrow bobs over it; when the
 // target is off the screen a round arrow at the edge of the screen points the way. Red for an alert, orange otherwise.
@@ -6950,7 +7138,7 @@ function updateLabels(){
     for (const [id, c] of folk) if (c.o.visible) lab('folk' + id, `<div class="tagw"><span class="lv" style="background:${PEOPLE[id].bg};color:#1b1408">${S.met[id] ? PEOPLE[id].name.split(' ')[0] : '!'}</span><span>${PEOPLE[id].role}</span></div>`, c.o.position.x, 1.72, c.o.position.z);
     for (const id of Object.keys(PLOTS)) { const p = S.plots[id], pl = PLOTS[id];
       if (p.st === 1 || p.st === 2) lab('plot' + id, `<div class="mtag"><b>${pl.name}: ${p.st === 1 ? 'council permit' : 'site work'}</b>${p.st === 1 ? `${Math.max(0, Math.ceil(p.permit - p.t))} s` : `${Math.floor(p.t / ACT_TIMERS.site * 100)}%`}</div>`, pl.sign[0], 2.3, pl.sign[1]);
-      else if (p.st === 0 && S.level >= pl.lv && S.tutDone) lab('plot' + id, `<div class="pad"><b>For sale</b>${fmt(pl.price)} · stand here</div>`, pl.ring[0], .35, pl.ring[1] + .5); }
+      else if (p.st === 0 && S.level >= pl.lv && S.tutDone) { if (pl.ring) lab('plot' + id, `<div class="pad"><b>For sale</b>${fmt(pl.price)} · stand here</div>`, pl.ring[0], .35, pl.ring[1] + .5); else lab('plot' + id, `<div class="mtag"><b>For sale: ${pl.name}</b>${fmt(pl.price)} · offers in the office</div>`, pl.sign[0], 2.3, pl.sign[1]); } }
     for (const c of [...staffObj.values(), ...temps]) { if (!c.o.visible) continue; const [i] = statusOf(c), st = c.st, ready = st.id > 0 && xpReady(st);
       lab('s' + st.id, `<div class="tagw ${c.state === 'slack' ? 'bad' : ''}"><span class="lv ${ready ? 'ready' : ''}"${ready ? '' : ` style="background:${ROLE[st.role].col.suit};color:#ece6d9"`}>${st.id > 0 ? 'LV' + st.lv : 'HIRE'}</span>${icon(i, STATUS_COL[i] || '#e8ab2c')}<span>${st.name}</span>${c.zone ? '<span class="zone">+15%</span>' : ''}</div>`,
         c.o.position.x, 1.62 + carryTop(c), c.o.position.z); }
@@ -7543,7 +7731,7 @@ function buildTracks(){ if (TRACKS) return; const g = new THREE.CircleGeometry(1
   const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < TRACK_N; i++) TRACKS.setMatrixAt(i, z); world.add(TRACKS); }
 const trackM = new THREE.Matrix4(), trackQ = new THREE.Quaternion(), trackP = new THREE.Vector3(), trackS = new THREE.Vector3(), trackY = new THREE.Vector3(0, 1, 0);
 function trackPrint(x, z, yaw, len, wid){ if (!TRACKS) return; if ((M.roofList || []).some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3])) return;   // no snow under a roof
-  if ((S.wx && S.wx.cleared || 0) > .6 && x > SITE.x0 && x < SITE.x1 && z > SITE.z0 && z < SITE.z1) return;   // the yard shovelled clear
+  if (clearAt(x, z) > .6) return;   // shovelled clear (build 0.43: where the blade went)
   const i = trackI = (trackI + 1) % TRACK_N, u = TRACKS.userData; u.t[i] = T; u.s[i * 3] = len; u.s[i * 3 + 1] = wid; u.s[i * 3 + 2] = yaw;
   TRACKS.setMatrixAt(i, trackM.compose(trackP.set(x, .018, z), trackQ.setFromAxisAngle(trackY, yaw), trackS.set(len, 1, wid))); TRACKS.instanceMatrix.needsUpdate = true; }
 function updateTracks(){ if (!TRACKS) return; const u = TRACKS.userData, lying = snowLying(); let dirty = false;
@@ -8114,7 +8302,8 @@ const carYield = path => { const y = roadYield(M.car.position, path, CAR.s, path
 // on foot, as yard hands would, and let the car by (never pushed: a step on their own path)
 function carGiveWay(){ const m = M.car;
   for (const c of [...staffObj.values(), ...folk.values()]) { if (!c.o.visible || c.gone || c.seated || c.giveWayT > T) continue; const p = c.o.position;
-    if (!inFoot(m, p.x, p.z, 3.2, 3.2, 1.6) && !carLane(p.x, p.z)) continue; const e = stepAside(c, m, false); if (!e) continue; e.hold = 4;
+    if (!inFoot(m, p.x, p.z, 3.2, 3.2, 1.6) && !carLane(p.x, p.z)) continue; if (crossZone(p.x, p.z)) continue;   // at a crossing the walker has the right of way: never asked off the zebra into the road
+    const e = stepAside(c, m, false); if (!e) continue; e.hold = 4;
     const g = c.goal || (c.path && c.path.length ? c.path[c.path.length - 1] : [p.x, p.z]); c.path = [e, ...findPath(e[0], e[1], g[0], g[1])]; c.wd = null; c.giveWayT = T + 4; } }
 // the lorry gateway (both bays' mouths, the gate and the road in front of it) holds one moving vehicle at a time: the car,
 // a lorry or the flatbed. The others wait outside it, on the road or in their bay; whoever holds it goes on, so two
@@ -8151,24 +8340,28 @@ function otherVehicles(V){ const out = [];
 // side (1.4 m for a lorry), and, coming along the road towards the main gate's mouth, waits short of it while anybody
 // is there (people step in and out of the yard at that spot)
 function roadYield(a, path, s, look, V){
-  if (!gateFree(V, path, s, look)) { V.yieldT = T; V.queueFor = 'gate'; return true; }
+  if (!gateFree(V, path, s, look)) { V.yieldT = T; V.queueFor = 'gate'; V.yieldFor = null; V.crossSince = null; return true; }
   const ahead = pathAt(path, Math.min(path.len, s + look)), bx = ahead.x - a.x, bz = ahead.z - a.z, L2 = bx * bx + bz * bz || 1, half = V === CAR ? .75 : 1.2;   // half its width (the car's own: it stops only for somebody in its swept path, 1.0 m from its centre line, never for one standing clear beside it); a person's width is added below
   const people = [...staffObj.values(), ...folk.values(), ...(walker ? [walker.c] : []), ...(V !== CAR && owner && owner.o.visible ? [owner] : [])];   // Bolt keeps out of the lorries' and the car's way himself (boltDodge)
   const east = bx > 0, front = a.x + (east ? 1 : -1) * (V === CAR ? 2.2 : 4.2);
   const nearGate = a.z > 13.4 && (east ? front > -3 && front < 2.6 : front < 13 && front > 7.4);
-  if (nearGate && people.some(c => c.o.visible && !c.gone && c.o.position.x > 2.2 && c.o.position.x < 7.8 && c.o.position.z > 13.4 && c.o.position.z < 18.9)) { V.yieldT = T; return true; }
+  const kerbed = c => c.kerbFor === V && c.kerbT > T && !onCarriage(c.o.position.z);   // letting this vehicle go first, on the pavement
+  const at = (x0, x1) => people.filter(c => c.o.visible && !c.gone && c.o.position.x > x0 && c.o.position.x < x1 && c.o.position.z > 13.4 && c.o.position.z < 18.9 && !kerbed(c));
+  const crossing = list => { V.yieldT = T; V.yieldFor = list; if (V.crossSince == null) V.crossSince = T; return true; };
+  if (nearGate) { const w = at(2.2, 7.8); if (w.length) return crossing(w); }
   // the works zebra (level 5): anybody on it, or stepping off the kerb onto it, and the vehicle stops short of it
   const near2 = !!M.zebra2 && a.z > 13.4 && (east ? front > XC2 - 5.5 && front < XC2 + 1 : front < XC2 + 5.5 && front > XC2 - 1);
-  if (near2 && people.some(c => c.o.visible && !c.gone && c.o.position.x > XC2 - 1 && c.o.position.x < XC2 + 1 && c.o.position.z > 13.4 && c.o.position.z < 18.9)) { V.yieldT = T; return true; }
+  if (near2) { const w = at(XC2 - 1, XC2 + 1); if (w.length) return crossing(w); }
+  V.crossSince = null;
   // another vehicle in the way along its path (the car stopped at the gate, a lorry in front): stop behind it
   const own = V === CAR ? 2.0 : 3.3, ownHalf = V === CAR ? .85 : 1.15;   // a vehicle in the other lane, going the other way, passes
   for (const [W, m, back, front, wh] of otherVehicles(V)) { const still = W.queueFor === 'gate' && gateHolder === V, pad = still ? .15 : .8;   // waiting for us to clear the gateway: it will not move
     for (let k = 1; k <= 6; k++) { const q = pathAt(path, Math.min(path.len, s + own * Math.sign(look) + (look - own) * k / 6));
-      if (inFoot(m, q.x, q.z, back + pad, front + pad, wh + ownHalf - (still ? .2 : 0))) { V.yieldT = T; V.queueFor = W; return true; } } }
+      if (inFoot(m, q.x, q.z, back + pad, front + pad, wh + ownHalf - (still ? .2 : 0))) { V.yieldT = T; V.queueFor = W; V.yieldFor = null; return true; } } }
   V.queueFor = null;
   for (const c of people) { if (!c.o.visible || c.gone) continue; const px = c.o.position.x - a.x, pz = c.o.position.z - a.z, t = clamp((px * bx + pz * bz) / L2, 0, 1);
-    if (Math.hypot(px - bx * t, pz - bz * t) < half + .25) { V.yieldT = T; if (!V.honk || T - V.honk > 4) { V.honk = T; sfxAt('horn', a.x, a.z, .25); } return true; } }
-  return false;
+    if (Math.hypot(px - bx * t, pz - bz * t) < half + .25) { V.yieldT = T; V.yieldFor = [c]; if (!V.honk || T - V.honk > 4) { V.honk = T; sfxAt('horn', a.x, a.z, .25); } return true; } }
+  V.yieldFor = null; return false;
 }
 // ---- grandad's car (build 0.35): a 1970s four-door saloon, built here in three.js --------------------------------------
 // Burgundy paint under a clear coat, a cream vinyl roof, chrome bumpers and trim, four round headlamps, see-through glass
@@ -8719,21 +8912,21 @@ function snowPatch(){
     for (const m of ms) { if (!m || m.userData.snow || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial) || m.transparent && m.opacity < .9) continue;
       bb.setFromObject(o); const yard = !!o.userData.frontagePad || bb.max.y < .08 && bb.min.x > site[0] - 30 && (bb.max.x - bb.min.x) * (bb.max.z - bb.min.z) > 3 && (bb.min.x + bb.max.x) / 2 > site[0] && (bb.min.x + bb.max.x) / 2 < site[2] && (bb.min.z + bb.max.z) / 2 > site[1] && (bb.min.z + bb.max.z) / 2 < site[3];
       m.userData.snow = yard ? 'y' : 'a'; const U = yard ? SNOW_YARD : SNOW_U;
-      m.onBeforeCompile = sh => { sh.uniforms.uSnow = U; sh.uniforms.uRoofR = ROOF_R; sh.uniforms.uRoofY = ROOF_Y; sh.uniforms.uRoofN = ROOF_N;
+      m.onBeforeCompile = sh => { sh.uniforms.uSnow = U; sh.uniforms.uRoofR = ROOF_R; sh.uniforms.uRoofY = ROOF_Y; sh.uniforms.uRoofN = ROOF_N; sh.uniforms.uClr = CLR_U; sh.uniforms.uClrB = CLR_B;
         sh.vertexShader = 'varying vec3 vSnowW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  { vec4 sw = vec4(transformed, 1.0);\n  #ifdef USE_INSTANCING\n  sw = instanceMatrix * sw;\n  #endif\n  vSnowW = (modelMatrix * sw).xyz; }');
-        sh.fragmentShader = 'uniform float uSnow;\nuniform vec4 uRoofR[' + ROOF_MAX + '];\nuniform float uRoofY[' + ROOF_MAX + '];\nuniform int uRoofN;\nvarying vec3 vSnowW;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float k = uSnow * smoothstep(0.42, 0.8, dot(normal, upV));\n    if (k > 0.0) for (int i = 0; i < ' + ROOF_MAX + '; i++) { if (i >= uRoofN) break; vec4 r = uRoofR[i]; if (vSnowW.x > r.x && vSnowW.x < r.z && vSnowW.z > r.y && vSnowW.z < r.w && vSnowW.y < uRoofY[i]) { k = 0.0; break; } }\n    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.96), k); }'); };
-      m.customProgramCacheKey = () => 'snow2-' + m.userData.snow; m.needsUpdate = true; } });
+        sh.fragmentShader = 'uniform float uSnow;\nuniform sampler2D uClr;\nuniform vec4 uClrB;\nuniform vec4 uRoofR[' + ROOF_MAX + '];\nuniform float uRoofY[' + ROOF_MAX + '];\nuniform int uRoofN;\nvarying vec3 vSnowW;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  { vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float k = uSnow * smoothstep(0.42, 0.8, dot(normal, upV));\n    if (k > 0.0) for (int i = 0; i < ' + ROOF_MAX + '; i++) { if (i >= uRoofN) break; vec4 r = uRoofR[i]; if (vSnowW.x > r.x && vSnowW.x < r.z && vSnowW.z > r.y && vSnowW.z < r.w && vSnowW.y < uRoofY[i]) { k = 0.0; break; } }\n' + (yard ? '    k *= 1.0 - texture2D(uClr, (vSnowW.xz - uClrB.xy) * uClrB.zw).r * 0.93;\n' : '') + '    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.96), k); }'); };
+      m.customProgramCacheKey = () => 'snow3-' + m.userData.snow; m.needsUpdate = true; } });
 }
 const SNOW_N = 1100; let snowFx = null, snowPatchT = -9;
 function updateSnow(dt){
   const W = S.wx ||= {}, fall = snowFall(), winter = seasonOf() === 'winter';
   W.lying = clamp((W.lying || 0) + (fall > .2 ? dt * fall / 90 : -dt / (winter ? 2400 : 300)), 0, 1);
   // the crew shovel the yard from seven on a snowy morning; fresh snow covers it again
-  if (dayMin() < 2) W.cleared = 0; if (S.tutDone && !(S.day && S.day.closing) && S.staff.length) W.cleared = clamp((W.cleared || 0) + dt / 140 - (fall > .6 ? dt / 300 : 0), 0, 1);
+  // build 0.43: the yard is cleared where the crew (and the owner) push a shovel, nowhere else: see the cleared map by updateShovels
   // anything built since (new crew, a machine, a shed) takes the snow patch within a few seconds, snow or not, so the first
   // snowfall never recompiles; the roofs are measured again while snow lies
   if (T - snowPatchT > 4) { snowPatchT = T; if (W.lying > .02 || (W.hailLying || 0) > .02) findRoofs(); snowPatch(); }
-  SNOW_U.value = W.lying * .95; SNOW_YARD.value = W.lying * .9 * (1 - (W.cleared || 0) * .85);
+  SNOW_U.value = W.lying * .95; SNOW_YARD.value = W.lying * .9;
   // the morning grit: the grit bin's lanes are done at seven on an icy day
   if (S.restored.grit && wxK('ice') > .5 && W.gritted !== dayNo() && dayMin() < 30) { W.gritted = dayNo(); toast('Icy morning: the crew grits the lanes from the grit bin.', ''); }
   // falling flakes: one points cloud round the camera's view, drifting
@@ -8931,7 +9124,7 @@ function updateHud(dt){
     const short = od.qty - od.cut - (S.store + S.timber + S.feed + timberInHands()) - (S.delivery && S.delivery.kind !== 'steel' ? S.delivery.left : 0);
     const shortP = (od.pq || 0) - (od.pcut || 0) - steelPipes();
     const hold = od.ready ? (truck.state === 'docked' ? 'Ready: sign at the dock' : 'Truck arriving')
-      : !od.briefed ? (hasRole('supervisor') ? 'Supervisor taking the order' : orderOp(od) ? `Brief ${orderOp(od).st.name}` : gusOnSaw() && od.qty ? 'Tell Gus' : 'Stand at the saw')
+      : !od.briefed ? (hasRole('supervisor') ? supOrderShort() : orderOp(od) ? `Brief ${orderOp(od).st.name}` : gusOnSaw() && od.qty ? 'Tell Gus' : 'Stand at the saw')
       : short > 0 ? `Short of timber: order ${short} more planks`
       : shortP > 0 ? `Short of steel: order ${Math.ceil(shortP / COIL_PIPES)} more coils`
       : od.cut < od.qty && !sawOn ? `Saw: ${sawReason().label[2].toLowerCase()}`
@@ -8940,19 +9133,19 @@ function updateHud(dt){
       : od.cut < od.qty || (od.pcut || 0) < (od.pq || 0) || (od.tcut || 0) < (od.tq || 0) ? (overloaded() ? 'Making: slowed by the generator' : 'Making') : truck.state !== 'docked' ? (S.lv2.wh >= 2 ? 'Covered: waiting for the truck' : 'Waiting for the truck') : [...staffObj.values()].some(c => c.state === 'toWhTake' || c.state === 'takeWh') ? 'Loading from the warehouse' : 'Loading the truck';
     const made = [od.qty ? `Cut ${od.cut}/${od.qty}` : '', od.pq ? `Pipes ${od.pcut || 0}/${od.pq}` : '', od.tq ? `Tools ${od.tcut || 0}/${od.tq}` : ''].filter(Boolean).join(' · ');
     tk.innerHTML = `<div class="h"><span>${od.terms === 'rush' ? '<b class="rush">RUSH</b> ' : od.terms === 'bulk' ? 'BULK · ' : ''}ORDER #${od.id}</span><span>${od.nodl ? 'NO DEADLINE' : late ? 'LATE' : 'DUE ' + dueAt(left).toUpperCase()}</span></div><div class="q">${[od.qty ? `${S.bed} / ${od.qty} crates` : '', od.pq ? `${S.pbed} / ${od.pq} pipes` : '', od.tq ? `${S.tbed} / ${od.tq} tools` : ''].filter(Boolean).join('<br>')}</div><div class="pay">${fmt(od.pay)}${late ? ' · half pay' : ''}</div><div class="st">${made} · ${hold}</div><div class="tb"><i style="width:${clamp(left / od.deadline, 0, 1) * 100}%"></i></div>`;
-    tk.style.top = (moneyBottom() + 8) + 'px';
+    tk.style.top = (rightColTop() + 8) + 'px';
   } else tk.hidden = true;
   const tk2 = $('ticket2'), o2 = S.level >= 5 ? S.order2 : null;
   if (o2) { tk2.hidden = false; const left = o2.deadline - o2.time, late = left < 0, sh = short2(); tk2.classList.toggle('late', late);
     const hold = o2.ready ? (hasRole('supervisor') ? 'Ready: supervisor signs' : 'Ready: sign at dock 2') : truckB.state !== 'docked' ? (o2.lateBy && truckB.state === 'away' ? `Truck held up: ${truckWait(truckB, o2)} s` : 'Truck on its way') : !staffOf('loader').length ? 'Hire a loader' : sh ? `Waiting for stock: ${sh}${mill2On ? ' (second mill forming)' : S.l5.coil2 + S.l5.coilLeft2 <= 0 ? (S.coils > 0 ? ' (a coil on its way)' : ' (no steel: order coils)') : ''}` : [...staffObj.values()].some(c => ['toWhTake2', 'takeWh2'].includes(c.state)) ? 'Loading from the warehouse' : 'Loading up the ramp';
     tk2.innerHTML = `<div class="h"><span>${o2.rush ? '<b class="rush">RUSH</b> ' : ''}DOCK 2 · #${o2.id}</span><span>${late ? 'LATE' : 'DUE ' + dueAt(left).toUpperCase()}</span></div><div class="q">${[o2.qty ? `${o2.l.c}/${o2.qty} crates` : '', o2.pq ? `${o2.l.p}/${o2.pq} pipes` : '', o2.tq ? `${o2.l.t}/${o2.tq} tools` : ''].filter(Boolean).join(' · ')}</div><div class="pay">${fmt(o2.pay)}${late ? ' · half pay' : ''}</div><div class="st">From stock · ${hold}</div><div class="tb"><i style="width:${clamp(left / o2.deadline, 0, 1) * 100}%"></i></div>`;
-    if (!(T - (tk2._t || -9) < .5)) { tk2._t = T; tk2.style.top = ((tk.hidden ? moneyBottom() : tk.getBoundingClientRect().bottom) + 8) + 'px'; }
+    if (!(T - (tk2._t || -9) < .5)) { tk2._t = T; tk2.style.top = ((tk.hidden ? rightColTop() : tk.getBoundingClientRect().bottom) + 8) + 'px'; }
   } else tk2.hidden = true;
   const cc = $('callc');
   if (S.call && !officeOpen) { const c = S.call, h = `<div class="ch">${icon('phone', '#fff')}<div><span class="k">INCOMING CALL</span><b>${c.client}</b></div></div><div class="d">${c.dock === 2 ? (c.rush ? 'RUSH · dock 2 · ' : 'Dock 2 · ') : ''}${describe(c)} · ${fmt(c.pay)} · due ${dueAt(c.deadline)}</div><div class="go">Tap to answer</div>`;
     if (cc._h !== h) { cc.innerHTML = h; cc._h = h; } cc.hidden = false;
     // where the slip sits is measured twice a second, not every frame: measuring right after the HUD's writes forced a full layout each frame (the stutter when the phone rang)
-    if (!(T - (cc._t || -9) < .5) || cc._wasHidden) { cc._t = T; cc.style.top = (Math.max($('money').getBoundingClientRect().bottom, tk.hidden ? 0 : tk.getBoundingClientRect().bottom, $('ticket2').hidden ? 0 : $('ticket2').getBoundingClientRect().bottom) + 8) + 'px'; } cc._wasHidden = false; }
+    if (!(T - (cc._t || -9) < .5) || cc._wasHidden) { cc._t = T; cc.style.top = (Math.max(rightColTop(), tk.hidden ? 0 : tk.getBoundingClientRect().bottom, $('ticket2').hidden ? 0 : $('ticket2').getBoundingClientRect().bottom) + 8) + 'px'; } cc._wasHidden = false; }
   else { cc.hidden = true; cc._wasHidden = true; }
   // power strip under the cash box
   const pw = $('pw'), pwh = `${icon('bolt', powerOn() ? '#e8ab2c' : '#ff8f80')}<span>${powerOn() ? (mainsUp() ? `Mains ${Math.round(load() / supplyKW() * 100)}%` : suppliesFree() ? `${Math.round(load() / genKW() * 100)}% load` : `${Math.round(S.power.fuel)}%`) : 'OFF'}</span>${S.faults.length ? `<i class="fdot">${S.faults.length}</i>` : ''}`;
@@ -9975,7 +10168,7 @@ function stepInner(dt){
   T += dt; S.time += dt; if (proTail) proTailStep(dt);
   for (const m of mixers) m.update(dt);
   if (!officeOpen && !trip) { updateOwner(dt); updateCarDoor(); } else target = null;
-  healthCheck(dt); trolleyWatch(); updateFacilities(dt); updateSupplier(dt); updateGenerator(dt); updateFaults(dt); updateStall(dt); selfFeed(dt); coilSelfFeed(dt); updatePlots(dt); updateAbel(dt); updateRusty(dt); updateCornerFolk(dt); solidProps(); updateSaw(dt); updateSaw2(dt); updateForklift(dt); updateStall4(dt); updatePipeMill(dt); updateToolPress(dt); updateBuilder(dt); updateLevel3(dt); updateLevel5(dt); updateLevel6(dt); updateLevel7(dt); updateLevel8(dt); updatePolish(dt); updateReorder(); updateLowLoaders(dt); if (AC && MASTER) MASTER.gain.value = S.fxVol ?? 1; updateTruck(dt); updateTrip(dt); updateCarFx(dt); carTip(); updateDay(dt); updateTarget(); updateEvents(dt); updateWalkin(dt); updateStaff(dt); updateGus(dt); updateBolt(dt); updateTracks(); updateVeraVisit(dt); updateMains(dt); updateDock(dt); updateZoneRing(dt); updateContractors(dt); updateFlights(dt); syncCarry(); updateTutorial(dt); updateFx(dt);
+  healthCheck(dt); trolleyWatch(); updateFacilities(dt); updateSupplier(dt); updateGenerator(dt); updateFaults(dt); updateStall(dt); selfFeed(dt); coilSelfFeed(dt); updatePlots(dt); updateAbel(dt); updateRusty(dt); updateCornerFolk(dt); solidProps(); updateSaw(dt); updateSaw2(dt); updateForklift(dt); updateStall4(dt); updatePipeMill(dt); updateToolPress(dt); updateBuilder(dt); updateLevel3(dt); updateLevel5(dt); updateLevel6(dt); updateLevel7(dt); updateLevel8(dt); updatePolish(dt); updateReorder(); updateLowLoaders(dt); if (AC && MASTER) MASTER.gain.value = S.fxVol ?? 1; updateTruck(dt); updateTrip(dt); updateCarFx(dt); carTip(); updateDay(dt); updateTarget(); updateEvents(dt); updateWalkin(dt); updateStaff(dt); updateGus(dt); updateBolt(dt); updateTracks(); updateVeraVisit(dt); updateMains(dt); updateDock(dt); updateZoneRing(dt); updateContractors(dt); updateFlights(dt); syncCarry(); pipeTurns(dt); updateTutorial(dt); updateFx(dt);
   forkBodies(dt);
   saveT += dt; if (saveT > 8) { saveT = 0; save(); }
   // the charter is checked every game second as well as on the events that usually finish it: a line can also tick over on a
@@ -10045,7 +10238,7 @@ async function boot(){
   // (build 0.42: a new game opens on the film, which shows the letter in the office desk and ends with the phone ringing)
   if (!S.letter) { if (!(proOn && proStart(false))) { if (PROB) { scene.remove(PROB.root); proDispose(PROB.root); PROB = null; } S.letter = true; story({ kind:'letter' }); meet('gus'); save(); } }
   else { loginCalendar(); restoreNight(); }
-  window.__iv = { PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
+  window.__iv = { PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
     COL, NAV, findPath, get PRO(){ return PRO; }, get PROB(){ return PROB; }, get proTail(){ return proTail; }, proStart, proSkip, proTap, proWanted, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
 }
 boot().catch(e => { $('loading').innerHTML = `<div style="padding:24px;color:#aab0b7">The workshop could not load: ${e.message}</div>`; console.error(e); });

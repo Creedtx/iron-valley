@@ -67,10 +67,10 @@ check(await run(60, '[...v.staffObj.values()].some(c => c.zone)') < 60, 'an oper
 // 5. Rusty's stall: a spare part for $30
 const parts0 = await ev(() => { const v = window.__iv; v.S.parts = 0; v.syncParts && v.syncParts(); v.owner.o.position.set(v.P.stallRing[0], 0, v.P.stallRing[1]); return v.S.parts; });
 check(await run(10, 'S.parts > 0') < 10, 'standing at Rusty\'s stall buys a spare part');
-// 6. the road frontage: the council's notice is inside the fence; standing at it opens the deal
-await ev(() => { const v = window.__iv; v.owner.o.position.set(...[v.PLOTS.road.ring[0], 0, v.PLOTS.road.ring[1]]); });
-check(await ev(() => { const r = window.__iv.PLOTS.road.ring; return r[1] < 12.2 && r[0] < 23.7; }), 'the road-frontage notice is inside the fence (the owner can reach it)');
-check(await run(8, 'v.cardOpen') < 8 || await ev(() => window.__iv.cardOpen), 'standing at it opens the council\'s deal');
+// 6. the road frontage (build 0.43): the plot is across Mill Road, so its board stands there and the offer is made in the office
+check(await ev(() => { const v = window.__iv, pl = v.PLOTS.road; return !pl.ring && pl.sign[1] > v.ROAD_Z + 1.4 && v.M.roadSign.position.z > v.ROAD_Z + 1.4; }), 'the road-frontage sale board stands on the plot across Mill Road');
+await ev(() => { const v = window.__iv; v.openOffice('town'); const bt = document.querySelector('[data-deal="road"]'); if (bt) bt.click(); });
+check(await ev(() => !!document.querySelector('#story:not([hidden])') || window.__iv.cardOpen), 'the council\'s deal opens from the office (Town)');
 await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); v.owner.o.position.set(v.P.deskRing[0], 0, v.P.deskRing[1]); });
 // 7. the mixed order counts for the charter
 check(await run(2400, 'S.lv4.mixed3 >= 1') < 2400 || await ev(() => window.__iv.S.lv4.mixed3 >= 1), 'a mixed order of crates, pipes and tools is delivered (charter)');

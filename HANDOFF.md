@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (9 Dec 2026, build 0.42a, Bible v2.0, Act II done, the opening film)
+# Handover: where Iron Valley stands (10 Dec 2026, build 0.43, Bible v2.0, Act II done, the opening film)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,37 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.43: eight bugs from a player's Level 4 and 5 play on the phone (test: `node tools/fixes052.mjs <url> l4|l5`)
+1. **Road frontage across Mill Road.** The plot is south of the road, so its sale board (`PLOTS.road.sign` [22.4, 18.75])
+   and the "site work" banner stand there, and it has no ring inside our fence (`ring:null, office:true`): the offer is made
+   in the office (Town tab, `data-deal`). Big Tom's man (`plotBuilder()`) is set down on the far verge (`from`) and works at
+   `work`; at Level 4 the site work gravels and pegs the plot itself (`M.roadGravel`), hidden at Level 5.
+2. **Level 5's corner plot goods gate.** `GATE5` [13.95, 16.95]: two heavy steel leaves, 2.6 m between the posts (was a
+   0.6 m wicket). Mill 2 moved back (`P.mill2` [15.5, 22.0]) with a clear apron; its coil spot, rack and fix spot moved with it.
+   Pipes carried by hand turn lengthwise onto the shoulder through any tight gap, everywhere (`pipeTurns()`, looking 0.3 and
+   0.9 m ahead). layout_lint has new L5 zones: 'plot goods gate', 'mill 2 apron', 'works zebra'.
+3. **Order cards on a phone.** They start below every HUD panel that reaches into their column (`rightColTop()`): on a phone
+   the chip row (clock, crew, Jobs, issues) wraps under the cash panel and the cards used to cover its right end.
+4. **The supervisor always takes the order.** The new order is planned again from the facts every time they are between jobs
+   (not heard -> to the owner or Gus; heard but not briefed -> to the operator; no operator -> the supervisor starts it), so a
+   break, the lunch whistle or a chat after hearing it can no longer leave it "met" but never briefed. A supervisor being
+   shown their post hears it at once; the owner can walk up and hand it over; within 2.6 m they talk across when they cannot
+   get closer. The HUD says when the supervisor is on a break (`supOrderNote()`, `supOrderShort()`).
+5. **The forklift with a load nobody wants** (its order went out without it, warehouse full) waits 6 s at the ramp foot, then
+   sets the crates back on saw 2's pallet (planks back in the store): states `toPutBack`/`putBack`. Every forklift state has a
+   label now (it said "Driving" for any state it did not know).
+6. **Snow shovelling that shows.** A real shovel (blade flat on the ground 0.6 m ahead, shaft back up to the hands, D-grip:
+   `shovelMesh()`/`poseShovel()`). The yard's snow has a cleared map (`CLR`, 2 cells a metre, a DataTexture the yard ground's
+   snow shader reads): a blade takes the snow off a 1 m strip and each bladeful is thrown to the lane's edge, where it heaps
+   up (`heaps`, melting with the snow). Lanes are the real routes (gate-dock, gate-workshop, workshop-dock, dock-warehouse,
+   the car's bay, dock 2) cut into 4 m stints (`snowLanes()`); a loader or helper with nothing else to do takes one
+   (`loaderTask` -> 'shovel', states `toShovel`/`shovelling`), a real job always first. The owner clears wherever they push a shovel.
+   Hard snowfall covers the lanes again. The yard no longer clears by itself (`S.wx.cleared` is now the lanes' cleared share).
+7. **The owner loads dock 2's lorry by hand** (pipes, at `P.drop2`), and picks pipes up at mill 2's rack for it.
+8. **The car and the works zebra.** The car waited for walkers on the zebra while they waited for the car. Now whoever a
+   vehicle is waiting for never waits for it (`V.yieldFor`, `waitsOn()`), a stream of walkers cannot starve it (after 4 s the
+   ones still on the kerb let it by: `kerbCourtesy()`), and `carGiveWay()` never sends a walker off the zebra into the road.
 
 ## Build 0.42a: a finished charter always opens the next level (a player's report: Level 3 did not open after Level 2)
 - The charter was checked only on certain events (a lorry signed off, the takings collected, a hire, a build finished). A
