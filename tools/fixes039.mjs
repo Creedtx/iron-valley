@@ -25,7 +25,7 @@ const r0 = await ev(async () => { const v = window.__iv, S = v.S; while (v.cardO
 console.log('crane', JSON.stringify(r0)); check(r0.st === 'rig' && r0.col, 'the crane stands rigged in the main gateway');
 // with the crane rigged, the frontage across Mill Road is still reachable both ways (the works zebra), never on a line through the fence
 const pr = await ev(() => { const v = window.__iv, f = n => +n.toFixed(1), out = [];
-  for (const [a, b] of [[[13.8, 19.9], [10, 3.2]], [[14.6, 11.9], [15.6, 21.9]], [[22.4, 19.8], [22.4, 7.1]], [[13.0, 26.0], [15.0, 24.4]], [[14.2, 13.1], [13.6, 3.6]]]) {
+  for (const [a, b] of [[[13.8, 19.9], [10, 3.2]], [[14.6, 11.9], [15.5, 20.3]], [[22.4, 19.8], [22.4, 7.1]], [[13.0, 26.0], [15.0, 24.4]], [[14.2, 13.1], [13.6, 3.6]]]) {
     const path = v.findPath(a[0], a[1], b[0], b[1]); let x = a[0], z = a[1], hit = null;
     for (const q of path) { const n = Math.ceil(Math.hypot(q[0] - x, q[1] - z) / .05); for (let k = 1; k < n && !hit; k++) { const w = v.wallAt(x + (q[0] - x) * k / n, z + (q[1] - z) * k / n); if (w) hit = w; } x = q[0]; z = q[1]; }
     out.push({ a, b, n:path.length, hit, path:path.map(q => q.map(f)) }); }
@@ -38,7 +38,7 @@ const r1 = await ev(async () => { const v = window.__iv, S = v.S; v.knockOff(v.d
   while ((S.day.closing || v.dayNo() === d0) && n++ < 20000) { if (v.cardOpen) v.nextCard(); window.__hold(); v.step(.1); if (v.gateShut() && !window.__rebuilt) { window.__rebuilt = true; v.rebuildNav(); }   /* the map rebuilt at night, gates shut */ if (n % 200 === 0) await new Promise(r => setTimeout(r, 0)); }
   return { min:Math.round(v.dayMin()), crane:v.COLKEYS().includes('crane'), q:[...v.staffObj.values()].map(c => [c.st.name, +c.o.position.x.toFixed(1), +c.o.position.z.toFixed(1)]) }; });
 console.log('morning', JSON.stringify(r1)); check(r1.crane && r1.min < 5, 'morning comes with the crane still in the gateway');
-const pm = await ev(() => { const v = window.__iv; return [[[13.8, 19.9], [10, 3.2]], [[14.6, 11.9], [15.6, 21.9]], [[22.4, 19.8], [22.4, 7.1]]].map(([a, b]) => v.findPath(a[0], a[1], b[0], b[1]).length); });
+const pm = await ev(() => { const v = window.__iv; return [[[13.8, 19.9], [10, 3.2]], [[14.6, 11.9], [15.5, 20.3]], [[22.4, 19.8], [22.4, 7.1]]].map(([a, b]) => v.findPath(a[0], a[1], b[0], b[1]).length); });
 check(pm.every(n => n > 1), `a map rebuilt while the gates were shut still links the yard and the frontage in the morning (${pm})`);
 check(r1.q.every(([, x, z]) => z > 13 && x > 12 && x < 21), 'the crew wait on the pavement by the works wicket, not at the blocked gate');
 // 90 s on: everybody is in through the wicket and at work, nobody against the fence, no walk planned through a wall
