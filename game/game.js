@@ -6562,13 +6562,18 @@ function syncHats(){ M.hats ||= {}; for (const [k, at, empty] of HAT_POSTS) { le
 // and never put down on somebody (a post appearing under a walker pushed him out the far side of it): with nobody within
 // .8 m, else it waits a moment
 const peopleNear = (x, z, r) => [owner, ...staffObj.values(), ...folk.values()].some(c => c && c.o && c.o.visible && !c.seated && Math.hypot(c.o.position.x - x, c.o.position.z - z) < r);
-function hatSpot(x, z){ const spots = Object.values(P).filter(q => Array.isArray(q) && q.length === 2 && typeof q[0] === 'number');
-  for (const [dx, dz] of [[.7, .5], [-.7, .5], [.7, -.5], [-.7, -.5], [.9, 0], [-.9, 0], [0, .9], [0, -.9], [1.1, .6], [-1.1, .6], [1.1, -.6], [-1.1, -.6]]) { const hx = x + dx, hz = z + dz;
+// Build 0.43: a ring 1.5 m out as well (mill 2, moved back from the plot's gate, has the coil stand, its rack and their aisles
+// round the operator's place), and when no place is clear of every way point, the one farthest from them, never on one.
+function hatSpot(x, z){ const spots = Object.values(P).filter(q => Array.isArray(q) && q.length === 2 && typeof q[0] === 'number'); let best = null, bd = 0;
+  for (const [dx, dz] of [[.7, .5], [-.7, .5], [.7, -.5], [-.7, -.5], [.9, 0], [-.9, 0], [0, .9], [0, -.9], [1.1, .6], [-1.1, .6], [1.1, -.6], [-1.1, -.6],
+      [.4, 1.5], [-.4, 1.5], [.4, -1.5], [-.4, -1.5], [1.5, .4], [-1.5, .4], [1.5, -.4], [-1.5, -.4]]) { const hx = x + dx, hz = z + dz;
     if ([...COL].some(([k, b]) => !k.startsWith('hat_') && hx > b[0] - .55 && hx < b[2] + .55 && hz > b[1] - .55 && hz < b[3] + .55)) continue;
     if (spots.some(q => Math.hypot(q[0] - hx, q[1] - hz) < .75)) continue;
     if (peopleNear(hx, hz, .8)) continue;
-    if (NAV.some(n => Math.hypot(n.x - hx, n.z - hz) < .9)) continue;   // nor on a walking route (the way points it runs by): the crew brushed past one in mill 2's aisle
+    const nd = NAV.reduce((m, n) => Math.min(m, Math.hypot(n.x - hx, n.z - hz)), 1e9);
+    if (nd < .9) { if (nd > bd) { bd = nd; best = [hx, hz]; } continue; }   // nor on a walking route (the way points it runs by): the crew brushed past one in mill 2's aisle
     return [hx, hz]; }
+  if (best) return best;
   return peopleNear(x + .7, z + .5, .8) ? null : [x + .7, z + .5]; }
 // ---- the crew dress for the weather: donkey jackets in the cold, oilskins in the rain, shirtsleeves in the heat ---------
 let dressK = '';
