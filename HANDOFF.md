@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (10 Dec 2026, build 0.43b, Bible v2.0, Act II done, the opening film)
+# Handover: where Iron Valley stands (11 Dec 2026, build 0.44: the HD crate machine pilot, behind a setting)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,40 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.44: HD machines pilot, the crate machine (test: `node tools/fixes054.mjs <url> [outDir]`)
+The user asked for much more realistic machines, especially as they upgrade. This is the pilot on one machine. **It is off
+unless the player turns it on** (office, Charter tab, Settings: "HD machines", or `?hd=1` / `?hd=0` in the address). Nothing
+replaces the current look until the user approves it.
+- **Model**: `blender/assets/saw_bench_hd.py` (built with `blender/ivlib/hdgeo.py`: angle iron, channel, tubes, hoses, belts
+  round real pulleys, bolts, mesh panels, sawdust heaps). Same line, same moving nodes and anchors as `saw_bench`, so every
+  walker, effect and badge lines up. Its parts follow the upgrades: `sN_` shows from step N, `xN_` only below it, `t2_`/`xt2_`
+  follow the tier 2 refit. 0: open belts, worn 24-tooth blade, old open motor, a plywood board over the drive, the cyclone's
+  hose loose and its bag split, a sawdust heap. 1: new belts, a TCT blade. 2: a blue TEFC motor, a yellow mesh guard.
+  3: the power feeder. 4: the duct and drum (the heap goes). 5: the twin nailer. 6: the walkway rail, an e-stop pull cord
+  and a stack light (red, amber, green: the lens for the machine's state lights).
+- **Bake** (`blender/ivlib/hd.py`): one UV atlas; Cycles bakes at 2048 (occlusion in two passes so the old and new parts do
+  not shade each other, edge wear, grime, a normal map with bevelled edges and wood grain); OpenCV cleans and packs them to
+  a mask (R occlusion, G wear, B grime) and a normal map. Vertex alpha says what each face is (1 livery paint, .5 metal,
+  0 other paint), so the whole machine is one material and about 27 draw calls (the old model: 30).
+- **Shader** (`hdWear()` in game.js): chipped paint, rust, grime and sawdust drawn from the mask plus world-space noise, by
+  condition (`S.cond.saw`: a service cleans it), upgrade step (the extraction takes the dust away) and tier (the makers'
+  1974 blue-grey `HD_LIVERY`, clean). New parts wear on their own, starting clean. Thresholds were set from the atlas's
+  own percentiles: a kept-up old machine chips on about 4% of its surface, a run-down one about 10%. The Blender previews
+  draw the same recipe.
+- **Snow**: `snowPatch()` used to replace every material's shader hook; it now keeps the HD hook and adds the snow on top
+  (a reserved word, `patch`, also broke the first shader: GLSL ES 3 reserves it).
+- No reflection map on the HD materials: it lit them with sky light the rest of the yard does not get.
+- **Cost**: `saw_bench_hd.glb` 397.7 KiB (the old model 103 KiB), fetched only when HD is on, so Level 1's first download
+  is unchanged (2,984 KiB). Maps 384 px (mask 66 KiB, normal 48 KiB, plates 26 KiB): 1024 px cost 230 KiB more and looked
+  the same on the phone at the closest zoom. In view at step 6, tier 2: 34 draw calls (old 30), 12,200 triangles (old 6,144),
+  about 3.6 MB of video memory for the three maps. `game/models.js` (the artifact build) grows to 2.6 MB with it inside.
+- `layout_lint ... l1` with `?hd=1`: the same list as before, except `sawFix` overlaps the machine's box by 0.59 m² (0.14 with
+  the old model). That is the rubber mat on the floor widening the box; nothing of the HD machine stands at body height
+  within reach of the spot (checked on its vertices).
+- `tools/optimize.mjs --hd mask normal` attaches the maps as WebP (EXT_texture_webp); `--px-*`, `--q-*`, `--uv-bits`,
+  `--pos-bits`. `tools/check_bundle.mjs` counts the HD file as a later download.
+- Next, if the user approves: the same for the pipe machine, the tool press, the generator, then the buildings and people.
 
 ## Build 0.43b: Level 6's tier 2 refits could not be found (a player's report; test: `node tools/fixes053.mjs <url> [outDir]`)
 - `refitHtml()` (the tier 2 refits and the service book) was written with Level 6 but never put in a tab: the objective said

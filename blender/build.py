@@ -21,8 +21,9 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 from ivlib import bake, export, render, scene  # noqa: E402
+from ivlib import hd as hdlib  # noqa: E402
 
-ORDER = ["saw_bench", "pipe_machine", "tool_press", "generator", "truck", "props", "env", "site", "yard", "facilities", "level2", "level3", "level4", "level5", "worker", "owner"]
+ORDER = ["saw_bench", "saw_bench_hd", "pipe_machine", "tool_press", "generator", "truck", "props", "env", "site", "yard", "facilities", "level2", "level3", "level4", "level5", "worker", "owner"]
 FILE_LIMIT_KIB = 400  # strategy doc: any single file under 400 KiB
 
 
@@ -47,8 +48,18 @@ def build_one(name, args):
         mats = scene.materials()
     root, meta = mod.build(mats)
     meshes = [o for o in root.children_recursive if o.type == "MESH"]
+    hd = meta.get("hd")
     if args.fast:
         bake.flat_color(meshes)
+    elif hd is not None:
+        # HD model: palette colour stays in the vertex colour, occlusion and wear go to a baked texture atlas;
+        # decal plates (dec_*) keep their own UVs and texture
+        bake.flat_color(meshes)
+        meta["hd_out"] = hdlib.bake_hd([o for o in meshes if "dec_" not in o.name],
+                                       os.path.join(args.out, "build", "hd"), name,
+                                       **{k: v for k, v in hd.items() if k != "encode"})
+        print(f"[iv] {name}: HD maps {meta['hd_out']['size']} px, atlas cover {meta['hd_out']['cover']:.0%}, "
+              f"{round(time.time() - t0, 1)} s", flush=True)
     else:
         bake.bake_ao(meshes, **meta.get("bake", {}))
     shots = []
@@ -61,8 +72,12 @@ def build_one(name, args):
             shots = [render.render_preview(meshes, os.path.join(rdir, f"{name}.png"))]
     if "before_export" in meta:
         meta["before_export"](root)
-    if not meta.get("uvs", False):
+    if "hd_out" in meta:
+        hdlib.one_material([o for o in meshes if "dec_" not in o.name], mats[0], mats[1])
+    if not meta.get("uvs", False) and "hd_out" not in meta:
         for o in meshes:
+            if "dec_" in o.name:                                     # decal plates keep their own UVs
+                continue
             while o.data.uv_layers:
                 o.data.uv_layers.remove(o.data.uv_layers[0])
     raw = export.export_glb(root, os.path.join(args.out, "build", "raw", f"{name}.glb"),
@@ -72,6 +87,10 @@ def build_one(name, args):
     cmd = ["node", os.path.join(args.out, "tools", "optimize.mjs"), raw, path]
     if not args.no_meshopt:
         cmd.append("--meshopt")
+    if "hd_out" in meta:
+        cmd += ["--hd", meta["hd_out"]["mask"], meta["hd_out"]["normal"]]
+        for k, v in meta["hd"].get("encode", {}).items():
+            cmd += [f"--{k}", str(v)]
     res = subprocess.run(cmd, capture_output=True, text=True)
     opt = json.loads(res.stdout.strip().splitlines()[-1]) if res.stdout.strip() else {}
     if res.returncode:
@@ -85,6 +104,8 @@ def build_one(name, args):
     rep = export.glb_report(path)
     rep["raw_kib"] = round(opt["inBytes"] / 1024, 1)
     rep["validator"] = {"errors": opt["errors"], "warnings": opt["warnings"]}
+    if opt.get("textures"):
+        rep["textures"] = opt["textures"]
     rep.update(name=name, kind=meta["kind"], budget_kib=meta["budget_kib"],
                seconds=round(time.time() - t0, 1), renders=[os.path.relpath(s, args.out) for s in shots])
     rep["ok"] = rep["kib"] <= meta["budget_kib"] and rep["kib"] <= FILE_LIMIT_KIB
