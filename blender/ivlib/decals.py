@@ -34,6 +34,7 @@ R = {
     "hands":    (512, 256, 704, 352),   # keep hands clear pictogram
     "air":      (704, 192, 832, 256),   # air line label
     "isolator": (832, 192, 1024, 256),  # isolator plate
+    "hv":       (704, 256, 1024, 384),  # high-voltage warning (drawn only when the text has one)
 }
 UV = {k: _uv(*v) for k, v in R.items()}
 
@@ -108,9 +109,24 @@ def _dial(cv2, img, rect, label, maxv, red_from, needle, ticks=10):
     cv2.circle(img, (cx, cy), 6, (30, 30, 30), -1, cv2.LINE_AA)
 
 
-def sheet(path, seed=7):
-    """Draw the sheet, write it as PNG, return the UV rects."""
+# what the plates say; the crate machine's by default, each model passes its own
+TEXT = {
+    "maker": ("CRATE LINE  TYPE CL-3", "No. 4417      1921"),
+    "danger": ("KEEP HANDS", "CLEAR OF BLADE"),
+    "rating": ("3 PHASE  415 V  50 Hz", "7.5 kW   2900 rpm", "TEFC  IP54  CLASS F", "No. 74-1186"),
+    "rating_old": ("3 PH  400 V  50 c/s", "5 HP   2850 r.p.m.", "S.P.D.P.", "No. 51-0302"),
+    "number": "M1",
+    "air": ("#1f5aa6", "#ffffff", "AIR 90 PSI"),
+    "gauge": ("PSI", 200, 0.75, 0.58),
+    "ammeter": ("AMPS", 30, 0.8, 0.35),
+    "hv": None,
+}
+
+
+def sheet(path, seed=7, text=None):
+    """Draw the sheet, write it as PNG, return the UV rects. text: overrides for TEXT."""
     import cv2
+    T = {**TEXT, **(text or {})}
     rng = np.random.default_rng(seed)
     img = np.full((H, W, 3), 128, np.uint8)
 
@@ -120,8 +136,8 @@ def sheet(path, seed=7):
     cv2.rectangle(img, (r[0] + 6, r[1] + 6), (r[2] - 7, r[3] - 7), _bgr("#7a2a20"), 4)
     _text(cv2, img, "VALLEY MACHINE CO.", (r[0] + r[2]) // 2, r[1] + 42, 22, _bgr("#7a2a20"))
     _text(cv2, img, "IRON VALLEY", (r[0] + r[2]) // 2, r[1] + 74, 16, _bgr("#2b2418"))
-    _text(cv2, img, "CRATE LINE  TYPE CL-3", (r[0] + r[2]) // 2, r[1] + 102, 13, _bgr("#2b2418"), FONT, 1)
-    _text(cv2, img, "No. 4417      1921", (r[0] + r[2]) // 2, r[1] + 128, 13, _bgr("#2b2418"), FONT, 1)
+    _text(cv2, img, T["maker"][0], (r[0] + r[2]) // 2, r[1] + 102, 13, _bgr("#2b2418"), FONT, 1)
+    _text(cv2, img, T["maker"][1], (r[0] + r[2]) // 2, r[1] + 128, 13, _bgr("#2b2418"), FONT, 1)
     _screws(cv2, img, r)
     _wear(img, r, rng, 0.55, (60, 70, 78))
 
@@ -134,8 +150,8 @@ def sheet(path, seed=7):
     cv2.fillPoly(img, [np.int32([(r[0] + 34, r[3] - 28), (r[0] + 62, r[1] + 34), (r[0] + 90, r[3] - 28)])], _bgr("#e8b21f"), cv2.LINE_AA)
     _text(cv2, img, "!", r[0] + 62, r[3] - 46, 28, (20, 20, 20))
     _text(cv2, img, "DANGER", r[0] + 180, r[1] + 40, 24, (20, 20, 20))
-    _text(cv2, img, "KEEP HANDS", r[0] + 180, r[1] + 74, 14, (20, 20, 20), FONT, 2)
-    _text(cv2, img, "CLEAR OF BLADE", r[0] + 180, r[1] + 98, 14, (20, 20, 20), FONT, 2)
+    _text(cv2, img, T["danger"][0], r[0] + 180, r[1] + 74, 14, (20, 20, 20), FONT, 2)
+    _text(cv2, img, T["danger"][1], r[0] + 180, r[1] + 98, 14, (20, 20, 20), FONT, 2)
     _wear(img, r, rng, 0.3, (40, 70, 90))
 
     # motor rating plates: the new motor's (bright aluminium) and the old one's (painted over, grimy)
@@ -143,8 +159,7 @@ def sheet(path, seed=7):
         r = R[key]
         cv2.rectangle(img, r[:2], (r[2] - 1, r[3] - 1), _bgr(base), -1)
         cv2.rectangle(img, (r[0] + 3, r[1] + 3), (r[2] - 4, r[3] - 4), (50, 50, 50), 2)
-        lines = (["3 PHASE  415 V  50 Hz", "7.5 kW   2900 rpm", "TEFC  IP54  CLASS F", "No. 74-1186"] if key == "rating"
-                 else ["3 PH  400 V  50 c/s", "5 HP   2850 r.p.m.", "S.P.D.P.", "No. 51-0302"])
+        lines = T[key]
         for i, s in enumerate(lines):
             _text(cv2, img, s, (r[0] + r[2]) // 2, r[1] + 18 + i * 20, 11, (35, 35, 35), FONT, 1)
         _screws(cv2, img, r, r=4, inset=8)
@@ -168,8 +183,8 @@ def sheet(path, seed=7):
     img[r[1]:r[3], r[0]:r[2]] = tile
     _wear(img, r, rng, 0.4, (60, 70, 80))
 
-    _dial(cv2, img, R["gauge"], "PSI", 200, 0.75, 0.58)
-    _dial(cv2, img, R["ammeter"], "AMPS", 30, 0.8, 0.35)
+    _dial(cv2, img, R["gauge"], *T["gauge"])
+    _dial(cv2, img, R["ammeter"], *T["ammeter"])
 
     for key, col, s in (("start", "#2e7d32", "START"), ("stop", "#b3261e", "STOP")):
         r = R[key]
@@ -182,7 +197,7 @@ def sheet(path, seed=7):
     # stencilled machine number on the housing side
     r = R["number"]
     img[r[1]:r[3], r[0]:r[2]] = _bgr("#5d6b3a")
-    _text(cv2, img, "M1", (r[0] + r[2]) // 2, (r[1] + r[3]) // 2, 58, _bgr("#e9e2cf"), FONT_B, 7)
+    _text(cv2, img, T["number"], (r[0] + r[2]) // 2, (r[1] + r[3]) // 2, 58, _bgr("#e9e2cf"), FONT_B, 7)
     _wear(img, r, rng, 0.5, _bgr("#4a5630"))
 
     # fence scale: a steel rule with marks
@@ -204,11 +219,26 @@ def sheet(path, seed=7):
         cv2.rectangle(img, (cx - 16 + k * 9, cy - 24), (cx - 10 + k * 9, cy + 4), (250, 250, 250), -1)
     cv2.rectangle(img, (cx + 14, cy - 6), (cx + 26, cy + 10), (250, 250, 250), -1)
 
-    for key, bg, fg, s in (("air", "#1f5aa6", "#ffffff", "AIR 90 PSI"), ("isolator", "#d9cfb4", "#1b1b1b", "ISOLATOR")):
+    for key, bg, fg, s in (("air", *T["air"]), ("isolator", "#d9cfb4", "#1b1b1b", "ISOLATOR")):
         r = R[key]
         cv2.rectangle(img, r[:2], (r[2] - 1, r[3] - 1), _bgr(bg), -1)
         _text(cv2, img, s, (r[0] + r[2]) // 2, (r[1] + r[3]) // 2, 18, _bgr(fg), FONT_B, 2)
         _wear(img, r, rng, 0.3)
+
+    # high-voltage warning: yellow, a black triangle with a lightning flash
+    if T["hv"]:
+        r = R["hv"]
+        cv2.rectangle(img, r[:2], (r[2] - 1, r[3] - 1), _bgr("#e8b21f"), -1)
+        cv2.rectangle(img, (r[0] + 4, r[1] + 4), (r[2] - 5, r[3] - 5), (20, 20, 20), 3)
+        tri = np.int32([(r[0] + 18, r[3] - 18), (r[0] + 62, r[1] + 16), (r[0] + 106, r[3] - 18)])
+        cv2.fillPoly(img, [tri], (20, 20, 20), cv2.LINE_AA)
+        cv2.fillPoly(img, [np.int32([(r[0] + 30, r[3] - 25), (r[0] + 62, r[1] + 30), (r[0] + 94, r[3] - 25)])], _bgr("#e8b21f"), cv2.LINE_AA)
+        bolt = np.int32([(r[0] + 66, r[1] + 44), (r[0] + 52, r[1] + 80), (r[0] + 63, r[1] + 80), (r[0] + 56, r[1] + 108),
+                         (r[0] + 74, r[1] + 70), (r[0] + 63, r[1] + 70), (r[0] + 70, r[1] + 44)])
+        cv2.fillPoly(img, [bolt], (20, 20, 20), cv2.LINE_AA)
+        for i, s in enumerate(T["hv"]):
+            _text(cv2, img, s, r[0] + 215, r[1] + 34 + i * 30, 22 if i == 0 else 14, (20, 20, 20), FONT_B if i == 0 else FONT, 2)
+        _wear(img, r, rng, 0.3, (40, 70, 90))
 
     cv2.imwrite(path, img)
     return UV

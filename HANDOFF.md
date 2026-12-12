@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (11 Dec 2026, build 0.44: the HD crate machine pilot, behind a setting)
+# Handover: where Iron Valley stands (12 Dec 2026, build 0.45: HD pipe mills after the HD crate machine, behind a setting)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,48 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.45: HD machines, the pipe mills (test: `node tools/fixes055.mjs <url> [outDir]`)
+The user said "now move on next" after the crate machine pilot: the pipe mill is the second HD machine. **Still off unless the
+player turns it on** (the same "HD machines" setting, `?hd=1` / `?hd=0`); HD is not the default until the user says so.
+- **Model**: `blender/assets/pipe_machine_hd.py`, a small works tube mill laid out as a real one is: the coil on an
+  uncoiler, an entry guide, three forming stands that bend the strip from a shallow trough to a nearly closed C (each
+  stand's top and bottom rolls profiled to that section, open drive gears behind), the weld and squeeze rolls, a scarfer
+  (its chip curls off the bead), a sizing stand, the cut-off and the run-out; behind it the main motor, the line shaft and
+  a bevel box per stand, the welder and the control cabinet; a push-button station by the entry. Same footprint, moving
+  nodes and anchors as `pipe_machine` (`op_spot`, `out_spot`, `issue_anchor`, the coil, `pipe_out`, `status_lamp`,
+  `beacon`) plus `weld_spot`, where the game's weld sparks now come from. The game turns every roll the same way; the
+  top rolls are built turned half round, so all of them run with the strip and the gears mesh. Upgrade steps
+  (`S.up.pipe`): 0 a drip can and bucket, a strap brake on the uncoiler, the old open motor, low-frequency welding
+  (copper wheels, an oil-filled transformer), a hand-lever abrasive cut-off with grit and offcuts; 1 coolant tank, pump,
+  spray header and hood; 2 a TEFC main motor and a powered uncoiler; 3 an HF welder (cabinet, work head, induction coil,
+  impeder); 4 a flying saw and yellow guards over the gears and shaft; 5 a side-roll stand and a Turk's head;
+  6 a mesh guard by the coil, a pull-cord stop wire, an eddy-current tester, the stack light. Tier 2: the makers' plate
+  and the new paint, as on the crate machine.
+- **Decal sheet** (`blender/ivlib/decals.py`): `sheet(path, seed, text={...})` takes each machine's own wording (maker,
+  ratings, number, the coolant label, dial ranges) and an HV warning plate; the crate machine's sheet is unchanged.
+- **Hidden faces** (`cull_hidden()` in `blender/ivlib/hd.py`, opted in with `"cull"` in the model's `hd` meta): before
+  the atlas is made, every face that no camera above the floor can see goes (inside other parts, pressed against them,
+  flat undersides resting on something). Upgrade parts are tested against the always-there body and themselves only, so
+  nothing an upgrade covers goes missing at the stages without it; moving parts lose only what they enclose themselves.
+  Overhangs keep their undersides (the game's shadow map draws back faces). On the mill it drops 747 of 6,809 faces;
+  renders with and without it match to the pixel (one pixel in 810,000 differed). Fewer vertices, and the atlas spends its
+  texels on faces that show. With it, and the smallest fasteners gone (a few pixels each at the closest zoom), the first
+  bake's 444 KiB (25,532 vertices) came down to 397.4 KiB (20,056). The crate machine does not use it yet (unchanged).
+- **Game**: `HD_MODELS` / `hdNames()` say which HD model replaces which; `HD_KIND` says what drives each kind (upgrade line,
+  condition, tier, the colour of what settles on it: sawdust on the crate machine, grit and scale on the mill).
+  `hdMachines()` covers both mills; `millNodes()` collects every roll (8 on the HD mill, 3 on the old), the coil, the pipe,
+  the lamps and the weld point; `hdLamp()` lights the stack light on any HD machine; the setting swaps the mills in place too.
+  Mill 2 (Level 5) is the same model on its base and follows its own tier 2 refit.
+- **Cost**: `pipe_machine_hd.glb` 397.4 KiB (the old model 35.5 KiB), fetched only when HD is on, so the first download is
+  unchanged (2,984 KiB; everything 4,098 KiB). Maps 384 px (mask 69 KiB, normal 47 KiB, plates 31 KiB). In view at step 6,
+  tier 2: 34 draw calls (old 9), 12,190 triangles (old 2,080). `game/models.js` (the artifact build) is 3.1 MB with both
+  HD machines inside.
+- `layout_lint` at l2 and l5 with `?hd=1`: nothing new for either mill (the HD crate machines' entries are the 0.44 ones:
+  `op`, `sawFix`, `pallet` against the crate machine's wider box, `saw2Fix` and `feed2Ring` at Level 5).
+- `previewL2Layout()` (the tests' shortcut to Level 2) now loads the HD mill too when HD is on.
+- fixes055 needs every card closed after the Level 2 set-up: the game stands still while a card shows.
+- Next, if the user approves: the tool press, then the generator, then the buildings and people; and making HD the default.
 
 ## Build 0.44: HD machines pilot, the crate machine (test: `node tools/fixes054.mjs <url> [outDir]`)
 The user asked for much more realistic machines, especially as they upgrade. This is the pilot on one machine. **It is off

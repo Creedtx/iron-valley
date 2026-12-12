@@ -23,7 +23,7 @@ sys.path.insert(0, HERE)
 from ivlib import bake, export, render, scene  # noqa: E402
 from ivlib import hd as hdlib  # noqa: E402
 
-ORDER = ["saw_bench", "saw_bench_hd", "pipe_machine", "tool_press", "generator", "truck", "props", "env", "site", "yard", "facilities", "level2", "level3", "level4", "level5", "worker", "owner"]
+ORDER = ["saw_bench", "saw_bench_hd", "pipe_machine", "pipe_machine_hd", "tool_press", "generator", "truck", "props", "env", "site", "yard", "facilities", "level2", "level3", "level4", "level5", "worker", "owner"]
 FILE_LIMIT_KIB = 400  # strategy doc: any single file under 400 KiB
 
 
@@ -49,6 +49,9 @@ def build_one(name, args):
     root, meta = mod.build(mats)
     meshes = [o for o in root.children_recursive if o.type == "MESH"]
     hd = meta.get("hd")
+    if hd and hd.get("cull"):                                         # HD: drop the faces nobody can see first
+        gone, kept = hdlib.cull_hidden([o for o in meshes if "dec_" not in o.name], **hd["cull"])
+        print(f"[iv] {name}: {gone} hidden faces culled, {kept} kept, {round(time.time() - t0, 1)} s", flush=True)
     if args.fast:
         bake.flat_color(meshes)
     elif hd is not None:
@@ -57,7 +60,7 @@ def build_one(name, args):
         bake.flat_color(meshes)
         meta["hd_out"] = hdlib.bake_hd([o for o in meshes if "dec_" not in o.name],
                                        os.path.join(args.out, "build", "hd"), name,
-                                       **{k: v for k, v in hd.items() if k != "encode"})
+                                       **{k: v for k, v in hd.items() if k not in ("encode", "cull")})
         print(f"[iv] {name}: HD maps {meta['hd_out']['size']} px, atlas cover {meta['hd_out']['cover']:.0%}, "
               f"{round(time.time() - t0, 1)} s", flush=True)
     else:

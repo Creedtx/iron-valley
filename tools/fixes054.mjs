@@ -77,7 +77,7 @@ const EXPECT = {
 const looks = {};
 for (let n = 0; n <= 6; n++) { await stage(n); const v = await vis(); const bad = Object.entries(EXPECT[n]).filter(([k, want]) => v[k] !== want);
   check(!bad.length, `upgrade step ${n}: the right parts show` + (bad.length ? ': ' + bad.map(([k, w]) => `${k} should be ${w ? 'shown' : 'hidden'}`).join(', ') : ''));
-  looks[n] = await p.ev(() => { const m = window.__iv.M.saw; return Object.fromEntries(Object.entries(m.userData.hdM).map(([g, mat]) => [g, Object.fromEntries(Object.entries(mat.userData.hdU).filter(([k]) => k !== 'uLivCol').map(([k, u]) => [k, +u.value.toFixed(3)]))])); });
+  looks[n] = await p.ev(() => { const m = window.__iv.M.saw; return Object.fromEntries(Object.entries(m.userData.hdM).map(([g, mat]) => [g, Object.fromEntries(Object.entries(mat.userData.hdU).filter(([k]) => !/Col$/.test(k)).map(([k, u]) => [k, +u.value.toFixed(3)]))])); });
   if (n === 0 || n === 2 || n === 4 || n === 6) { await p.live(6); await p.screenshot({ path:path.join(outDir, `hd_step${n}.png`) }); } }
 check(looks[0].old.uDust > looks[4].old.uDust + .2, `the extraction (step 4) takes most of the sawdust away (dust ${looks[0].old.uDust} -> ${looks[4].old.uDust})`);
 check(looks[6].new.uWear < looks[6].old.uWear - .3, `new parts are cleaner than grandad's old paint (wear ${looks[6].new.uWear} vs ${looks[6].old.uWear})`);

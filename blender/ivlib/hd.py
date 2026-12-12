@@ -24,6 +24,118 @@ import numpy as np
 from .palette import lin
 
 
+# ------------------------------------------------------------------------------------------------- hidden faces
+def cull_hidden(objects, static, moving=lambda o: False, ndirs=96, spacing=0.025, max_grid=24, eps=3e-4, contact=0.02):
+    """Delete the faces that no camera above the floor can ever see, before the atlas is made: fewer vertices for
+    the size budget and more texels for the faces that show. A face goes when, from every sample point on it,
+    every direction above the horizon that it faces is blocked by the model (faces inside other parts, pressed
+    against them, or tucked under them). A flat underside goes only when it rests on something within
+    `contact` (the floor, a plate, a bed): the undersides of overhangs stay, because the game's shadow map draws
+    back faces and they are what an overhang's shadow comes from.
+
+    static(obj): the parts that are always there and never move (they hide the others' faces); every other part
+    is tested against the static parts and itself only, so a face that an upgrade's part covers stays for the
+    stages without it. moving(obj): parts that turn or slide (what hides them in one pose may not in another):
+    they lose only the faces they enclose themselves, seen from every direction, which no pose can show."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    meshes = [o for o in objects if o.type == "MESH"]
+
+    def world(o):
+        mw = o.matrix_world
+        return [mw @ v.co for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]
+
+    sv, sp = [], []
+    for o in meshes:
+        if static(o):
+            V, P = world(o)
+            k = len(sv)
+            sv += V
+            sp += [tuple(i + k for i in p) for p in P]
+    static_tree = BVHTree.FromPolygons(sv, sp, epsilon=0.0)
+
+    ga = math.pi * (3 - math.sqrt(5))
+    dirs = [Vector((math.sqrt(1 - z * z) * math.cos(i * ga), math.sqrt(1 - z * z) * math.sin(i * ga), z))
+            for i, z in ((i, (i + 0.5) / ndirs) for i in range(ndirs))]
+    dirs += [Vector((math.cos(a), math.sin(a), 0.01)).normalized() for a in (k / 24 * math.tau for k in range(24))]
+    sphere = dirs + [Vector((d.x, d.y, -d.z)) for d in dirs]
+
+    def samples(tri):
+        """points inside a triangle: the centroids of an m x m subdivision, m from its longest edge"""
+        a, b, c = tri
+        m = max(1, min(max_grid, math.ceil(max((b - a).length, (c - b).length, (a - c).length) / spacing)))
+        out = []
+        for i in range(m):
+            for j in range(m - i):
+                for u, v in (((i + 1 / 3) / m, (j + 1 / 3) / m), ((i + 2 / 3) / m, (j + 2 / 3) / m)):
+                    if u + v < 1:
+                        out.append(a + (b - a) * u + (c - a) * v)
+        g = (a + b + c) / 3                                    # and the corners and edge middles, pulled in a little,
+        for q in (a, b, c, (a + b) / 2, (b + c) / 2, (c + a) / 2):   # so a corner that peeps out keeps its face
+            out.append(q + (g - q) * 0.04)
+        return out
+
+    gone = kept = 0
+    for o in meshes:
+        me = o.data
+        mov = moving(o)
+        if mov:
+            V, P = world(o)
+            tree = BVHTree.FromPolygons(V, P, epsilon=0.0)
+        elif static(o):
+            tree = static_tree
+        else:
+            V, P = world(o)
+            k = len(sv)
+            tree = BVHTree.FromPolygons(sv + V, sp + [tuple(i + k for i in p) for p in P], epsilon=0.0)
+        mw = o.matrix_world
+        nm = mw.to_3x3().inverted().transposed()
+        me.calc_loop_triangles()
+        tris = {}
+        for lt in me.loop_triangles:
+            tris.setdefault(lt.polygon_index, []).append([mw @ me.vertices[i].co for i in lt.vertices])
+
+        def blocked(p, d, dist):
+            return tree.ray_cast(p, d, dist)[0] is not None
+
+        def resting(q, n):
+            """q (just under a downward face) is on the floor, on something within `contact`, or inside a part
+            (the first face the ray meets is the back of a face)"""
+            if q.z < contact * -n.z:
+                return True
+            loc, hn, _, dist = tree.ray_cast(q, n, 50.0)
+            return loc is not None and (dist < contact or hn.dot(n) > 0)
+
+        kill = []
+        for poly in me.polygons:
+            n = (nm @ poly.normal).normalized()
+            pts = [q + n * eps for t in tris.get(poly.index, []) for q in samples(t)]
+            if not pts:
+                continue
+            if mov:
+                D = sorted((d for d in sphere if n.dot(d) > 0.02), key=lambda d: -n.dot(d))
+                hidden = all(blocked(q, d, 50.0) for q in pts for d in D)
+            elif n.z < -0.95:
+                hidden = all(resting(q, n) for q in pts)
+            else:
+                D = sorted((d for d in dirs if n.dot(d) > 0.02), key=lambda d: -n.dot(d))
+                hidden = all(blocked(q, d, 50.0) for q in pts for d in D)
+            if hidden:
+                kill.append(poly.index)
+        if kill:
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bm.faces.ensure_lookup_table()
+            bmesh.ops.delete(bm, geom=[bm.faces[i] for i in kill], context="FACES")
+            bm.to_mesh(me)
+            bm.free()
+            me.update()
+        gone += len(kill)
+        kept += len(me.polygons)
+    return gone, kept
+
+
 # --------------------------------------------------------------------------------------------------- UV atlas
 def atlas_unwrap(objects, margin=0.004, angle=62.0):
     """Smart-project every mesh into one shared 0..1 atlas, then pack the islands tightly (rotations allowed),
