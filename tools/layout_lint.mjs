@@ -1,9 +1,10 @@
 // Layout checker: boots the game with level 2 laid out, records every object the game places and every collision
 // box, and reports anything standing where people or lorries must pass (ramp, dock, bays, gates, lane, work spots).
 //   node tools/layout_lint.mjs <url> [l3]   (l3: also lays out level 3: goods-in by bay 2, the North field, the press)
+//   node tools/layout_lint.mjs <url> <mode> gen2   (also fits Generator Mk II, Mk III and the fuel saver, every step: build 0.49)
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs'; import path from 'node:path';
-const [url, mode] = process.argv.slice(2);
+const [url, mode, extra] = process.argv.slice(2);
 const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', protocolTimeout:600000, args:['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage(); await p.setViewport({ width:390, height:844, isMobile:true, hasTouch:true });
 await p.setRequestInterception(true);
@@ -19,12 +20,14 @@ if (mode === 'l6' || mode === 'l7' || mode === 'l8') await p.evaluate(async () =
 if (mode === 'l6') await p.evaluate(() => { const v = window.__iv; if (!v.M.tarp) { v.S.l6.tarp = 1; } });
 if (mode === 'l7' || mode === 'l8') await p.evaluate(async () => { const v = window.__iv; v.S.levelUp = true; await v.startLevel(7); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.applyRestore('clock', false); v.buildDockLamps(); });
 if (mode === 'l8') await p.evaluate(async () => { const v = window.__iv; v.S.lv3.field = true; v.S.levelUp = true; await v.startLevel(8); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.S.l8.pad = 'A'; v.chooseStore; v.applyRestore('bus', false); });
+if (extra === 'gen2') await p.evaluate(async () => { const v = window.__iv, S = v.S; if (v.hdOn()) await v.loadModels(['generator_mk2_hd']); S.up.gen2 = 7; S.up.gen3 = 5; S.up.fuel = 3; v.applyUpgradeVisuals(); });
 // v2.0: every new purchase placed, so the checker sees its posts and cases
 await p.evaluate(() => { const v = window.__iv; for (const id of ['counter', 'urn', 'awning', 'bell', 'window', 'lamps', ...(v.S.level >= 4 ? ['canopy'] : [])]) v.applyRestore(id, false); });
 const V2 = await p.evaluate(() => { const v = window.__iv; return { pay:v.PAY_AT, q:v.PAY_Q, ice:v.ICE_AT, nap:v.BOLT_NAP, shade:v.BOLT_SHADE }; });
 const D = await p.evaluate(() => { const v = window.__iv; const seen = o => { for (let q = o; q; q = q.parent) { if (!q.visible) return false; if (q.isScene) return true; } return false; };   // in the scene and shown
   // what stands at the end, where it stands (a panel cut back to a gate post, a post moved off a walkway), not where it was first put
-  const T = v.THREE, now = (x, i) => { const o = window.__ivLintObj && window.__ivLintObj[i]; if (!o) return x; if (!seen(o)) return null; o.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(o); if (!isFinite(bb.min.x)) return null;
+  const T = v.THREE, now = (x, i) => { const o = window.__ivLintObj && window.__ivLintObj[i]; if (!o) return x; if (!seen(o)) return null; o.updateMatrixWorld(true); const bb = new T.Box3();   // 0.49: only what shows (an HD machine's hidden stage parts, a replaced set's hidden model)
+    o.traverse(m => { if (!m.isMesh) return; for (let q = m; q && q !== o; q = q.parent) if (!q.visible) return; bb.expandByObject(m); }); if (!isFinite(bb.min.x)) return null;
     return { ...x, at:[+o.position.x.toFixed(2), +o.position.z.toFixed(2)], box:[bb.min.x, bb.min.z, bb.max.x, bb.max.z].map(q => +q.toFixed(2)), h:+bb.max.y.toFixed(2) }; };
   return { put:window.__ivLint.map(now).filter(Boolean), col:[...v.COL.entries()].map(([k, b]) => ({ k:String(k), b })), P:v.P, ramp:v.LDOCK.ramp, deck:v.LDOCK.deck, lane:v.S.level >= 4 ? v.LANE4 : null, fork:v.LDOCK.fork, more:v.LDOCK.more || [], l5:v.S.level >= 5, l6:v.S.level >= 6, l7:v.S.level >= 7, l8:v.S.level >= 8, pads8:v.PADS.filter(q => q.lv === 8).map(q => [q.id, q.at]), zones8:v.PADS8, sign8:v.SIGN_RING, pads7:v.PADS.filter(q => q.lv === 7).map(q => [q.id, q.at]), ring7:v.BOARD_RING, pads6:v.PADS.filter(q => q.lv === 6).map(q => [q.id, q.at]) }; });
 await b.close();

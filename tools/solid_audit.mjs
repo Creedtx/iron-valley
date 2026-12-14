@@ -3,7 +3,7 @@
 // reach from the owner's spot. Prints those cells grouped by object; also lists trees and bushes with no trunk box.
 //   node tools/solid_audit.mjs <url> [l3..l8]   (also lists the work spots in P that nobody can walk to from the owner,
 //   and every walking link that runs through a gap narrower than a man)
-//   env: MIN=n (smallest cluster shown, default 4), NOAUDIT=1, EVAL_FILE=f.js (run in the page; return an array of lines,
+//   env: GEN2=1 (also fits Generator Mk II, Mk III and the fuel saver, every step), MIN=n (smallest cluster shown, default 4), NOAUDIT=1, EVAL_FILE=f.js (run in the page; return an array of lines,
 //        or (async()=>{...})()), SHOTS=dir AT="x,z,r;..." [TOP=1] [HIDEROOF=1] (close-ups of the given spots)
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs'; import path from 'node:path';
@@ -24,6 +24,7 @@ if (mode === 'l6') await p.evaluate(() => { const v = window.__iv; if (!v.M.tarp
 if (mode === 'l7' || mode === 'l8') await p.evaluate(async () => { const v = window.__iv; v.S.levelUp = true; await v.startLevel(7); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.applyRestore('clock', false); v.buildDockLamps(); });
 if (mode === 'l8') await p.evaluate(async () => { const v = window.__iv; v.S.lv3.field = true; v.S.levelUp = true; await v.startLevel(8); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.S.l8.pad = 'A'; v.chooseStore; v.applyRestore('bus', false); });
 // v2.0: every new purchase placed, so the checker sees its posts and cases
+if (process.env.GEN2) await p.evaluate(async () => { const v = window.__iv, S = v.S; if (v.hdOn()) await v.loadModels(['generator_mk2_hd']); S.up.gen2 = 7; S.up.gen3 = 5; S.up.fuel = 3; v.applyUpgradeVisuals(); });
 await p.evaluate(() => { const v = window.__iv; for (const id of ['counter', 'urn', 'awning', 'bell', 'window', 'lamps', ...(v.S.level >= 4 ? ['canopy'] : [])]) v.applyRestore(id, false); });
 
 await p.evaluate(() => { const v = window.__iv; v.S.lv2.mill = 2; v.finishMill(false); v.S.lv2.wh = 2; v.finishWh(false); });

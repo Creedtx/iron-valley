@@ -198,9 +198,10 @@ def sheet(path, seed=7, text=None):
 
     # stencilled machine number on the housing side
     r = R["number"]
-    img[r[1]:r[3], r[0]:r[2]] = _bgr("#5d6b3a")
+    nb = T.get("number_bg") or ("#5d6b3a", "#4a5630")                             # the housing's paint, and a darker shade
+    img[r[1]:r[3], r[0]:r[2]] = _bgr(nb[0])
     _text(cv2, img, T["number"], (r[0] + r[2]) // 2, (r[1] + r[3]) // 2, 58, _bgr("#e9e2cf"), FONT_B, 7)
-    _wear(img, r, rng, 0.5, _bgr("#4a5630"))
+    _wear(img, r, rng, 0.5, _bgr(nb[1]))
 
     # fence scale: a steel rule with marks
     r = R["scale"]

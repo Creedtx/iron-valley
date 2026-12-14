@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (14 Dec 2026, build 0.48: the HD generator Mk I; next the HD Mk II generator, then buildings and people)
+# Handover: where Iron Valley stands (14 Dec 2026, build 0.49: the HD Generator Mk II and Mk III booster; next buildings and people)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,61 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.49: HD machines, Generator Mk II and the Mk III booster (test: `node tools/fixes058.mjs <url> [outDir]`)
+- `blender/assets/generator_mk2_hd.py` -> `models/generator_mk2_hd.glb`: the Level 2 Mk II as a 1973 canopied set (green
+  `#3e6b45`): a four-cylinder diesel and a 20 kVA alternator in a steel canopy on a base frame that is also its fuel
+  tank, standing along the old plinth with its doors and control panel to the camera. Radiator fan under a roof grille
+  (it can be seen turning), silencer and tail pipe on the roof, filler, fuel gauge and output terminal box on the base.
+  The Mk III booster (blue `#2f5d8a`, Level 4) is in the same file: a small air-cooled set end-on at the plinth's east
+  end, its fan behind a round guard to the camera, its own stack, cabled to the Mk II. It replaces level2.py's
+  `l2_gen_mk2` box and the boxes the game stacked beside it for the Mk III (both still used with HD off).
+  325 KiB (cap 400), 11,912 triangles after 839 hidden faces were culled, 30 draw calls, atlas 94% used.
+  Renders (not in git): `renders/generator_mk2_hd_s1, s3, s5b3, s7b5.png` (Mk II step, then booster step).
+- Three upgrade lines: `sN_`/`xN_` follow the Mk II (`S.up.gen2`, steps 1-7: 2 cyclone pre-cleaner, 3 residential
+  silencer, 4 raised discharge hood, 5 auto-start module and AUTO START plate in place of the meters, 6 bigger terminal
+  box with an isolator, 7 acoustic hoods over the louvres); `bN_`/`xbN_` the Mk III (`S.up.gen3`, 1-5: 1 the set with
+  a hose from the Mk II's tank, 2 turbo and dry air cleaner, 3 synchronising panel, 4 its own day tank, 5 a silencer);
+  `fN_` the Fuel saver (1 water separator, 2 governor speed controller, 3 fuel flow meter). The game now reads every
+  line letter from `HD_KIND[kind].lines` (`gen: { f:'fuel' }`, `gen2: { b:'gen3', f:'fuel' }`); the whole booster
+  hangs under the `b1_booster` empty, so its `xbN_` parts wait for step 1. `HD_KIND.gen2.fresh = 1`: it arrives newly
+  painted.
+- Moving nodes: `gen2_fan` (empty, turned with `rotation.y`), `gen3_fan` (empty, `rotation.z`, in the camera plane),
+  `gen2_lamp`. Anchors: `fix_spot`, `filler_spot`, `smoke`, `smoke2`, `feed_spot`, `alt_spot`, `beacon_spot`,
+  `issue_anchor`.
+- Game: `placeGen2()` puts in the HD set (rotation 0 on the plinth top) or the simpler one, then `genSpots()`,
+  `genFeed()` and `genCols()`. `genSpots()` reads the Mk II's anchors when it is up: `P.genFix` and `P.filler` move to
+  the plinth's front strip (the old filler was behind the new set), `P.fillerFace` is where the filler looks,
+  `P.exhaust2` is the booster's stack (smoke from both once the booster runs), and the beacon moves onto the canopy
+  roof (`P.genBeacon`, `M.genBeacon`). `genCols()` keys the generator's boxes: with the HD Mk II, `gen` (the set along
+  the plinth), `genBack` (the slot behind it) and `genEast` (the booster's corner); otherwise Mk I's two boxes. The
+  cable leaves the gland under the base lip and runs along the plinth's front edge. The HD toggle swaps the Mk II in
+  place (spots, cable, collision and beacon follow). The old add-on boxes for the Mk II steps and the Mk III are
+  skipped while the HD Mk II is up. `HD_ONLY` keeps `generator_mk2` out of the download list with HD off.
+- `tools/layout_lint.mjs <url> <mode> gen2` also fits the Mk II, Mk III and fuel saver at every step.
+  The checker now boxes only the meshes that show (it used to count an HD machine's hidden stage parts and the hidden
+  Mk I under the Mk II). `tools/solid_audit.mjs` takes `GEN2=1` for the same.
+- A weed clump from the 0.19 "lived-in yard" stood on the plinth's front-west corner, where the Mk II's filler is: it
+  now grows at the plinth's west foot.
+- Cost fully upgraded, in view: 22 draw calls, 10,412 triangles. `generator_mk2_hd.glb` is fetched with Level 2 (not
+  in the first download): first download 3,535 KiB, everything 5,030 KiB; check_bundle passes every MUST rule.
+- fixes058 (39 checks): HD by default at Level 2, on the plinth top and square; nodes and anchors; no Mk I shows; the
+  fixer and the filler on the front strip and walked to from the board, the gate and the pump; the filler faces the
+  tank; smoke from both stacks; cable from the gland; beacon on the roof; collision keys; 16 kW then 22 kW; the roof
+  fan turns flat and the booster's fan in the camera plane, both turn when running, lamp lit; stage parts at
+  (1,0,0) (1,1,1) (3,3,2) (5,5,3) (7,5,3) (7,0,0); fresh paint, soot dust, wear follows condition; draw calls; a saved
+  game comes back the same; Off/On swap with the old filler, beacon and collision and back; `?hd=0` keeps the simpler
+  Mk II end-on and never fetches the HD file.
+- layout_lint `l2 gen2` and `l4 gen2`, HD against `?hd=0`: the generator's only note is the fixer's spot square
+  against the Mk II's front lip (0.14 m2; its collision box keeps walkers 0.38 m off); the other differences are the
+  HD crate machine's and tool press's, as before.
+- Regressions: fixes048 l6, 052 l4/l5, 053, 054, 055, 057 and prologue.mjs pass. With three browsers going, the film
+  once stood still in scene 6 (the gates) and fixes056 once missed the spanner count again; both passed run alone
+  (prologue play: all 9 scenes, 20 lines, first crate 16 s after the film, replay). prologue.mjs `all` lost its tab
+  in the scene 8 skip run as in 0.48; skips in scenes 0-7 passed in it, and scene 8 and the old-game checks passed
+  alone (`tools/_probe_pro8.mjs`, git-excluded). Keep to three browsers or fewer, and run prologue.mjs on its own.
+- The background web server on :8765 stops at the 2-hour limit of a background command: restart it
+  (`cd game && python3 -m http.server 8765`) when a test reports ERR_CONNECTION_REFUSED.
 
 ## Build 0.48: HD machines, the Mk I generator "Old Faithful" (test: `node tools/fixes057.mjs <url> [outDir]`)
 - `blender/assets/generator_hd.py` -> `models/generator_hd.glb`: a 1948 two-cylinder, water-cooled, slow-speed oil engine
