@@ -796,7 +796,137 @@
         "renders/owner.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 340788,
+      "kib": 332.8,
+      "triangles": 19320,
+      "vertices": 14423,
+      "draw_calls": 13,
+      "materials": 1,
+      "nodes": [
+        "head",
+        "neck",
+        "hand.L",
+        "forearm.L",
+        "upper_arm.L",
+        "shoulder.L",
+        "hand.R",
+        "forearm.R",
+        "upper_arm.R",
+        "shoulder.R",
+        "chest",
+        "spine",
+        "foot.L",
+        "shin.L",
+        "thigh.L",
+        "foot.R",
+        "shin.R",
+        "thigh.R",
+        "hips",
+        "beard",
+        "body_f",
+        "clipboard",
+        "earmuffs",
+        "hair_pony",
+        "hair_short",
+        "hat_cap",
+        "hat_hard",
+        "stache",
+        "toolbelt",
+        "vest",
+        "worker_body",
+        "wrench",
+        "worker_hd_rig",
+        "worker_hd"
+      ],
+      "animations": [
+        "carry",
+        "cheer",
+        "fix",
+        "idle",
+        "inspect",
+        "phone",
+        "point",
+        "sit",
+        "walk",
+        "work"
+      ],
+      "images": 1,
+      "raw_kib": 1145.8,
+      "validator": {
+        "errors": 0,
+        "warnings": 13
+      },
+      "name": "worker_hd",
+      "kind": "character",
+      "budget_kib": 400,
+      "seconds": 76.4,
+      "renders": [
+        "renders/worker_hd_roles.png",
+        "renders/worker_hd_clips.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 209660,
+      "kib": 204.7,
+      "triangles": 9178,
+      "vertices": 6791,
+      "draw_calls": 2,
+      "materials": 1,
+      "nodes": [
+        "head",
+        "neck",
+        "hand.L",
+        "forearm.L",
+        "upper_arm.L",
+        "shoulder.L",
+        "hand.R",
+        "forearm.R",
+        "upper_arm.R",
+        "shoulder.R",
+        "chest",
+        "spine",
+        "foot.L",
+        "shin.L",
+        "thigh.L",
+        "foot.R",
+        "shin.R",
+        "thigh.R",
+        "hips",
+        "clipboard",
+        "owner_body",
+        "owner_hd_rig",
+        "owner_hd"
+      ],
+      "animations": [
+        "carry",
+        "cheer",
+        "fix",
+        "idle",
+        "inspect",
+        "phone",
+        "point",
+        "sit",
+        "walk",
+        "work"
+      ],
+      "images": 1,
+      "raw_kib": 625.1,
+      "validator": {
+        "errors": 0,
+        "warnings": 2
+      },
+      "name": "owner_hd",
+      "kind": "character",
+      "budget_kib": 400,
+      "seconds": 43.2,
+      "renders": [
+        "renders/owner_hd.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 1567.0
+  "total_kib": 2104.5
 }
