@@ -156,14 +156,15 @@ def build(mats):
     for k in range(8):
         y = y0r + 0.1 + k * (y1r - y0r - 0.2) / 7
         sloped(rf, -hx - OVS, hx + OVS, y - 0.035, y + 0.035, RD, RD + BAT, TIMBER, wood=True, jitter=0.05)
-    ncol = 10
-    cw = (W + 2 * OVS + 0.1) / ncol
+    ncol, lap = 10, 0.06                                              # ten sheets across, each lapping the next by 60 mm
+    sx = hx + OVS + 0.03                                              # the sheets run 30 mm past the verges, both sides alike
+    cw = (2 * sx - lap) / ncol
     rows = ((y0r - 0.08, 1.5, 0.0), (1.25, y1r + 0.03, 0.012))        # the upper row laps over the lower
     for ri, (ya, yb, lift) in enumerate(rows):
         for k in range(ncol):
-            xa = -hx - OVS - 0.05 + k * cw
+            xa = -sx + k * cw
             col = GRP if (ri, k) in LIGHTS else GALV[(k * 7 + ri * 3) % 4]
-            sloped(rf, xa, xa + cw + 0.06, ya, yb, RD + BAT + lift, RD + BAT + lift + 0.012, col, PAINT if col == GRP else CORR, jitter=0.0)
+            sloped(rf, xa, xa + cw + lap, ya, yb, RD + BAT + lift, RD + BAT + lift + 0.012, col, PAINT if col == GRP else CORR, jitter=0.0)
     for s in (-1, 1):                                                                                           # bargeboards on the verges
         x = s * (hx + OVS + 0.02)
         sloped(rf, x - 0.015, x + 0.015, y0r, y1r, RD - 0.05, RD + BAT + 0.06, TIMBER_D, wood=True)
