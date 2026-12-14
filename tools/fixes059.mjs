@@ -57,8 +57,8 @@ const sg = await p.ev(() => { const v = window.__iv, T = v.THREE, m = v.M.worksh
 check(sg.d < .005, `the painted name is on the sign board (${sg.d} m off its anchor)`);
 check([0, .25, .5, .75, 1].every(a => sg.al.includes(a)), `its faces carry the five flags: paint, limewash, metal, sheet, brick (${sg.al})`);
 const prog = await p.ev(() => { const v = window.__iv; let keys = []; v.M.workshop.traverse(o => { if (o.isMesh && o.material.userData.hdWear) keys.push(o.material.customProgramCacheKey()); });
-  return { keys:[...new Set(keys)], progs:v.renderer.info.programs.filter(g => /hdBldg1/.test(g.cacheKey)).length }; });
-check(prog.keys.length && prog.keys.every(k => /hdBldg1/.test(k)) && prog.progs > 0, `the building shader draws it (${prog.keys}; ${prog.progs} program(s))`);
+  return { keys:[...new Set(keys)], progs:v.renderer.info.programs.filter(g => /hdBldg\d/.test(g.cacheKey)).length }; });
+check(prog.keys.length && prog.keys.every(k => /hdBldg\d/.test(k)) && prog.progs > 0, `the building shader draws it (${prog.keys}; ${prog.progs} program(s))`);
 // the glass glows with the lights: dim behind grime and boards, dark with the lights circuit off
 const glow = () => p.ev(() => +window.__iv.M.windows[0].material.emissiveIntensity.toFixed(3));
 const g0 = await glow();
@@ -70,7 +70,7 @@ await p.ev(() => { const v = window.__iv, W = v.P.workshop; v.owner.o.position.s
 await fadeTo(p, 0);
 const fd = await p.ev(() => { const v = window.__iv, f = v.M.wsFade, m = v.M.workshop, fr = m.getObjectByName('ws_front'); let mats = [];
   fr.traverse(o => { if (o.isMesh && o.material.userData.hdWear) mats.push(o.material); });
-  return { a:f.a, vis:fr.visible, hd:mats.length > 0 && mats.every(x => typeof x.onBeforeCompile === 'function' && /hdBldg1/.test(x.customProgramCacheKey()) && x.onBeforeCompile.toString().length > 40) }; });
+  return { a:f.a, vis:fr.visible, hd:mats.length > 0 && mats.every(x => typeof x.onBeforeCompile === 'function' && /hdBldg\d/.test(x.customProgramCacheKey()) && x.onBeforeCompile.toString().length > 40) }; });
 check(fd.a < .05 && !fd.vis, `inside, the front and roof are faded out (a ${fd.a})`);
 check(fd.hd, 'the faded copies keep the building shader');
 await p.ev(() => { const v = window.__iv, W = v.P.workshop; v.owner.o.position.set(W[0] + 1, 0, W[1] - .5); v.camZoom = 1; v.camLock = [W[0] - .5, W[1] + .3]; });
@@ -107,7 +107,7 @@ await p.ev(() => { const v = window.__iv; v.setWx('snow'); v.S.wx.lying = 1; });
 await p.live(300);
 const sn = await p.ev(() => { const v = window.__iv; const ks = new Set(); v.M.workshop.traverse(o => { if (o.isMesh && o.material.userData.hdWear) ks.add(o.material.customProgramCacheKey()); });
   const mk = new Set(); v.M.saw.traverse(o => { if (o.isMesh && o.material.userData.hdWear) mk.add(o.material.customProgramCacheKey()); }); return { ws:[...ks], saw:[...mk] }; });
-check(sn.ws.length && sn.ws.every(k => /^snow3-.*hdBldg1/.test(k)) && sn.saw.every(k => !/hdBldg1/.test(k)), `under snow its key keeps the building shader apart from the machines' (${sn.ws} / ${sn.saw})`);
+check(sn.ws.length && sn.ws.every(k => /^snow3-.*hdBldg\d/.test(k)) && sn.saw.every(k => !/hdBldg\d/.test(k)), `under snow its key keeps the building shader apart from the machines' (${sn.ws} / ${sn.saw})`);
 await frame(p); await shot(p, 'ws_snow');
 await p.ev(() => { const v = window.__iv; v.setWx('clear'); v.S.wx.lying = 0; });
 // saved and opened again: the same stages (they follow the saved restorations and level)

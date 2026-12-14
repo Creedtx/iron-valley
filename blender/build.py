@@ -23,7 +23,7 @@ sys.path.insert(0, HERE)
 from ivlib import bake, export, render, scene  # noqa: E402
 from ivlib import hd as hdlib  # noqa: E402
 
-ORDER = ["saw_bench", "saw_bench_hd", "pipe_machine", "pipe_machine_hd", "tool_press", "tool_press_hd", "generator", "generator_hd", "generator_mk2_hd", "workshop_hd", "truck", "props", "env", "site", "yard", "facilities", "level2", "level3", "level4", "level5", "worker", "owner"]
+ORDER = ["saw_bench", "saw_bench_hd", "pipe_machine", "pipe_machine_hd", "tool_press", "tool_press_hd", "generator", "generator_hd", "generator_mk2_hd", "workshop_hd", "warehouse_hd", "truck", "props", "env", "site", "yard", "facilities", "level2", "level3", "level4", "level5", "worker", "owner"]
 FILE_LIMIT_KIB = 400  # strategy doc: any single file under 400 KiB
 
 
