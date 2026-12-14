@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (14 Dec 2026, build 0.51: the HD Level 2 warehouse; next the loading-bay canopy, then people)
+# Handover: where Iron Valley stands (14 Dec 2026, build 0.52: the HD loading-bay canopy; next HD people)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,40 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.52: HD buildings, the loading-bay canopy (test: `node tools/fixes061.mjs <url> [outDir]`)
+- `blender/assets/canopy_hd.py` -> `models/canopy_hd.glb`: the open timber shed over the bay by the dock, in place of
+  site's `site_canopy` with HD on. Same six post spots (7.2 x 5.6 m centres) and plate heights (front 3.28, back 3.88
+  underside). 200 mm sawn posts in cast-iron shoes on concrete pads, wall plates with iron straps, knee braces, tie
+  beams; 13 rafters and 8 battens; galvanised corrugated sheets in two rows with two GRP roof lights (shingles on a
+  1:9 fall would leak), bargeboards, fascia, a cast-iron half-round gutter to the front and a downpipe down the east
+  front post to a gully. West: a hazard-striped timber rail on stubs; east: a boarded screen on two rails, one board
+  gone. An enamel shade lamp on a bracket under the front plate, its cable and switch on the east post.
+  137 KiB (cap 300), 2,218 triangles after 199 hidden faces were culled, 3 draw calls, atlas 99% used. The roof sheets
+  run 30 mm past both verges (the first bake's ran 75 mm past the east one; fixes061 caught it). Render (not in git):
+  `renders/canopy_hd.png`.
+- Everything below head height sits inside the collision boxes the game already had (six posts, the two sides), or
+  within 5 cm of them (the worst: the top of a rail stub on the west side); the downpipe hugs the east front post. The
+  lorry in its bay (TRUCK_BOX, 2.1 m high) touches nothing of it.
+- `canopy_roof` (rafters, battens, sheets, verges, gutter and the swan neck) is the node that fades, as before; the
+  downpipe stays.
+- Stage part: `r1_board` (a fresh deal board in the screen's gap) follows `S.restored.yard`, line `r` (the back yard
+  is cleared by the pad, or at Level 2's start at the latest). Its look: old timber and iron at wear .6, grime .5 and
+  dust .4, a little less once the yard is cleared; the new board clean.
+- Game: `cnModel()`, `swapCanopy()` (the setting swaps it in place; the fade entry `M.cnFade` is re-pointed at the
+  new roof), `M.canopy` in `hdMachines()`, `HD_KIND.cn`. `canopy_hd.glb` is a Level 1 model, so it is in the first
+  download: first download 3,969 KiB (was 3,831), everything 5,712 KiB; check_bundle passes every MUST rule.
+- fixes061 (21 checks): in place, nodes, inside the simpler canopy's envelope, flags and shader, the missing
+  board, the weathered look; below 2 m nothing outside the collision boxes; the lorry in its bay clear of it; the roof
+  fades with the owner under it; the yard cleared brings the board; snow key; a saved game; Off/On swap with the fade
+  re-pointed; `?hd=0` keeps site's canopy and never fetches the HD file.
+- layout_lint (Level 1-2): one new note, `dock deck <- Scene at [19.5,1.6]` (0.15 m2): the canopy's bounding box now
+  reaches 16 cm further over the corner of the dock deck than the shingles did. That is the gutter and the sheets'
+  front edge, 3.4 m up; the deck is 0.95 m high, so a person on it clears the gutter's underside by about 0.67 m.
+- Regressions: fixes057, 058, 059 and 060 pass; prologue.mjs play alone: all 9 scenes, 20 lines, the first crate 16.1 s
+  after the film, replay (its aerial shot shows the new roof; the pigeons perch on it by raycast, as before).
+  fixes054-056 (the pipe mill, the tool press) passed on 0.51 and the canopy is not near them.
+- Next: HD people.
 
 ## Build 0.51: HD buildings, the Level 2 warehouse (test: `node tools/fixes060.mjs <url> [outDir]`)
 - `blender/assets/warehouse_hd.py` -> `models/warehouse_hd.glb`: the steel-framed store Big Tom's crew puts up at the
@@ -73,8 +107,7 @@ those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = tru
   as its own waits do) and fixes056 saw no spanners stamped in its window; both pass run two at a time. The game's
   :8765 server was stopped once by the background time limit mid-run: restart it if tests stall on loading.
 - The toilet block is not placed in the 1973 game (`WELFARE = false`, no stalls), so it gets no HD model.
-- Next: the loading-bay canopy (`blender/assets/canopy_hd.py` is written and previewed, not baked or wired), then HD
-  people.
+- Next: the loading-bay canopy (0.52), then HD people.
 
 ## Build 0.50: HD buildings, grandad's workshop (test: `node tools/fixes059.mjs <url> [outDir]`)
 - `blender/assets/workshop_hd.py` -> `models/workshop_hd.glb`: grandad's 1921 brick workshop, 14 x 8 m, 4 m to the
