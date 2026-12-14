@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (12 Dec 2026, build 0.45: HD pipe mills after the HD crate machine, behind a setting)
+# Handover: where Iron Valley stands (14 Dec 2026, build 0.46: HD machines on by default; next the HD tool press)
 
 Read this first when continuing in a new session.
 
@@ -32,9 +32,18 @@ Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAi
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
 
+## Build 0.46: HD machines on by default (the user's go-ahead, 14 Dec)
+- `hdOn()` is on unless the player turned it off (`S.hd === false`); `?hd=0` / `?hd=1` still override. The Settings toggle
+  sets `S.hd = !hdOn()` (a plain flip would have left an unset value on). Old saves come up in HD.
+- Only one look downloads: `lvNames(lv)` maps each machine model to its HD version when HD is on (`hdName()`), so with HD
+  on the simpler `saw_bench` / `pipe_machine` are never fetched; turning HD off fetches them then (`hdSwitch()`).
+- First download 3,279 KiB (was 2,984: the HD crate machine instead of the simpler one); everything 4,098 KiB.
+- fixes054 / fixes055 now check "on by default", that the simpler models are not downloaded, and Off then On again.
+  With HD on by default every other test runs the HD machines: fixes048 l6, 049, 050 l2, 051, 052 l4/l5, 053 all pass.
+
 ## Build 0.45: HD machines, the pipe mills (test: `node tools/fixes055.mjs <url> [outDir]`)
-The user said "now move on next" after the crate machine pilot: the pipe mill is the second HD machine. **Still off unless the
-player turns it on** (the same "HD machines" setting, `?hd=1` / `?hd=0`); HD is not the default until the user says so.
+The user said "now move on next" after the crate machine pilot: the pipe mill is the second HD machine. It was off unless the
+player turned it on (the same "HD machines" setting, `?hd=1` / `?hd=0`); 0.46 makes HD the default.
 - **Model**: `blender/assets/pipe_machine_hd.py`, a small works tube mill laid out as a real one is: the coil on an
   uncoiler, an entry guide, three forming stands that bend the strip from a shallow trough to a nearly closed C (each
   stand's top and bottom rolls profiled to that section, open drive gears behind), the weld and squeeze rolls, a scarfer

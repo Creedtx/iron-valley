@@ -28,23 +28,24 @@ const L2 = p => p.ev(async () => { const v = window.__iv, S = v.S; S.cash = 9000
   v.startMillBuild(false); v.finishMill(false); v.startWhBuild(false); v.finishWh(false); S.call = null; v.evNext = 1e9; while (v.cardOpen) v.nextCard(); v.closeOffice(); });
 const NODES = ['coil', 'roller_1', 'roller_2', 'roller_3', 'rollb_1', 'rollb_2', 'rollb_3', 'roller_4', 'rollb_4', 'pipe_out', 'status_lamp', 'beacon', 'op_spot', 'out_spot', 'issue_anchor', 'weld_spot'];
 
-// ---- 1. off by default; the setting swaps the mill in place -----------------------------------------------------------------
+// ---- 1. on by default (build 0.46); the setting swaps the mill in place -----------------------------------------------------------------
 let p = await page('');
 await L2(p);
-let st = await p.ev(() => { const v = window.__iv; return { on:v.hdOn(), hd:v.isHD(v.M.mill), btn:(() => { v.openOffice('charter'); const e = document.querySelector('#offBody [data-toggle="hd"]'); return e ? e.textContent : null; })() }; });
-check(!st.on && !st.hd && st.btn === 'Off', `HD is off by default and the pipe mill is the old model (button ${st.btn})`);
+let st = await p.ev(() => { const v = window.__iv; return { on:v.hdOn(), hd:v.isHD(v.M.mill), oldLoaded:!!(v.A.pipe_machine || v.A.saw_bench), btn:(() => { v.openOffice('charter'); const e = document.querySelector('#offBody [data-toggle="hd"]'); return e ? e.textContent : null; })() }; });
+check(st.on && st.hd && st.btn === 'On', `HD is on by default and the pipe mill is the HD model (button ${st.btn})`);
+check(!st.oldLoaded, 'the simpler machines are not downloaded while HD is on');
 const before = await p.ev(() => { const m = window.__iv.M.mill; return [m.position.x, m.position.y, m.position.z, m.scale.x]; });
+await p.ev(() => document.querySelector('#offBody [data-toggle="hd"]').click());
+await p.waitForFunction('!window.__iv.isHD(window.__iv.M.mill)', { timeout:120000 }).catch(() => {});
+st = await p.ev(() => { const v = window.__iv; return { hd:v.isHD(v.M.mill), saw:v.isHD(v.M.saw), rolls:v.M.millN.rollers.length, saved:v.S.hd }; });
+check(!st.hd && !st.saw && st.rolls === 3 && st.saved === false, 'tapping it puts the simpler mill (three rolls driven) and crate machine in');
 await p.ev(() => document.querySelector('#offBody [data-toggle="hd"]').click());
 await p.waitForFunction('window.__iv.isHD(window.__iv.M.mill)', { timeout:120000 }).catch(() => {});
 st = await p.ev(() => { const v = window.__iv, m = v.M.mill, N = v.M.millN; let mine = true; for (const o of [N.coil, N.pipe, ...N.rollers]) { let q = o; while (q && q !== m) q = q.parent; if (!q) mine = false; }
   return { hd:v.isHD(m), at:[m.position.x, m.position.y, m.position.z, m.scale.x], mine, rolls:N.rollers.length, saw:v.isHD(v.M.saw) }; });
-check(st.hd && st.saw, 'tapping it puts in the HD pipe mill (and the HD crate machine)');
+check(st.hd && st.saw, 'tapping it again puts the HD pipe mill (and the HD crate machine) back');
 check(JSON.stringify(st.at) === JSON.stringify(before), `in the same place at the same size (${st.at})`);
 check(st.mine && st.rolls === 8, `the game now drives the new model's coil, pipe and all ${st.rolls} rolls`);
-await p.ev(() => document.querySelector('#offBody [data-toggle="hd"]').click());
-await p.waitForFunction('!window.__iv.isHD(window.__iv.M.mill)', { timeout:60000 }).catch(() => {});
-st = await p.ev(() => { const v = window.__iv; return { hd:v.isHD(v.M.mill), rolls:v.M.millN.rollers.length }; });
-check(!st.hd && st.rolls === 3, 'tapping it again puts the old mill back, with its three rolls driven');
 check(!p.errs.length, 'no errors switching' + (p.errs.length ? ': ' + p.errs.slice(0, 3).join(' | ') : ''));
 await p.close();
 
@@ -54,6 +55,7 @@ await L2(p);
 const nodes = await p.ev(N => { const v = window.__iv, m = v.M.mill; return { hd:v.isHD(m), miss:N.filter(n => !m.getObjectByName(n)) }; }, NODES);
 check(nodes.hd, 'with ?hd=1 the pipe mill is the HD model');
 check(!nodes.miss.length, 'every node and anchor the game drives is there' + (nodes.miss.length ? ': missing ' + nodes.miss : ''));
+await p.ev(() => window.__iv.loadModels(['pipe_machine']));   // the simpler mill, only to compare against
 const anch = await p.ev(() => { const v = window.__iv, a = v.A.pipe_machine.scene, h = v.A.pipe_machine_hd.scene;
   return ['op_spot', 'out_spot', 'issue_anchor', 'coil'].map(n => [n, +h.getObjectByName(n).position.distanceTo(a.getObjectByName(n).position).toFixed(3)]); });
 const off = anch.filter(([, d]) => d > .005);

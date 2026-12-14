@@ -8,9 +8,9 @@ const KiB = 1024, MiB = 1024 * KiB;
 const files = []; (function walk(d){ for (const f of fs.readdirSync(d)) { const p = path.join(d, f); fs.statSync(p).isDirectory() ? walk(p) : files.push(p); } })(OUT);
 const rel = p => path.relative(OUT, p), size = p => fs.statSync(p).size;
 const must = [], should = [], info = [];
-// level 1 needs everything except the level 2 and 3 models, which load when the player reaches those levels, and the HD
-// machines, which load only when the player turns HD machines on
-const LATER = ['models/saw_bench_hd.glb', 'models/pipe_machine_hd.glb', 'models/pipe_machine.glb', 'models/level2.glb', 'models/tool_press.glb', 'models/level3.glb', 'models/level4.glb', 'models/level5.glb'];  // facilities.glb is part of level 1
+// level 1 needs everything except the level 2 and 3 models, which load when the player reaches those levels; machines load
+// in one look, HD (the default since build 0.46) or, when the player turns HD off, the simpler models
+const LATER = ['models/saw_bench.glb', 'models/pipe_machine.glb', 'models/pipe_machine_hd.glb', 'models/level2.glb', 'models/tool_press.glb', 'models/level3.glb', 'models/level4.glb', 'models/level5.glb'];  // facilities.glb is part of level 1
 const initial = files.filter(f => !LATER.includes(rel(f))).reduce((a, f) => a + size(f), 0), total = files.reduce((a, f) => a + size(f), 0);
 info.push(`files ${files.length}, initial download ${(initial / KiB).toFixed(0)} KiB, total ${(total / KiB).toFixed(0)} KiB`);
 if (initial >= 30 * MiB) must.push('initial bundle over 30 MiB'); else if (initial >= 15 * MiB) should.push('initial bundle over 15 MiB');

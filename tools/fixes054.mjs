@@ -25,19 +25,20 @@ async function page(q, dpr = 1){
 const NODES = ['blade', 'pulley', 'plank', ...[...Array(8)].map((_, i) => 'roller_' + i), 'press_head', 'crate_wip', 'crate_out', 'comp_wheel', 'comp_piston', 'status_lamp',
   'op_spot', 'out_spot', 'issue_anchor', 'dust_spot', 'nail_spot'];
 
-// ---- 1. off by default; the setting swaps it in place -----------------------------------------------------------------------
+// ---- 1. on by default (build 0.46); the setting swaps it in place -----------------------------------------------------------------------
 let p = await page('');
-let st = await p.ev(() => { const v = window.__iv; return { on:v.hdOn(), hd:v.isHD(v.M.saw), btn:(() => { v.openOffice('charter'); const e = document.querySelector('#offBody [data-toggle="hd"]'); return e ? e.textContent : null; })() }; });
-check(!st.on && !st.hd && st.btn === 'Off', `HD is off by default, and the Settings card has its button (${st.btn})`);
+let st = await p.ev(() => { const v = window.__iv; return { on:v.hdOn(), hd:v.isHD(v.M.saw), oldLoaded:!!v.A.saw_bench, btn:(() => { v.openOffice('charter'); const e = document.querySelector('#offBody [data-toggle="hd"]'); return e ? e.textContent : null; })() }; });
+check(st.on && st.hd && st.btn === 'On', `HD is on by default, and the Settings card has its button (${st.btn})`);
+check(!st.oldLoaded, 'the old crate machine is not downloaded while HD is on');
 const before = await p.ev(() => { const m = window.__iv.M.saw; return [m.position.x, m.position.z, m.scale.x]; });
 await p.ev(() => document.querySelector('#offBody [data-toggle="hd"]').click());
-await p.waitForFunction('window.__iv.isHD(window.__iv.M.saw)', { timeout:120000 }).catch(() => {});
+await p.waitForFunction('!window.__iv.isHD(window.__iv.M.saw)', { timeout:120000 }).catch(() => {});
 st = await p.ev(() => { const v = window.__iv, m = v.M.saw; return { hd:v.isHD(m), at:[m.position.x, m.position.z, m.scale.x], saved:v.S.hd, btn:document.querySelector('#offBody [data-toggle="hd"]').textContent }; });
-check(st.hd && st.saved && st.btn === 'On', 'tapping it puts the HD crate machine in and remembers the choice');
+check(!st.hd && st.saved === false && st.btn === 'Off', 'tapping it puts the simpler crate machine in and remembers the choice');
 check(JSON.stringify(st.at) === JSON.stringify(before), `in the same place at the same size (${st.at})`);
 await p.ev(() => document.querySelector('#offBody [data-toggle="hd"]').click());
-await p.waitForFunction('!window.__iv.isHD(window.__iv.M.saw)', { timeout:60000 }).catch(() => {});
-check(await p.ev(() => !window.__iv.isHD(window.__iv.M.saw) && !window.__iv.S.hd), 'tapping it again puts the old model back');
+await p.waitForFunction('window.__iv.isHD(window.__iv.M.saw)', { timeout:60000 }).catch(() => {});
+check(await p.ev(() => window.__iv.isHD(window.__iv.M.saw) && window.__iv.S.hd === true), 'tapping it again puts the HD model back');
 check(!p.errs.length, 'no errors switching' + (p.errs.length ? ': ' + p.errs.slice(0, 3).join(' | ') : ''));
 await p.close();
 
@@ -47,6 +48,7 @@ const nodes = await p.ev(N => { const v = window.__iv, m = v.M.saw; return { hd:
 check(nodes.hd, 'with ?hd=1 the crate machine is the HD model');
 check(!nodes.miss.length, 'every node and anchor the game drives is there' + (nodes.miss.length ? ': missing ' + nodes.miss : ''));
 // the anchors are where the old model had them (the operator, the pallet, the badges and effects line up)
+await p.ev(() => window.__iv.loadModels(['saw_bench']));   // the simpler model, only to compare against
 const anch = await p.ev(() => { const v = window.__iv, a = v.A.saw_bench.scene, h = v.A.saw_bench_hd.scene;
   return ['op_spot', 'out_spot', 'issue_anchor', 'dust_spot', 'nail_spot', 'blade', 'plank', 'crate_wip', 'crate_out'].map(n => [n, h.getObjectByName(n).position.distanceTo(a.getObjectByName(n).position)]); });
 const off = anch.filter(([, d]) => d > .005);

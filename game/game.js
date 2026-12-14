@@ -551,8 +551,9 @@ function b64(name){ const bin = atob(window.IV_MODELS[name]); const u = new Uint
 // models load by level (strategy doc: assets loaded by level). The artifact build packs them as base64 in
 // models.js; the Playables bundle ships the .glb files and fetches each one when its level needs it.
 const LEVEL_MODELS = { 1:['saw_bench', 'generator', 'truck', 'props', 'env', 'site', 'yard', 'facilities', 'worker', 'owner'], 2:['pipe_machine', 'level2'], 3:['tool_press', 'level3'], 4:['level4'], 5:['level5'] };
-const HD_MODELS = { saw_bench:'saw_bench_hd', pipe_machine:'pipe_machine_hd' };   // the HD version of a machine model, loaded only when HD is on
-const hdNames = lv => Object.entries(LEVEL_MODELS).filter(([k]) => +k <= lv).flatMap(([, v]) => v).filter(n => HD_MODELS[n]).map(n => HD_MODELS[n]);
+const HD_MODELS = { saw_bench:'saw_bench_hd', pipe_machine:'pipe_machine_hd' };   // the HD version of a machine model: with HD on it loads instead
+const hdName = n => hdOn() && HD_MODELS[n] ? HD_MODELS[n] : n;
+const lvNames = lv => Object.entries(LEVEL_MODELS).filter(([k]) => +k <= lv).flatMap(([, v]) => v).map(hdName);   // what levels 1..lv need, in the look the player has on
 async function modelBytes(n){
   if (window.IV_MODELS && window.IV_MODELS[n]) return b64(n);
   const r = await fetch(`models/${n}.glb`); if (!r.ok) throw new Error(`model ${n}: ${r.status}`); return r.arrayBuffer();
@@ -564,15 +565,15 @@ async function loadModels(names){
   for (const n of todo) { A[n].scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); if (n.endsWith('_hd')) hdPrep(A[n], n);
     if (['props', 'env', 'site', 'yard', 'level2', 'level3', 'level4', 'level5', 'facilities'].includes(n)) A[n].scene.traverse(o => { if (/^(prop|env|site|l2|l3|l4|l5|fac)_/.test(o.name) && !o.isMesh && !PROTO[o.name]) PROTO[o.name] = o; }); }
 }
-const ensureModels = lv => loadModels([...Object.entries(LEVEL_MODELS).filter(([k]) => +k <= lv).flatMap(([, v]) => v), ...(hdOn() ? hdNames(lv) : [])]);
-/* ---- HD machines (build 0.44 pilot: the crate machine; 0.45: the pipe mills) ---------------------------------------------
-   Settings > HD machines, or ?hd=1 / ?hd=0 in the address. saw_bench_hd and pipe_machine_hd (blender/assets/*_hd.py) are
+const ensureModels = lv => loadModels(lvNames(lv));
+/* ---- HD machines (build 0.44 pilot: the crate machine; 0.45: the pipe mills; 0.46: on by default) ------------------------
+   Settings > HD machines (Off: the simpler models), or ?hd=1 / ?hd=0 in the address. saw_bench_hd and pipe_machine_hd (blender/assets/*_hd.py) are
    the same machines with the same moving nodes and anchors, drawn with one baked texture atlas (R occlusion, G wear,
    B grime), a normal map and decal plates. Its vertex alpha says what each face is: 1 livery paint, .5 metal, 0 other paint.
    Parts named sN_ show from upgrade step N on, xN_ only below it; t2_ / xt2_ follow the tier 2 refit. hdWear() is the
    shader; blender/ivlib/hd.py draws the same recipe in its Cycles previews, so the renders match the phone. */
 const HD_Q = (() => { try { const v = new URLSearchParams(location.search).get('hd'); return v === null ? null : v !== '0'; } catch(e){ return null; } })();
-const hdOn = () => HD_Q ?? !!(typeof S !== 'undefined' && S && S.hd);
+const hdOn = () => HD_Q ?? !(typeof S !== 'undefined' && S && S.hd === false);   // on unless the player turned it off
 const hdAsset = base => hdOn() && A[HD_MODELS[base]] ? A[HD_MODELS[base]] : A[base];
 const sawAsset = () => hdAsset('saw_bench'), millAsset = () => hdAsset('pipe_machine');
 const isHD = m => !!(m && m.userData && m.userData.hd);
@@ -685,7 +686,7 @@ function millNodes(m){
 }
 function millSpark(N, at){ const w = N.weld; if (w) spark(w.x + rand(-.04, .04), w.y + rand(0, .06), w.z + rand(-.04, .04)); else spark(at[0] + rand(-.3, .3), .75, at[1] + rand(-.1, .1)); }
 async function hdSwitch(){   // the setting changed: swap the HD machines for the other model, in place
-  if (hdOn()) await loadModels(hdNames(S.level));
+  await loadModels(lvNames(S.level));
   const swap = (k, asset) => { const old = M[k]; if (!old || isHD(old) === hdOn()) return null;
     const m = asset().scene.clone(true); m.position.copy(old.position); m.rotation.copy(old.rotation); m.scale.copy(old.scale); m.userData.dyn = true;
     old.parent.add(m); old.removeFromParent(); M[k] = m; return m; };
@@ -4037,7 +4038,7 @@ function renderOffice(){
     if (tab !== to) { tab = to; pageTurn(); renderOffice(); sfx('tap', .5); } const el = B.querySelector('.dept.need'); if (el) el.scrollIntoView({ block:'start', behavior:'smooth' }); });
   B.querySelectorAll('[data-reorder]').forEach(b => b.onclick = () => { S.reorderT = clamp((S.reorderT ?? 12) + +b.dataset.reorder, 0, 96); save(); renderOffice(); });
   B.querySelectorAll('[data-set]').forEach(b => b.oninput = () => { S[b.dataset.set] = +b.value / 100; save(); });
-  B.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => { const k = b.dataset.toggle; if (k === 'reduced') { S.reduced = !(S.reduced ?? REDUCED); REDUCED = S.reduced; } else S[k] = !S[k]; if (k === 'haptics' && S.haptics) buzz(20); if (k === 'hd') hdSwitch(); save(); renderOffice(); });
+  B.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => { const k = b.dataset.toggle; if (k === 'reduced') { S.reduced = !(S.reduced ?? REDUCED); REDUCED = S.reduced; } else if (k === 'hd') S.hd = !hdOn(); else S[k] = !S[k]; if (k === 'haptics' && S.haptics) buzz(20); if (k === 'hd') hdSwitch(); save(); renderOffice(); });
   B.querySelectorAll('[data-replay]').forEach(b => b.onclick = () => { sfx('tap'); closeOffice(); proStart(true); });   // the opening film again (nothing in the game changes)
   B.querySelectorAll('[data-water]').forEach(b => b.onclick = orderWater);
   B.querySelectorAll('[data-mains]').forEach(b => b.onclick = applyMains);
@@ -4490,7 +4491,7 @@ function syncL2Marks(){
   if (whOpen !== whOpenSeen) { whOpenSeen = whOpen; despawnFolk('tom'); if (whOpen && S.tutDone) toast('Big Tom\'s crew has pegged out the warehouse plot in the back yard. Pay at its pad and he comes to build it.', 'gold'); }
 }
 // test hook: the level 2 layout on a level 1 game, for map shots
-async function previewL2Layout(){ await loadModels(['pipe_machine', 'level2', ...(hdOn() ? hdNames(2) : [])]); A.level2.scene.traverse(o => { if (/^l2_/.test(o.name) && !o.isMesh && !PROTO[o.name]) PROTO[o.name] = o; });
+async function previewL2Layout(){ await loadModels([hdName('pipe_machine'), 'level2']); A.level2.scene.traverse(o => { if (/^l2_/.test(o.name) && !o.isMesh && !PROTO[o.name]) PROTO[o.name] = o; });
   if (!S.restored.yard) applyRestore('yard', false); const lv = S.level; S.level = 2; buildLevel2(); finishMill(false); placeFolk(); S.level = lv; return true; }
 // ---- the loading dock: who stands on it, the dock lamp ---------------------------------------------------------------
 const LDOCK = { deck:null, ramp:null, fork:null, H:.95, more:[] };
@@ -6842,7 +6843,7 @@ function settingsHtml(){ return `<div class="dept"><div class="dept-h"><span cla
   <span>Music</span><span><input type="range" min="0" max="100" value="${Math.round((S.musicVol ?? 1) * 100)}" data-set="musicVol" aria-label="Music volume"></span>
   <span>Haptics</span><span><button class="btn" data-toggle="haptics" type="button">${S.haptics ? 'On' : 'Off'}</button></span>
   <span>Reduced motion</span><span><button class="btn" data-toggle="reduced" type="button">${S.reduced ?? REDUCED ? 'On' : 'Off'}</button></span>
-  <span>HD machines <small>(trial: the crate machine and pipe mills)</small></span><span><button class="btn" data-toggle="hd" type="button"${HD_Q !== null ? ' disabled title="Set in the address (?hd=)"' : ''}>${hdOn() ? 'On' : 'Off'}</button></span>
+  <span>HD machines <small>(the crate machines and pipe mills; Off: the simpler models)</small></span><span><button class="btn" data-toggle="hd" type="button"${HD_Q !== null ? ' disabled title="Set in the address (?hd=)"' : ''}>${hdOn() ? 'On' : 'Off'}</button></span>
   <span>Opening film</span><span><button class="btn" data-replay type="button">Watch</button></span></div></div>`; }
 /* =====================================================================
    TUTORIAL + OBJECTIVES
