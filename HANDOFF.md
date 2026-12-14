@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (14 Dec 2026, build 0.47: the HD tool press; next the HD generator, then buildings and people)
+# Handover: where Iron Valley stands (14 Dec 2026, build 0.48: the HD generator Mk I; next the HD Mk II generator, then buildings and people)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,48 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.48: HD machines, the Mk I generator "Old Faithful" (test: `node tools/fixes057.mjs <url> [outDir]`)
+- `blender/assets/generator_hd.py` -> `models/generator_hd.glb`: a 1948 two-cylinder, water-cooled, slow-speed oil engine
+  (red, `#8e3328`) driving a 12.5 kVA alternator in line behind it. The crankshaft runs front to back, so the big
+  flywheel faces the camera. Around it: the thermosyphon cooling tank (galvanised, cone roof, gauge glass, hot and cold
+  pipes), the injection pump and governor, the exhaust manifold up to a stack stayed to the back wall, a fuel tank on
+  a stand, and a control panel on angle legs (volts, amps, frequency, hour meter, main switch, outgoing cable gland).
+  289 KiB (cap 400), 10,528 triangles after 783 hidden faces were culled, 19 draw calls, atlas 89% used.
+  Renders (not in git): `python3 build.py --only generator_hd` writes `renders/generator_hd_s0..s3.png`.
+  A build with `--out <dir>` needs a `tools` link in that folder (`ln -sfn <repo>/tools <dir>/tools`), or the
+  optimiser step fails.
+- Two upgrade lines drive it, so there is a new name prefix: `fN_` / `xfN_` follow `HD_KIND[kind].up2` (the
+  generator's is `S.up.fuel`), as `sN_` / `xN_` follow `up` (`S.up.gen`). Mk I is only seen in Level 1 and early
+  Level 2 (Mk II replaces it), so the model has steps 1-3 of each line:
+  tune-up 0 a rag over the intake / 1 oil-bath air cleaner; 0-1 rusty stack with a tin-can cap and a rag bandage /
+  2 flexible section, silencer, tailpipe and rain flap, and a mesh guard over the flywheel; 0-2 taped hoses, a small
+  rusty tray and an oily rag / 3 new hoses with clips and a galvanised drip tray. Fuel saver 0 rubber hose and a
+  drip tin / 1 copper line and a glass sediment bowl; 0-1 the old olive tank / 2 a galvanised day tank with sight
+  glass, vent and filter; 3 a fuel meter.
+- No tier 2 for the generator: the livery stays red. `HD_KIND.gen.fresh = 3` makes tune-up 3 read as freshly painted
+  (wear and grime drop) without changing colour; `lamp:false` keeps the panel lamp at every step. Soot dust `#4a4640`.
+- Moving nodes: `flywheel` (an EMPTY at the crankshaft with the `flywheel_wheel` mesh as its child, turned with
+  `rotation.z` in the camera plane) and `status_lamp`. Anchors: `fix_spot`, `issue_anchor`, `smoke` (stack outlet),
+  `crank_spot` (starting dog on the flywheel hub), `feed_spot` (panel cable gland), `alt_spot` (alternator terminals).
+- Game: `genAsset()` picks the HD or old model; `genSpots()` sets `P.genFix`, `P.exhaust`, `P.genCrank`, `P.genAlt`
+  and `P.genFeed` from the anchors (old values without HD); `genFeed()` lays the feed cable from the gland to the
+  switchboard; `genTurn(a)` turns either flywheel. The HD toggle swaps the model in place and relays the cable. The
+  old add-on parts for tune-up and fuel saver are skipped while the HD Mk I is up.
+- Opening film, scene 7: Gus's spot and both camera cuts move with the new crank (`P.genCrank` minus the old handle
+  place). Checked by screenshots: Gus cranks at the hub and the wheel turns.
+- Cost fully upgraded, in view: 12 draw calls, 7,706 triangles. The first download now carries `generator_hd.glb`; the
+  old `generator.glb` is fetched only if HD is turned off. First download 3,533 KiB (was 3,280), everything 4,703 KiB;
+  check_bundle passes every MUST rule.
+- fixes057 (33 checks): on by default and the old model not fetched, Off/On swap in place with the old exhaust and
+  back, smoke anchor = `P.exhaust`, cable relaid from the gland; nodes and anchors, flywheel in its plane with the
+  crank on the axle, running turns it and lights the lamp, stage parts for (0,0) (1,1) (2,2) (3,3) (3,0) (0,3),
+  fresh paint at 3, soot dust, wear follows condition, draw calls, Mk II hides the whole Mk I; `?hd=0` old flywheel.
+- layout_lint (L2, HD and `?hd=0`): the generator gives the same notes as the old model (`genFix` 0.09 m2).
+- Regressions: fixes048 l6, 052 l4/l5, 053, 054, 055, 056 and prologue.mjs (play, replay, skip in every scene, old
+  game) all pass. Run at most three browsers at once: with three going, fixes056's "spanners are stamped" check once
+  missed the count (the press ran; it passed alone), and prologue.mjs once lost its tab in the scene 8 skip run
+  (scene 8 and the old-game checks then passed alone).
 
 ## Build 0.47: HD machines, the tool press (test: `node tools/fixes056.mjs <url> [outDir]`)
 - `blender/assets/tool_press_hd.py` -> `models/tool_press_hd.glb`: a 25-ton OBI C-frame power press (orange, `#b8632a`) fed

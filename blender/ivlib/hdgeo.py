@@ -257,16 +257,25 @@ class HDPart(Part):
 
 
 def decal(name, quads, mats, image, parent=None):
-    """Decal plates: each quad = (center, w, h, face, uv_rect) with face one of '-Y', '+Y', '-X', '+X', '+Z';
-    uv_rect = (u0, v0, u1, v1) in the decal sheet. One mesh, one material with the sheet as base colour."""
+    """Decal plates: each quad = (center, w, h, face, uv_rect) with face one of '-Y', '+Y', '-X', '+X', '+Z',
+    or (corners, uv_rect) with the four corners given (bottom-left, bottom-right, top-right, top-left as read), for
+    a plate that follows a curved face in strips; uv_rect = (u0, v0, u1, v1) in the decal sheet. One mesh, one
+    material with the sheet as base colour."""
     import bpy
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
     uvl = bm.loops.layers.uv.new("UVMap")
     col = bm.loops.layers.float_color.new("base")
-    for (cx, cy, cz), w, h, face, (u0, v0, u1, v1) in quads:
-        hw, hh = w / 2, h / 2
-        if face == "-Y":
+    for q in quads:
+        if len(q) == 2:
+            ps, (u0, v0, u1, v1) = q
+            face = None
+        else:
+            (cx, cy, cz), w, h, face, (u0, v0, u1, v1) = q
+            hw, hh = w / 2, h / 2
+        if face is None:
+            pass
+        elif face == "-Y":
             ps = [(cx - hw, cy, cz - hh), (cx + hw, cy, cz - hh), (cx + hw, cy, cz + hh), (cx - hw, cy, cz + hh)]
         elif face == "+Y":
             ps = [(cx + hw, cy, cz - hh), (cx - hw, cy, cz - hh), (cx - hw, cy, cz + hh), (cx + hw, cy, cz + hh)]

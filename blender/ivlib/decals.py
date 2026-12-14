@@ -35,6 +35,7 @@ R = {
     "air":      (704, 192, 832, 256),   # air line label
     "isolator": (832, 192, 1024, 256),  # isolator plate
     "hv":       (704, 256, 1024, 384),  # high-voltage warning (drawn only when the text has one)
+    "name":     (0, 300, 512, 380),     # a sign-written name (drawn only when the text has one): (bg, fg, text)
 }
 UV = {k: _uv(*v) for k, v in R.items()}
 
@@ -134,8 +135,9 @@ def sheet(path, seed=7, text=None):
     r = R["maker"]
     cv2.rectangle(img, r[:2], (r[2] - 1, r[3] - 1), _bgr("#d9cfb4"), -1)
     cv2.rectangle(img, (r[0] + 6, r[1] + 6), (r[2] - 7, r[3] - 7), _bgr("#7a2a20"), 4)
-    _text(cv2, img, "VALLEY MACHINE CO.", (r[0] + r[2]) // 2, r[1] + 42, 22, _bgr("#7a2a20"))
-    _text(cv2, img, "IRON VALLEY", (r[0] + r[2]) // 2, r[1] + 74, 16, _bgr("#2b2418"))
+    mk = T.get("maker_name") or ("VALLEY MACHINE CO.", "IRON VALLEY")
+    _text(cv2, img, mk[0], (r[0] + r[2]) // 2, r[1] + 42, 22, _bgr("#7a2a20"))
+    _text(cv2, img, mk[1], (r[0] + r[2]) // 2, r[1] + 74, 16, _bgr("#2b2418"))
     _text(cv2, img, T["maker"][0], (r[0] + r[2]) // 2, r[1] + 102, 13, _bgr("#2b2418"), FONT, 1)
     _text(cv2, img, T["maker"][1], (r[0] + r[2]) // 2, r[1] + 128, 13, _bgr("#2b2418"), FONT, 1)
     _screws(cv2, img, r)
@@ -239,6 +241,18 @@ def sheet(path, seed=7, text=None):
         for i, s in enumerate(T["hv"]):
             _text(cv2, img, s, r[0] + 215, r[1] + 34 + i * 30, 22 if i == 0 else 14, (20, 20, 20), FONT_B if i == 0 else FONT, 2)
         _wear(img, r, rng, 0.3, (40, 70, 90))
+
+    # a name sign-written by hand (a machine's nickname on its tank): script lettering, sized to fit
+    if T.get("name"):
+        bg, fg, s_ = T["name"]
+        r = R["name"]
+        cv2.rectangle(img, r[:2], (r[2] - 1, r[3] - 1), _bgr(bg), -1)
+        font, th = 6, 3                                                           # cv2.FONT_HERSHEY_SCRIPT_SIMPLEX
+        h = r[3] - r[1] - 26
+        while h > 10 and cv2.getTextSize(s_, font, cv2.getFontScaleFromHeight(font, h, th), th)[0][0] > r[2] - r[0] - 28:
+            h -= 2
+        _text(cv2, img, s_, (r[0] + r[2]) // 2, (r[1] + r[3]) // 2, h, _bgr(fg), font, th)
+        _wear(img, r, rng, 0.35, _bgr(bg))
 
     cv2.imwrite(path, img)
     return UV
