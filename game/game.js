@@ -679,10 +679,15 @@ const BLDG_FRAG = `
   float sid = hdH(vec3(floor(P.x / .745 + .5), floor(P.y * .8), 3.1));
   float amp = .5 * (1. - smoothstep(.2, .45, fwidth(P.x) * 13.16)) * fC;
   normal = normalize(normal + normalize((viewMatrix * vec4(1., 0., 0., 0.)).xyz) * cos(P.x * 82.67) * amp);
-  float rs = hdM.g * .55 + hdF(vec3(P.x * 9., P.y * .7, P.z * .7)) * .55 + sid * .25 + (n1 - .5) * .3;
-  float rustC = smoothstep(1.2 - .5 * uWear, 1.32 - .5 * uWear, rs) * fC;
-  diffuseColor.rgb *= mix(1., .88 + .2 * sid, fC);
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(${hdVec('#7a4526')}, ${hdVec('#5a3a26')}, n2), rustC);
+  // a century of weather on the sheet: the zinc goes dull and dark (some sheets more than others), white rust in blotches,
+  // then red rust from the laps and fixings, in streaks down the slope; new sheets keep their shine
+  float sr = hdF(vec3(P.x * 11., P.y * .5, P.z * .5)), dz = uWear * (.7 + .6 * sid);
+  vec3 zinc = diffuseColor.rgb * mix(.92, .58, dz) * (.9 + .2 * sid);
+  zinc = mix(zinc, ${hdVec('#8f8d84')} * .75, smoothstep(.55, .78, n2) * .45 * uWear);
+  diffuseColor.rgb = mix(diffuseColor.rgb, zinc, fC);
+  float rs = hdM.g * .5 + sr * .6 + sid * .3 + (n1 - .5) * .35;
+  float rustC = smoothstep(1.06 - .6 * uWear, 1.2 - .6 * uWear, rs) * fC;
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(${hdVec('#8a4a24')}, ${hdVec('#4e3324')}, smoothstep(.3, .8, n2 + sr * .4 - .2)), rustC * .92);
   float zone = smoothstep(.4, .6, n1), sig = hdM.g * zone + (n2 - .5) * .2, t = 1.03 - .57 * uWear;
   float chip = smoothstep(t, t + .05, sig) * other * step(.001, uWear), rust = chip * smoothstep(.48, .6, n2) * smoothstep(.3, .8, uWear);
   diffuseColor.rgb = mix(diffuseColor.rgb, ${hdVec('#8a857a')}, chip);
