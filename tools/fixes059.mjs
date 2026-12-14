@@ -30,7 +30,8 @@ const NODES = ['ws_roof', 'ws_front', 'sign_spot', 'smoke', 'ws_hd_body', 'ws_gl
 const PARTS = ['xw1_windows', 'w1_windows', 'xw1_front', 'w1_front', 'xr1_roof', 'r1_roof', 'xr1_gutter', 'r1_pipe'];
 const vis = p => p.ev(P => { const m = window.__iv.M.workshop, V = n => { const o = m.getObjectByName(n); if (!o) return null; for (let q = o; q && q !== m; q = q.parent) if (!q.visible) return false; return true; };
   return Object.fromEntries(P.map(n => [n, V(n)])); }, PARTS);
-const frame = (p, z = .62, dz = 3.2) => p.ev(([z, dz]) => { const v = window.__iv, W = v.P.workshop; v.camZoom = z; v.camLock = [W[0] - 1, W[1] + dz]; v.owner.o.position.set(W[0] + 9, 0, W[1] + 8); }, [z, dz]);
+// the whole workshop (zoom 1.75), or near: the game's own zoom (1) on the west half of the front
+const frame = (p, z = 1.75, dx = 0, dz = -1.2) => p.ev(([z, dx, dz]) => { const v = window.__iv, W = v.P.workshop; v.camZoom = z; v.camLock = [W[0] + dx, W[1] + dz]; v.owner.o.position.set(W[0] + 9, 0, W[1] + 8); }, [z, dx, dz]);
 const shot = async (p, name) => { await p.live(14); await p.screenshot({ path:path.join(outDir, name + '.png') }); };
 
 // ---- 1. HD by default at level 1: the HD workshop in place, its nodes, fade, sign, glass and the old look -----------------------
@@ -62,7 +63,7 @@ const glow = () => p.ev(() => +window.__iv.M.windows[0].material.emissiveIntensi
 const g0 = await glow();
 check(g0 > .1 && g0 < .5, `before the new windows the glass glows dimly (${g0})`);
 await frame(p); await shot(p, 'ws_l1');
-await frame(p, .36, 2.6); await shot(p, 'ws_l1_near');
+await frame(p, 1, -3.2, 1.2); await shot(p, 'ws_l1_near');
 // the owner walks in: the front and roof fade and keep the building shader (a clone drops onBeforeCompile)
 await p.ev(() => { const v = window.__iv, W = v.P.workshop; v.owner.o.position.set(W[0] + 1, 0, W[1]); });
 await p.live(40);
@@ -71,7 +72,7 @@ const fd = await p.ev(() => { const v = window.__iv, f = v.M.wsFade, m = v.M.wor
   return { a:f.a, vis:fr.visible, hd:mats.length > 0 && mats.every(x => typeof x.onBeforeCompile === 'function' && /hdBldg1/.test(x.customProgramCacheKey()) && x.onBeforeCompile.toString().length > 40) }; });
 check(fd.a < .05 && !fd.vis, `inside, the front and roof are faded out (a ${fd.a})`);
 check(fd.hd, 'the faded copies keep the building shader');
-await p.ev(() => { const v = window.__iv, W = v.P.workshop; v.owner.o.position.set(W[0] + 1, 0, W[1] - .5); v.camZoom = .62; v.camLock = [W[0] - 1, W[1] + 1]; });
+await p.ev(() => { const v = window.__iv, W = v.P.workshop; v.owner.o.position.set(W[0] + 1, 0, W[1] - .5); v.camZoom = 1; v.camLock = [W[0] - .5, W[1] + .3]; });
 await shot(p, 'ws_inside');
 await p.ev(() => { const v = window.__iv, W = v.P.workshop; v.owner.o.position.set(W[0] + 9, 0, W[1] + 8); });
 await p.live(40);
@@ -99,7 +100,7 @@ check(v1.w1_front && !v1.xw1_front, 'and the new windows stay');
 const t2 = await p.ev(() => window.__tl.join(' | '));
 check(/roofers/.test(t2), 'the Level 2 notice says the roofers have been');
 await frame(p); await shot(p, 'ws_l2');
-await frame(p, .36, 2.6); await shot(p, 'ws_l2_near');
+await frame(p, 1, -3.2, 1.2); await shot(p, 'ws_l2_near');
 // snow: the snow patch wraps the building shader under its own key, distinct from the machines'
 await p.ev(() => { const v = window.__iv; v.setWx('snow'); v.S.wx.lying = 1; });
 await p.live(300);
