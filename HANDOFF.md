@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (14 Dec 2026, build 0.49: the HD Generator Mk II and Mk III booster; next buildings and people)
+# Handover: where Iron Valley stands (14 Dec 2026, build 0.50: grandad's workshop, the first HD building; next more buildings, then people)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,54 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.50: HD buildings, grandad's workshop (test: `node tools/fixes059.mjs <url> [outDir]`)
+- `blender/assets/workshop_hd.py` -> `models/workshop_hd.glb`: grandad's 1921 brick workshop, 14 x 8 m, 4 m to the
+  eaves, as the first HD building. Engineering-blue plinth, stone sills and lintels, a riveted RSJ over the double
+  doors (ledged and braced, folded back), the painted sign board, cast-iron gutters and downpipes, a brick chimney
+  with oversailing sooty courses and two pots, a water butt and two crates. Roof: steel angle trusses, timber
+  purlins, galvanised corrugated sheets in two rows with three GRP roof lights, ridge roll, bargeboards. Inside:
+  limewash over a dark green painted dado, a fireplace and hearth, stone sills, the back windows lit.
+  286 KiB (cap 400), 6,662 triangles after 1,023 hidden faces were culled, 13 draw calls, atlas 96% used.
+  Renders (not in git): `renders/workshop_hd_l1.png`, `renders/workshop_hd_restored.png` (flags shown as paint).
+- Faces say what they are in the vertex alpha (set from extra material slots in `before_export`): 1 brick, .75
+  corrugated sheet, .5 bare metal, .25 limewash, 0 paint/timber/stone. A building's atlas is about 3 cm to the texel,
+  so it bakes only occlusion, wear and grime; the game's building shader (`hdBldg`, cache key `hdBldg1`) draws the
+  rest: brick from `TX.brickHD` (English garden-wall bond, a 1024 x 512 canvas tiled in world metres on the face's
+  own plane, divided by its mean colour so the wall keeps the model's colour), the 76 mm corrugation as a turned
+  normal (faded where it would shimmer), zinc that goes dull with white rust, red rust streaking down the slope
+  (per sheet), limewash flaking back to brick, grime streaks down the walls and green at the foot of the brick.
+  `diffuseColor.a = opacity` at its end: the vertex alpha is a flag, not transparency.
+- Stage parts: `w1_`/`xw1_` follow `S.restored.windows` (boarded, rotten frames and broken panes -> new cream steel
+  frames and whole glass); `r1_`/`xr1_` follow `S.level >= 2` (holed roof, a slipped sheet, the east gutter hanging
+  and the downpipe short -> new sheets, the gutter rehung, the downpipe whole). The Level 2 notice says so.
+  `HD_KIND.ws.lines` takes functions for these; `hdApply`'s line letters are now `[bfwr]`. Its look: old brick and
+  sheet at wear .62 (grime and dust drop a little with each restoration kept up), new parts at .05.
+- Nodes the game uses: `ws_roof`, `ws_front` (they fade when the owner walks in), `ws_glass`, `ws_glass_front`
+  (the lit glass: dim behind grime and boards, brighter with the new windows, dark with the lights breaker off),
+  `sign_spot` (the painted name), `smoke` (the chimney).
+- Game: `wsModel()`, `wsGlass()`, `swapWorkshop()` (the HD setting swaps it in place with its fade, sign, glass and
+  boards), `wsBoards()` (the game's planks, only for the simpler workshop). Two fixes found on the way: a fade copy of a
+  material lost `onBeforeCompile` (now copied for HD materials), and the snow's program key now names the shader under
+  the snow, so the building and machine shaders no longer share one. The brick texture sits outside `userData`: a
+  material clone copies `userData` as JSON, canvas and all.
+- `bake_hd(normal_radius, grain)`: buildings take broader edges (0.03) and no wood grain.
+- `workshop_hd.glb` is a Level 1 model, so it is in the first download: first download 3,828 KiB (was 3,535),
+  everything 5,323 KiB; check_bundle passes every MUST rule (the two SHOULD notes, game.js and three.js size, as before).
+- layout_lint (Level 1-2 layout), HD against `?hd=0`: the only workshop differences are the pay hatch and queue spots
+  touching the model's bounding box a little more (0.46 / 0.26 m2): that is the gutter and eaves 3.9 m up; below head
+  height the nearest part (the folded door leaves) is 0.3 m from the line. The work-spot notes are the HD crate
+  machine's, as before.
+- fixes059 (29 checks): HD by default, in place, nodes and anchors, the fade nodes and no game planks; L1 stages; the
+  sign on its anchor; the five flags; the building shader compiles; glass glow dim/bright/dark; inside: faded with
+  the shader kept; new windows; Level 2 roofers and the notice; snow key; a saved game comes back the same; Off/On
+  swap; `?hd=0` keeps the simpler workshop and its four boards and never fetches the HD file.
+- Regressions: fixes048 l6, 052 l4, 053, 054, 055, 056, 057 and 058 pass; prologue.mjs play alone: all 9 scenes, 20 lines, first crate 16.2 s after the film, replay.
+  fixes052 l5's zebra check (the car pulls out while four cross) failed twice with three browsers going, and failed
+  the same way on build 0.49 (no trip in its 'out' phase when the test looked); run alone it passes on 0.50 (car
+  through in 15 s, crew across in 9.9 s). fixes059 once caught the owner-inside fade at 0.28 under the same load: it
+  now waits for the fade to finish instead of a fixed 40 frames.
+- Next: more HD buildings (the Level 2 warehouse, the yard canopy, the toilet block), then HD people.
 
 ## Build 0.49: HD machines, Generator Mk II and the Mk III booster (test: `node tools/fixes058.mjs <url> [outDir]`)
 - `blender/assets/generator_mk2_hd.py` -> `models/generator_mk2_hd.glb`: the Level 2 Mk II as a 1973 canopied set (green
