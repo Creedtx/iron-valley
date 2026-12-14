@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (14 Dec 2026, build 0.50: grandad's workshop, the first HD building; next more buildings, then people)
+# Handover: where Iron Valley stands (14 Dec 2026, build 0.51: the HD Level 2 warehouse; next the loading-bay canopy, then people)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,50 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.51: HD buildings, the Level 2 warehouse (test: `node tools/fixes060.mjs <url> [outDir]`)
+- `blender/assets/warehouse_hd.py` -> `models/warehouse_hd.glb`: the steel-framed store Big Tom's crew puts up at the
+  back of the yard, in place of level2's `l2_warehouse` with HD on. Same footprint (5.4 x 3.4 m on a 100 mm slab) and
+  the same crate and pipe positions (game.js `whCratePos` / `whPipePos`). Two portal frames (152 UC columns, mono-pitch
+  I rafters falling 300 mm to the back, bolted haunches), eaves beams, cold-rolled purlins; the roof sheets left off as
+  on every building the camera looks into (the game still knows the roof it stands for, for the snow). Dense concrete
+  blockwork to 1.2 m, box-profile cladding above on sheeting rails, the backing coat inside. A face-fixed roller
+  shutter: hood (the WAREHOUSE board hangs on it at `sign_spot`), guides, bottom rail, handles, hand chain. Inside:
+  galvanised pallet racking with orange beams and 18 mm chipboard decks, the aisle for the Level 3 tool rack, a
+  cantilever pipe rack (anthracite, yellow stops), a fire point (water and CO2 extinguishers), the lighting isolator
+  and conduit, a sack truck; LOAD NOTICE / FIRE POINT plates. It is 1973: no LEDs, no wire-mesh decking.
+  249 KiB (cap 400), 4,928 triangles after 912 hidden faces were culled, 11 draw calls, atlas 96% used.
+  Renders (not in git): `renders/warehouse_hd_s0.png`, `renders/warehouse_hd_s5.png`.
+- Stages follow 'Warehouse racking' (`S.up.whcap`): `s1_` upright protectors, a row-end barrier, door bollards and a
+  DO NOT CLIMB plate; `s2_` a third cantilever column; `x3_`/`s3_` chipboard decks -> galvanised steel shelf panels;
+  `s4_` a chalk stock board on the back wall ("Stock in hand"); `x5_`/`s5_` twin 5 ft fluorescent battens ->
+  mercury-vapour high-bays in spun reflectors. The steel panels are five across (one under each column of crates) and
+  the high-bays' lamps hang 7 cm over the top layer of crates on the top shelf: the first bake had both wrong, and
+  fixes060 caught them (a seam under a crate column, the lamps inside the top crates).
+- The building shader takes two more flags: vertex alpha .875 blockwork (stretcher bond 450 x 225, struck joints,
+  per-block shade) and .625 box profile (a trapezoid rib every 200 mm as a turned normal, faded where it would shimmer).
+  The rib direction now follows the face (end walls run along z), so corrugation on a gable reads right too.
+  Cache key `hdBldg2` (fixes059 now matches `hdBldg\d`). Flag table: 1 brick, .875 blockwork, .75 corrugated, .625 box
+  profile, .5 metal, .25 limewash, 0 paint/timber; .375 and .125 are free.
+- `HD_KIND` entries may now carry `look()`: the warehouse is new-built at Level 2 (old wear .04) and weathers a little
+  each level after (to .35 at most); the newer racking parts stay cleaner.
+- Game: `whModel()`, `swapWh()` (the HD setting swaps it in place; the board moves across; `dyn` and `roof` are kept),
+  `finishWh` hangs the board as `M.whSign`; `M.wh` is in `hdMachines()`. `warehouse_hd.glb` is a Level 2 model
+  (check_bundle's later list now names it): first download 3,831 KiB, everything 5,574 KiB; every MUST rule passes
+  (the two SHOULD notes as before).
+- fixes060 (26 checks): in place and in footprint, nodes, board on its anchor, the four flags, the shader; full
+  stock at five steps (84 crates, 42 pipes) with the first layer of crates on the decks, the first pipes on the arms and
+  nothing of the building inside either; each step's parts; the Level 3 tool rack clear; the Level 8 look; snow key;
+  a saved game; Off/On swap; `?hd=0` keeps level2's warehouse and never fetches the HD file.
+- Regressions: fixes054, 055, 056, 057, 058 and 059 pass; check_bundle passes; layout_lint (l3) shows only the notes
+  recorded for 0.50 (the workshop's bounding box at the pay hatch, queue and desk spots; dock deck boxes; gate posts)
+  and nothing of the warehouse (its preview layout does not build one). With three browsers in software rendering two
+  tests flaked on load, not on the change: fixes057 hit puppeteer's default 30 s page load (fixes060 now allows 300 s,
+  as its own waits do) and fixes056 saw no spanners stamped in its window; both pass run two at a time. The game's
+  :8765 server was stopped once by the background time limit mid-run: restart it if tests stall on loading.
+- The toilet block is not placed in the 1973 game (`WELFARE = false`, no stalls), so it gets no HD model.
+- Next: the loading-bay canopy (`blender/assets/canopy_hd.py` is written and previewed, not baked or wired), then HD
+  people.
 
 ## Build 0.50: HD buildings, grandad's workshop (test: `node tools/fixes059.mjs <url> [outDir]`)
 - `blender/assets/workshop_hd.py` -> `models/workshop_hd.glb`: grandad's 1921 brick workshop, 14 x 8 m, 4 m to the
