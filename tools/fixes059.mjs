@@ -32,6 +32,7 @@ const vis = p => p.ev(P => { const m = window.__iv.M.workshop, V = n => { const 
   return Object.fromEntries(P.map(n => [n, V(n)])); }, PARTS);
 // the whole workshop (zoom 1.75), or near: the game's own zoom (1) on the west half of the front
 const frame = (p, z = 1.75, dx = 0, dz = -1.2) => p.ev(([z, dx, dz]) => { const v = window.__iv, W = v.P.workshop; v.camZoom = z; v.camLock = [W[0] + dx, W[1] + dz]; v.owner.o.position.set(W[0] + 9, 0, W[1] + 8); }, [z, dx, dz]);
+const fadeTo = async (p, want) => { for (let i = 0; i < 8; i++) { await p.live(12); if (Math.abs(await p.ev(() => window.__iv.M.wsFade.a ?? 1) - want) < .02) return; } };
 const shot = async (p, name) => { await p.live(14); await p.screenshot({ path:path.join(outDir, name + '.png') }); };
 
 // ---- 1. HD by default at level 1: the HD workshop in place, its nodes, fade, sign, glass and the old look -----------------------
@@ -66,7 +67,7 @@ await frame(p); await shot(p, 'ws_l1');
 await frame(p, 1, -3.2, 1.2); await shot(p, 'ws_l1_near');
 // the owner walks in: the front and roof fade and keep the building shader (a clone drops onBeforeCompile)
 await p.ev(() => { const v = window.__iv, W = v.P.workshop; v.owner.o.position.set(W[0] + 1, 0, W[1]); });
-await p.live(40);
+await fadeTo(p, 0);
 const fd = await p.ev(() => { const v = window.__iv, f = v.M.wsFade, m = v.M.workshop, fr = m.getObjectByName('ws_front'); let mats = [];
   fr.traverse(o => { if (o.isMesh && o.material.userData.hdWear) mats.push(o.material); });
   return { a:f.a, vis:fr.visible, hd:mats.length > 0 && mats.every(x => typeof x.onBeforeCompile === 'function' && /hdBldg1/.test(x.customProgramCacheKey()) && x.onBeforeCompile.toString().length > 40) }; });
@@ -75,7 +76,7 @@ check(fd.hd, 'the faded copies keep the building shader');
 await p.ev(() => { const v = window.__iv, W = v.P.workshop; v.owner.o.position.set(W[0] + 1, 0, W[1] - .5); v.camZoom = 1; v.camLock = [W[0] - .5, W[1] + .3]; });
 await shot(p, 'ws_inside');
 await p.ev(() => { const v = window.__iv, W = v.P.workshop; v.owner.o.position.set(W[0] + 9, 0, W[1] + 8); });
-await p.live(40);
+await fadeTo(p, 1);
 
 // ---- 2. the new windows, then Level 2's roofers -----------------------------------------------------------------------------------
 await p.ev(() => { const v = window.__iv; v.S.restored.lights = true; v.applyRestore('lights', false); v.applyRestore('windows', true); });
