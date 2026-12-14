@@ -11,7 +11,7 @@ wall on iron pintles; steel-framed windows of many small panes in the front and 
 reconstituted-stone sills and lintels. A tall chimney stack at the back (oversailing courses, flaunching, two clay
 pots) from a fireplace in the office corner. The roof: corrugated galvanised sheets on timber purlins and steel angle
 trusses, two GRP roof lights, a ridge roll, bargeboards; cast-iron half-round gutters and downpipes. Inside the walls
-are limewashed above a tarred dado.
+are limewashed above a dado of dark green oil paint.
 
 The brick, the corrugations and the limewash come from the game's shader (game.js hdBldg), not the atlas: the
 atlas has a few centimetres to the texel over a building this size, so it carries occlusion and grime and the
@@ -54,7 +54,7 @@ SL = math.hypot(NY, RISE)                    # slope length, eaves to ridge
 ANG = math.degrees(math.atan2(RISE, NY))     # 26 degrees
 
 BR, BR_D, BR_SOOT, BLUE = "#9a4a35", "#86402f", "#55302a", "#4a4650"
-STONE, CONC, LIMEC, TAR = "#b3ad9f", "#8f8a80", "#d9d1bd", "#2d2925"
+STONE, CONC, LIMEC, DADO = "#b3ad9f", "#8f8a80", "#d9d1bd", "#4b5a45"   # DADO: dark green oil paint (black tar read as a hole)
 DOOR, BOARD, BOARD2 = "#34503f", "#6e5a45", "#5e4b39"
 FR_OLD, FR_NEW = "#3d3f39", "#e4dfd0"
 GALV = ("#888d90", "#83888b", "#8d9294", "#878783")   # weathered galvanised: the shader adds the corrugation and rust
@@ -267,14 +267,14 @@ def build(mats):
     for sx in (-1, 1):
         slab(b, *sorted((sx * hx, sx * (hx + 0.03))), -hy - 0.03, hy, 0, 0.45, BLUE, BRICK, jitter=0.02)
         slab(b, *sorted((sx * hx, sx * (hx + 0.015))), -hy - 0.03, hy, 0.45, 0.475, BLUE, BRICK, jitter=0.0)
-    # inside: limewash above a tarred dado, on the back wall and the gables
+    # inside: limewash above a painted dado, on the back wall and the gables
     yi = hy - T
     slab(b, -hx + T, hx - T, yi - 0.012, yi, 0.9, 2.7, LIMEC, LIME, jitter=0.02)
-    slab(b, -hx + T, hx - T, yi - 0.014, yi, 0.0, 0.9, TAR, PAINT, jitter=0.02)
+    slab(b, -hx + T, hx - T, yi - 0.014, yi, 0.0, 0.9, DADO, PAINT, jitter=0.02)
     for sx in (-1, 1):
         xi = sx * (hx - T)
         slab(b, *sorted((xi, xi - sx * 0.012)), -hy + T, yi, 0.9, 2.7, LIMEC, LIME, jitter=0.02)
-        slab(b, *sorted((xi, xi - sx * 0.014)), -hy + T, yi, 0.0, 0.9, TAR, PAINT, jitter=0.02)
+        slab(b, *sorted((xi, xi - sx * 0.014)), -hy + T, yi, 0.0, 0.9, DADO, PAINT, jitter=0.02)
 
     # =================================================================================== chimney (back left, the office fireplace)
     slab(b, CX - 0.45, CX + 0.45, CY - 0.45, hy - T, 0, 4.0, BR_D, BRICK, jitter=0.02)          # the breast, to the wall
