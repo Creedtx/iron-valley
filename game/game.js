@@ -551,7 +551,7 @@ function b64(name){ const bin = atob(window.IV_MODELS[name]); const u = new Uint
 // models load by level (strategy doc: assets loaded by level). The artifact build packs them as base64 in
 // models.js; the Playables bundle ships the .glb files and fetches each one when its level needs it.
 const LEVEL_MODELS = { 1:['saw_bench', 'generator', 'truck', 'props', 'env', 'site', 'yard', 'facilities', 'worker', 'owner'], 2:['pipe_machine', 'level2'], 3:['tool_press', 'level3'], 4:['level4'], 5:['level5'] };
-const HD_MODELS = { saw_bench:'saw_bench_hd', pipe_machine:'pipe_machine_hd' };   // the HD version of a machine model: with HD on it loads instead
+const HD_MODELS = { saw_bench:'saw_bench_hd', pipe_machine:'pipe_machine_hd', tool_press:'tool_press_hd' };   // the HD version of a machine model: with HD on it loads instead
 const hdName = n => hdOn() && HD_MODELS[n] ? HD_MODELS[n] : n;
 const lvNames = lv => Object.entries(LEVEL_MODELS).filter(([k]) => +k <= lv).flatMap(([, v]) => v).map(hdName);   // what levels 1..lv need, in the look the player has on
 async function modelBytes(n){
@@ -566,8 +566,8 @@ async function loadModels(names){
     if (['props', 'env', 'site', 'yard', 'level2', 'level3', 'level4', 'level5', 'facilities'].includes(n)) A[n].scene.traverse(o => { if (/^(prop|env|site|l2|l3|l4|l5|fac)_/.test(o.name) && !o.isMesh && !PROTO[o.name]) PROTO[o.name] = o; }); }
 }
 const ensureModels = lv => loadModels(lvNames(lv));
-/* ---- HD machines (build 0.44 pilot: the crate machine; 0.45: the pipe mills; 0.46: on by default) ------------------------
-   Settings > HD machines (Off: the simpler models), or ?hd=1 / ?hd=0 in the address. saw_bench_hd and pipe_machine_hd (blender/assets/*_hd.py) are
+/* ---- HD machines (build 0.44 pilot: the crate machine; 0.45: the pipe mills; 0.46: on by default; 0.47: the tool press) -
+   Settings > HD machines (Off: the simpler models), or ?hd=1 / ?hd=0 in the address. saw_bench_hd, pipe_machine_hd and tool_press_hd (blender/assets/*_hd.py) are
    the same machines with the same moving nodes and anchors, drawn with one baked texture atlas (R occlusion, G wear,
    B grime), a normal map and decal plates. Its vertex alpha says what each face is: 1 livery paint, .5 metal, 0 other paint.
    Parts named sN_ show from upgrade step N on, xN_ only below it; t2_ / xt2_ follow the tier 2 refit. hdWear() is the
@@ -575,13 +575,13 @@ const ensureModels = lv => loadModels(lvNames(lv));
 const HD_Q = (() => { try { const v = new URLSearchParams(location.search).get('hd'); return v === null ? null : v !== '0'; } catch(e){ return null; } })();
 const hdOn = () => HD_Q ?? !(typeof S !== 'undefined' && S && S.hd === false);   // on unless the player turned it off
 const hdAsset = base => hdOn() && A[HD_MODELS[base]] ? A[HD_MODELS[base]] : A[base];
-const sawAsset = () => hdAsset('saw_bench'), millAsset = () => hdAsset('pipe_machine');
+const sawAsset = () => hdAsset('saw_bench'), millAsset = () => hdAsset('pipe_machine'), pressAsset = () => hdAsset('tool_press');
 const isHD = m => !!(m && m.userData && m.userData.hd);
 const HD_LIVERY = '#4f6f84';   // the tier 2 machine's paint: the makers' 1974 blue-grey
 const hdVec = h => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
-const HD_OLIVE_LUM = (() => { const c = new THREE.Color('#5d6b3a'); return ((c.r + c.g + c.b) / 3).toFixed(4); })();
+const hdLum = h => { const c = new THREE.Color(h); return (c.r + c.g + c.b) / 3; };   // linear, as the shader sees the paint
 const HD_COMMON = `
-uniform float uWear, uGrime, uDust, uLiv; uniform vec3 uLivCol, uDustCol; varying vec3 vHdPos;
+uniform float uWear, uGrime, uDust, uLiv, uLivRef; uniform vec3 uLivCol, uDustCol; varying vec3 vHdPos;
 float hdH(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float hdN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(hdH(i), hdH(i + vec3(1., 0., 0.)), f.x), mix(hdH(i + vec3(0., 1., 0.)), hdH(i + vec3(1., 1., 0.)), f.x), f.y),
@@ -597,7 +597,7 @@ const HD_FRAG = `
 #endif
   float metal = step(.25, hdA) * (1. - step(.75, hdA)), liv = step(.75, hdA) * uLiv;
   float n1 = hdF(vHdPos * 3.), n2 = hdF(vHdPos * 14.);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uLivCol * (dot(diffuseColor.rgb, vec3(1. / 3.)) / ${HD_OLIVE_LUM}), liv);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uLivCol * (dot(diffuseColor.rgb, vec3(1. / 3.)) / uLivRef), liv);   // the new paint keeps the old one's light and shade
   diffuseColor.rgb *= 1. - .22 * metal;                   // bare and galvanised steel sit a shade under the yard's light greys
   // thresholds set from the baked atlas (wear p50 .31 / p90 .77, grime p50 .47 / p90 .91): a kept-up old machine chips on
   // about 4% of its surface, a run-down one about 10%, a new one hardly at all; grime and sawdust gather in the tucked spots
@@ -617,15 +617,15 @@ const HD_FRAG = `
 }
 #endif`;
 function hdWear(mat){
-  const u = mat.userData.hdU = { uWear:{ value:.6 }, uGrime:{ value:.4 }, uDust:{ value:.3 }, uLiv:{ value:0 }, uLivCol:{ value:new THREE.Color(HD_LIVERY) }, uDustCol:{ value:new THREE.Color('#cfab72') } };
+  const u = mat.userData.hdU = { uWear:{ value:.6 }, uGrime:{ value:.4 }, uDust:{ value:.3 }, uLiv:{ value:0 }, uLivRef:{ value:hdLum('#5d6b3a') }, uLivCol:{ value:new THREE.Color(HD_LIVERY) }, uDustCol:{ value:new THREE.Color('#cfab72') } };
   mat.userData.hdWear = true; delete mat.userData.snow;   // snowPatch() comes round again within 4 s and adds the snow on top of this
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHdPos;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvHdPos = (modelMatrix * vec4(transformed, 1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HD_COMMON).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + HD_FRAG); };
-  mat.customProgramCacheKey = () => 'hdWear1'; return mat;
+  mat.customProgramCacheKey = () => 'hdWear2'; return mat;
 }
 function hdPrep(gltf, name){   // once, when the HD model loads
-  gltf.scene.userData.hd = true; gltf.scene.userData.hdKind = name.startsWith('pipe') ? 'mill' : 'saw';
+  gltf.scene.userData.hd = true; gltf.scene.userData.hdKind = name.startsWith('pipe') ? 'mill' : name.startsWith('tool') ? 'press' : 'saw';
   gltf.scene.traverse(o => { if (!o.isMesh) return; const m = o.material;
     if (m.name === 'IV_Decal') { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; o.castShadow = false; }
     else if (m.aoMap) hdWear(m); });   // no reflection map: it adds sky light the rest of the yard does not get
@@ -635,14 +635,15 @@ function hdInstance(m){   // each machine gets its own pair of wear materials: t
   const U = m.userData.hdM = {}, made = {};
   m.traverse(o => { if (!o.isMesh || !o.material.userData.hdWear) return; const g = hdNewPart(o, m) ? 'new' : 'old';
     o.material = made[g] ||= hdWear(o.material.clone()); U[g] = o.material; });
-  for (const mat of Object.values(U)) mat.userData.hdU.uDustCol.value.set(hdKind(m).dust);
+  for (const mat of Object.values(U)) { mat.userData.hdU.uDustCol.value.set(hdKind(m).dust); mat.userData.hdU.uLivRef.value = hdLum(hdKind(m).paint); }
   for (const [s, c] of [['r', '#6a1a14'], ['a', '#6a4a12'], ['g', '#1a4a22']]) { const l = m.getObjectByName('s6_lamp_' + s); if (!l) continue;   // the stack light's lenses are coloured glass, lit or not
     l.traverse(x => { if (x.isMesh && !x.material.userData.hdWear) { x.material = x.material.clone(); x.material.color.set(c); x.userData.own = true; } }); }
 }
 // what drives each kind: its upgrade line, its condition, its tier 2 refit, and what settles on it
 const HD_KIND = {
-  saw:  { up:'saw',  cond:() => S.cond.saw,  tier:m => m === M.saw ? tierOf('saw') : m === M.saw2 ? tierOf('saw2') : 1, dust:'#cfab72' },   // sawdust
-  mill: { up:'pipe', cond:() => S.cond.pipe, tier:m => m === M.mill ? tierOf('pipe') : m === M.mill2 ? tierOf('mill2') : 1, dust:'#77706a' },   // grit off the abrasive cut-off, scale and dried coolant
+  saw:   { up:'saw',   cond:() => S.cond.saw,  tier:m => m === M.saw ? tierOf('saw') : m === M.saw2 ? tierOf('saw2') : 1, dust:'#cfab72', paint:'#5d6b3a' },   // sawdust
+  mill:  { up:'pipe',  cond:() => S.cond.pipe, tier:m => m === M.mill ? tierOf('pipe') : m === M.mill2 ? tierOf('mill2') : 1, dust:'#77706a', paint:'#5d6b3a' },   // grit off the abrasive cut-off, scale and dried coolant
+  press: { up:'press', cond:() => S.cond.tool, tier:m => m === M.press ? tierOf('tool') : 1, dust:'#5e5a52', paint:'#b8632a' },   // oil mist, scale and fine steel; its paint is orange
 };
 const hdKind = m => HD_KIND[m.userData.hdKind] || HD_KIND.saw;
 const hdStep = m => Math.min(6, S.up[hdKind(m).up] || 0);
@@ -667,7 +668,7 @@ function hdApply(m){   // stage parts and wear for one HD machine; cheap, so it 
   for (const g of ['old', 'new']) { const mat = m.userData.hdM[g]; if (!mat) continue; const u = mat.userData.hdU, w = L[g];
     u.uWear.value = w.wear; u.uGrime.value = w.grime; u.uDust.value = w.dust; u.uLiv.value = L.liv; }
 }
-const hdMachines = () => [M.saw, M.saw2, M.sawOld, crane && crane.newSaw, crane && crane.old, M.mill, M.mill2].filter((m, i, a) => isHD(m) && a.indexOf(m) === i);
+const hdMachines = () => [M.saw, M.saw2, M.sawOld, crane && crane.newSaw, crane && crane.old, M.mill, M.mill2, M.press].filter((m, i, a) => isHD(m) && a.indexOf(m) === i);
 let hdT = 0; function hdTick(dt){ if ((hdT -= dt) > 0) return; hdT = .5; for (const m of hdMachines()) hdApply(m); }
 function hdLamp(m, lamp, col, k){   // the lamp, or on an HD machine from step 6 its stack light: the lens for the state lit, the others dark
   setLamp(lamp, col, k); if (!isHD(m) || hdStep(m) < 6) return;
@@ -684,6 +685,24 @@ function millNodes(m){
   pipe.visible = false;
   return { coilS:coil.scale.clone(), coil, rollers, pipe, pipeX:pipe.position.x, lamp:findNode(m, 'status_lamp'), beacon:findNode(m, 'beacon'), weld:w ? w.getWorldPosition(new THREE.Vector3()) : null };
 }
+// the tool press's moving parts. On the HD press the strip off the coil (tstrip, an empty at the straightener's entry
+// roll) turns and stretches to stay on the coil as it runs down, and die_spot says where the stamping sparks fly.
+const COIL_R = .32;   // both press models' full coil
+function pressNodes(m){
+  m.updateMatrixWorld(true);
+  const out = findNode(m, 'tool_out'), ram = findNode(m, 'ram'), coil = findNode(m, 'tcoil'), strip = m.getObjectByName('tstrip'), die = m.getObjectByName('die_spot');
+  out.visible = false;
+  return { coil, coilS:coil.scale.clone(), ram, ramY:ram.position.y, fly:findNode(m, 'flywheel'), out, outX:out.position.x, lamp:findNode(m, 'status_lamp'), beacon:findNode(m, 'beacon'), hit:false,
+    strip, stripL:strip ? pressStrip(strip, coil, 1) : 0, die:die ? die.getWorldPosition(new THREE.Vector3()) : null };
+}
+// lay the strip from its pivot to where it leaves a coil of radius COIL_R * f (on the coil's right side, which runs
+// down towards the straightener); returns its length. Both are the machine's own coordinates (y up, x along the line).
+function pressStrip(strip, coil, f, L0 = 0){
+  const dx = coil.position.x - strip.position.x, dy = coil.position.y - strip.position.y, L = Math.hypot(dx, dy), r = COIL_R * f;
+  const t = Math.sqrt(Math.max(0, L * L - r * r)), a = Math.atan2(dy, dx) - Math.asin(Math.min(1, r / L));
+  if (L0) { strip.rotation.set(0, 0, a); strip.scale.set(t / L0, 1, 1); }
+  return t;
+}
 function millSpark(N, at){ const w = N.weld; if (w) spark(w.x + rand(-.04, .04), w.y + rand(0, .06), w.z + rand(-.04, .04)); else spark(at[0] + rand(-.3, .3), .75, at[1] + rand(-.1, .1)); }
 async function hdSwitch(){   // the setting changed: swap the HD machines for the other model, in place
   await loadModels(lvNames(S.level));
@@ -694,6 +713,7 @@ async function hdSwitch(){   // the setting changed: swap the HD machines for th
   if (crane) { if ([M.saw, M.saw2].some(m => m && isHD(m) !== hdOn())) toast('The crate machines change over once the crane has gone.', ''); }
   else for (const k of ['saw', 'saw2']) if (swap(k, sawAsset)) rebadge(k);
   for (const [k, rk] of [['mill', 'pipe'], ['mill2', 'mill2']]) if (swap(k, millAsset)) { M[k + 'N'] = millNodes(M[k]); rebadge(rk); }
+  if (swap('press', pressAsset)) { M.pressN = pressNodes(M.press); rebadge('tool'); }
   applyUpgradeVisuals();
 }
 function inst(name){ const p = PROTO[name]; if (!p) throw new Error('missing model ' + name); const o = p.clone(true); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); return o; }
@@ -2329,9 +2349,9 @@ function updateToolPress(dt){
   if (canRun) {
     toolT += dt * (1 + .2 * S.up.press) * tierK('tool') * autoFeedK() * crewSpeed(by) * pf() * brokenK(toolBroken());
     const k = toolT / TOOL_CYCLE, stroke = Math.max(0, Math.sin(Math.min(1, k * 1.6) * Math.PI));
-    N.ram.position.y = N.ramY - .16 * stroke; N.fly.rotation.y += dt * 7; N.coil.rotation.z -= dt * 1.2;
+    N.ram.position.y = N.ramY - .16 * stroke; N.fly.rotation.z -= dt * 7; N.coil.rotation.z -= dt * 1.2;   // the flywheel on its axle, front to back
     N.out.visible = k > .62; N.out.position.x = N.outX + Math.max(0, k - .62) * 1.1;
-    if (stroke > .95 && !N.hit) { N.hit = true; sfx('clank', .5); for (let i = 0; i < 3; i++) spark(P.tpress[0] + .1 + rand(-.15, .15), .62, P.tpress[1] + rand(-.1, .1)); }
+    if (stroke > .95 && !N.hit) { N.hit = true; sfx('clank', .5); for (let i = 0; i < 3; i++) N.die ? spark(N.die.x + rand(-.12, .12), N.die.y, N.die.z + rand(-.06, .06)) : spark(P.tpress[0] + .1 + rand(-.15, .15), .62, P.tpress[1] + rand(-.1, .1)); }
     if (stroke < .5) N.hit = false;
     by.st.energy = Math.max(0, by.st.energy - dt * (100 / 95));
     if (toolT >= TOOL_CYCLE) { toolT = 0; S.tcoil--; S.tools++; S.tmade++; machCycle('tool');
@@ -2341,9 +2361,10 @@ function updateToolPress(dt){
       S.cond.tool = Math.max(0, S.cond.tool - 2.2); syncTools(); giveXp(by.st, 10); }
   } else { N.ram.position.y += (N.ramY - N.ram.position.y) * Math.min(1, dt * 6); N.out.visible = false; }
   N.coil.visible = S.tcoil > 0; const f = .5 + .5 * S.tcoil / COIL_TOOLS; N.coil.scale.set(N.coilS.x * f, N.coilS.y * f, N.coilS.z);
+  if (N.strip) { N.strip.visible = N.coil.visible; if (N.strip.visible) pressStrip(N.strip, N.coil, f, N.stripL); }
   if (toolBroken() && Math.random() < dt * 5) spark(P.tpress[0] + rand(-.3, .3), 1.2, P.tpress[1] + rand(-.2, .2));
   const lampState = toolBroken() || !circuitOn('tool') ? LAMP_STOP : toolOn ? LAMP_RUN() : LAMP_IDLE;
-  setLamp(N.lamp, ...lampState); setLamp(N.beacon, ...lampState);
+  hdLamp(M.press, N.lamp, ...lampState); setLamp(N.beacon, ...lampState);
   const why = toolOn ? null : toolReason();
   if (S.order && S.order.briefed && toolLeft() > 0) { const key = toolOn ? 'Cutting' : why.label[2]; const d = S.toolLog || (S.toolLog = {}); d[key] = (d[key] || 0) + dt; }
   toolStallT = why && why.stall ? toolStallT + dt : 0;
@@ -2437,14 +2458,12 @@ function finishPress(fx){
   S.lv3.press = 2;
   if (M.pressScaffold) { M.pressScaffold.removeFromParent(); M.pressScaffold = null; }
   if (!M.press) {
-    M.press = put(A.tool_press.scene.clone(true), ...P.tpress, 0); M.press.userData.dyn = true;
+    M.press = put(pressAsset().scene.clone(true), ...P.tpress, 0); M.press.userData.dyn = true; hdApply(M.press);
     addCol([P.tpress[0] - 1.15, P.tpress[1] - .5, P.tpress[0] + 1.15, P.tpress[1] + .55], 'press');
     M.press.updateMatrixWorld(true);
     const op = M.press.getObjectByName('op_spot').getWorldPosition(new THREE.Vector3());
     P.top = [op.x, op.z];
-    const out = findNode(M.press, 'tool_out'), ram = findNode(M.press, 'ram'), coil = findNode(M.press, 'tcoil');
-    M.pressN = { coil, coilS:coil.scale.clone(), ram, ramY:ram.position.y, fly:findNode(M.press, 'flywheel'), out, outX:out.position.x, lamp:findNode(M.press, 'status_lamp'), beacon:findNode(M.press, 'beacon'), hit:false };
-    out.visible = false;
+    M.pressN = pressNodes(M.press);
     beacon(P.tpress[0] + .95, .95, P.tpress[1] - .5, () => !pressReady() ? 'idle' : toolBroken() || !circuitOn('tool') ? 'stop' : toolOn ? 'run' : 'idle');
     // its circuit: overhead from the hall's corner to a pole by the gate, down into the press cabinet
     line([[15.2, 3.2, -.2], [15.9, 3.2, -1.2], [17.6, 2.6, -3.95], [17.55, 1.4, -4.0]], () => circuitOn('tool'), { r:.025 });
@@ -4914,7 +4933,7 @@ function updateLowLoaders(dt){ for (const L of [...lowLoaders]) { const o = L.o;
   if (L.st === 'in') { const blocked = [owner, ...staffObj.values()].some(c => c.o.visible && Math.abs(c.o.position.z - (ROAD_Z - .9)) < 1.4 && c.o.position.x - o.position.x > 0 && c.o.position.x - o.position.x < 5); if (!blocked) o.position.x = Math.min(L.x, o.position.x + dt * (L.x - o.position.x < 8 ? 2 : 7)); if (o.position.x >= L.x) { L.st = 'unload'; L.t = 0; } }
   else if (L.st === 'unload') { L.t += dt; if (L.unload(L, dt)) { L.st = 'out'; } }
   else { o.position.x += dt * 7; if (o.position.x > 80) { o.removeFromParent(); lowLoaders.splice(lowLoaders.indexOf(L), 1); } } } }
-function pressLowLoader(){ if (S.lv3.pressLL) return; S.lv3.pressLL = true; const m = A.tool_press.scene.clone(true); m.scale.setScalar(.8); lowLoader(m, 12.5, (L) => { if (L.t > 2 && L.load.parent) { L.load.removeFromParent(); toast('The tool press comes off the low-loader; Big Tom\'s crew skid it round to the North field on rollers.', ''); } return L.t > 4; }); toast('The tool press arrives on a low-loader along Mill Road.', 'gold'); }
+function pressLowLoader(){ if (S.lv3.pressLL) return; S.lv3.pressLL = true; const m = pressAsset().scene.clone(true); hdApply(m); m.scale.setScalar(.8); lowLoader(m, 12.5, (L) => { if (L.t > 2 && L.load.parent) { L.load.removeFromParent(); toast('The tool press comes off the low-loader; Big Tom\'s crew skid it round to the North field on rollers.', ''); } return L.t > 4; }); toast('The tool press arrives on a low-loader along Mill Road.', 'gold'); }
 const FORK_ROAD_GATE = [-25.4, -22.8];
 // build 0.41d (the user's Level 4 picture): the low-loader stopped with its bed opposite the yard's road gate, so the
 // forklift came down the ramps behind it, by the yard's corner, and drove back through the lorry and in through a fence
@@ -5787,7 +5806,7 @@ function finishRefit(k, fx = true){
 // what a tier 2 machine looks like: a new blue drive motor, a yellow guard rail and the maker's brass plate
 function tierBadge(k, host = k === 'saw' ? M.saw : null){
   M.tier2 ||= {}; if (M.tier2[k] || !REFIT[k].has()) return;
-  const mach = k === 'saw' ? host : k === 'saw2' ? M.saw2 : k === 'pipe' ? M.mill : k === 'mill2' ? M.mill2 : null;
+  const mach = k === 'saw' ? host : k === 'saw2' ? M.saw2 : k === 'pipe' ? M.mill : k === 'mill2' ? M.mill2 : k === 'tool' ? M.press : null;
   if (isHD(mach)) { mach.userData.tier = 2; M.tier2[k] = new THREE.Group(); hdApply(mach); return; }   // HD: the makers' plate and the new paint are on the model
   const [x, z] = REFIT[k].at(), g = new THREE.Group(); g.position.set(x, 0, z); g.userData.dyn = true;
   const plate = board(textTex([['TIER 2', 40, 30], ['VALLEY MACHINE CO. 1974', 15, 58, 500]], 256, 80, { bg:'#c9a24a', fg:'#2b2418', border:'#7a5a22', bw:5 }), .44, .14); plate.position.set(.1, .98, .62); g.add(plate);
@@ -6843,7 +6862,7 @@ function settingsHtml(){ return `<div class="dept"><div class="dept-h"><span cla
   <span>Music</span><span><input type="range" min="0" max="100" value="${Math.round((S.musicVol ?? 1) * 100)}" data-set="musicVol" aria-label="Music volume"></span>
   <span>Haptics</span><span><button class="btn" data-toggle="haptics" type="button">${S.haptics ? 'On' : 'Off'}</button></span>
   <span>Reduced motion</span><span><button class="btn" data-toggle="reduced" type="button">${S.reduced ?? REDUCED ? 'On' : 'Off'}</button></span>
-  <span>HD machines <small>(the crate machines and pipe mills; Off: the simpler models)</small></span><span><button class="btn" data-toggle="hd" type="button"${HD_Q !== null ? ' disabled title="Set in the address (?hd=)"' : ''}>${hdOn() ? 'On' : 'Off'}</button></span>
+  <span>HD machines <small>(the crate machines, pipe mills and tool press; Off: the simpler models)</small></span><span><button class="btn" data-toggle="hd" type="button"${HD_Q !== null ? ' disabled title="Set in the address (?hd=)"' : ''}>${hdOn() ? 'On' : 'Off'}</button></span>
   <span>Opening film</span><span><button class="btn" data-replay type="button">Watch</button></span></div></div>`; }
 /* =====================================================================
    TUTORIAL + OBJECTIVES
@@ -10385,7 +10404,7 @@ async function boot(){
   // (build 0.42: a new game opens on the film, which shows the letter in the office desk and ends with the phone ringing)
   if (!S.letter) { if (!(proOn && proStart(false))) { if (PROB) { scene.remove(PROB.root); proDispose(PROB.root); PROB = null; } S.letter = true; story({ kind:'letter' }); meet('gus'); save(); } }
   else { loginCalendar(); restoreNight(); }
-  window.__iv = { A, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
+  window.__iv = { A, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, pressAsset, pressNodes, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
     COL, NAV, findPath, get PRO(){ return PRO; }, get PROB(){ return PROB; }, get proTail(){ return proTail; }, proStart, proSkip, proTap, proWanted, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
 }
 boot().catch(e => { $('loading').innerHTML = `<div style="padding:24px;color:#aab0b7">The workshop could not load: ${e.message}</div>`; console.error(e); });

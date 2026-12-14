@@ -498,7 +498,7 @@ def bake_hd(objects, out_dir, name, size=2048, final=1024, livery=("olive", "oli
 RUST, BARE, GRIME, DUST = "#6e4528", "#8f949a", "#2b241c", "#cfab72"
 
 
-def _preview_material(name, mask, nimg, metal, wear, grime, dust, livery):
+def _preview_material(name, mask, nimg, metal, wear, grime, dust, livery, liv_ref="olive", dust_col=DUST):
     """What the game's wear shader draws (game.js, hdWear), in Cycles nodes, so renders match the phone."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -532,7 +532,7 @@ def _preview_material(name, mask, nimg, metal, wear, grime, dust, livery):
 
     col = vc.outputs["Color"]
     if livery:                       # livery parts (alpha 1) take the new paint, keeping their light/dark tone
-        tone = M("DIVIDE", _lum(nodes, links, col), sum(lin("olive")) / 3)
+        tone = M("DIVIDE", _lum(nodes, links, col), sum(lin(liv_ref)) / 3)
         lv = nodes.new("ShaderNodeVectorMath"); lv.operation = "SCALE"; lv.inputs[0].default_value = lin(livery)
         links.new(tone, lv.inputs["Scale"])
         col = mix(smooth(vc.outputs["Alpha"], 0.75, 0.8), col, lv.outputs[0])
@@ -553,7 +553,7 @@ def _preview_material(name, mask, nimg, metal, wear, grime, dust, livery):
     du = M("MULTIPLY", M("MULTIPLY", smooth(ns.outputs["Z"], 0.55, 0.9),
            smooth(M("ADD", M("MULTIPLY", B, 0.8), M("MULTIPLY", n2, 0.6)), 1.1 - 0.45 * dust, 1.45 - 0.45 * dust)), 0.75) if dust > 0.001 else 0.0
     if du:
-        col = mix(du, col, (*lin(DUST), 1))
+        col = mix(du, col, (*lin(dust_col), 1))
     col = mix(0.5, col, mix(1.0, col, R, "MULTIPLY"))          # half the occlusion on direct light, as in the game
     links.new(col, bsdf.inputs["Base Color"])
     dull = M("MAXIMUM", gr, du if du else 0.0) if not rust else M("MAXIMUM", rust, M("MAXIMUM", gr, du if du else 0.0))
@@ -584,12 +584,12 @@ class preview:
     """with preview(meshes, mats, hd, wear=.., grime=.., dust=.., livery=..): render ...
     Swaps IV_Paint and IV_Metal for preview copies on every slot, and back afterwards."""
 
-    def __init__(self, meshes, mats, hd, wear=0.0, grime=0.2, dust=0.0, livery=None):
+    def __init__(self, meshes, mats, hd, wear=0.0, grime=0.2, dust=0.0, livery=None, liv_ref="olive", dust_col=DUST):
         self.meshes, self.mats = meshes, mats
         mask = bpy.data.images.load(hd["mask"], check_existing=True); mask.colorspace_settings.name = "Non-Color"
         nimg = bpy.data.images.load(hd["normal"], check_existing=True); nimg.colorspace_settings.name = "Non-Color"
-        self.swap = {mats[0]: _preview_material("_pv_paint", mask, nimg, False, wear, grime, dust, livery),
-                     mats[1]: _preview_material("_pv_metal", mask, nimg, True, wear, grime, dust, livery)}
+        self.swap = {mats[0]: _preview_material("_pv_paint", mask, nimg, False, wear, grime, dust, livery, liv_ref, dust_col),
+                     mats[1]: _preview_material("_pv_metal", mask, nimg, True, wear, grime, dust, livery, liv_ref, dust_col)}
 
     def __enter__(self):
         for o in self.meshes:

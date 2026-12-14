@@ -229,6 +229,32 @@ class HDPart(Part):
                 f.normal_flip()
         self._merge(tmp, color, PAINT, **kw)
 
+    def ring(self, center, r_out, r_in, width, color, mat=METAL, axis="Y", segs=24, **kw):
+        """A flat ring about an axis (a flywheel or pulley rim, a brake drum, a flange): the outer and inner
+        cylinders and the two annular ends. Curved faces smooth, ends flat."""
+        tmp = bmesh.new()
+        h = width / 2
+        rows = []
+        for k in range(segs):
+            a = k / segs * math.tau
+            c, s = math.cos(a), math.sin(a)
+            rows.append([tmp.verts.new((c * r, s * r, z)) for r, z in ((r_out, -h), (r_out, h), (r_in, h), (r_in, -h))])
+        for k in range(segs):
+            A, B = rows[k], rows[(k + 1) % segs]
+            for i in range(4):
+                j = (i + 1) % 4
+                tmp.faces.new([A[i], B[i], B[j], A[j]])
+        bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+        tmp.normal_update()
+        for f in tmp.faces:
+            f.smooth = abs(f.normal.z) < 0.7
+        rim = [e for e in tmp.edges if len(e.link_faces) == 2 and e.link_faces[0].smooth != e.link_faces[1].smooth]
+        if rim:
+            bmesh.ops.split_edges(tmp, edges=rim)
+        pre = {"Z": (0, 0, 0), "X": (0, 90, 0), "Y": (90, 0, 0)}[axis]
+        bmesh.ops.transform(tmp, matrix=_mat(center) @ _mat((0, 0, 0), pre), verts=tmp.verts)
+        self._merge(tmp, color, mat, **kw)
+
 
 def decal(name, quads, mats, image, parent=None):
     """Decal plates: each quad = (center, w, h, face, uv_rect) with face one of '-Y', '+Y', '-X', '+X', '+Z';

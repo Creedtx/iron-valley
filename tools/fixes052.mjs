@@ -38,6 +38,7 @@ const closeStory = () => ev(() => { const v = window.__iv; while (v.cardOpen) v.
 // 3. the order cards under every HUD panel that reaches into their column, at phone width
 async function hudCheck(tag){ await p.setViewport({ width:390, height:844, deviceScaleFactor:1 }); await new Promise(r => setTimeout(r, 400)); await closeStory();
   await ev(() => { const v = window.__iv; for (let i = 0; i < 30; i++) v.step(.05); v.hold = false; }); await new Promise(r => setTimeout(r, 900));   // the HUD is drawn by the frame loop, which the tests hold
+  await p.waitForFunction(() => { const S = window.__iv.S, vis = id => { const e = document.getElementById(id); return e && !e.hidden && e.offsetParent !== null; }; return (!S.order || vis('ticket')) && (!S.order2 || vis('ticket2')); }, { timeout:8000, polling:100 }).catch(() => {});   // a busy machine draws fewer frames
   const r = await ev(() => { const q = id => { const e = document.getElementById(id); if (!e || e.hidden || e.offsetParent === null) return null; const b = e.getBoundingClientRect(); return { l:b.left, r:b.right, t:b.top, b:b.bottom }; };
     const t1 = q('ticket'), t2 = q('ticket2'), panels = [...document.getElementById('chips').children].map(e => e.hidden || e.offsetParent === null ? null : e.getBoundingClientRect()).filter(Boolean).map(b => ({ l:b.left, r:b.right, t:b.top, b:b.bottom }));
     const over = (a, c) => a && c && a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1;

@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (14 Dec 2026, build 0.46: HD machines on by default; next the HD tool press)
+# Handover: where Iron Valley stands (14 Dec 2026, build 0.47: the HD tool press; next the HD generator, then buildings and people)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,38 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.47: HD machines, the tool press (test: `node tools/fixes056.mjs <url> [outDir]`)
+- `blender/assets/tool_press_hd.py` -> `models/tool_press_hd.glb`: a 25-ton OBI C-frame power press (orange, `#b8632a`) fed
+  from a coil reel through a straightener. 314 KiB (cap 400), 9,293 triangles after 620 hidden faces were culled,
+  38 draw calls, atlas 90% used. Renders (not in git): `python3 build.py --only tool_press_hd` writes `renders/tool_press_hd_{s0,s2,s4,s6,t2}.png`.
+- Stages follow `S.up.press` (0-6) like the other HD machines:
+  0 as found: open motor and flat leather belt, positive-key clutch with foot treadle and band brake, hitch feed driven by
+  a cam bar on the slide, mesh gate, plain table, strap brake on the reel, oil can / 1 TEFC motor on a hinged base, three
+  V-belts, belt guard / 2 air clutch-brake, rotary cam switch, FRL unit and dual valve, two-hand station / 3 servo roll
+  feed / 4 light curtains and a belt conveyor / 5 powered reel (gearbox, motor, chain guard) and auto-lube / 6 monitor
+  box and stack light. Tier 2 (`tierOf('tool')`): maker's plate and the blue-grey livery.
+- Moving nodes: `tcoil`, `tstrip`, `ram`, `flywheel`, `tool_out`, `status_lamp`, `beacon`, `s6_lamp_r/a/g`; anchors
+  `op_spot`, `out_spot`, `issue_anchor` (same places as the old press) and the new `die_spot` (sparks come from it).
+- `tstrip` is an EMPTY pivot at the straightener's entry roll with the strip mesh as its child. `pressStrip()` turns and
+  stretches it every frame so the strip leaves the coil on its rim as the coil runs down.
+  Gotcha: gltfpack moves a mesh node's origin to suit its quantisation grid when the mesh is not symmetric (the old
+  press's ram sits at y 1.2425, not 1.18). A node the game turns must be symmetric about its axis or an empty with a
+  mesh child; empties keep their origin.
+- Old bug fixed for both presses: the flywheel faces the camera but was spun with `rotation.y` (it swung like a door);
+  it now turns with `rotation.z`.
+- The wear shader's livery tone was keyed to the olive paint; it now divides by `uLivRef` (each kind's own paint from
+  `HD_KIND[kind].paint`), so the orange press wears as evenly as the olive machines. Cache key `hdWear2`.
+- `hd.py` previews take `liv_ref` / `dust_col`; `hdgeo.py` gained `HDPart.ring()` (annular rings: flywheel rim, coil).
+- `layout_lint.mjs` loaded the old press by name and so never saw the HD one; it now loads `tool_press_hd` when HD is
+  on. L3 and L5: the press adds nothing new (the known `top` work spot overlap is 0.12 m2 with HD, 0.14 m2 old).
+- Cost at step 6, tier 2, in view: 25 draw calls, 7,226 triangles (old press 10 and 2,316). Everything downloaded is now
+  4,413 KiB; the first download is unchanged (3,280 KiB: the press is fetched with Level 3).
+- fixes056 (33 checks): on by default, Off/On swap in place, nodes and anchors, flywheel in its plane, coil runs down,
+  strip on the rim at full and half coil, ram strokes, spanners made, die sparks, stage parts 0-6, wear new vs old,
+  dust colour, stack light, tier 2, draw calls; `?hd=0` gives the old press with its flywheel fixed.
+- fixes052's phone order-card check now waits (up to 8 s) for the cards to be drawn: on a busy machine the frame loop
+  had not drawn them in 0.9 s. Regressions: fixes048 l6, 052 l4/l5, 053, 054, 055 all pass.
 
 ## Build 0.46: HD machines on by default (the user's go-ahead, 14 Dec)
 - `hdOn()` is on unless the player turned it off (`S.hd === false`); `?hd=0` / `?hd=1` still override. The Settings toggle
