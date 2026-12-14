@@ -395,12 +395,14 @@ def _pixels(im):
 
 
 def bake_hd(objects, out_dir, name, size=2048, final=1024, livery=("olive", "olive_dark"), ao_dist=0.6,
-            samples=48, floor=True, ao_passes=None):
+            samples=48, floor=True, ao_passes=None, normal_radius=0.02, grain=0.5):
     """Unwrap, bake every map and write <name>_mask.png (RGB) and <name>_normal.png at `final` px.
 
     ao_passes: [(visible(obj), target(obj)), ...] for models whose parts swap with upgrades: each pass shows
     only its visible parts and bakes occlusion for its targets (each part in the first pass that targets it),
-    so the old motor does not shade the new one that replaces it."""
+    so the old motor does not shade the new one that replaces it.
+    normal_radius, grain: the rounded edges and the wood grain in the normal map (a building's texels are a few
+    centimetres, so it takes broader edges and no grain)."""
     import cv2  # OpenCV finishes the maps: downsampling, channel packing, PNG out
 
     scene = bpy.context.scene
@@ -447,7 +449,7 @@ def bake_hd(objects, out_dir, name, size=2048, final=1024, livery=("olive", "oli
     im = _img("_hd_wear", size); _bake(meshes, wear_material(im), "EMIT", margin); maps["wear"] = _pixels(im)
     im = _img("_hd_grime", size); _bake(meshes, grime_material(im), "EMIT", margin); maps["grime"] = _pixels(im)[..., 0]
     scene.cycles.samples = 32
-    im = _img("_hd_normal", size); _bake(meshes, normal_material(im), "NORMAL", margin, normal_space="TANGENT"); nrm = _pixels(im)[..., :3]
+    im = _img("_hd_normal", size); _bake(meshes, normal_material(im, normal_radius, grain), "NORMAL", margin, normal_space="TANGENT"); nrm = _pixels(im)[..., :3]
 
     cover = maps["wear"][..., 3] > 0.5                         # texels inside an island (or its bleed margin)
     wear = maps["wear"][..., 0]
