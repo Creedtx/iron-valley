@@ -54,9 +54,9 @@ const nw = await ev(() => { const v = window.__iv, S = v.S, was = S.bolt; S.bolt
 check(!/Bolt/.test(nw[0]) && /Bolt/.test(nw[1]), `the night line names Bolt only when he is here (${nw.join(' / ')})`);
 
 // 3. lunch indoors: everyone at a place in the mess, the smokers out at their corner after eating, the talk going round
-await ev(() => { const v = window.__iv; v.S.time = v.dayNo() * v.DAY_S + 299; });
+await ev(() => { const v = window.__iv; v.S.time = v.dayNo() * v.DAY_S + 286; });   // 0.55: from 11:46, as the crew set off in time to sit down at the whistle
 let seen = { eatAll:false, inMess:true, outside:[], smokers:[], smokeOut:new Set(), hats:false, talk:0 };
-for (let t = 0; t < 33; t++) { await run(1);
+for (let t = 0; t < 46; t++) { await run(1);
   const s = await ev(() => { const v = window.__iv, all = [...v.staffObj.values(), v.folk.get('gus')].filter(Boolean), m = v.dayMin();
     return { m:Math.floor(m), lunch:v.lunchTime(), all:all.map(c => ({ n:(c.st && c.st.name) || 'Gus', lunch:c.lunch || null, i:c.lunchI ?? null, kind:c.lunchI != null ? v.SEATS[c.lunchI].kind : null, x:c.o.position.x, z:c.o.position.z, smoker:v.isSmoker(c) })),
       talks:v.S.lunchTalks || 0 }; });

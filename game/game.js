@@ -4910,7 +4910,7 @@ function updateGus(dt){
     if (g.job !== 'home') { if (g.job === 'lunch') { leaveSeat(g); g.lunch = null; } g.job = 'home'; g.lunchI = undefined; goTo(g, P.frontOut[0] + .45, P.frontOut[1] - .1); gusSay(g, pick(['Night, boss. Lock up behind me.', 'Good day\'s work. Night.', 'My missus will have the tea on. Night!'])); }
     if (walk(g, dt)) { g.gone = true; g.o.visible = false; } return; }
   // lunch (build 0.18; 0.41 in the mess): Gus sits down with the crew, once anything in his arms is put down, and has his pipe after
-  if (lunchTime() && !g.stack.length) {
+  if (lunchSoon(g) && !g.stack.length) {
     if (g.job !== 'lunch') { g.job = 'lunch'; g.gs = 'lunch'; takeSeat(g); }
     lunchAt(g, dt); return; }
   if (g.job === 'lunch') { leaveSeat(g); g.job = null; g.lunch = null; g.lunchI = undefined; }
@@ -7742,6 +7742,12 @@ const PAY_MIN = 570;                                      // Friday 16:30: pay p
 const dayNo = () => Math.floor(S.time / DAY_S);
 const dayMin = () => (S.time % DAY_S) / DAY_S * SHIFT_MIN;
 const lunchTime = () => !!(S.day && S.day.lunch === dayNo() && dayMin() >= LUNCH[0] && dayMin() < LUNCH[1]);
+// 0.55: at a walk the far posts are 10-20 clock minutes from the mess (a second of play is a minute on the clock), so each
+// one sets off in time to sit down as the whistle goes and lunch is spent at the table, not on the way to it (the half
+// hour away from the work is the same, only earlier); once on the way they keep going
+const MESS_C = [-8.8, -5.1], LUNCH_LEAD = 12;
+const lunchLead = c => clamp(Math.hypot(c.o.position.x - MESS_C[0], c.o.position.z - MESS_C[1]) * 1.3 / CREW_V, 0, LUNCH_LEAD);
+const lunchSoon = c => lunchTime() || !!(S.day && S.tutDone && !S.gus.party && !S.day.closing && S.day.lunch !== dayNo() && dayMin() < LUNCH[0] && dayMin() >= LUNCH[0] - (c.lunch ? LUNCH_LEAD : lunchLead(c)));
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // The calendar (v2.0 3.1-3.5): working days are counted from Monday 2 April 1973, five to a week. Each level opens on its
@@ -7813,7 +7819,7 @@ function updateDay(dt){
   if (n > D.n && S.gus.party && S.tutDone) { S.time = n * DAY_S - .01; return; }   // Gus's farewell runs on: the clock waits at 16:59 until the goodbye
   if (n > D.n) { if (S.tutDone && !resetting && !S.gus.party) knockOff(n); else { D.n = n; D.at = daySnap(); toast(`${dayDate(n)}. 07:00: the gates are open.`, 'gold'); whistle(); } save(); return; }
   if (!S.tutDone || S.gus.party) return;
-  if (m >= LUNCH[0] && m < LUNCH[1] && D.lunch !== n) { D.lunch = n; whistle(1.0); toast('12:00, the lunch whistle. The crew goes in to the mess for half an hour: the machines are yours till 12:30.', 'gold');
+  if (m >= LUNCH[0] && m < LUNCH[1] && D.lunch !== n) { D.lunch = n; whistle(1.0); toast('12:00, the lunch whistle. The crew sit down in the mess for half an hour: the machines are yours till 12:30.', 'gold');
     const g = gusChar(); if (g && !S.gus.retired) gusSay(g, pick(['Lunch! Your grandad never missed his at noon.', 'Sandwiches out. Half an hour, lads.', 'Kettle\'s on. Sit down, boss, if you can.'])); }
   if (m >= LUNCH[1] && D.lunch === n && D.back !== n) { D.back = n; whistle(.7); toast('12:30. Back to work.', ''); }
   updatePay(dt);
@@ -8539,7 +8545,7 @@ function lunchAt(c, dt){
 }
 const LUNCH_BUSY = ['arrive', 'pour', 'fill', 'cleaning', 'toJob', 'fixing', 'toService', 'service', 'follow', 'talking', 'toTraining', 'training'];
 function lunchStep(c, dt){
-  if (!lunchTime()) { if (c.lunch) { leaveSeat(c); c.lunch = null; c.lunchI = undefined; c.state = 'idle'; c.path = null; c.task = null; c.say = { text:pick(['Right, back to it.', 'Back to work.', 'That hit the spot.']), until:T + 2 }; } return false; }
+  if (!lunchSoon(c)) { if (c.lunch) { leaveSeat(c); c.lunch = null; c.lunchI = undefined; c.state = 'idle'; c.path = null; c.task = null; c.say = { text:pick(['Right, back to it.', 'Back to work.', 'That hit the spot.']), until:T + 2 }; } return false; }
   if (!c.lunch) { const r = c.st.role;
     if (!eatsInMess(r) || c.st.posted === false || c.seated || c.seated8 || c.stack.length || c.trolley || (c.tplanks && c.tplanks.length) || LUNCH_BUSY.includes(c.state)) return false;   /* what is in hand is finished first: a fitter's repair, a forklift parked, a new supervisor led to his post */
     releaseCart(c); c.state = 'lunch'; if (cartHome(c, dt)) return true;
