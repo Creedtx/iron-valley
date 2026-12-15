@@ -36,10 +36,10 @@ def sheet(rig, objs, mats, clips, rdir):
     for o in objs.values():
         o.hide_render = True
     made, shown = [], []
-    frames = {"idle": 30, "walk": 6, "carry": 4, "work": 5, "fix": 4, "sit": 22, "cheer": 14, "inspect": 8, "point": 9, "phone": 36}
+    frames = {"idle": 30, "walk": 6, "carry": 4, "work": 5, "fix": 4, "sit": 22, "cheer": 14, "inspect": 8, "point": 9, "phone": 36, "drive": 36}
     for i, c in enumerate(clips):
         parts = ["owner_body", "clipboard"] if c.name in ("inspect", "point") else ["owner_body"]
-        shown += P.clone_posed(rig, objs, parts, ((i - 4.5) * 0.8, 0, 0), c, frames[c.name], None, made)
+        shown += P.clone_posed(rig, objs, parts, ((i - (len(frames) - 1) / 2) * 0.8, 0, 0), c, frames[c.name], None, made)
     out = [render.render_preview(shown, f"{rdir}/owner_hd.png", size=1400, margin=1.02)]
     for o in made:
         import bpy

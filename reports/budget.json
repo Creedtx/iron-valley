@@ -798,8 +798,8 @@
       "ok": true
     },
     {
-      "bytes": 340788,
-      "kib": 332.8,
+      "bytes": 352640,
+      "kib": 344.4,
       "triangles": 19320,
       "vertices": 14423,
       "draw_calls": 13,
@@ -843,6 +843,7 @@
       "animations": [
         "carry",
         "cheer",
+        "drive",
         "fix",
         "idle",
         "inspect",
@@ -853,7 +854,7 @@
         "work"
       ],
       "images": 1,
-      "raw_kib": 1145.8,
+      "raw_kib": 1164.3,
       "validator": {
         "errors": 0,
         "warnings": 13
@@ -861,7 +862,7 @@
       "name": "worker_hd",
       "kind": "character",
       "budget_kib": 400,
-      "seconds": 76.4,
+      "seconds": 40.7,
       "renders": [
         "renders/worker_hd_roles.png",
         "renders/worker_hd_clips.png"
@@ -869,8 +870,8 @@
       "ok": true
     },
     {
-      "bytes": 209660,
-      "kib": 204.7,
+      "bytes": 221508,
+      "kib": 216.3,
       "triangles": 9178,
       "vertices": 6791,
       "draw_calls": 2,
@@ -903,6 +904,7 @@
       "animations": [
         "carry",
         "cheer",
+        "drive",
         "fix",
         "idle",
         "inspect",
@@ -913,7 +915,7 @@
         "work"
       ],
       "images": 1,
-      "raw_kib": 625.1,
+      "raw_kib": 643.4,
       "validator": {
         "errors": 0,
         "warnings": 2
@@ -921,12 +923,12 @@
       "name": "owner_hd",
       "kind": "character",
       "budget_kib": 400,
-      "seconds": 43.2,
+      "seconds": 24.3,
       "renders": [
         "renders/owner_hd.png"
       ],
       "ok": true
     }
   ],
-  "total_kib": 2104.5
+  "total_kib": 2127.7
 }

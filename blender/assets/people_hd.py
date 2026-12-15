@@ -1145,6 +1145,11 @@ GAIT = {  # degrees at eight phases from the left heel strike: hip flexion, knee
 }
 
 
+# a crate held against the belly, hands flat on its sides near the bottom: the game puts the load where the hands are
+# (palms 0.17 m either side of the middle, 0.36 m in front, 1.1 m up: a 0.32 m crate rests on the forearms, its base at 1.0 m)
+CARRY = {"upper_arm": (-0.2, 0.05, -0.15), "forearm": (-1.0, 0.0, 0.0), "hand": (0.0, 0.0, -0.15)}
+
+
 def walk_pose(k, carry=False):
     ph = k / 8
     c = math.cos(TAU * ph)
@@ -1157,8 +1162,7 @@ def walk_pose(k, carry=False):
               {"spine": (0.05, 0.0, 0.03 * c), "chest": (0.02 if not carry else -0.06, 0.0, 0.09 * c),
                "neck": (0.0, 0.0, -0.03 * c), "head": (-0.03, 0.0, -0.02 * c)})
     if carry:
-        p = merge(p, {"spine": (-0.04, 0.0, 0.02 * c), "upper_arm": (-0.34, -0.14, 0.12), "forearm": (-1.25, 0.0, 0.0),
-                      "hand": (-0.1, 0.0, 0.25), "shoulder": (0.0, -0.05, -0.08)})
+        p = merge(p, {"spine": (-0.04, 0.0, 0.02 * c), **CARRY})
     else:
         a = D(23) * c
         p = merge(p, {"upper_arm.L": (a - 0.03, -0.09, 0.0), "upper_arm.R": (-a - 0.03, -0.09, 0.0),
@@ -1210,6 +1214,21 @@ def make_clips(rig):
                       "upper_arm.R": (-0.38 - cup * 0.5, -0.12, 0.15 + cup * 0.2), "forearm.R": (-1.0 - cup * 0.95, 0, 0.3),
                       "hand.R": (-0.2, 0, 0)})
     out.append(clip(rig, "sit", [(0.0, sit(-0.3, 0.0)), (1.5, sit(0.0, 1.0)), (3.0, sit(0.3, 0.0))]))
+
+    # drive: at the wheel of a car or a lorry. The pelvis rolls back on the seat, the thighs rise a little to the
+    # knees and the shins reach forward to the pedals, feet tipped onto them; the hip joint sits 0.25 m above the
+    # heels, as in a saloon. The root is the cab floor. Hands at ten to two on the wheel, a small correction now and
+    # then; the eyes on the road, a glance at the mirror.
+    def drive(steer, look):
+        hip_w, knee, ankle, tilt = 100, 50, -25, 11.5
+        dz = -(0.925 + _foot_low(hip_w, knee, ankle))
+        return merge(stand(), _hips(dz, -D(tilt)),
+                     _leg("L", hip_w - tilt, knee, ankle, 0.1), _leg("R", hip_w - tilt + 3, knee + 4, ankle, 0.07),
+                     {"spine": (0.06, 0, 0), "chest": (0.05, 0, 0), "neck": (0.06, 0, look * 0.4), "head": (0.1, 0, look * 0.6),
+                      "upper_arm.L": (-1.0 - 0.07 * steer, 0.21, 0.1), "upper_arm.R": (-1.0 + 0.07 * steer, 0.21, 0.1),
+                      "forearm.L": (-0.7 + 0.05 * steer, 0.0, 0.0), "forearm.R": (-0.7 - 0.05 * steer, 0.0, 0.0),
+                      "hand": (0.1, 0.0, -0.2)})
+    out.append(clip(rig, "drive", [(0.0, drive(0.0, 0.0)), (1.2, drive(1.0, 0.1)), (2.4, drive(-0.6, -0.35)), (3.4, drive(0.0, 0.0))]))
 
     # cheer: a crouch, a jump with both arms up, twice
     base = stand()

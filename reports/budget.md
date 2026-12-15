@@ -16,7 +16,7 @@
 | level5 | 56.8 KiB | 160 KiB | 3732 | 8 | 0 | OK |
 | worker | 158.8 KiB | 200 KiB | 5820 | 12 | 10 | OK |
 | owner | 106.2 KiB | 150 KiB | 3908 | 2 | 10 | OK |
-| worker_hd | 332.8 KiB | 400 KiB | 19320 | 13 | 10 | OK |
-| owner_hd | 204.7 KiB | 400 KiB | 9178 | 2 | 10 | OK |
+| worker_hd | 344.4 KiB | 400 KiB | 19320 | 13 | 11 | OK |
+| owner_hd | 216.3 KiB | 400 KiB | 9178 | 2 | 11 | OK |
 
-Total: 2104.5 KiB (level 1 first download target: under 5 MiB including code)
+Total: 2127.7 KiB (level 1 first download target: under 5 MiB including code)
