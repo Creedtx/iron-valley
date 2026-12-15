@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (14 Dec 2026, build 0.52: the HD loading-bay canopy; next HD people)
+# Handover: where Iron Valley stands (15 Dec 2026, build 0.53: the HD people)
 
 Read this first when continuing in a new session.
 
@@ -32,6 +32,40 @@ Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAi
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
 
+## Build 0.53: HD people (test: `node tools/fixes062.mjs <url> [outDir]`)
+- `blender/assets/people_hd.py` (the rig, the clips, the bodies, the clothes), `worker_hd.py`, `owner_hd.py` ->
+  `models/worker_hd.glb` (344 KiB, 19,320 triangles, 13 draw calls) and `models/owner_hd.glb` (216 KiB, 9,178, 2):
+  a full rig (hips, spine, chest, neck, head, shoulders, arms, forearms, hands, thighs, shins, feet; the old bone names
+  where both have the bone) on a 1.76 m man and a woman's own body (`body_f`, drawn at .93: 1.64 m). 1973 workwear: bib
+  overalls over shirts with the sleeves rolled, an orange vest as railway and road gangs wore from the 1960s, a hard
+  hat or a flat cap, ear defenders, a tool belt, a clipboard, a spanner; the owner in a tie, a waistcoat with a watch chain and a handlebar moustache. Eleven clips:
+  idle, walk (2.2 m/s at timeScale 1), carry, work, fix, sit (a 0.46 m seat), cheer, inspect, point, phone (taking it
+  easy) and `drive` (new: hips 0.33 m over the cab floor, the feet forward on the pedals, hands at ten to two).
+  Renders (not in git): `renders/worker_hd_roles.png`, `worker_hd_clips.png`, `owner_hd.png`.
+- Game: `personModel()` picks worker_hd / owner_hd for everyone made with `makeChar` (crew, owner, Gus, folk, the
+  inspector, walk-ins, the ice-cream man) when HD is on, and pins that choice at the first character made: the
+  people do not swap when the setting is tapped, they change at the next start (the Settings line says so). The HD
+  people skip the machines' wear shader (`hdPrep`). With HD on the simpler people are never parsed (`check_bundle`
+  counts worker.glb and owner.glb as later files); `?hd=0` keeps them and never parses the HD files.
+- Fitted to full-size people: `carriedHD()` puts loads in the carry pose's hands (a crate's base at 1.0 m, 0.36 m out;
+  pipes and planks at the chest); the jerry can hangs from `handL` (`HD_CAN_Y`), cornets from `handR`; name tags and
+  float texts rise .5 m (`tagLift`); seats built for the simpler sit take `sitDY` (-.23); the ice-cream man stands on
+  the van floor (`ICE_MAN_HD`). The mess is a real canteen for them (tables 0.74 m, chairs 0.46: `MESS_K_HD` 1.5) and
+  the smokers' bench a real bench (0.46: `BENCH_K_HD` 1.4). Drivers play `driveClip()`: the owner in the car at .88
+  (the car is a .85 model of a 1.4 m saloon: his head clears the roof, his feet stay above the sill), the lorry driver
+  mid-cab at .92 (`LORRY_HD`: the cab runs x .35-1.35, the old sitter's spot at 1.42 was in the windscreen). From the
+  game's high camera the lorry driver is now mostly under his cab roof, as a real one would be.
+- First download 4,266 KiB (was 3,969), everything 6,275 KiB; every MUST rule passes.
+- fixes062: who is drawn with what, nothing old parsed with HD on, the eleven clips in both files, the man and the
+  woman (her body, her scale, shorter), the carry pose's hands round a crate, sit and drive heights, the car driver
+  under the roof with his feet above the sill, the lorry driver mid-cab under the roof, the canteen and bench heights,
+  a picture of the crew at work, no errors; `?hd=0` the simpler people, furniture and drivers.
+- Checked by picture (scratchpad, not in git): the crew beside the workshop at real scale, crates and pipes carried,
+  the cornet in the owner's hand, the ice-cream man at his hatch (old and new side by side), the car and lorry
+  drivers from the side, the front and the game camera (and an X-ray of the cab), the forklift driver on his seat, the
+  crew at lunch in the mess, the opening film's nine scenes.
+- Next: whatever the user picks; the HD switch question (keep or drop the Settings toggle) is still open.
+
 ## Build 0.52: HD buildings, the loading-bay canopy (test: `node tools/fixes061.mjs <url> [outDir]`)
 - `blender/assets/canopy_hd.py` -> `models/canopy_hd.glb`: the open timber shed over the bay by the dock, in place of
   site's `site_canopy` with HD on. Same six post spots (7.2 x 5.6 m centres) and plate heights (front 3.28, back 3.88
@@ -64,7 +98,7 @@ those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = tru
 - Regressions: fixes057, 058, 059 and 060 pass; prologue.mjs play alone: all 9 scenes, 20 lines, the first crate 16.1 s
   after the film, replay (its aerial shot shows the new roof; the pigeons perch on it by raycast, as before).
   fixes054-056 (the pipe mill, the tool press) passed on 0.51 and the canopy is not near them.
-- Next: HD people.
+- Next: HD people (done in 0.53).
 
 ## Build 0.51: HD buildings, the Level 2 warehouse (test: `node tools/fixes060.mjs <url> [outDir]`)
 - `blender/assets/warehouse_hd.py` -> `models/warehouse_hd.glb`: the steel-framed store Big Tom's crew puts up at the
