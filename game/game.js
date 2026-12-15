@@ -105,7 +105,7 @@ const DEPTS = [
 // upgrades and equipment are data rows in progression.js; the number of steps open grows with the level
 const GONE = ['wc', 'cooler', 'mop', 'gen', 'ppe', 'meter'];   // welfare, diesel, timber runs, focus and the electrician are not in the Bible's game
 const LATER = { surge:3, tools:3, fuel:3, supply:3 };   // fuel saver and the bigger trolley matter once timber and diesel are bought (level 3)                                              // these belong to the issues system (level 3)
-const GOAL_OF = { 1:3500, 2:10000, 3:35000, 4:55000, 5:120000, 6:250000, 7:450000, 8:1500000 };   // Bible v2.0 6.1 (VERIFY: L1 $4,000 and L7 $600,000 until 0.55, when the crew began to walk)
+const GOAL_OF = { 1:3500, 2:10000, 3:35000, 4:55000, 5:120000, 6:250000, 7:400000, 8:1400000 };   // Bible v2.0 6.1 (VERIFY: L1 $4,000, L7 $600,000 and L8 $1.5M until 0.55, when the crew began to walk)
 const UPGRADES = PG.UPGRADES.filter(u => !GONE.includes(u.id)).map(u => Object.assign({}, u, LATER[u.id] ? { lv:LATER[u.id] } : {})).map(u => Object.assign(u, u.lv >= 3 && u.lv <= 8 && !u.planned ? { cost:[.02, .04, .08].slice(0, u.cost.length).map(k => Math.round(GOAL_OF[u.lv] * k / 10) * 10) } : {})).map(u => Object.assign({}, u, { desc:`Each step: ${u.per}.` }));
 const upSteps = u => PG.maxSteps(u, S.level);
 const upCost = u => PG.stepCost(u, S.up[u.id] || 0);
@@ -212,10 +212,10 @@ const CHARTER6 = [
   { id:'crates', k:'Output', text:'900 crates shipped in all', need:900, get:s => s.shipped },
   { id:'rep', k:'Standing', text:'Reputation 70%', need:70, get:s => Math.round(s.rep), pct:true },
 ];
-// level 7 charter (Bible v2.0): $600K (VERIFY: $450K since 0.55), 12 off the order board, Hollis Reed a regular, two supervisor zones, 15 on time,
+// level 7 charter (Bible v2.0): $600K (VERIFY: $400K since 0.55), 12 off the order board, Hollis Reed a regular, two supervisor zones, 15 on time,
 // the siding approved, 74%
 const CHARTER7 = [
-  { id:'money', k:'Money', text:'Earn $450,000 at this level', need:450000, get:s => s.earned - s.l7.e0, money:true },   // Bible $600,000 (VERIFY): with the crew at a walk (0.55) the loaders are flat out at Level 7 and the simulator's average player earned $600,000 in 70 min of a 50-min level ($480,000 in 51-59)
+  { id:'money', k:'Money', text:'Earn $400,000 at this level', need:400000, get:s => s.earned - s.l7.e0, money:true },   // Bible $600,000 (VERIFY): with the crew at a walk (0.55) the loaders are flat out at Level 7 and the simulator's average player earned $600,000 in 70 min of a 50-min level (about $8,200 a minute: $480,000 in 51-59 min, $450,000 in 56-64)
   { id:'board', k:'Output', text:'Deliver 12 orders from the order board', need:12, get:s => s.l7.bDone || 0 },
   { id:'hollis', k:'People', text:'Make Hollis Reed a regular client', need:1, get:s => +!!s.l7.hollis.regular, detail:s => `${s.l7.hollis.streak || 0} of 3 on time in a row` },
   { id:'zones', k:'People', text:'Run two supervisor zones', need:2, get:() => zonesLive(), detail:() => 'Promote a second supervisor and lead them to a post' },
@@ -223,10 +223,10 @@ const CHARTER7 = [
   { id:'siding', k:'Papers', text:'Get the railway siding approved', need:1, get:s => +(s.l7.siding === 3), detail:s => s.l7.siding === 2 ? 'Applied: the Railway Board answers tomorrow' : 'Thursday, with Cyrus Bell' },
   { id:'rep', k:'Standing', text:'Reputation 74%', need:74, get:s => Math.round(s.rep), pct:true },
 ];
-// level 8 charter (Bible v2.0): $1.5M, the furnace lit, 150 beams shipped, 4 trains unloaded, a foreman, a full day with
+// level 8 charter (Bible v2.0): $1.5M (VERIFY: $1.4M since 0.55), the furnace lit, 150 beams shipped, 4 trains unloaded, a foreman, a full day with
 // no stockout and no overflow, the plot next door, 76%
 const CHARTER8 = [
-  { id:'money', k:'Money', text:'Earn $1,500,000 at this level', need:1500000, get:s => s.earned - s.l8.e0, money:true },
+  { id:'money', k:'Money', text:'Earn $1,400,000 at this level', need:1400000, get:s => s.earned - s.l8.e0, money:true },   // Bible $1,500,000 (VERIFY): a works that walks comes to Level 8 poorer; the simulator's average player took 55-59 min of a 50-min level to earn $1.5M
   { id:'lit', k:'Growth', text:'Light the furnace', need:1, get:s => +!!s.l8.lit, detail:s => s.l8.hd ? 'At its pad in the forklift yard' : 'The heavy-duty supply first (its pad in the forklift yard)' },
   { id:'beams', k:'Output', text:'Ship 150 steel beams', need:150, get:s => s.l8.shipped || 0 },
   { id:'trains', k:'Output', text:'Unload 4 trains', need:4, get:s => s.l8.trains || 0 },
