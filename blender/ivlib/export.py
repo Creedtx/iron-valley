@@ -6,7 +6,7 @@ import struct
 import bpy
 
 
-def export_glb(root, path, animations=False):
+def export_glb(root, path, animations=False, frame_step=2):
     bpy.ops.object.select_all(action="DESELECT")
     for o in [root, *root.children_recursive]:
         o.select_set(True)
@@ -34,7 +34,7 @@ def export_glb(root, path, animations=False):
         # outputs to 16 bits, which wrecks spline tangents (build 0.4 idle swayed
         # the whole upper body by ~30 degrees because of it).
         export_force_sampling=True,
-        export_frame_step=2,
+        export_frame_step=frame_step,
         export_optimize_animation_size=True,
         export_skins=animations,
         export_def_bones=True,

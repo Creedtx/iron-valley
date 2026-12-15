@@ -2,7 +2,10 @@
 // attributes (KHR_mesh_quantization, read natively by three.js GLTFLoader),
 // optionally meshopt-compress, then validate with the Khronos validator.
 //
-//   node tools/optimize.mjs <in.glb> <out.glb> [--meshopt] [--hd <mask.png> <normal.png>]
+//   node tools/optimize.mjs <in.glb> <out.glb> [--meshopt] [--resample] [--hd <mask.png> <normal.png>]
+//
+// --resample (characters keyed on every frame): drops the keys a straight line between their neighbours gives
+// back (gltf-transform resample), so the slow clips stay small while the walk and run keep every frame.
 //
 // --hd (HD models, blender/ivlib/hd.py): attaches the baked mask (R occlusion, G wear, B grime) as the
 // occlusionTexture and the normal map as the normalTexture of IV_Paint and IV_Metal, as WebP (EXT_texture_webp;
@@ -13,7 +16,7 @@
 import fs from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
-import { dedup, prune, weld, quantize, meshopt } from '@gltf-transform/functions';
+import { dedup, prune, weld, quantize, meshopt, resample } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import validator from 'gltf-validator';
 
@@ -56,6 +59,7 @@ for (const t of doc.getRoot().listTextures()) if (t.getMimeType() === 'image/png
 
 // Keep a copy of every node name: the game looks up blades, wheels and
 // anchors by name, so pruning must never drop an empty node.
+if (flags.includes('--resample')) await doc.transform(resample({ tolerance:+flagVal('--resample-tol', 2e-4) }));
 await doc.transform(
   dedup(),
   prune({ keepLeaves: true, keepAttributes: true }),

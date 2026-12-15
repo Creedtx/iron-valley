@@ -24,6 +24,8 @@ from mathutils import Vector, kdtree
 
 from ivlib.palette import WORKER_SLOTS
 
+from assets import gait_hd
+
 SL = {n: i for i, n in enumerate(WORKER_SLOTS)}
 NS = len(WORKER_SLOTS)
 TAU = math.tau
@@ -399,9 +401,12 @@ def w_leg(side):
     return f
 
 
-def w_boot(side, heel_y=0.0):
+def w_boot(side):
+    """build 0.54: a boot is stiff. All of it below the ankle (heel, sole, toe) turns with the foot, so the heel
+    rolls with the sole instead of staying with the shin; only the shaft round the ankle bends with the leg (at the
+    back and the sides from 8.5 cm up; the vamp over the toes is the foot's whatever its height)."""
     def f(p):
-        ft = ss(heel_y + 0.03, heel_y - 0.045, p.y) * (1 - ss(0.11, 0.15, p.z))
+        ft = 1 - ss(0.085, 0.135, p.z) * ss(-0.07, -0.02, p.y)
         return blend((f"shin.{side}", 1 - ft), (f"foot.{side}", ft))
     return f
 
@@ -1017,11 +1022,15 @@ def make_rig(name):
     return ob
 
 
-def _quat(pb, rx, ry, rz):
+def _quat(pb, rx, ry, rz, under=None):
     """a rotation given about the armature's own axes (X left, Y back, Z up), applied in the bone's rest
-    frame, as the bone's local quaternion: first rz, then ry, then rx"""
+    frame, as the bone's local quaternion: first rz, then ry, then rx. under: the parent's own rotation, taken
+    back out, so the rotation given is the bone's whole turn in the armature (a thigh that keeps its line while the
+    hips roll and turn above it)"""
     from mathutils import Euler
     R = Euler((rx, ry, rz), "ZYX").to_matrix()     # twist about the bone first, then out/in, then fore/aft
+    if under is not None:
+        R = Euler(under, "ZYX").to_matrix().inverted() @ R
     M = pb.bone.matrix_local.to_3x3()
     return (M.inverted() @ R @ M).to_quaternion()
 
@@ -1037,12 +1046,13 @@ def pose(rig, spec):
         else:
             for sd in ("L", "R"):
                 full.setdefault(f"{k}.{sd}", v)
+    hips_r = full.get("hips", {}).get("r", (0, 0, 0))
     for pb in rig.pose.bones:
         v = full.get(pb.name, {})
         rx, ry, rz = v.get("r", (0, 0, 0))
         if pb.name.endswith(".R"):
             ry, rz = -ry, -rz
-        pb.rotation_quaternion = _quat(pb, rx, ry, rz)
+        pb.rotation_quaternion = _quat(pb, rx, ry, rz, hips_r if v.get("abs") else None)
         loc = v.get("loc")
         if loc:
             M = pb.bone.matrix_local.to_3x3()
@@ -1069,12 +1079,38 @@ def fcurves(act):
     return out
 
 
-def clip(rig, name, keys, loop=True, fps=30):
-    """keys: [(seconds, spec)]; a loop repeats its first pose one step after the last"""
+GROUND = None   # build() sets it: the lowest point of the posed body (z), for the grounding pass
+GROUNDED = []
+
+
+def grounded(rig, spec, air=False):
+    """build 0.54: the same pose with the hips raised or lowered so the lowest point of the body (the real mesh,
+    boots and all) is on the floor, not through it and not above it. air: only lifted out of the floor (a jump,
+    a run's flight)."""
+    pose(rig, spec)
+    low = GROUND()
+    if air:
+        low = min(low, 0.0)
+    GROUNDED.append(-low)
+    if abs(low) < 2e-4:
+        return spec
+    h = spec.get("hips", {})
+    h = h if isinstance(h, dict) else {"r": h}
+    x, y, z = h.get("loc", (0.0, 0.0, 0.0))
+    return merge(spec, {"hips": dict(r=h.get("r", (0.0, 0.0, 0.0)), loc=(x, y, z - low))})
+
+
+def clip(rig, name, keys, loop=True, fps=30, ground=True, air=()):
+    """keys: [(seconds, spec)]; a loop repeats its first pose one step after the last. ground: every key is put on
+    the floor by the body's lowest point (air: these keys only lifted out of it; True for all)"""
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
     rig.animation_data_create()
     rig.animation_data.action = act
+    if ground and GROUND is not None:
+        keys = [(t, grounded(rig, spec, air is True or i in air)) for i, (t, spec) in enumerate(keys)]
+        print(f"[iv] ground {name}: moved {min(GROUNDED):+.3f}..{max(GROUNDED):+.3f} m", flush=True)
+        GROUNDED.clear()
     if loop:
         step = keys[1][0] - keys[0][0]
         keys = keys + [(keys[-1][0] + step, keys[0][1])]
@@ -1091,7 +1127,36 @@ def clip(rig, name, keys, loop=True, fps=30):
     for fc in fcurves(act):
         for kp in fc.keyframe_points:
             kp.interpolation = "BEZIER"
+    if ground and GROUND is not None:
+        n = settle(rig, act, round(keys[0][0] * fps), round(keys[-1][0] * fps))
+        if n:
+            print(f"[iv] settle {name}: {n} in-between frames lifted out of the floor", flush=True)
     return act
+
+
+def settle(rig, act, f0, f1):
+    """build 0.54: the frames between the keys as Blender eases them (and the game plays them, frame by frame): one
+    that would put a foot through the floor gets a hips key of its own, raised out of it"""
+    pb = rig.pose.bones["hips"]
+    up = pb.bone.matrix_local.to_3x3().inverted() @ Vector((0.0, 0.0, 1.0))
+    curves = [fc for fc in fcurves(act) if fc.data_path == 'pose.bones["hips"].location']
+    sc = bpy.context.scene
+    n = 0
+    for _ in range(3):
+        moved = 0
+        for f in range(f0, f1 + 1):
+            sc.frame_set(f)
+            low = GROUND()
+            if low < -0.001:
+                for fc in curves:
+                    kp = fc.keyframe_points.insert(f, fc.evaluate(f) - low * up[fc.array_index])
+                    kp.interpolation = "BEZIER"
+                moved += 1
+        n += moved
+        if not moved:
+            break
+    sc.frame_set(f0)
+    return n
 
 
 # ------------------------------------------------------------------------------------------------- clips
@@ -1100,24 +1165,36 @@ def clip(rig, name, keys, loop=True, fps=30):
 # -ry; a knee bends with +rx, an elbow with -rx; the spine, neck and head bend forward with +rx and turn to the
 # person's left with +rz; a foot points its toes down with +rx; a shoulder shrugs with -ry.
 D = math.radians
-L_THIGH, L_SHIN, ANKLE_H = 0.42, 0.418, 0.088
-WALK_T = 0.68                     # one stride: 1.5 m at the game's 2.2 m/s, a brisk 176 steps a minute
 
 
 def _foot_low(hip, knee, ankle):
-    """lowest point of a foot below the hip joint (negative), sagittal plane, angles in degrees"""
-    a1, a2 = D(hip), D(hip - knee)
-    kz = -L_THIGH * math.cos(a1)
-    az = kz - L_SHIN * math.cos(a2)
-    g = D(hip - knee + ankle)            # toes up positive
-    low = 0.0
-    for f, z in ((-0.07, -ANKLE_H), (0.2, -ANKLE_H + 0.002)):
-        low = min(low, f * math.sin(g) + z * math.cos(g))
-    return az + low
+    """lowest point of a foot below the hip joint (negative), sagittal plane, the rig's angles in degrees: the rig's
+    own legs and the boot's own sole (gait_hd)"""
+    return min(0.0, min(z for _, z in gait_hd.leg_points(hip, knee, hip - knee + ankle)))
 
 
-def _leg(side, hip, knee, ankle, out=0.0):
-    return {f"thigh.{side}": (-D(hip), -out, 0.0), f"shin.{side}": (D(knee), 0.0, 0.0), f"foot.{side}": (-D(ankle), 0.0, 0.0)}
+def sole_outline(body, rig, side="L"):
+    """the boot's sole as built, for the walk to roll on: every point of the body that turns wholly with the foot
+    and lies below the ankle, seen from the side (forward, up from the ankle), at rest"""
+    pose(rig, {})
+    bpy.context.view_layer.update()
+    head = rig.matrix_world @ rig.data.bones[f"foot.{side}"].head_local
+    g = body.vertex_groups[f"foot.{side}"].index
+    mw = body.matrix_world
+    pts = []
+    for v in body.data.vertices:
+        if any(e.group == g and e.weight > 0.99 for e in v.groups):
+            q = mw @ v.co
+            if q.z < head.z:
+                pts.append((-(q.y - head.y), q.z - head.z))
+    return pts
+
+
+def _leg(side, hip, knee, ankle, out=0.0, planted=False):
+    """planted: the thigh's angles are its whole turn, whatever the hips do (build 0.54): a foot on the floor stays
+    put while the hips roll, turn and sway over it, as the hip joint takes it up in a real stride"""
+    th = dict(r=(-D(hip), -out, 0.0), abs=True) if planted else (-D(hip), -out, 0.0)
+    return {f"thigh.{side}": th, f"shin.{side}": (D(knee), 0.0, 0.0), f"foot.{side}": (-D(ankle), 0.0, 0.0)}
 
 
 def _hips(dz, rx=0.0, ry=0.0, rz=0.0, dx=0.0, dy=0.0):
@@ -1138,37 +1215,41 @@ def stand(arms=0.1, elbow=0.18, spine=0.02, head=0.0):
                  _leg("L", 0, 0, 0, 0.03), _leg("R", 0, 0, 0, 0.03))
 
 
-GAIT = {  # degrees at eight phases from the left heel strike: hip flexion, knee flexion, ankle dorsiflexion
-    "hip": [27, 17, 5, -8, -21, -18, 6, 22],
-    "knee": [3, 14, 6, 4, 10, 38, 58, 18],
-    "ankle": [0, -4, 4, 10, -6, -18, 4, 4],
-}
-
-
 # a crate held against the belly, hands flat on its sides near the bottom: the game puts the load where the hands are
 # (palms 0.17 m either side of the middle, 0.36 m in front, 1.1 m up: a 0.32 m crate rests on the forearms, its base at 1.0 m)
 CARRY = {"upper_arm": (-0.2, 0.05, -0.15), "forearm": (-1.0, 0.0, 0.0), "hand": (0.0, 0.0, -0.15)}
 
 
-def walk_pose(k, carry=False):
-    ph = k / 8
+def gait_pose(row, kind="walk"):
+    """one frame of a solved gait (gait_hd.cycle): the legs as solved, the hips at the solved height with their
+    small roll, turn and sway (the legs take up the sway so the feet stay where they are), and the upper body
+    and arms swinging against the legs"""
+    ph = row["ph"]
     c = math.cos(TAU * ph)
-    sL = {q: GAIT[q][k % 8] for q in GAIT}
-    sR = {q: GAIT[q][(k + 4) % 8] for q in GAIT}
-    low = min(_foot_low(sL["hip"], sL["knee"], sL["ankle"]), _foot_low(sR["hip"], sR["knee"], sR["ankle"]))
-    dz = -(0.925 + low)
-    p = merge(_hips(dz, 0.0, -0.045 * math.sin(TAU * ph), -0.08 * c, 0.014 * math.sin(TAU * ph)),
-              _leg("L", sL["hip"], sL["knee"], sL["ankle"], 0.02), _leg("R", sR["hip"], sR["knee"], sR["ankle"], 0.02),
-              {"spine": (0.05, 0.0, 0.03 * c), "chest": (0.02 if not carry else -0.06, 0.0, 0.09 * c),
-               "neck": (0.0, 0.0, -0.03 * c), "head": (-0.03, 0.0, -0.02 * c)})
-    if carry:
-        p = merge(p, {"spine": (-0.04, 0.0, 0.02 * c), **CARRY})
-    else:
-        a = D(23) * c
-        p = merge(p, {"upper_arm.L": (a - 0.03, -0.09, 0.0), "upper_arm.R": (-a - 0.03, -0.09, 0.0),
-                      "forearm.L": (-D(20) - max(0.0, -a) * 0.55, 0.0, 0.0), "forearm.R": (-D(20) - max(0.0, a) * 0.55, 0.0, 0.0),
-                      "hand": (-0.1, 0.0, 0.0)})
-    return p
+    sway = (0.012 if kind != "run" else 0.008) * math.sin(TAU * ph)
+    k_out = sway / 0.9                                  # the stance leg leans in under the hips as they sway over it
+    L, R = row["L"], row["R"]
+    roll, yaw = gait_hd.hips_turn(gait_hd.RUN if kind == "run" else gait_hd.WALK, ph)   # the legs were solved for these
+    p = merge(_hips(row["dz"], 0.0, roll, yaw, sway),
+              _leg("L", L["hip"], L["knee"], L["ankle"], 0.02 - k_out, True), _leg("R", R["hip"], R["knee"], R["ankle"], 0.02 + k_out, True))
+    if kind == "run":                                   # leaning into it, arms bent and pumping, the chest turning against the hips
+        a = D(26) * math.cos(TAU * (ph - 0.03))            # the hands come forward to the chest, back past the hip
+        p = merge(p, {"spine": (0.1, 0.0, 0.04 * c), "chest": (0.05, 0.0, 0.14 * c), "neck": (-0.04, 0.0, -0.06 * c),
+                      "head": (-0.1, 0.0, -0.05 * c),
+                      "upper_arm.L": (a + 0.02, -0.14, 0.0), "upper_arm.R": (-a + 0.02, -0.14, 0.0),
+                      "forearm.L": (-D(72) + max(0.0, -a) * 0.3, 0.0, 0.0), "forearm.R": (-D(72) + max(0.0, a) * 0.3, 0.0, 0.0),
+                      "hand": (-0.2, 0.0, 0.1)})
+        return p
+    p = merge(p, {"spine": (0.05, 0.0, 0.03 * c), "chest": (0.02 if kind != "carry" else -0.06, 0.0, 0.09 * c),
+                  "neck": (0.0, 0.0, -0.03 * c), "head": (-0.03, 0.0, -0.02 * c)})
+    if kind == "carry":
+        return merge(p, {"spine": (-0.04, 0.0, 0.02 * c), **CARRY})
+    # the arms swing a little behind the legs; the elbow bends more as the arm comes forward
+    a = D(18) * math.cos(TAU * (ph - 0.05))
+    fw = (1 - math.cos(TAU * (ph - 0.05))) / 2           # 0 with the left arm back, 1 with it forward
+    return merge(p, {"upper_arm.L": (a - 0.03, -0.09, 0.0), "upper_arm.R": (-a - 0.03, -0.09, 0.0),
+                     "forearm.L": (-D(14 + 24 * fw), 0.0, 0.0), "forearm.R": (-D(14 + 24 * (1 - fw)), 0.0, 0.0),
+                     "hand": (-0.12, 0.0, 0.0)})
 
 
 def make_clips(rig):
@@ -1183,9 +1264,22 @@ def make_clips(rig):
                      _leg("L", 0, 3 * max(0.0, -shift), 0, 0.03), _leg("R", 0, 3 * max(0.0, shift), 0, 0.03))
     out.append(clip(rig, "idle", [(0.0, idle(0.0, 0.0, 0.0)), (1.0, idle(-0.2, 1.0, 0.4)), (2.0, idle(-0.22, 0.0, 0.6)),
                                   (3.0, idle(0.0, 1.0, 0.0)), (4.0, idle(0.25, 0.0, -0.5)), (5.0, idle(0.22, 1.0, -0.6))]))
-    step = WALK_T / 8
-    out.append(clip(rig, "walk", [(k * step, walk_pose(k)) for k in range(8)]))
-    out.append(clip(rig, "carry", [(k * step, walk_pose(k, carry=True)) for k in range(8)]))
+    # build 0.54: the walk, the carry and the run are solved frame by frame (gait_hd: the foot in stance planted,
+    # the hips at the height the legs allow) and keyed on every frame
+    wrows, _, _ = gait_hd.cycle(gait_hd.WALK)
+    rrows, _, _ = gait_hd.cycle(gait_hd.RUN)
+    out.append(clip(rig, "walk", [(f / gait_hd.FPS, gait_pose(r)) for f, r in enumerate(wrows)]))
+    out.append(clip(rig, "carry", [(f / gait_hd.FPS, gait_pose(r, "carry")) for f, r in enumerate(wrows)]))
+    out.append(clip(rig, "run", [(f / gait_hd.FPS, gait_pose(r, "run")) for f, r in enumerate(rrows)], air=True))
+
+    # hold: standing still with a load, the arms as in the carry (the game hangs the load on them), both feet down,
+    # breathing; the game plays it when a carrier stops (at a stack, a lorry, in a queue) instead of freezing the carry
+    def hold(br, shift):
+        return merge(stand(), _hips(-0.004 * br - 0.005 * abs(shift), 0.0, 0.02 * shift, 0.0, 0.01 * shift),
+                     _leg("L", 0, 3 * max(0.0, -shift), 0, 0.03), _leg("R", 0, 3 * max(0.0, shift), 0, 0.03),
+                     {"spine": (-0.04, 0.0, 0.0), "chest": (-0.06 - 0.01 * br, 0.0, 0.0), "neck": (0.02, 0, 0), "head": (-0.02, 0, 0)},
+                     CARRY)
+    out.append(clip(rig, "hold", [(0.0, hold(0.0, 0.0)), (1.2, hold(1.0, 0.3)), (2.4, hold(0.0, 0.4)), (3.6, hold(1.0, 0.0))]))
 
     # work: at a bench, bent a little at the waist, both hands busy at 1 m in front
     def work(a):
@@ -1228,7 +1322,7 @@ def make_clips(rig):
                       "upper_arm.L": (-1.0 - 0.07 * steer, 0.21, 0.1), "upper_arm.R": (-1.0 + 0.07 * steer, 0.21, 0.1),
                       "forearm.L": (-0.7 + 0.05 * steer, 0.0, 0.0), "forearm.R": (-0.7 - 0.05 * steer, 0.0, 0.0),
                       "hand": (0.1, 0.0, -0.2)})
-    out.append(clip(rig, "drive", [(0.0, drive(0.0, 0.0)), (1.2, drive(1.0, 0.1)), (2.4, drive(-0.6, -0.35)), (3.4, drive(0.0, 0.0))]))
+    out.append(clip(rig, "drive", [(0.0, drive(0.0, 0.0)), (1.2, drive(1.0, 0.1)), (2.4, drive(-0.6, -0.35)), (3.4, drive(0.0, 0.0))], ground=False))
 
     # cheer: a crouch, a jump with both arms up, twice
     base = stand()
@@ -1237,7 +1331,7 @@ def make_clips(rig):
     up = merge(stand(), _hips(0.07, -0.06), _leg("L", -4, 6, -32, 0.06), _leg("R", -4, 6, -32, 0.06),
                {"spine": (-0.08, 0, 0), "chest": (-0.06, 0, 0), "head": (-0.22, 0, 0), "shoulder": (0.0, -0.3, 0.0),
                 "upper_arm": (0.12, -2.6, 0.0), "forearm": (-0.2, 0, 0), "hand": (0.0, 0, 0)})
-    out.append(clip(rig, "cheer", [(0.0, base), (0.2, crouch), (0.45, up), (0.7, crouch), (0.95, up), (1.3, base)], loop=False))
+    out.append(clip(rig, "cheer", [(0.0, base), (0.2, crouch), (0.45, up), (0.7, crouch), (0.95, up), (1.3, base)], loop=False, air=(2, 4)))
 
     # inspect: clipboard up in the left hand, the right hand writing; looks from the board to the job
     def inspect(down, pen):
@@ -1740,7 +1834,23 @@ def build(mats, name, bodies, variants, sheet=None, budget=400, report=None):
         if report is not None:
             report[vname] = sk.tris()
         objs[vname] = bind(sk.to_object(mats[3]), rig)
+    global GROUND
+    body0 = objs[bodies[0][0]]
+
+    def lowest():
+        bpy.context.view_layer.update()
+        ev = body0.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        me = ev.to_mesh()
+        mw = ev.matrix_world
+        z = min((mw @ v.co).z for v in me.vertices)
+        ev.to_mesh_clear()
+        return z
+    GROUND = lowest
+    # the walk rolls on this boot's own sole
+    gait_hd.set_sole(sole_outline(body0, rig))
+    print("[iv] sole:", " ".join(f"({f:+.3f},{u:+.4f})" for f, u in gait_hd.SOLE), flush=True)
     clips = make_clips(rig)
+    GROUND = None
     rig.animation_data.action = None
     pose(rig, {})
     main = objs[bodies[0][0]]
@@ -1753,6 +1863,7 @@ def build(mats, name, bodies, variants, sheet=None, budget=400, report=None):
         return [render.render_preview([main], f"{rdir}/{name}.png", size=720, margin=1.3)]
 
     return r, {"kind": "character", "budget_kib": budget, "animations": True, "uvs": True, "renders": renders,
+               "frame_step": 1,   # 0.54: every frame (the walk and run are keyed on every frame); tools/optimize.mjs --resample thins the slow clips
                "bake": {"distance": 0.22, "strength": 0.62, "samples": 64, "groups": groups}}
 
 

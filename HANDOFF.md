@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (15 Dec 2026, build 0.53: the HD people)
+# Handover: where Iron Valley stands (15 Dec 2026, build 0.54: the HD people walk, run and stand like people)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,39 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.54: the HD people walk, run and stand properly; no hitch going indoors (test: `node tools/fixes063.mjs <url> [outDir]`)
+The user: the people did not walk or run smoothly, were not fully on the ground, and the game stuck a little going
+into a building.
+- Going in: the faded walls' see-through shaders are compiled at load (`warmFades`, again on the snow tick: a faded
+  copy is `fadeClone`, which keeps the snow and wear shader hooks a plain clone dropped) and the phone's desk rings
+  are made at load. Walking into the workshop now builds 0 new shaders (it built 6).
+- `blender/assets/gait_hd.py` (new, plain Python: `python3 blender/assets/gait_hd.py` prints the numbers): the walk
+  (2.2 m/s, 22 frames) and the run (3.4 m/s, 21 frames, a flight phase) solved frame by frame and keyed on every
+  frame. The hip joints move on at the gait's speed (with the hips' bob, roll and turn); each foot rolls heel to toe
+  on the boot's real sole (`set_sole`: people_hd measures the sole's outline on the mesh it builds) without slipping;
+  2-bone IK on the rig's own rest legs (the knee sits a little forward, the ankle 2.6 cm back); the swing leaves the
+  floor at the toe's own speed and lands nearly still. The hips' height is the highest that keeps the stance knee bent.
+- `people_hd.py`: the boot is stiff (`w_boot`: everything below the ankle turns with the foot; before, the heel went
+  with the shin); the gait clips' thighs are `planted` (their angles are their whole turn, so the hips roll and turn
+  above a planted foot instead of dragging it sideways); a grounding pass puts every key on the floor by the body's
+  real lowest point and `settle` lifts any in-between frame that would sink (the cheer had sunk 2.9 cm between keys);
+  a new `hold` clip (standing with a load, the carry's arms); the run. 13 clips; worker_hd 367.5 KiB, owner_hd 239.7.
+  `build.py`/`export.py`/`optimize.mjs`: `frame_step` 1 for these models, then `--resample` drops the redundant keys.
+- Game: `gaitTick` measures how fast each HD person really moves and turns their legs at that pace (`gaitRate`,
+  .12-2.4), whoever moves them; above 2.9 m/s the walk becomes the run (back under 2.6), the stride's phase kept. Asked
+  to walk but not getting anywhere (a wall, a crowd, waiting with a crate), they stand: idle, or `hold` with a load;
+  they walk on as soon as they move. HD people turn at most 6.5 rad/s (the owner 10): corners no longer swing a
+  planted foot round in a blink. Footsteps follow the HD walk's strikes (`footAt`).
+- Measured on the skinned boots in the game: a sole on the floor moves under 0.05 m/s (median) walking a path, as a
+  passer-by at 1.1 m/s, a woman at 1.8 and the owner running; the old walk skated at 0.4-1 m/s. Every standing clip's
+  lowest point is within 3 mm of the floor.
+- Still true: turning a sharp corner turns the body about its middle, so the foot then on the floor turns with it
+  (slower now); a true pivot on the planted foot would need foot IK in the game.
+- fixes063: no shaders going in, out, or at the phone; every clip on the floor (man and woman), the run in flight, the
+  cheer and sit; soles planted (a path, a passer-by, a woman, the owner running, a crate carried, the owner on a route
+  moved by the game's own step); full stick runs, the phase kept into the run, a route walks at its pace, against a wall he stands,
+  footsteps; `?hd=0` as before. fixes062 now expects 13 clips; fixes034 reads the footstep phases from `footAt`.
 
 ## Build 0.53: HD people (test: `node tools/fixes062.mjs <url> [outDir]`)
 - `blender/assets/people_hd.py` (the rig, the clips, the bodies, the clothes), `worker_hd.py`, `owner_hd.py` ->

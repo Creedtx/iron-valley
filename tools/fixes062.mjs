@@ -38,8 +38,8 @@ let st = await p.ev(() => { const v = window.__iv, A = v.A; return { peopleHD:v.
   clips:A.worker_hd.animations.map(a => a.name).sort().join(' '), oclips:A.owner_hd.animations.map(a => a.name).sort().join(' ') }; });
 check(st.peopleHD === true && st.owner === 'owner_hd' && st.crew.length >= 2 && st.crew.every(m => m === 'worker_hd'), `HD on: the owner and the crew are the HD people (${JSON.stringify([st.owner, st.crew])})`);
 check(!st.oldParsed && st.hdParsed, 'HD on: the simpler people are never parsed');
-const CLIPS = 'carry cheer drive fix idle inspect phone point sit walk work';
-check(st.clips === CLIPS && st.oclips === CLIPS, `both HD files carry the eleven clips (${st.clips})`);
+const CLIPS = 'carry cheer drive fix hold idle inspect phone point run sit walk work';   // 0.54 added the run and the hold (standing with a load)
+check(st.clips === CLIPS && st.oclips === CLIPS, `both HD files carry the thirteen clips (${st.clips})`);
 check(st.tag === .5 && st.sit === -.23, `name tags rise .5 m over HD heads, seats take the HD sit (${st.tag}, ${st.sit})`);
 
 // ---- 2. the man and the woman ------------------------------------------------------------------------------------------

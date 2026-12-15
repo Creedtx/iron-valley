@@ -84,12 +84,14 @@ def build_one(name, args):
             while o.data.uv_layers:
                 o.data.uv_layers.remove(o.data.uv_layers[0])
     raw = export.export_glb(root, os.path.join(args.out, "build", "raw", f"{name}.glb"),
-                            animations=meta.get("animations", False))
+                            animations=meta.get("animations", False), frame_step=meta.get("frame_step", 2))
     path = os.path.join(args.out, "models", f"{name}.glb")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     cmd = ["node", os.path.join(args.out, "tools", "optimize.mjs"), raw, path]
     if not args.no_meshopt:
         cmd.append("--meshopt")
+    if meta.get("frame_step", 2) == 1:
+        cmd.append("--resample")
     if "hd_out" in meta:
         cmd += ["--hd", meta["hd_out"]["mask"], meta["hd_out"]["normal"]]
         for k, v in meta["hd"].get("encode", {}).items():

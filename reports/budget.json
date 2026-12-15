@@ -798,10 +798,10 @@
       "ok": true
     },
     {
-      "bytes": 352640,
-      "kib": 344.4,
+      "bytes": 376272,
+      "kib": 367.5,
       "triangles": 19320,
-      "vertices": 14423,
+      "vertices": 14425,
       "draw_calls": 13,
       "materials": 1,
       "nodes": [
@@ -845,16 +845,18 @@
         "cheer",
         "drive",
         "fix",
+        "hold",
         "idle",
         "inspect",
         "phone",
         "point",
+        "run",
         "sit",
         "walk",
         "work"
       ],
       "images": 1,
-      "raw_kib": 1164.3,
+      "raw_kib": 1245.1,
       "validator": {
         "errors": 0,
         "warnings": 13
@@ -862,7 +864,7 @@
       "name": "worker_hd",
       "kind": "character",
       "budget_kib": 400,
-      "seconds": 40.7,
+      "seconds": 43.0,
       "renders": [
         "renders/worker_hd_roles.png",
         "renders/worker_hd_clips.png"
@@ -870,10 +872,10 @@
       "ok": true
     },
     {
-      "bytes": 221508,
-      "kib": 216.3,
+      "bytes": 245408,
+      "kib": 239.7,
       "triangles": 9178,
-      "vertices": 6791,
+      "vertices": 6792,
       "draw_calls": 2,
       "materials": 1,
       "nodes": [
@@ -906,16 +908,18 @@
         "cheer",
         "drive",
         "fix",
+        "hold",
         "idle",
         "inspect",
         "phone",
         "point",
+        "run",
         "sit",
         "walk",
         "work"
       ],
       "images": 1,
-      "raw_kib": 643.4,
+      "raw_kib": 724.1,
       "validator": {
         "errors": 0,
         "warnings": 2
@@ -923,12 +927,12 @@
       "name": "owner_hd",
       "kind": "character",
       "budget_kib": 400,
-      "seconds": 24.3,
+      "seconds": 26.8,
       "renders": [
         "renders/owner_hd.png"
       ],
       "ok": true
     }
   ],
-  "total_kib": 2127.7
+  "total_kib": 2174.2
 }

@@ -42,8 +42,8 @@ await ev(() => { const v = window.__iv; v.S.wx.lying = 0; });
 // footsteps: on the foot-plants of the walk cycle, two to a cycle
 await ev(() => { const v = window.__iv; v.hold = true; const o = v.owner.o.position; o.set(0, 0, 4); v.owner.steps = 0; v.owner.stepTo = [0, 4]; window.__ph = []; });
 const fst = await ev(() => { const v = window.__iv; let t = 0; const ph = []; while (t < 4) { if (!v.owner.stepTo) v.owner.stepTo = [v.owner.o.position.x > 0 ? -2 : 2, 4]; const n = v.owner.steps; v.step(.02); t += .02; if (v.owner.steps > n) ph.push(v.owner.stepPh); }
-  const dur = v.owner.action.getClip().duration / (v.owner.action.getEffectiveTimeScale() || 1); return { n:v.owner.steps, ph, dur }; });
-const near = ph => Math.min(...[.42, .91].map(f => Math.min(Math.abs(ph - f), 1 - Math.abs(ph - f))));
+  const dur = v.owner.action.getClip().duration / (v.owner.action.getEffectiveTimeScale() || 1); return { n:v.owner.steps, ph, dur, at:v.footAt(v.owner) }; });
+const near = ph => Math.min(...fst.at.map(f => Math.min(Math.abs(ph - f), 1 - Math.abs(ph - f))));   // the rig's foot-plants (0.54: the HD gaits' own)
 check(fst.n >= Math.floor(4 / fst.dur * 2) - 2 && fst.n <= Math.ceil(4 / fst.dur * 2) + 2, `two footsteps a walk cycle (${fst.n} in 4 s, cycle ${fst.dur.toFixed(2)} s)`);
 check(fst.ph.length && fst.ph.every(p => near(p) < .08), 'each footstep lands as a foot takes the weight (' + fst.ph.slice(0, 6).map(p => p.toFixed(2)).join(' ') + ')');
 check(await ev(() => { const v = window.__iv; v.owner.stepTo = [v.owner.o.position.x + 3, 4]; v.step(.05); v.step(.05); return v.owner.clip === 'walk'; }), 'walking a route on his own (out of the car, the night round), the owner\'s legs walk');
