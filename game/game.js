@@ -9,6 +9,13 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// 0.55: a copy of a material keeps its shader additions (the snow, the HD wear). three's clone() drops them, so a copy
+// (a machine's lamp turned red or green, a door turned see-through) wanted a plain shader of its own, built at load but
+// never drawn, and the first time it was drawn the game waited on it: a stall of seconds in the test browser walking into
+// the workshop, where a lamp on the wall first came into view. The copy also lost the snow.
+{ const clone0 = THREE.Material.prototype.clone;
+  THREE.Material.prototype.clone = function(){ const c = clone0.call(this); for (const k of ['onBeforeCompile', 'customProgramCacheKey']) if (Object.hasOwn(this, k)) c[k] = this[k]; return c; }; }
+
 const $ = id => document.getElementById(id);
 const fmt = n => (n < 0 ? '-$' : '$') + Math.floor(Math.abs(n)).toLocaleString('en-US');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1232,7 +1239,10 @@ function signAt(root, wall, texture, w, h, transparent){ const a = findNode(root
 // HD swap), and a copy keeps its material's own shader additions (the HD wear and the snow: a copy used to drop the snow,
 // so a faded roof came back without it and needed a shader of its own as well).
 const FADE_WARM = new Map();   // material and shader key -> the see-through copy compiled for it, kept so three keeps the program
-function fadeClone(s0){ const c = s0.clone(); for (const k of ['onBeforeCompile', 'customProgramCacheKey']) if (Object.hasOwn(s0, k)) c[k] = s0[k]; return c; }
+// 0.55: a see-through copy is drawn in one pass. three draws a see-through two-sided material twice a frame (back faces,
+// then front) and marks it changed for each, so every wall and roof sheet was re-checked against its shader twice a
+// frame for as long as the fade lasted (the user's video: 3 to 7 frames a second going in and coming out).
+function fadeClone(s0){ const c = s0.clone(); for (const k of ['onBeforeCompile', 'customProgramCacheKey']) if (Object.hasOwn(s0, k)) c[k] = s0[k]; c.forceSinglePass = true; return c; }
 function warmFades(){ let n = 0;
   for (const f of M.fade) { if (f.mats) continue;   // faded once already: its own copies have their programs
     for (const node of f.nodes) { const swap = [];
@@ -1241,12 +1251,26 @@ function warmFades(){ let n = 0;
       if (!swap.length) continue; for (const [o, , c] of swap) o.material = c;
       try { renderer.compile(node, cam, scene); } catch(e) { console.warn('[iv] fade warm', e); } finally { for (const [o, s0] of swap) o.material = s0; } n += swap.length; } }
   return n; }
-function updateFade(){
-  if (!owner) return; const x = owner.o.position.x, z = owner.o.position.z, dt = Math.min(.05, clock ? .016 : .016);
+// 0.55: going into the workshop still stalled for seconds at a time with no new shader to build: what was new were the
+// textures and meshes inside it, sent to the GPU the first time they were drawn (15 textures and 102 meshes in the few
+// frames of walking in). Everything in the scene is drawn once here, hidden parts shown and nothing culled, clipped to a
+// single pixel, so every texture and buffer is on the GPU before play (at load, and behind the level card); then once
+// more with the walls' and roofs' see-through copies in place, so their first fade draws nothing new either.
+let uploadsN = 0;
+function warmUploads(full){ const R = renderer, shown = [], culled = [], sc = new THREE.Vector4(), st = R.getScissorTest(); R.getScissor(sc);
+  const fades = []; for (const f of M.fade) { if (f.mats) continue; for (const n of f.nodes) n.traverse(o => { if (!o.isMesh || !o.material) return; const c = FADE_WARM.get(o.material.uuid + ':' + o.material.customProgramCacheKey()); if (c) fades.push([o, o.material, c]); }); }
+  scene.traverse(o => { if (!o.visible) { o.visible = true; shown.push(o); } if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+  if (!full) { R.setScissorTest(true); R.setScissor(0, 0, 1, 1); }
+  try { R.render(scene, cam); if (fades.length) { for (const [o, , c] of fades) o.material = c; R.render(scene, cam); } uploadsN++; }
+  catch(e) { console.warn('[iv] upload warm', e); }
+  finally { for (const [o, s0] of fades) o.material = s0; for (const o of shown) o.visible = false; for (const o of culled) o.frustumCulled = true; R.setScissor(sc); R.setScissorTest(st); } }
+const FADE_S = .35;   // seconds for a wall or roof to go see-through or come back (was 0.08 a frame: 0.8 s at 15 fps)
+function updateFade(dt = .016){
+  if (!owner) return; const x = owner.o.position.x, z = owner.o.position.z;
   for (const f of M.fade) { const [x0, z0, x1, z1b] = f.box, m = f.inside ? .45 : -.35, z1 = f === M.wsFade && lunchTime() ? z1b + 2.4 : z1b;   // enter well inside, leave well outside; at lunch the roof lifts from the door step, to look in on the mess
     f.inside = x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m;
     const want = f.inside ? 0 : 1; f.a = f.a ?? 1; if (Math.abs(f.a - want) < .001) continue;
-    f.a = want > f.a ? Math.min(want, f.a + .08) : Math.max(want, f.a - .08);
+    const da = Math.min(.25, dt / FADE_S); f.a = want > f.a ? Math.min(want, f.a + da) : Math.max(want, f.a - da);
     if (!f.mats) { f.mats = []; for (const n of f.nodes) n.traverse(o => { if (o.isMesh) { const c = fadeClone(o.material); o.material = c; f.mats.push(c); } }); }
     const see = f.a < 1;   // 0.54: the shader changes only when the wall turns see-through or solid again, not on every step of the fade
     for (const mt of f.mats) { if (mt.transparent !== see) { mt.transparent = see; mt.needsUpdate = true; } mt.opacity = f.a; mt.depthWrite = f.a > .99; }
@@ -1858,7 +1882,11 @@ function makeChar(model, x, z, opts = {}){
   const o = SkeletonUtils.clone(A[model].scene); o.position.set(x, 0, z); world.add(o); o.add(blob(.62, .62));
   if (fem) o.scale.setScalar(FEM_K);   // the HD woman: her own body, 1.64 m
   let mat = null;
-  o.traverse(m => { if (!m.isSkinnedMesh) return; m.frustumCulled = false; m.castShadow = true;
+  // 0.55: a person off the screen is not drawn: each skinned part tests one sphere round the whole body in any pose (it was
+  // never culled, so everyone on the site was drawn twice a frame, for the view and for the shadows, seen or not)
+  const pb = new THREE.Box3(); o.traverse(m => { if (m.isSkinnedMesh) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); pb.union(m.geometry.boundingBox); } });
+  const ps = pb.isEmpty() ? null : pb.getBoundingSphere(new THREE.Sphere()); if (ps) ps.radius = ps.radius * 1.2 + .35;
+  o.traverse(m => { if (!m.isSkinnedMesh) return; if (ps) { m.boundingSphere = ps; m.frustumCulled = true; } else m.frustumCulled = false; m.castShadow = true;
     if (VARIANTS.includes(m.name)) m.visible = !!(opts.parts && opts.parts.includes(m.name));
     if (m.name === 'body_f') m.visible = fem; else if (m.name === 'worker_body') m.visible = !fem;
     if (opts.cols) { if (!mat) { mat = m.material.clone(); mat.map = paletteTex(opts.cols); } m.material = mat; } });
@@ -7400,9 +7428,9 @@ function warmShaders(wait){ try { while (spritePool.length < 24) { const m = new
     // compiled with the rest, before and after the snow patch, so a machine or a contractor that appears later (an unlock,
     // a purchase) draws at once instead of stalling the game for a moment while its shaders compile
     const rack = new THREE.Group(); rack.visible = false; rack.position.set(0, -50, 0); for (const k of Object.keys(PROTO)) { try { rack.add(inst(k)); } catch(e){} } scene.add(rack);
-    renderer.compile(scene, cam); snowPatch(); warmN++;
+    renderer.compile(scene, cam); warmUploads(); snowPatch(); warmN++;   // 0.55: drawn once before the snow patch too: a new crate or person wears the plain shader until the next patch, 4 s on
     renderer.compile(scene, cam);   /* at load and behind the level-up card: compileAsync could trip on an object removed while it polled */
-    warmFades(); scene.remove(rack); } catch(e) { console.warn('[iv] warm', e); } }
+    warmFades(); warmUploads(); scene.remove(rack); } catch(e) { console.warn('[iv] warm', e); } }
 function sprite(col, x, y, z, vx, vy, vz, life, size, grav = 0, add = false){
   if (sprites.length > 160) return;
   let m = spritePool.pop();
@@ -10219,7 +10247,7 @@ function proFx(dt){
 }
 const _prv = PV(), _prt = PV(), _prh = PV();
 function proView(raw){
-  const R = PRO, B = PROB, c = R.cam, a = innerWidth / innerHeight;
+  const R = PRO, B = PROB, c = R.cam, a = innerWidth / innerHeight; shadowSquare();
   if (R.follow) { const [p, t] = R.follow.fn(), k = 1 - Math.exp(-R.follow.rate * raw); R.cp.lerp(_prh.set(...p), k); R.ct.lerp(_prh.set(...t), k); }
   let fov = proFov(R.cf, a), near = null, far = 2600; _prv.copy(R.cp); _prt.copy(R.ct);
   // the hand-over: the shot pulls back and up into the game's own view (a perspective camera far away is all but square-on)
@@ -10555,10 +10583,29 @@ async function proScenes(){
 const camPos = new THREE.Vector3();
 const SUN_Z = SUN_OFF.clone().normalize(), SUN_X = new THREE.Vector3(0, 1, 0).cross(SUN_Z).normalize(), SUN_Y = SUN_Z.clone().cross(SUN_X), snapV = new THREE.Vector3();
 function snapShadow(x, z){
-  const texel = (SH * 2) / sun.shadow.mapSize.x; snapV.set(x, 0, z);
+  const tu = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x, tv = (sun.shadow.camera.top - sun.shadow.camera.bottom) / sun.shadow.mapSize.y; snapV.set(x, 0, z);
   const u = snapV.dot(SUN_X), v = snapV.dot(SUN_Y);
-  return snapV.addScaledVector(SUN_X, Math.round(u / texel) * texel - u).addScaledVector(SUN_Y, Math.round(v / texel) * texel - v);
+  return snapV.addScaledVector(SUN_X, Math.round(u / tu) * tu - u).addScaledVector(SUN_Y, Math.round(v / tv) * tv - v);
 }
+// 0.55: the shadow pass drew every crate, plank, coil and person in a 38 m square round the view: two draws in three of a
+// frame (about 400 of 600 at Level 2), most of them off the screen, and a phone has the time for only a few hundred. The
+// shadow camera now covers what the view shows and what can throw a shadow onto it: the view's ground, and anything up to
+// SH_TALL high that shows, seen along the sun's rays (a caster's shadow falls where the ray through it meets the ground,
+// so any caster, however tall, that shades the view is inside). The texels are the size they were, so the shadows look
+// the same, and the target still snaps to whole texels (no shimmer). The opening film keeps the old square (shadowSquare).
+const SH_TEXEL = SH * 2 / 2048, SH_TALL = 9, _shP = new THREE.Vector3(); let shKey = '';
+function fitShadow(viewW, viewH){
+  const key = viewW.toFixed(3) + 'x' + viewH.toFixed(3); if (key === shKey) return; shKey = key;
+  const D = viewH / Math.sin(CAM_EL), lift = SH_TALL / Math.tan(CAM_EL); let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [0, SH_TALL]) { _shP.set(sx * viewW / 2, y, sz * D / 2 + (y ? lift : 0));
+    const u = _shP.dot(SUN_X), v = _shP.dot(SUN_Y); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  const m = .8; u0 -= m; u1 += m; v0 -= m; v1 += m;   // the soft edge's few texels and a person's sphere
+  const tu = Math.max(SH_TEXEL, (u1 - u0) / 2048), tv = Math.max(SH_TEXEL, (v1 - v0) / 2048), w = Math.ceil((u1 - u0) / tu), h = Math.ceil((v1 - v0) / tv);
+  setShadowBox(u0, u0 + w * tu, v0, v0 + h * tv, w, h);
+}
+function setShadowBox(l, r, b, t, w, h){ Object.assign(sun.shadow.camera, { left:l, right:r, bottom:b, top:t }); sun.shadow.camera.updateProjectionMatrix();
+  if (sun.shadow.mapSize.x !== w || sun.shadow.mapSize.y !== h) { sun.shadow.mapSize.set(w, h); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
+function shadowSquare(){ if (!shKey) return; shKey = ''; setShadowBox(-SH, SH, -SH, SH, 2048, 2048); }
 let camLock = null, camZoom = 1;  // test hooks: pin the camera (flicker scan), pull back for overview shots
 function placeCam(dt){
   const w = innerWidth, h = innerHeight, aspect = w / h;
@@ -10573,7 +10620,7 @@ function placeCam(dt){
   if (camLock) { camPos.x = camLock[0]; camPos.z = camLock[1]; } else { camPos.x += (tx - camPos.x) * Math.min(1, dt * 5); camPos.z += (tz - camPos.z) * Math.min(1, dt * 5); }
   const qk = typeof quake === 'number' && quake > 0 && !REDUCED ? quake : 0, qx = qk ? Math.sin(T * 47) * qk * .05 : 0, qz = qk ? Math.cos(T * 53) * qk * .04 : 0;   // the crane's thud shakes the view a little
   cam.position.set(camPos.x + qx, Math.sin(CAM_EL) * CAM_DIST, camPos.z + qz + Math.cos(CAM_EL) * CAM_DIST); cam.lookAt(camPos.x + qx, 0, camPos.z + qz);
-  const tgt = snapShadow(camPos.x, camPos.z);
+  fitShadow(viewW, viewH); const tgt = snapShadow(camPos.x, camPos.z);
   sun.target.position.copy(tgt); sun.position.copy(tgt).add(SUN_OFF);
 }
 
@@ -10593,19 +10640,20 @@ function frame(){
   // any change to the drawing buffer happens here, right before the render: resizing a canvas clears it, and
   // a resize after the render showed one blank frame (the "blink" while walking, when the frame rate dipped
   // and the quality governor changed resolution, or when a phone's address bar moved)
-  guard('view', () => { adaptQuality(raw); if (needResize) { needResize = false; resize(); } if (PRO) proView(raw); else { placeCam(raw); updateGuide(curObj); } updateFade(); renderer.render(scene, PRO ? PRO.cam : cam); });
+  guard('view', () => { adaptQuality(raw); if (needResize) { needResize = false; resize(); } if (PRO) proView(raw); else { placeCam(raw); updateGuide(curObj); } updateFade(raw); renderer.render(scene, PRO ? PRO.cam : cam); });
   guard('labels', updateLabels); guard('hud', () => updateHud(raw)); guard('audio', () => updateAudio(raw)); fpsMeter();
 }
 // development FPS meter (preview builds): frames a second, the slowest frame of the last second, and hitches
 // (frames over 100 ms) in the last 10 seconds, so a stutter on a phone can be seen and reported
 const FPS = { n:0, t0:performance.now(), last:performance.now(), worst:0, hitch:[], el:null };
+const FPS_ON = /[?&]fps=1\b/.test(location.search) || (PREVIEW && typeof __PLAYABLES__ === 'undefined');
 function fpsMeter(){
-  if (!PREVIEW || typeof __PLAYABLES__ !== 'undefined') return;   // v2.0 22.3: never in the Playables build
+  if (!FPS_ON) return;   // v2.0 22.3: never in the Playables build unless asked for (0.55: ?fps=1 shows it on a phone build)
   const now = performance.now(), d = now - FPS.last; FPS.last = now; FPS.n++; FPS.worst = Math.max(FPS.worst, d); if (d > 100) FPS.hitch.push(now);
   if (now - FPS.t0 < 500) return;
   const fps = FPS.n * 1000 / (now - FPS.t0); FPS.hitch = FPS.hitch.filter(t => now - t < 10000);
   const el = FPS.el ||= $('fps'); if (!el) return;
-  el.textContent = `FPS ${Math.round(fps)}  ·  slowest ${Math.round(FPS.worst)} ms\nhitches (10 s) ${FPS.hitch.length}  ·  ${Math.round(innerWidth * dpr)}×${Math.round(innerHeight * dpr)}`;
+  el.textContent = `FPS ${Math.round(fps)}  ·  slowest ${Math.round(FPS.worst)} ms\nhitches (10 s) ${FPS.hitch.length}  ·  ${Math.round(innerWidth * dpr)}×${Math.round(innerHeight * dpr)}\ndraws ${renderer.info.render.calls}  ·  ${Math.round(renderer.info.render.triangles / 1000)}k tris`;
   el.className = fps < 25 || FPS.hitch.length > 2 ? 'bad' : fps < 45 ? 'warn' : '';
   FPS.n = 0; FPS.t0 = now; FPS.worst = 0;
 }
@@ -10704,7 +10752,7 @@ async function boot(){
   // (build 0.42: a new game opens on the film, which shows the letter in the office desk and ends with the phone ringing)
   if (!S.letter) { if (!(proOn && proStart(false))) { if (PROB) { scene.remove(PROB.root); proDispose(PROB.root); PROB = null; } S.letter = true; story({ kind:'letter' }); meet('gus'); save(); } }
   else { loginCalendar(); restoreNight(); }
-  window.__iv = { A, makeChar, handCornets, personModel, get peopleHD(){ return peopleHD; }, tagLift, sitDY, carriedHD, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, pressAsset, pressNodes, genAsset, genSpots, genCols, placeGen2, genFeed, swapWorkshop, wsGlass, genTurn, genActive, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, screenFlash, FOOT_AT, footAt, HD_GAIT, gaitRate, gaitTick, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, stockWh:() => ({ c:crates.wh, p:pipesArr.wh, t:toolsArr.wh }), swapWh, swapCanopy, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
+  window.__iv = { A, makeChar, handCornets, personModel, get peopleHD(){ return peopleHD; }, tagLift, sitDY, carriedHD, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, pressAsset, pressNodes, genAsset, genSpots, genCols, placeGen2, genFeed, swapWorkshop, wsGlass, genTurn, genActive, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, get uploadsN(){ return uploadsN; }, warmUploads, fitShadow, shadowSquare, get shadowBox(){ const c = sun.shadow.camera; return [c.left, c.right, c.bottom, c.top, sun.shadow.mapSize.x, sun.shadow.mapSize.y]; }, screenFlash, FOOT_AT, footAt, HD_GAIT, gaitRate, gaitTick, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, stockWh:() => ({ c:crates.wh, p:pipesArr.wh, t:toolsArr.wh }), swapWh, swapCanopy, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, CAR_OUT, CAR_BACK, CAR_REV, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, stallCount, orderWater, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
     COL, NAV, findPath, get PRO(){ return PRO; }, get PROB(){ return PROB; }, get proTail(){ return proTail; }, proStart, proSkip, proTap, proWanted, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
 }
 boot().catch(e => { $('loading').innerHTML = `<div style="padding:24px;color:#aab0b7">The workshop could not load: ${e.message}</div>`; console.error(e); });
