@@ -56,7 +56,7 @@ those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = tru
   mid-cab at .92 (`LORRY_HD`: the cab runs x .35-1.35, the old sitter's spot at 1.42 was in the windscreen). From the
   game's high camera the lorry driver is now mostly under his cab roof, as a real one would be.
 - First download 4,266 KiB (was 3,969), everything 6,275 KiB; every MUST rule passes.
-- fixes062: who is drawn with what, nothing old parsed with HD on, the eleven clips in both files, the man and the
+- fixes062 (18 checks): who is drawn with what, nothing old parsed with HD on, the eleven clips in both files, the man and the
   woman (her body, her scale, shorter), the carry pose's hands round a crate, sit and drive heights, the car driver
   under the roof with his feet above the sill, the lorry driver mid-cab under the roof, the canteen and bench heights,
   a picture of the crew at work, no errors; `?hd=0` the simpler people, furniture and drivers.
@@ -64,6 +64,10 @@ those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = tru
   the cornet in the owner's hand, the ice-cream man at his hatch (old and new side by side), the car and lorry
   drivers from the side, the front and the game camera (and an X-ray of the cab), the forklift driver on his seat, the
   crew at lunch in the mess, the opening film's nine scenes.
+- Regressions: fixes044 (lunch: every place in the mess reached, the smokers, the forklift driver eats and climbs back
+  on) and fixes038 (the ice-cream van, a cornet in every hand, the forklift parks and its driver goes home) pass;
+  prologue.mjs play alone: all 9 scenes, 20 lines, the first crate 16.1 s after the film (one earlier run missed scene
+  0 at 3x speed, a sampling race; the re-run saw every scene).
 - Next: whatever the user picks; the HD switch question (keep or drop the Settings toggle) is still open.
 
 ## Build 0.52: HD buildings, the loading-bay canopy (test: `node tools/fixes061.mjs <url> [outDir]`)
