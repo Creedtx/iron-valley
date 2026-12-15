@@ -1218,7 +1218,7 @@ function fadeGroup(root, names, box){ const nodes = names.map(n => findNode(root
 // a painted board at a building's sign anchor (world space); it fades with the wall it hangs on
 // v2.0 2.5: the company name is repainted on every sign when it changes (Workshop -> Manufacturing at Level 5)
 // v2.0 18.5 owner skills: a point with each level-up, three ranks each
-const SKILLS = [['walk', 'Brisk walk', r => `You walk ${r * 10}% faster`], ['arms', 'Strong arms', r => `Trolley loads of ${[4, 8, 12, 16][r]}`], ['deals', 'Sharp deals', r => `Land ${r * 5}% cheaper`], ['name', 'Good name', r => `Reputation losses ${[0, 20, 35, 50][r]}% smaller`]];
+const SKILLS = [['walk', 'Brisk walk', r => `You walk ${r * 10}% faster, to a brisk walk at most`], ['arms', 'Strong arms', r => `Trolley loads of ${[4, 8, 12, 16][r]}`], ['deals', 'Sharp deals', r => `Land ${r * 5}% cheaper`], ['name', 'Good name', r => `Reputation losses ${[0, 20, 35, 50][r]}% smaller`]];
 function learnSkill(k){ if (!(S.skillPts > 0) || (S.skills[k] || 0) >= 3) return; S.skillPts--; S.skills[k] = (S.skills[k] || 0) + 1; sfx('levelup', .5); toast(`${SKILLS.find(x => x[0] === k)[1]} rank ${S.skills[k]}.`, 'gold'); save(); renderOffice(); }
 function skillsHtml(){ return `<div class="dept"><div class="dept-h"><span class="ic">${icon('star')}</span><div><b>Owner skills</b><small>A point with each level-up · ${S.skillPts || 0} to spend</small></div></div>${SKILLS.map(([k, n, f]) => { const r = S.skills[k] || 0;
   return `<div class="up"><span class="ic">${icon('star')}</span><div><b>${n}</b><span class="pips">${[0, 1, 2].map(i => `<i class="${i < r ? 'on' : ''}"></i>`).join('')}</span></div>${r >= 3 ? '<span class="note">Mastered</span>' : `<button class="btn primary" data-skill="${k}" type="button" ${S.skillPts > 0 ? '' : 'disabled'}>Learn</button>`}<p>${r ? f(r) : f(1) + ' at rank 1'}.</p></div>`; }).join('')}</div>`; }
@@ -1892,12 +1892,13 @@ function makeChar(model, x, z, opts = {}){
     if (opts.cols) { if (!mat) { mat = m.material.clone(); mat.map = paletteTex(opts.cols); } m.material = mat; } });
   if (mat) mat.userData.c = true;
   const mixer = new THREE.AnimationMixer(o); mixers.push(mixer);
-  const c = { o, mixer, clip:null, action:null, stack:[], carryType:null, dir:0, path:null, model, mat, hd, fem, hasRun:hd && A[model].animations.some(a => a.name === 'run'), hasHold:hd && A[model].animations.some(a => a.name === 'hold') };
+  const c = { o, mixer, clip:null, action:null, stack:[], carryType:null, dir:0, path:null, model, mat, hd, fem, hasBrisk:hd && A[model].animations.some(a => a.name === 'brisk'), hasCarry2:hd && A[model].animations.some(a => a.name === 'carry2'), hasHold:hd && A[model].animations.some(a => a.name === 'hold') };
   mixer.__c = c;
-  // 0.54: an HD person's walk, carry and run turn at the pace they move (gaitTick), whatever the caller asks; a walk
-  // asked for above a jog is the run; one gait to another keeps the stride's phase, so the feet do not jump
+  // 0.54: an HD person's walk and carry turn at the pace they move (gaitTick), whatever the caller asks; 0.55: a walk
+  // or a carry asked for in a hurry is the brisk walk (or its carry); one gait to another keeps the stride's phase,
+  // so the feet do not jump
   c.play = (n, speed = 1) => { c.held = false; if (hd && HD_GAIT[n]) { c.want = n; if (c.still) { n = n === 'carry' && c.hasHold ? 'hold' : 'idle'; speed = 1; c.held = true; } }   // stood still: standing, not stepping on the spot (gaitTick)
-    const loco = hd && !!HD_GAIT[n]; if (loco && n === 'walk' && c.fast) n = 'run';
+    const loco = hd && !!HD_GAIT[n]; if (loco && c.fast && BRISK_OF[n] && (n === 'walk' || c.hasCarry2)) n = BRISK_OF[n];
     if (c.clip === n) { if (!loco) c.action.timeScale = speed; return; } const clip = A[model].animations.find(a => a.name === n); const a = mixer.clipAction(clip);
     a.reset(); a.setLoop(n === 'cheer' ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = true; a.timeScale = loco ? gaitRate(c, n) : speed;
     if (c.action) { a.crossFadeFrom(c.action, .2, false); if (loco && HD_GAIT[c.clip]) a.time = c.action.time / c.action.getClip().duration * clip.duration; }
@@ -1911,14 +1912,20 @@ function makeChar(model, x, z, opts = {}){
 }
 const FEM_K = .93;
 // build 0.54: the HD people's legs turn at the pace they move. Each of their gaits covers a known ground speed at its own
-// rate, solved with the foot in stance planted (blender/assets/gait_hd.py): the walk and the carry 2.2 m/s, the run
-// 3.4 m/s (a woman, drawn at .93, covers .93 of it). Whatever moves a person (a path, the stick, a cut-scene, a crowd's
-// push), their speed over the ground is measured every step and the clip's rate follows it, so a foot stays where it
-// lands instead of skating; above a jog (2.9 m/s: the owner at full stick) the walk becomes the run, and below 2.6 the
-// walk again. Somebody asked to walk who is not getting anywhere (against a wall, in a crowd, waiting with a crate in
+// rate, solved with the foot in stance planted (blender/assets/gait_hd.py): 0.55, the walk and the carry 1.4 m/s, the
+// brisk walk and its carry 1.95 m/s (a woman, drawn at .93, covers .93 of it). Whatever moves a person (a path, the
+// stick, a cut-scene, a crowd's push), their speed over the ground is measured every step and the clip's rate follows
+// it, so a foot stays where it lands instead of skating; above 1.72 m/s the walk becomes the brisk walk, and below 1.58
+// the walk again (the 0.54 run is gone: nobody in the yard runs). Somebody asked to walk who is not getting anywhere (against a wall, in a crowd, waiting with a crate in
 // their arms) stands instead: idle, or 'hold' with a load, both feet on the floor; they walk again as soon as they move.
 // The old people keep their own rates.
-const HD_GAIT = { walk:2.2, carry:2.2, run:3.4 }, RUN_ON = 2.9, RUN_OFF = 2.6, STILL_IN = .25, STILL_OUT = .4;
+const HD_GAIT = { walk:1.4, carry:1.4, brisk:1.95, carry2:1.95 }, BRISK_OF = { walk:'brisk', carry:'carry2' }, SLOW_OF = { brisk:'walk', carry2:'carry' }, BRISK_ON = 1.72, BRISK_OFF = 1.58, STILL_IN = .25, STILL_OUT = .4;
+// build 0.55: people walk at a person's pace (the user's 0.54 videos: everybody ran). The crew 1.4 m/s, an ordinary
+// walk; a better hand moves with more purpose (half their work rate's gain, to a brisk 2.4 m/s at most), a slow one
+// (rain, the cold, an old hand) is slower in full. The owner 1.5 m/s, good boots and the walking skill as the Bible
+// has them (12% and 10% a step), to the same 2.4 m/s. Their work rates (crewSpeed) are unchanged.
+const CREW_V = 1.4, OWNER_V = 1.5, WALK_MAX = 2.4;
+const walkK = k => k <= 1 ? k : Math.min(WALK_MAX / CREW_V, 1 + .5 * (k - 1));
 const TURN_HD = 6.5, TURN_HD_OWNER = 10;   // the HD people's top turning rate (rad/s): a corner over a step or so; the owner, under the player's hand, quicker
 const gaitRate = (c, n) => c.gait ? clamp(c.gait.v / (HD_GAIT[n] * c.o.scale.x), .12, 2.4) : 1;
 function gaitTick(c, dt){
@@ -1927,11 +1934,11 @@ function gaitTick(c, dt){
   if (v > 9) v = g.v;   // put somewhere (a seat, a vehicle, a new spot), not a step
   g.v += (v - g.v) * Math.min(1, dt * 12);   // over a tenth of a second or so: one long frame or a crowd's nudge does not jerk the legs
   const k = c.o.scale.x; g.slow = g.v < STILL_IN * k ? (g.slow || 0) + dt : 0;
-  if (!c.still && g.slow > .15) { c.still = true; if (HD_GAIT[c.clip]) c.play(c.clip === 'carry' ? 'carry' : 'walk'); }   // stopped where they are
+  if (!c.still && g.slow > .15) { c.still = true; if (HD_GAIT[c.clip]) c.play(SLOW_OF[c.clip] || c.clip); }   // stopped where they are
   else if (c.still && g.v > STILL_OUT * k) { c.still = false; if (c.held && c.want) c.play(c.want); }   // and off again
   if (!HD_GAIT[c.clip]) { c.fast = false; return; }
-  if (c.clip === 'walk' && c.hasRun && g.v > RUN_ON * c.o.scale.x) { c.fast = true; c.play('run'); }
-  else if (c.clip === 'run' && g.v < RUN_OFF * c.o.scale.x) { c.fast = false; c.play('walk'); }
+  if (BRISK_OF[c.clip] && c.hasBrisk && g.v > BRISK_ON * k) { c.fast = true; c.play(c.clip); }   // (play turns it brisk)
+  else if (SLOW_OF[c.clip] && g.v < BRISK_OFF * k) { c.fast = false; c.play(SLOW_OF[c.clip]); }
   c.action.timeScale = gaitRate(c, c.clip);
 }
 const hdPeople = () => personModel('worker') !== 'worker';   // the HD people are on (pinned at the first character made)
@@ -3221,13 +3228,13 @@ function inspectStaff(c){
 }
 function updateOwner(dt){
   const [dx, dz, k] = inputDir(), o = owner.o, load = owner.cart ? (owner.cart.n || owner.stack.length ? .9 : .95) : owner.stack.length ? (owner.carryType === 'pipe' ? .92 : .95) : 1;
-  const sp = 3.4 * (1 + .12 * S.up.boots) * (1 + .1 * (S.skills.walk || 0)) * load * (typeof walkSnowK === 'function' ? walkSnowK() : 1);   // empty 100%, crates 95%, pipes 92%, a loaded trolley 90%, snow a further -10%
+  const sp = Math.min(WALK_MAX, OWNER_V * (1 + .12 * S.up.boots) * (1 + .1 * (S.skills.walk || 0))) * load * (typeof walkSnowK === 'function' ? walkSnowK() : 1);   // a walk (0.55: 1.5 m/s, boots and the skill to 2.4); empty 100%, crates 95%, pipes 92%, a loaded trolley 90%, snow a further -10%
   if (owner.lock > 0) owner.lock -= dt; owner.stepV = 0;
   if (k > 0 && !(owner.lock > 0)) { const n = Math.max(1, Math.ceil(sp * dt / .07)); for (let i = 0; i < n; i++) { o.position.x += dx * sp * dt / n; o.position.z += dz * sp * dt / n; collide(o.position); }   // short steps: never through a thin kerb or fence on a slow frame
     owner.face(dx, dz, dt); S.moved = true; owner.stepTo = null; owner.autoPath = null; owner.inputAt = T; }
   else if (!owner.stepTo && owner.autoPath && owner.autoPath.length && !(owner.lock > 0)) owner.stepTo = owner.autoPath.shift();   // a route: the next point of it
   if (!(k > 0) && owner.stepTo && !(owner.lock > 0)) { const ddx = owner.stepTo[0] - o.position.x, ddz = owner.stepTo[1] - o.position.z, d = Math.hypot(ddx, ddz);   // stepping out of the car and clear of it
-    if (d < .05) owner.stepTo = null; else { const st = Math.min(d, (owner.autoPath ? 2.6 : 1.6) * dt), x0 = o.position.x, z0 = o.position.z; o.position.x += ddx / d * st; o.position.z += ddz / d * st; collide(o.position);
+    if (d < .05) owner.stepTo = null; else { const st = Math.min(d, (owner.autoPath ? OWNER_V : 1.2) * dt), x0 = o.position.x, z0 = o.position.z; o.position.x += ddx / d * st; o.position.z += ddz / d * st; collide(o.position);
       if (((o.position.x - x0) * ddx + (o.position.z - z0) * ddz) / d < st * .3) { owner.stepStuck = (owner.stepStuck || 0) + dt; if (owner.stepStuck > .8) { owner.stepStuck = 0; owner.stepTo = null; } } else owner.stepStuck = 0;   /* a point he cannot reach (a trolley parked against it): on to the next one */ owner.face(ddx, ddz, dt); owner.stepV = st / Math.max(dt, 1e-4); } }
   target = ownerTarget();
   if (!target || target.key !== dwell.key) dwell = { key:target && target.key, t:0 }; else dwell.t += dt;
@@ -3242,8 +3249,8 @@ function updateOwner(dt){
     if (Math.random() < dt * 2.5) sfx('clank', .4);
     if (handFix.prog >= 1 && FAULTS[handFix.kind].svc) svcDone(handFix, owner); else if (handFix.prog >= 1) { clearFault(handFix, owner); toast(handFix.guided ? 'Fixed by hand. A mechanic does that twice as fast: hire one in the office.' : 'Fixed it yourself.', 'good'); } }
   const working = owner.working && T - owner.working < .2;
-  if (owner.lock > 0) {} else if (k > 0) owner.play(owner.stack.length || owner.cart || owner.iceTray || owner.shovel ? 'carry' : 'walk', (.6 + k * (owner.hd ? .75 : .65)) * (1 + .12 * S.up.boots));
-  else if (owner.stepV > .2) owner.play(owner.stack.length || owner.cart || owner.iceTray || owner.shovel ? 'carry' : 'walk', owner.stepV / (owner.hd ? 2.2 : 2.72));   // on a route (out of the car, the night round): the legs walk at the pace they move, 2.72 m a cycle like the joystick's
+  if (owner.lock > 0) {} else if (k > 0) owner.play(owner.stack.length || owner.cart || owner.iceTray || owner.shovel ? 'carry' : 'walk', sp * k / 2.72);   // (the HD legs follow the ground speed; the old walk covers 2.72 m a cycle)
+  else if (owner.stepV > .2) owner.play(owner.stack.length || owner.cart || owner.iceTray || owner.shovel ? 'carry' : 'walk', owner.stepV / 2.72);   // on a route (out of the car, the night round): the legs walk at the pace they move, 2.72 m a cycle like the joystick's
   else if (working) { owner.play('work'); if (owner.workAt) owner.faceTo(owner.workAt, dt); }
   else if (handFix) { owner.play(FAULTS[handFix.kind].anim); owner.faceTo(jobFace(handFix), dt); }
   else if (owner.stack.length || owner.iceTray) owner.play('carry', 0);
@@ -3325,7 +3332,7 @@ function walk(c, dt){
   if (c.path.cut && c.path.length === 1 && segBlocked(c.o.position.x, c.o.position.z, c.path[0][0], c.path[0][1], .05)) {   // no way through yet (a lorry in the bay, a stopped vehicle): wait here and ask again
     c.play('idle'); if (!(c.cutT > T)) { c.cutT = T + 2; const g = c.path[0]; c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); } return false; }
   const [tx, tz] = c.path[0], dx = tx - c.o.position.x, dz = tz - c.o.position.z, d = Math.hypot(dx, dz);
-  const sp = 2.2 * crewSpeed(c) * (c.pushing ? .22 : 1) * (c.stack.length ? .92 * (c.st && c.st.role === 'loader' ? 1 + .1 * S.up.truck2 : 1) : 1), last = c.path.length === 1;
+  const sp = CREW_V * walkK(crewSpeed(c)) * (c.pushing ? .34 : 1) * (c.stack.length ? .92 * (c.st && c.st.role === 'loader' ? 1 + .1 * S.up.truck2 : 1) : 1), last = c.path.length === 1;   // 0.55: a walk (CREW_V), not a run
   // arrival tolerance grows with the step size: at a low frame rate one step (and one crowd push) can be
   // larger than a fixed 6 cm, and the walker would circle the spot for ever (build 0.7: Walt stuck at 8 cm
   // from the saw while the owner stood beside it). The last waypoint snaps so the work spot is exact.
@@ -3357,7 +3364,7 @@ function walk(c, dt){
   { const nx = c.o.position.x + dx / d * s, nz = c.o.position.z + dz / d * s, wk = wallAt(nx, nz) || wallCrossKey(c.o.position.x, c.o.position.z, nx, nz); if (wk && !wallAt(c.o.position.x, c.o.position.z) && wallAt(tx, tz) !== wk) {   /* the whole step is checked: a long one never hops a thin rail */ /* a work spot inside a low box (the furnace men's stands at the cooling bed's edge) is still stepped to */ S.wallStops = (S.wallStops || 0) + 1; const dr = (c.detourN || 0) < 6 && detourRound(c.o.position.x, c.o.position.z, tx, tz, wk); if (dr) { c.path.unshift(dr); c.detourN = (c.detourN || 0) + 1; c.wd = null; }   /* round it, then on */
       if ((S.wallStops & 31) === 1) { (S.wallLog ||= []).push(`${c.st ? c.st.name + '/' + c.st.role : c.name || '?'}:${c.state} ${nx.toFixed(1)},${nz.toFixed(1)} ${wallAt(nx, nz)} -> ${tx.toFixed(1)},${tz.toFixed(1)}`); if (S.wallLog.length > 12) S.wallLog.shift(); } c.play('idle'); c.face(dx, dz, dt); return false; } }
   { const x0 = c.o.position.x, z0 = c.o.position.z; c.o.position.x += dx / d * s; c.o.position.z += dz / d * s; traceMove(c, 'step', x0, z0); } c.face(dx, dz, dt);
-  c.play(c.trolley || c.cart || c.pushing || (c.stack.length && c.carryType !== 'fuel') ? 'carry' : 'walk', crewSpeed(c) * (c.pushing ? .5 : 1)); return false;
+  c.play(c.trolley || c.cart || c.pushing || (c.stack.length && c.carryType !== 'fuel') ? 'carry' : 'walk', sp / 2.2 * (c.pushing ? 1.5 : 1)); return false;   // (the old walk covers 2.2 m a cycle; the HD legs follow the ground speed)
 }
 // two walkers face to face (a doorway, the wicket): the one with the lower crew number steps out of the line, to the side
 // or back, onto open floor, and lets the other by; then carries on (walk() asks the way again from there)
@@ -7151,7 +7158,7 @@ const FOOT_AT = [.42, .91];   // where in the walk cycle each foot takes the wei
 const FOOT_AT_HD = [.01, .51];   // 0.54: the HD gaits start on the left heel strike; the right comes down half a stride later
 const footAt = c => c.hd ? FOOT_AT_HD : FOOT_AT;
 let stepT = 0;
-function updateFootsteps(dt){ const a = owner.action, walking = owner.o.visible && (owner.clip === 'walk' || owner.clip === 'carry' || owner.clip === 'run') && a && (inputDir()[2] > 0 || owner.stepTo);
+function updateFootsteps(dt){ const a = owner.action, walking = owner.o.visible && (HD_GAIT[owner.clip] || owner.clip === 'walk' || owner.clip === 'carry') && a && (inputDir()[2] > 0 || owner.stepTo);
   if (!walking) { owner.footPh = null; return; } const ph = (a.time / a.getClip().duration) % 1, last = owner.footPh; owner.footPh = ph; if (last == null) return;
   if (!footAt(owner).some(f => (last < f && ph >= f) || (last > ph && (f > last || ph >= f)))) return;   // a foot comes down between the last frame and this one
   owner.steps = (owner.steps || 0) + 1; owner.stepPh = ph;   // counted (and the phase kept) for the tests

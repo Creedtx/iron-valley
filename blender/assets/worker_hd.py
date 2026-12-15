@@ -68,7 +68,7 @@ def sheet(rig, objs, mats, clips, rdir):
     for o in made:
         bpy.data.objects.remove(o, do_unlink=True)
     made, shown = [], []
-    frames = {"idle": 30, "walk": 6, "carry": 4, "work": 5, "fix": 4, "sit": 22, "cheer": 14, "inspect": 8, "point": 9, "phone": 36, "drive": 36, "run": 5, "hold": 20}
+    frames = {"idle": 30, "walk": 6, "carry": 4, "work": 5, "fix": 4, "sit": 22, "cheer": 14, "inspect": 8, "point": 9, "phone": 36, "drive": 36, "brisk": 5, "carry2": 4, "hold": 20}
     for i, c in enumerate(clips):
         shown += P.clone_posed(rig, objs, ["worker_body", "hat_hard", "hair_short", "clipboard"], ((i - (len(frames) - 1) / 2) * 0.8, 0, 0), c, frames[c.name], None, made)
     out.append(render.render_preview(shown, f"{rdir}/worker_hd_clips.png", size=1400, margin=1.02))

@@ -1,4 +1,7 @@
-"""Gait cycles for the HD people (build 0.54): a walk and a run worked out frame by frame.
+"""Gait cycles for the HD people (build 0.54): a walk and a run worked out frame by frame. Build 0.55: the walk
+slowed to an ordinary 1.4 m/s at 112 steps a minute, the run replaced by a brisk walk (1.95 m/s): nobody in the
+yard runs. Both tuned to the same gait data: the stance knee nearly straight at mid-stance, about 40 degrees at
+toe-off and 65 in the swing, the thigh from about -15 to +32 degrees, the hips rising and falling about 5 cm.
 
 The 0.53 walk was eight poses, keyed on uneven frames and sampled at 15 a second, with the hips' height set only
 on those eight poses: the legs moved in visible steps, and the owner, who moves at 3.4 m/s at full stick, had
@@ -177,34 +180,36 @@ def _herm(p0, p1, m0, m1, s):
 # phase from the left foot's strike; the right leg is the same half a cycle later. pitch: the foot's own angle
 # to the floor (degrees, toes up +): on the heel after the strike, flat, then rolling over the toe to push off
 WALK = dict(
-    V=2.2,              # the crew's pace in the game (m/s); a fast walk
-    frames=22,          # 0.733 s a stride (1.61 m): 164 steps a minute
-    stance=0.6,         # toe-off at 60%: double support 0-10% and 50-60%
-    bob=0.03,           # the hips rise over the stance leg and drop in double support, twice a stride
-    peak=0.22,          # ...highest at 22% (and 72%) of the stride
-    mid=0.4,            # the foot passes under the hip 40% of the way through its stance
-    knee_min=4.0,       # the stance knee never locks quite straight
-    lift=0.05,          # the swing foot is picked up this much above a plain swing
-    lift_k=(1.0, 2.5),  # ...rising as the toe leaves, coming down onto the heel with some speed, not skimming in
-    tan_k=(1.0, 0.9),   # the swing leaves at the toe's own speed (none) and lands nearly still on the floor
-    roll=0.035,         # the hips roll up over the stance leg (radians)...
-    yaw=0.05,           # ...and turn with the leg swinging forward; the legs are solved from where these put the hips' joints
-    pitch=[(0, 17), (5, 7), (9, 0), (20, 0), (32, 0), (40, -4), (48, -16), (54, -32), (60, -52), (68, -38),
-           (78, -10), (88, 8), (95, 17)],
+    V=1.4,              # build 0.55: an ordinary walk about the yard (m/s), what the crew and the owner mostly do
+    frames=32,          # 1.067 s a stride (1.49 m): 112 steps a minute, the cadence of a person walking at 1.4 m/s
+    stance=0.62,        # toe-off at 62%: double support 0-12% and 50-62%
+    bob=0.026,          # the hips rise over the stance leg and drop in double support, twice a stride (about 5 cm in all)
+    peak=0.28,          # ...highest at 28% (and 78%) of the stride, over the middle of single support
+    mid=0.38,           # the foot passes under the hip 38% of the way through its stance
+    knee_min=5.0,       # the stance knee never locks quite straight
+    lift=0.03,           # the swing foot is picked up this much above a plain swing
+    lift_k=(1.5, 1.0),  # ...rising quickly as the toe leaves, highest early in the swing, the heel let down gently
+    tan_k=(1.0, 0.6),   # the swing leaves at the toe's own speed (none) and lands still on the floor
+    roll=0.04,          # the hips roll up over the stance leg (radians)...
+    yaw=0.06,           # ...and turn with the leg swinging forward; the legs are solved from where these put the hips' joints
+    pitch=[(0, 18), (5, 8), (10, 0), (22, 0), (34, 0), (42, -4), (50, -14), (56, -28), (62, -50), (70, -36),
+           (80, -12), (90, 6), (96, 15)],
 )
-RUN = dict(
-    V=3.4,              # the owner at full stick
-    frames=21,          # 0.7 s a stride (2.38 m): 171 steps a minute, an easy jog
-    stance=0.28,        # toe-off at 28%: flight 28-50% and 78-100%
-    bob=0.03,           # the hips at their lowest in mid-stance, highest in flight
-    mid=0.35,
-    knee_min=10.0,      # a runner lands on a bent knee
-    lift=0.2,
-    lift_k=(2.0, 3.5),
-    tan_k=(1.0, 0.9),
+BRISK = dict(
+    V=1.95,             # a brisk walk, somebody in a hurry who is still walking (the 0.54 run, 3.4 m/s, is gone)
+    frames=26,          # 0.867 s a stride (1.69 m): 138 steps a minute
+    stance=15 / 26,     # toe-off at 58%, on a frame (a toe-off between two keys slides the toe): always a foot down
+    bob=0.028,
+    peak=0.28,
+    mid=0.38,
+    knee_min=4.0,
+    lift=0.04,
+    lift_k=(1.5, 1.0),
+    tan_k=(1.0, 0.6),
     roll=0.035,
-    yaw=0.06,
-    pitch=[(0, 6), (6, 0), (16, 0), (25, -12), (34, -48), (44, -62), (56, -44), (68, -16), (80, 4), (91, 8)],
+    yaw=0.075,          # the hips turn more with the longer stride
+    pitch=[(0, 20), (4.8, 9), (9.6, 0), (19.2, 0), (28.8, 0), (36.5, -5), (44.2, -16), (51, -30), (57.7, -48),
+           (66.2, -38), (76.7, -12), (87.3, 8), (94.7, 18)],
 )
 
 
@@ -349,7 +354,7 @@ def check(rows, V, T, spec, sub=8):
 
 
 if __name__ == "__main__":
-    for name, spec in (("walk", WALK), ("run", RUN)):
+    for name, spec in (("walk", WALK), ("brisk", BRISK)):
         rows, V, T = cycle(spec)
         print(f"{name}: V {V:.3f} m/s, stride {V * T:.2f} m in {T:.3f} s", check(rows, V, T, spec), "held by", cycle.why)
         for r in rows[::2]:

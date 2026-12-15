@@ -127,7 +127,7 @@ export const UPGRADES = [
   { id:'parts', lv:3, group:'Site',      kind:'capacity',  name:'Spare-parts shelf', per:'the parts shelf holds 3 more',        cost:[200, 450, 900], growth:1.8, icon:'boxes', tiers:[[3, 3], [6, 2], [10, 2]], need:'field' },
   { id:'wc',    lv:1, group:'Facilities',kind:'facility',  name:'Washroom stalls',   per:'one more toilet stall',               cost:[180, 420], growth:1.8, icon:'people',      tiers:[[1, 2], [3, 2], [6, 2], [9, 2], [13, 2]] },
   { id:'cooler',lv:1, group:'Facilities',kind:'facility',  name:'Bigger water bottles', per:'10 more cups a bottle',            cost:[50, 130], growth:1.8, icon:'drop',         tiers:[[1, 2], [4, 1], [8, 1], [11, 1]] },
-  { id:'boots', lv:1, group:'Owner',     kind:'speed',     name:'Good boots',        per:'you walk 12% faster',                 cost:[50, 150, 300], growth:1.8, icon:'boot',   tiers:[[1, 3], [4, 1], [8, 1], [14, 1]] },
+  { id:'boots', lv:1, group:'Owner',     kind:'speed',     name:'Good boots',        per:'you walk 12% faster, to a brisk walk', cost:[50, 150, 300], growth:1.8, icon:'boot',   tiers:[[1, 3], [4, 1], [8, 1], [14, 1]] },
   // planned: rows from the strategy doc's "Upgrades by level" table for levels 3 to 16. Each opens with the
   // machine or building it belongs to; the builds for those levels give them their effect code.
   ...[

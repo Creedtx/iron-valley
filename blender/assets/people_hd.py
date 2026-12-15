@@ -1223,32 +1223,30 @@ CARRY = {"upper_arm": (-0.2, 0.05, -0.15), "forearm": (-1.0, 0.0, 0.0), "hand": 
 def gait_pose(row, kind="walk"):
     """one frame of a solved gait (gait_hd.cycle): the legs as solved, the hips at the solved height with their
     small roll, turn and sway (the legs take up the sway so the feet stay where they are), and the upper body
-    and arms swinging against the legs"""
+    and arms swinging against the legs. kind: walk, carry (the walk with a load in the arms), brisk and carry2
+    (the brisk walk, empty-handed and loaded; build 0.55, in place of the run)"""
     ph = row["ph"]
     c = math.cos(TAU * ph)
-    sway = (0.012 if kind != "run" else 0.008) * math.sin(TAU * ph)
+    fast = kind in ("brisk", "carry2")
+    sway = (0.012 if not fast else 0.01) * math.sin(TAU * ph)
     k_out = sway / 0.9                                  # the stance leg leans in under the hips as they sway over it
     L, R = row["L"], row["R"]
-    roll, yaw = gait_hd.hips_turn(gait_hd.RUN if kind == "run" else gait_hd.WALK, ph)   # the legs were solved for these
+    roll, yaw = gait_hd.hips_turn(gait_hd.BRISK if fast else gait_hd.WALK, ph)   # the legs were solved for these
     p = merge(_hips(row["dz"], 0.0, roll, yaw, sway),
               _leg("L", L["hip"], L["knee"], L["ankle"], 0.02 - k_out, True), _leg("R", R["hip"], R["knee"], R["ankle"], 0.02 + k_out, True))
-    if kind == "run":                                   # leaning into it, arms bent and pumping, the chest turning against the hips
-        a = D(26) * math.cos(TAU * (ph - 0.03))            # the hands come forward to the chest, back past the hip
-        p = merge(p, {"spine": (0.1, 0.0, 0.04 * c), "chest": (0.05, 0.0, 0.14 * c), "neck": (-0.04, 0.0, -0.06 * c),
-                      "head": (-0.1, 0.0, -0.05 * c),
-                      "upper_arm.L": (a + 0.02, -0.14, 0.0), "upper_arm.R": (-a + 0.02, -0.14, 0.0),
-                      "forearm.L": (-D(72) + max(0.0, -a) * 0.3, 0.0, 0.0), "forearm.R": (-D(72) + max(0.0, a) * 0.3, 0.0, 0.0),
-                      "hand": (-0.2, 0.0, 0.1)})
-        return p
-    p = merge(p, {"spine": (0.05, 0.0, 0.03 * c), "chest": (0.02 if kind != "carry" else -0.06, 0.0, 0.09 * c),
-                  "neck": (0.0, 0.0, -0.03 * c), "head": (-0.03, 0.0, -0.02 * c)})
-    if kind == "carry":
+    # upright: a walker's trunk leans forward only a degree or two, a little more in a hurry; the chest turns
+    # against the hips
+    p = merge(p, {"spine": (0.04 if not fast else 0.07, 0.0, 0.03 * c), "chest": (0.02 if kind in ("walk", "brisk") else -0.06, 0.0, (0.09 if not fast else 0.11) * c),
+                  "neck": (0.0 if not fast else -0.02, 0.0, -0.03 * c), "head": (-0.03 if not fast else -0.05, 0.0, -0.02 * c)})
+    if kind in ("carry", "carry2"):
         return merge(p, {"spine": (-0.04, 0.0, 0.02 * c), **CARRY})
-    # the arms swing a little behind the legs; the elbow bends more as the arm comes forward
-    a = D(18) * math.cos(TAU * (ph - 0.05))
+    # the arms swing a little behind the legs, further and with the elbows more bent in a brisk walk; the elbow
+    # bends more as the arm comes forward
+    a = D(16 if not fast else 24) * math.cos(TAU * (ph - 0.05))
     fw = (1 - math.cos(TAU * (ph - 0.05))) / 2           # 0 with the left arm back, 1 with it forward
+    e0, e1 = (14, 22) if not fast else (26, 34)
     return merge(p, {"upper_arm.L": (a - 0.03, -0.09, 0.0), "upper_arm.R": (-a - 0.03, -0.09, 0.0),
-                     "forearm.L": (-D(14 + 24 * fw), 0.0, 0.0), "forearm.R": (-D(14 + 24 * (1 - fw)), 0.0, 0.0),
+                     "forearm.L": (-D(e0 + e1 * fw), 0.0, 0.0), "forearm.R": (-D(e0 + e1 * (1 - fw)), 0.0, 0.0),
                      "hand": (-0.12, 0.0, 0.0)})
 
 
@@ -1264,13 +1262,14 @@ def make_clips(rig):
                      _leg("L", 0, 3 * max(0.0, -shift), 0, 0.03), _leg("R", 0, 3 * max(0.0, shift), 0, 0.03))
     out.append(clip(rig, "idle", [(0.0, idle(0.0, 0.0, 0.0)), (1.0, idle(-0.2, 1.0, 0.4)), (2.0, idle(-0.22, 0.0, 0.6)),
                                   (3.0, idle(0.0, 1.0, 0.0)), (4.0, idle(0.25, 0.0, -0.5)), (5.0, idle(0.22, 1.0, -0.6))]))
-    # build 0.54: the walk, the carry and the run are solved frame by frame (gait_hd: the foot in stance planted,
-    # the hips at the height the legs allow) and keyed on every frame
+    # build 0.54: the walk and the carry are solved frame by frame (gait_hd: the foot in stance planted, the hips at
+    # the height the legs allow) and keyed on every frame; 0.55: a brisk walk and its carry in place of the run
     wrows, _, _ = gait_hd.cycle(gait_hd.WALK)
-    rrows, _, _ = gait_hd.cycle(gait_hd.RUN)
+    brows, _, _ = gait_hd.cycle(gait_hd.BRISK)
     out.append(clip(rig, "walk", [(f / gait_hd.FPS, gait_pose(r)) for f, r in enumerate(wrows)]))
     out.append(clip(rig, "carry", [(f / gait_hd.FPS, gait_pose(r, "carry")) for f, r in enumerate(wrows)]))
-    out.append(clip(rig, "run", [(f / gait_hd.FPS, gait_pose(r, "run")) for f, r in enumerate(rrows)], air=True))
+    out.append(clip(rig, "brisk", [(f / gait_hd.FPS, gait_pose(r, "brisk")) for f, r in enumerate(brows)]))
+    out.append(clip(rig, "carry2", [(f / gait_hd.FPS, gait_pose(r, "carry2")) for f, r in enumerate(brows)]))
 
     # hold: standing still with a load, the arms as in the carry (the game hangs the load on them), both feet down,
     # breathing; the game plays it when a carrier stops (at a stack, a lorry, in a queue) instead of freezing the carry

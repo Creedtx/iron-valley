@@ -71,12 +71,11 @@ await p.ev(() => { const v = window.__iv; v.S.call = null; });
 const lows = await p.ev(`(() => { const v = window.__iv; const m = v.makeChar('worker', 0, -40, { parts:['hair_short'] }), w = v.makeChar('worker', 3, -40, { parts:['hair_pony'] });
   const f = ${LOWS}; const r = { man:f(m), woman:f(w) }; m.o.removeFromParent(); w.o.removeFromParent(); return r; })()`);
 for (const who of ['man', 'woman']) { const L = lows[who], tol = who === 'man' ? .012 : .02;
-  const ground = Object.entries(L).filter(([k]) => !['drive', 'run', 'cheer', 'sit'].includes(k));
+  const ground = Object.entries(L).filter(([k]) => !['drive', 'cheer', 'sit'].includes(k));   // 0.55: the brisk walk in place of the run, on the floor like the walk
   check(ground.every(([, [lo, hi]]) => lo > -tol && lo < tol), `${who}: every standing clip touches the floor and never sinks through it (${ground.map(([k, [lo]]) => k + ' ' + lo).join(', ')})`);
-  check(L.run && L.run[0] > -tol && L.run[1] > .005, `${who}: the run keeps out of the floor and leaves it in flight (${L.run})`);
   check(L.cheer[0] > -tol, `${who}: the cheer's jump lands on the floor, not in it (${L.cheer})`);
   check(L.sit[0] > -tol, `${who}: seated, the feet rest on the floor (${L.sit})`); }
-check(['walk', 'carry', 'run', 'hold'].every(n => lows.man[n]), 'the HD people have a walk, a carry, a run and a stand with a load');
+check(['walk', 'carry', 'brisk', 'carry2', 'hold'].every(n => lows.man[n]) && !lows.man.run, 'the HD people have a walk, a carry, a brisk walk and its carry, and a stand with a load (0.55: no run)');
 
 // ---- 3. the feet stay planted ---------------------------------------------------------------------------------------
 await p.ev(() => { const v = window.__iv; for (const r of ['operator', 'loader']) v.hire(r); v.closeOffice(); v.hold = true; });
@@ -86,26 +85,30 @@ const crew = await p.ev(() => { const v = window.__iv, c = [...v.staffObj.values
   while (t < 3) { const d0 = c.dir; v.walk(c, dt); v.gaitTick(c, dt); c.mixer.update(dt); s.sample(dt, Math.abs(c.dir - d0) < .01); clips.add(c.clip); t += dt; }   // walking on, not turning a corner
   return { ...s.stats(), clips:[...clips], rate:+c.action.timeScale.toFixed(2), v:+c.gait.v.toFixed(2), n0:s.n }; });
 check(crew.n0 > 40 && crew.n > 50, `the soles are found and touch the floor (${crew.n0} boot points, ${crew.n} samples)`);
-check(crew.med < .05 && crew.p90 < .3 && Math.abs(crew.rate - crew.v / 2.2) < .05, `a crew member walking a path at ${crew.v} m/s (legs at ${crew.rate}): the sole on the floor stays put (median ${crew.med} m/s, 90% ${crew.p90}; the 0.53 walk skated)`);
+check(crew.med < .05 && crew.p90 < .3 && Math.abs(crew.rate - crew.v / (crew.clips.includes('brisk') ? 1.95 : 1.4)) < .05, `a crew member walking a path at ${crew.v} m/s (legs at ${crew.rate}): the sole on the floor stays put (median ${crew.med} m/s, 90% ${crew.p90}; the 0.53 walk skated)`);
 // anyone moved at a pace of their own while some code asks for the walk at a rate of its own (folkGo asked sp/1.6)
 const folk = await p.ev(() => { const v = window.__iv, c = v.makeChar('worker', 0, 8, { parts:['hair_short', 'hat_cap'] }); c.faceNow(Math.PI / 2); const s = window.__sole(c), dt = .02; let t = 0;
   while (t < 3) { c.o.position.x += 1.1 * dt; c.play('walk', 1.1 / 1.6); v.step(dt); s.sample(dt); t += dt; }
   const r = { ...s.stats(), rate:+c.action.timeScale.toFixed(2) }; c.o.removeFromParent(); return r; });
-check(folk.med < .05 && folk.p90 < .3 && Math.abs(folk.rate - .5) < .06, `a passer-by at 1.1 m/s: the legs turn at 0.5 (not the caller's 0.69) and the sole stays put (median ${folk.med}, 90% ${folk.p90}, rate ${folk.rate})`);
+check(folk.med < .05 && folk.p90 < .3 && Math.abs(folk.rate - 1.1 / 1.4) < .06, `a passer-by at 1.1 m/s: the legs turn at 0.79 (not the caller's 0.69) and the sole stays put (median ${folk.med}, 90% ${folk.p90}, rate ${folk.rate})`);
 const woman = await p.ev(() => { const v = window.__iv, c = v.makeChar('worker', 0, 9, { parts:['hair_pony'] }); c.faceNow(Math.PI / 2); const s = window.__sole(c), dt = .02; let t = 0;
   while (t < 3) { c.o.position.x += 1.8 * dt; c.play('walk'); v.step(dt); s.sample(dt); t += dt; }
-  const r = { ...s.stats(), rate:+c.action.timeScale.toFixed(2) }; c.o.removeFromParent(); return r; });
-check(woman.med < .05 && woman.p90 < .3 && Math.abs(woman.rate - 1.8 / (2.2 * .93)) < .06, `a woman (drawn at .93) at 1.8 m/s: her stride is hers (rate ${woman.rate}), her sole stays put (median ${woman.med}, 90% ${woman.p90})`);
+  const r = { ...s.stats(), rate:+c.action.timeScale.toFixed(2), clip:c.clip }; c.o.removeFromParent(); return r; });
+check(woman.clip === 'brisk' && woman.med < .05 && woman.p90 < .3 && Math.abs(woman.rate - 1.8 / (1.95 * .93)) < .06, `a woman (drawn at .93) at 1.8 m/s walks briskly, her stride hers (${woman.clip} at ${woman.rate}), her sole stays put (median ${woman.med}, 90% ${woman.p90})`);
 
-// ---- 4. the owner: full stick runs, a gentle push walks, the change keeps the stride's phase -------------------------
-const own = await p.ev(() => { const v = window.__iv, o = v.owner, dt = .02; o.o.position.set(-4, 0, 5); o.faceNow(Math.PI / 2); v.keys.clear(); v.keys.add('d');
+// ---- 4. the owner: full stick walks (0.55: 1.5 m/s); in good boots, a brisk walk; the change keeps the stride's phase --
+const ownRun = boots => p.ev(b => { const v = window.__iv, o = v.owner, dt = .02; v.S.up.boots = b; o.o.position.set(-4, 0, 5); o.faceNow(Math.PI / 2); v.keys.clear(); v.keys.add('d');
   const s = window.__sole(o); let t = 0, ph = null; const seen = [];
-  while (t < 3) { const was = o.clip, wt = o.action && o.action.time / o.action.getClip().duration; v.step(dt); s.sample(dt, t > .6); if (was === 'walk' && o.clip === 'run' && ph == null) ph = [wt, o.action.time / o.action.getClip().duration]; if (!seen.includes(o.clip)) seen.push(o.clip); t += dt;
+  while (t < 3) { const was = o.clip, wt = o.action && o.action.time / o.action.getClip().duration; v.step(dt); s.sample(dt, t > .6); if (was === 'walk' && o.clip === 'brisk' && ph == null) ph = [wt, o.action.time / o.action.getClip().duration]; if (!seen.includes(o.clip)) seen.push(o.clip); t += dt;
     if (o.o.position.x > .4) { o.o.position.x = -4; s.sample(dt, false); } }   // the yard is clear from -4 to the wall at x 1 (a jump back is no step)
-  const r = { ...s.stats(), clip:o.clip, seen, ph, rate:+o.action.timeScale.toFixed(2), speed:+o.gait.v.toFixed(2) }; v.keys.clear(); return r; });
-check(own.clip === 'run' && own.speed > 3, `the owner at full stick runs (${own.seen.join(' -> ')}, ${own.speed} m/s, the run at ${own.rate})`);
-check(own.med < .05 && own.p90 < .35, `running (after the start), the sole on the floor stays put (median ${own.med}, 90% ${own.p90})`);
-check(own.ph && Math.abs(own.ph[1] - own.ph[0]) < .1, `from the walk into the run the stride carries on where it was (${own.ph && own.ph.map(x => x.toFixed(2)).join(' -> ')})`);
+  const r = { ...s.stats(), clip:o.clip, seen, ph, rate:+o.action.timeScale.toFixed(2), speed:+o.gait.v.toFixed(2) }; v.keys.clear(); v.S.up.boots = 0; return r; }, boots);
+const own0 = await ownRun(0);
+check(own0.clip === 'walk' && Math.abs(own0.speed - 1.5) < .1 && Math.abs(own0.rate - own0.speed / 1.4) < .06, `the owner at full stick walks, he does not run (${own0.seen.join(' -> ')}, ${own0.speed} m/s, the walk at ${own0.rate})`);
+check(own0.med < .05 && own0.p90 < .35, `walking (after the start), the sole on the floor stays put (median ${own0.med}, 90% ${own0.p90})`);
+const own = await ownRun(3);
+check(own.clip === 'brisk' && own.speed > 1.9 && own.speed < 2.45, `in three steps of good boots, a brisk walk (${own.seen.join(' -> ')}, ${own.speed} m/s, at ${own.rate})`);
+check(own.med < .05 && own.p90 < .35, `walking briskly (after the start), the sole on the floor stays put (median ${own.med}, 90% ${own.p90})`);
+check(own.ph && Math.abs(own.ph[1] - own.ph[0]) < .1, `from the walk into the brisk walk the stride carries on where it was (${own.ph && own.ph.map(x => x.toFixed(2)).join(' -> ')})`);
 const wall = await p.ev(() => { const v = window.__iv, o = v.owner, dt = .02; o.o.position.set(0, 0, 5); v.keys.clear(); v.keys.add('d'); let t = 0;
   while (t < 1.5) { v.step(dt); t += dt; } const r = { clip:o.clip, x:+o.o.position.x.toFixed(2), v:+o.gait.v.toFixed(2) }; v.keys.clear();
   for (let i = 0; i < 10; i++) v.step(dt); return r; });
@@ -114,14 +117,14 @@ const box = await p.ev(() => { const v = window.__iv, c = v.makeChar('worker', 0
   while (t < 1) { c.play('carry', 0); v.step(dt); t += dt; } out.push(c.clip); const s = window.__sole(c); t = 0;
   while (t < 2) { c.o.position.x += 1.6 * dt; c.play('carry', 0); v.step(dt); s.sample(dt); t += dt; } out.push(c.clip, +c.action.timeScale.toFixed(2)); t = 0;
   while (t < 1) { c.play('carry', 0); v.step(dt); t += dt; } out.push(c.clip); c.o.removeFromParent(); return { seen:out, ...s.stats() }; });
-check(box.seen[0] === 'hold' && box.seen[1] === 'carry' && Math.abs(box.seen[2] - 1.6 / 2.2) < .06 && box.seen[3] === 'hold' && box.med < .05,
+check(box.seen[0] === 'hold' && box.seen[1] === 'carry' && Math.abs(box.seen[2] - 1.6 / 1.4) < .06 && box.seen[3] === 'hold' && box.med < .05,
   `with a crate in the arms: standing, both feet down (${box.seen[0]}); moving at 1.6 m/s, the carry at its pace (${box.seen[1]} ${box.seen[2]}, sole median ${box.med}); stopped, standing again (${box.seen[3]})`);
 const own2 = await p.ev(() => { const v = window.__iv, o = v.owner, dt = .02; o.o.position.set(-4, 0, 5); o.stepTo = null; o.autoPath = null; const s = window.__sole(o); let t = 0;
   while (t < 2) { o.stepTo = [o.o.position.x + 2, o.o.position.z]; v.step(dt); s.sample(dt, t > .5); t += dt; } const r = { clip:o.clip, speed:+o.gait.v.toFixed(2), rate:+o.action.timeScale.toFixed(2), ...s.stats() }; o.stepTo = null; return r; });   // moved by the game's own step
-check(own2.clip === 'walk' && Math.abs(own2.rate - own2.speed / 2.2) < .08 && own2.n > 30 && own2.med < .05 && own2.p90 < .35, `on a route at ${own2.speed} m/s (moved by the game's own step) the owner walks again, at the pace he moves (rate ${own2.rate}), his soles planted (median ${own2.med}, 90% ${own2.p90})`);
+check(own2.clip === 'walk' && Math.abs(own2.rate - own2.speed / 1.4) < .08 && own2.n > 30 && own2.med < .05 && own2.p90 < .35, `on a route at ${own2.speed} m/s (moved by the game's own step) the owner walks again, at the pace he moves (rate ${own2.rate}), his soles planted (median ${own2.med}, 90% ${own2.p90})`);
 const steps = await p.ev(() => { const v = window.__iv, o = v.owner, dt = .02; o.o.position.set(-4, 0, 5); v.keys.clear(); v.keys.add('d'); o.steps = 0; let t = 0;
   while (t < 2) { v.step(dt); t += dt; if (o.o.position.x > .4) o.o.position.x = -4; } v.keys.clear(); return { n:o.steps, dur:o.action.getClip().duration / o.action.timeScale }; });
-check(steps.n >= Math.floor(2 / steps.dur * 2) - 2, `running, the footsteps still fall, two a stride (${steps.n} in 2 s)`);
+check(steps.n >= Math.floor(2 / steps.dur * 2) - 2, `walking, the footsteps fall, two a stride (${steps.n} in 2 s)`);
 check(p.errs.length === 0, 'no errors with HD on' + (p.errs.length ? ': ' + p.errs.slice(0, 3).join(' | ') : ''));
 await p.close();
 
@@ -129,7 +132,7 @@ await p.close();
 const q = await page('?hd=0');
 const old = await q.ev(() => { const v = window.__iv, o = v.owner, dt = .02; o.o.position.set(-4, 0, 5); v.keys.clear(); v.keys.add('d'); let t = 0; while (t < 1) { v.step(dt); t += dt; } v.keys.clear();
   return { hd:o.hd, clip:o.clip, rate:+o.action.timeScale.toFixed(2), run:v.A[o.model].animations.some(a => a.name === 'run') }; });
-check(!old.hd && old.clip === 'walk' && !old.run && Math.abs(old.rate - (.6 + .65)) < .02, `?hd=0: the simpler owner walks at full stick as before, rate ${old.rate}`);
+check(!old.hd && old.clip === 'walk' && !old.run && Math.abs(old.rate - 1.5 / 2.72) < .02, `?hd=0: the simpler owner walks at full stick at his pace, rate ${old.rate}`);
 check(q.errs.length === 0, 'no errors with HD off' + (q.errs.length ? ': ' + q.errs.slice(0, 3).join(' | ') : ''));
 await b.close();
 console.log(fail.length ? `\n${fail.length} FAILED` : '\nALL PASS'); process.exit(fail.length ? 1 : 0);
