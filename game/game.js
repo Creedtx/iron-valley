@@ -2047,11 +2047,12 @@ function syncBed(){ while (crates.bed.length < S.bed) { const c = crateMesh(); M
 // build 0.18b: goods are carried the way a yard hand carries them. The characters stand about 1.2 m (shoulders at 0.75 m,
 // hands at about 0.55 m when carrying). By hand: pipes across both forearms, at most two crates in front of the chest.
 // More crates go on a platform trolley from the trolley bay (2 x 2 crates a layer); pipes on a trolley lie along its deck.
-const CART_FROM = 3, HAND_CRATES = 2;
+const CART_FROM = 3, HAND_CRATES = 2, CART_PLANKS = 12;   // planks on a trolley: three across, four high
 function carriedPos(type, i, n = i + 1, cart = false, hd = !!peopleHD){
   if (hd && !cart) return carriedHD(type, i);
   if (type === 'crate') { if (!cart) return new THREE.Vector3(0, .42 + i * .3, .3);
     const layer = Math.floor(i / 4), k = i % 4; return new THREE.Vector3(k % 2 ? .155 : -.155, .17 + layer * .3, .5 + Math.floor(k / 2) * .31); }
+  if ((type === 'timber' || type === 'plank') && cart) return new THREE.Vector3(0, .19 + Math.floor(i / 3) * .065, .45 + (i % 3) * .2);   // flat on the deck, across it
   if (type === 'pipe') return cart ? new THREE.Vector3(-.24 + (i % 5) * .12, .2 + Math.floor(i / 5) * .12, .65) : new THREE.Vector3(0, .52 + Math.floor(i / 2) * .12, .24 + (i % 2) * .12);
   return type === 'plank' || type === 'timber' ? new THREE.Vector3(0, .5 + i * .07, .27) : type === 'fuel' ? new THREE.Vector3(.2, .12, .05) : type === 'coil' ? new THREE.Vector3(0, .22, .42) : type === 'bottle' ? new THREE.Vector3(0, .45, .34) : type === 'toolbox' ? new THREE.Vector3(0, .55 + i * .18, .3) : new THREE.Vector3(0, .5 + i * .3, .3);
 }
@@ -3537,7 +3538,7 @@ function loaderTask(c){
     if (S.wh.t > 0 && S.tbed + truckTools() + S.tools < (S.order.tq || 0)) return 'whTools'; }
   const ct = coilTask(others); if (ct) return ct;
   if (!helperOn() && S.feed < 2 && S.timber > 0 && !others.includes('planks')) return 'planks';
-  if (goodsIn() > 0 && (S.delivery.kind === 'steel' ? S.coils + coilsInHands() < coilCap() : S.store + carriedTimber() < storeCap()) && others.filter(t => t === 'unload' || t === 'deliverTimber' || t === 'deliverCoilBay').length < 2) return 'unload';
+  if (goodsIn() > 0 && (S.delivery.kind === 'steel' ? S.coils + coilsInHands() < coilCap() : S.store + carriedTimber() < storeCap()) && others.filter(t => t === 'unload' || t === 'deliverTimber' || t === 'deliverCoilBay').length < (others.length >= 3 ? 3 : 2)) return 'unload';   // three hands on the supplier's lorry once there are four loaders
   if (whReady()) {  // clear the pallet and the pipe rack of stock so the machines never wait for space
     if (surplusC() > 0 && S.wh.c + whBound('crate') < whCapC() && (S.pallet >= palletCap() - 2 || !others.includes('stockC'))) return 'stockC';
     if (surplusP() > 0 && S.wh.p + whBound('pipe') < whCapP() && !others.includes('stockP')) return 'stockP';
@@ -3613,7 +3614,7 @@ function updateLoader(c, dt){
     const task = c.stack.length ? (c.dest === 'wh' ? 'deliverWh' : c.carryType === 'plank' ? (S.feed + c.stack.length > 6 && S.timber + c.stack.length <= LINE_CAP ? 'returnPlanks' : 'deliverPlanks') : c.carryType === 'timber' ? 'deliverTimber' : c.carryType === 'coil' ? (c.coilDest === 'bay' ? 'deliverCoilBay' : c.coilDest === 'press' ? 'deliverCoilPress' : c.coilDest === 'mill2' ? 'deliverCoilMill2' : 'deliverCoilMill') : c.carryType === 'fuel' ? 'deliverFuel' : 'deliverCrates') : loaderTask(c); c.task = task;
     if (c.shovel && task !== 'shovel') dropShovel(c);   // a real job: the shovel is leant against the wall
     // a crate run of more than two: fetch a trolley from the bay first; an empty trolley goes back before any other job
-    const crateRun = ['crates', 'stockC', 'whCrates'].includes(task) && cap >= CART_FROM;
+    const crateRun = (['crates', 'stockC', 'whCrates'].includes(task) && cap >= CART_FROM) || (task === 'unload' && S.delivery && S.delivery.kind !== 'steel');   // 0.55: the supplier's planks go to the stock room on a trolley too (at a walk, by hand was four to six a trip)
     if (!c.stack.length && !c.cart && !c.cartFor && crateRun) { const k = freeCart(); if (k) { k.by = c; c.cartFor = k; goTo(c, ...cartSpot(k.slot)); c.state = 'toCart'; return; } }
     if (!c.stack.length && c.cart && !crateRun) { cartBack(c); c.state = 'toCartBack'; return; }
     if (task === 'fuel') { goTo(c, ...P.pump); c.state = 'toPump'; }
@@ -3717,7 +3718,7 @@ function updateLoader(c, dt){
     if (takeFrom('wh', c, c.whType)) { S.wh[kind]--; c.dest = null; c.fromWh = true; c.wait = .3; sfxAt('pick', c.o.position.x, c.o.position.z, .5); } return; }
   if (c.state === 'returnPipes') { if (!walk(c, dt)) return; while (c.stack.length && giveTo(c, 'rack', world, pipeRackPos, () => syncPipes())) S.pipes++; keptBack(c); c.state = 'idle'; return; }
   // timber lorry -> stock room
-  const tcap = 4 + 2 * Math.floor((c.st.lv - 1) / 2);
+  const tcap = c.cart ? CART_PLANKS : 4 + 2 * Math.floor((c.st.lv - 1) / 2);
   if (c.state === 'toUnload') { if (walk(c, dt)) c.state = 'takeLorry'; return; }
   if (c.state === 'takeLorry') { c.faceTo(P.goodsIn, dt); c.play('idle'); if (c.wait > 0) return;
     if (!S.delivery || goodsIn() <= 0 || c.stack.length >= tcap || (S.delivery.kind === 'steel' ? S.coils + coilsInHands() >= coilCap() : S.store + carriedTimber() >= storeCap())) { c.state = 'idle'; return; }
