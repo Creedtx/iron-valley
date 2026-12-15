@@ -1,4 +1,4 @@
-// Build 0.53 (HD): the people. With HD on (the default) the crew, the owner and everyone else on the works are the HD
+// Build 0.53 (HD): the people (since 0.56 only with ?hdpeople=1 in the address; the default is the old people). With them on the crew, the owner and everyone else on the works are the HD
 // people (worker_hd, owner_hd): a full rig with hands and feet on a 1.76 m man and a 1.64 m woman (her own body), in
 // 1973 workwear. The game fits what they do to their size: loads sit in their hands (carriedHD), seats take the HD
 // sit clip (sitDY), the car and lorry drivers sit at the wheel with their feet on the pedals (driveClip), name tags rise
@@ -30,7 +30,7 @@ const POSE = `(c, clip, t) => { const v = window.__iv, T = v.THREE; c.play(clip)
   return { hips:at('hips'), head:at('head'), handL:at('handL'), handR:at('handR'), footL:at('footL'), footR:at('footR') }; }`;
 
 // ---- 1. HD on: who is drawn with what ----------------------------------------------------------------------------------
-let p = await page('', 1);
+let p = await page('?hdpeople=1', 1);
 await p.ev(() => { const v = window.__iv; v.hire('operator'); v.hire('loader'); v.closeOffice(); });
 await p.live(30);
 let st = await p.ev(() => { const v = window.__iv, A = v.A; return { peopleHD:v.peopleHD, owner:v.owner.model, crew:[...v.staffObj.values()].map(c => c.model),

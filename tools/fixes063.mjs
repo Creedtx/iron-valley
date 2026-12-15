@@ -49,7 +49,7 @@ const LOWS = `(c, clips) => { const v = window.__iv, T = v.THREE, q = new T.Vect
     out[clip.name] = [Math.min(...lows), Math.max(...lows)].map(x => +x.toFixed(3)); }
   c.mixer.stopAllAction(); c.action = null; c.clip = null; return out; }`;
 
-const p = await page('?hd=1');
+const p = await page('?hd=1&hdpeople=1');
 await p.ev(SOLE);
 // ---- 1. going into a building compiles nothing ---------------------------------------------------------------------
 const progs = () => p.ev(() => window.__iv.renderer.info.programs.length);

@@ -32,7 +32,7 @@ async function page(u, q = '', setup = true){
 }
 
 // ---- 1. into and out of the workshop ---------------------------------------------------------------------------------
-const p = await page(url, '?hd=1');
+const p = await page(url, '?hd=1&hdpeople=1');
 check(await p.ev(() => window.__iv.warmN >= 1 && window.__iv.uploadsN >= 1), 'at load the shaders are built and everything is drawn once (uploads warmed)');
 await p.live(20);
 await p.ev(() => { const v = window.__iv, R = v.renderer, gl = R.getContext(), proto = Object.getPrototypeOf(gl); window.__slow = []; window.__first = [];
@@ -77,7 +77,7 @@ check(p.errs.length === 0, 'no errors' + (p.errs.length ? ': ' + p.errs.slice(0,
 await p.close();
 
 // a stretch of Level 2 with its crew at work (the user's videos): every person's pace over the ground, every frame
-const q = await page(url, '?hd=1');
+const q = await page(url, '?hd=1&hdpeople=1');
 const l2 = await q.ev(async () => { const v = window.__iv, S = v.S; S.tut = 99; S.met.gus = true; S.cash = 300000; S.rep = 70; S.orderSeq = 8; S.delivered = 8; S.sales.told = true;
   v.hire('operator'); v.hire('loader'); v.closeOffice(); for (const st of S.staff) st.posted = true; S.levelUp = true; await v.startLevel(2); while (v.cardOpen) v.nextCard(); v.closeOffice(); v.startMillBuild(false); v.finishMill(false);
   v.hire('operator'); v.hire('loader'); v.hire('helper'); v.closeOffice(); for (const st of S.staff) st.posted = true; S.time = v.dayNo() * v.DAY_S + 60; v.hold = true;

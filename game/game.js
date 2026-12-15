@@ -585,13 +585,16 @@ function b64(name){ const bin = atob(window.IV_MODELS[name]); const u = new Uint
 const LEVEL_MODELS = { 1:['saw_bench', 'generator', 'workshop', 'canopy', 'truck', 'props', 'env', 'site', 'yard', 'facilities', 'worker', 'owner'], 2:['pipe_machine', 'level2', 'generator_mk2', 'warehouse'], 3:['tool_press', 'level3'], 4:['level4'], 5:['level5'] };
 const HD_MODELS = { worker:'worker_hd', owner:'owner_hd', saw_bench:'saw_bench_hd', pipe_machine:'pipe_machine_hd', tool_press:'tool_press_hd', generator:'generator_hd', generator_mk2:'generator_mk2_hd', workshop:'workshop_hd', warehouse:'warehouse_hd', canopy:'canopy_hd' };   // the HD version of a model: with HD on it loads instead
 const HD_ONLY = ['generator_mk2', 'workshop', 'warehouse', 'canopy'];   // no file of their own without HD: the simpler Mk II is level2's l2_gen_mk2, the workshop site's site_workshop, the warehouse level2's l2_warehouse, the canopy site's site_canopy
-const hdName = n => hdOn() && HD_MODELS[n] ? HD_MODELS[n] : n;
+const hdName = n => PEOPLE_HD[n] ? (hdPeopleQ() ? PEOPLE_HD[n] : n) : hdOn() && HD_MODELS[n] ? HD_MODELS[n] : n;
 // HD people (build 0.53): the crew, the folk and the owner at real adult size on their own rig and clips (worker_hd, owner_hd).
-// Chosen once, when the first person is made, and kept for the session: everybody in the yard is one or the other, and
-// a tap of the setting changes the machines at once, the people the next time the game opens.
+// Chosen once, when the first person is made, and kept for the session: everybody in the yard is one or the other.
+// Build 0.56: the user asked for their old people back (the 0.52 crew and owner) with everything else HD, so the HD
+// people are off whatever the HD setting says; ?hdpeople=1 in the address still shows them (the HD people's tests use it).
 const PEOPLE_HD = { worker:'worker_hd', owner:'owner_hd' };
+const HDP_Q = (() => { try { return new URLSearchParams(location.search).get('hdpeople') === '1'; } catch(e){ return false; } })();
+const hdPeopleQ = () => HDP_Q && hdOn();
 let peopleHD = null;
-const personModel = m => { const h = PEOPLE_HD[m]; if (!h) return m; if (peopleHD === null) peopleHD = !!A[h] && (hdOn() || !A[m]); return peopleHD && A[h] ? h : m; };
+const personModel = m => { const h = PEOPLE_HD[m]; if (!h) return m; if (peopleHD === null) peopleHD = !!A[h] && (hdPeopleQ() || !A[m]); return peopleHD && A[h] ? h : m; };
 const tagLift = () => peopleHD ? .5 : 0;   // name tags and bubbles ride over a 1.76 m man in a hat, not a 1.2 m figure
 const lvNames = lv => Object.entries(LEVEL_MODELS).filter(([k]) => +k <= lv).flatMap(([, v]) => v).map(hdName).filter(n => !HD_ONLY.includes(n));   // what levels 1..lv need, in the look the player has on
 async function modelBytes(n){
@@ -7191,7 +7194,7 @@ function settingsHtml(){ return `<div class="dept"><div class="dept-h"><span cla
   <span>Music</span><span><input type="range" min="0" max="100" value="${Math.round((S.musicVol ?? 1) * 100)}" data-set="musicVol" aria-label="Music volume"></span>
   <span>Haptics</span><span><button class="btn" data-toggle="haptics" type="button">${S.haptics ? 'On' : 'Off'}</button></span>
   <span>Reduced motion</span><span><button class="btn" data-toggle="reduced" type="button">${S.reduced ?? REDUCED ? 'On' : 'Off'}</button></span>
-  <span>HD machines <small>(the crate machines, pipe mills, tool press, generators, the workshop and warehouse, and the people; Off: the simpler models. The people change at the next start)</small></span><span><button class="btn" data-toggle="hd" type="button"${HD_Q !== null ? ' disabled title="Set in the address (?hd=)"' : ''}>${hdOn() ? 'On' : 'Off'}</button></span>
+  <span>HD machines <small>(the crate machines, pipe mills, tool press, generators, the workshop, warehouse and canopy; Off: the simpler models)</small></span><span><button class="btn" data-toggle="hd" type="button"${HD_Q !== null ? ' disabled title="Set in the address (?hd=)"' : ''}>${hdOn() ? 'On' : 'Off'}</button></span>
   <span>Opening film</span><span><button class="btn" data-replay type="button">Watch</button></span></div></div>`; }
 /* =====================================================================
    TUTORIAL + OBJECTIVES

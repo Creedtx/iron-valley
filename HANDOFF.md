@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (15 Dec 2026, build 0.55: the people walk; no freeze going indoors)
+# Handover: where Iron Valley stands (15 Dec 2026, build 0.56: the old people back with the HD machines; toilets planned)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,34 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.56: the old people back, everything else HD; the toilets planned (tests: `node tools/fixes065.mjs <url> [outDir]`)
+The user, after 0.55: "I quit off for people improvement, I want back my old characters instead of that's characters,
+others all keep same as HD which I have; also I can't see toilets in the map".
+- The people are the old ones again (`worker`, `owner`, as in 0.52) whatever the HD setting says; the machines and
+  buildings stay HD. `hdName` no longer swaps the people, so `worker_hd` and `owner_hd` are never loaded or parsed;
+  `?hdpeople=1` in the address still shows the HD people (the HD people's code is all kept, behind `hdPeopleQ()`),
+  and fixes062, fixes063 and fixes064 now open with it. With the old people every 0.53 fit goes back by itself:
+  name tags (`tagLift` 0), seats (`sitDY` 0), the mess and the smokers' bench at their old sizes, drivers sit (`sit`).
+  Settings: "HD machines (the crate machines, pipe mills, tool press, generators, the workshop, warehouse and canopy)".
+- They walk at the 0.55 pace (a new hand 1.4 m/s, the owner 1.5, a brisk 2.4 at most), their legs turning in the same
+  ratio as in 0.52 (`sp / 2.2` for the crew, `/ 2.72` for the owner): the old people unchanged, only slower. Measured:
+  the old walk has four keys a cycle and the low foot moves forward against the body (a stylised cycle), so no rate
+  plants a foot, forwards or backwards (probed both); the user asked for no more work on the people, so it is left
+  exactly as it was.
+- Toilets: none is placed (WELFARE has been false since the needs loop left the 1973 game, and the old block stood
+  where the timber and the smokers' bench are now). The plan for approval is `plans/toilet_plan.png`
+  (`tools/plan_wc.mjs`): (1, recommended) a lean-to on the workshop's west gable in the alley by the west fence
+  (x -13.0..-12.0, z -8.7..-6.0), two WCs, GENTS and LADIES (the Factories Act 1961 wanted separate conveniences),
+  a basin, a vent pipe, doors facing the fence with 0.9 m clear past them (the alley is the Level 8 back-gate path);
+  (3, alternative) a free-standing block behind the generator (x 3.0..5.6, z -10.8..-8.8). The crew would use it at
+  lunch and before knocking off, so the pace stays. Not built until the user chooses; then an HD model (lean-to,
+  under the 400 KiB cap), its collider, `layout_lint`, the lunch and knock-off visits, a test.
+- Tests: fixes065 (new, 15): HD machines with the old people, the HD files never parsed, old sizes; a new loader
+  1.39 m/s, trained 2.38, the walk rate at the 0.52 ratio; the owner 1.47 m/s (2.28 in the best boots); Settings
+  text; 80 s of Level 2 with nobody over 1.5 m/s; `?hdpeople=1` still the HD people; pictures. Regressions:
+  prologue all (113), fixes062 (18), fixes063 (28), fixes064 (18), fixes044 (20), v2_act1 (45, clean), fixes034
+  (18), fixes038 (6), level8 (23, clean), all pass; the pacing simulator Levels 1-2 in 31 and 29 min (target 30).
 
 ## Build 0.55: people walk; no freeze going in or out; fewer draws (tests: `node tools/fixes064.mjs <url> [outDir] [phone url]`, fixes063)
 The user (two phone videos, Level 2, Samsung Chrome, the phone copy): the people run instead of walking; the frame rate
