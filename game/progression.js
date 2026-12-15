@@ -14,7 +14,7 @@ export const LEVEL_TABLE = [
   { n:4,  act:'I',   title:'Growing Enterprise',      system:'Supervisor zone; forklift',               product:'Second crate line',        goal:55000,     minutes:40, days:4 },
   { n:5,  act:'II',  title:'Regional Manufacturer',   system:'Pay day, weekly accounts, loans',         product:'Second pipe mill, dock 2', goal:120000,    minutes:50, days:5 },
   { n:6,  act:'II',  title:'Industrial Company',      system:'The clerk; tier 2; machine service',      product:'Tier 2 refits',            goal:250000,    minutes:40, days:4 },
-  { n:7,  act:'II',  title:'Major Manufacturer',      system:'The order board',                         product:'Second supervisor zone',   goal:480000,    minutes:50, days:5 },   // Bible $600,000 (VERIFY; 0.55)
+  { n:7,  act:'II',  title:'Major Manufacturer',      system:'The order board',                         product:'Second supervisor zone',   goal:450000,    minutes:50, days:5 },   // Bible $600,000 (VERIFY; 0.55)
   { n:8,  act:'II',  title:'Steel Works',             system:'Rail supplies; storage limits; build zones', product:'Steel beams',           goal:1.5e6,     minutes:50, days:5 },
   { n:9,  act:'III', title:'Assembly Plant',          system:'Two-step recipes; conveyors',             product:'Valves',                   goal:3.5e6,     minutes:50, days:5 },
   { n:10, act:'III', title:'Night Shift',             system:'Shifts and the night shift',              product:'Tier 3 refits',            goal:8e6,       minutes:55, days:5 },
@@ -96,7 +96,7 @@ export const UPGRADES = [
   { id:'ppe',   lv:1, group:'Equipment', kind:'focus',     name:'Operator safety gear', per:'operators lose focus 15% slower',   cost:[90, 220], growth:1.9, icon:'saw',          tiers:[[1, 2], [3, 1], [6, 1], [9, 1], [12, 1]] },
   { id:'meter', lv:1, group:'Equipment', kind:'repair',    name:'Electrician test meters', per:'electrical faults found and fixed 25% faster', cost:[110, 260], growth:1.9, icon:'bolt', tiers:[[1, 2], [4, 1], [8, 1], [11, 1]] },
   { id:'mop',   lv:1, group:'Equipment', kind:'facility',  name:'Cleaning kit',      per:'cleaning 30% faster',                 cost:[60, 160], growth:1.9, icon:'broom',        tiers:[[1, 2], [5, 1], [9, 1]] },
-  { id:'truck2',lv:2, group:'Equipment', kind:'speed',     name:'Loader hand trucks', per:'loaders walk 10% faster loaded',     cost:[180, 420], growth:1.9, icon:'truck',       tiers:[[2, 2], [5, 1], [10, 1]] },
+  { id:'truck2',lv:2, group:'Equipment', kind:'speed',     name:'Loader hand trucks', per:'loaders walk 10% faster loaded, to a brisk walk at most',     cost:[180, 420], growth:1.9, icon:'truck',       tiers:[[2, 2], [5, 1], [10, 1]] },
   { id:'radio', lv:4, group:'Crew',      kind:'zone',      name:'Wider zone',        per:'the supervisor\'s ring 7 m, 8 m, then 10 m across (from 6 m)', cost:[400, 800, 1600], growth:1.9, icon:'people', tiers:[[4, 3], [7, 1], [13, 1]] },
   // site and facilities
   { id:'stack', lv:1, group:'Site',      kind:'capacity',  name:'Bigger pallet',     per:'pallet holds 6 more crates',          cost:[60, 150, 350], growth:1.8, icon:'boxes',  tiers:[[1, 3], [4, 2], [8, 2], [16, 99]] },

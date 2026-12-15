@@ -105,7 +105,7 @@ const DEPTS = [
 // upgrades and equipment are data rows in progression.js; the number of steps open grows with the level
 const GONE = ['wc', 'cooler', 'mop', 'gen', 'ppe', 'meter'];   // welfare, diesel, timber runs, focus and the electrician are not in the Bible's game
 const LATER = { surge:3, tools:3, fuel:3, supply:3 };   // fuel saver and the bigger trolley matter once timber and diesel are bought (level 3)                                              // these belong to the issues system (level 3)
-const GOAL_OF = { 1:3500, 2:10000, 3:35000, 4:55000, 5:120000, 6:250000, 7:480000, 8:1500000 };   // Bible v2.0 6.1 (VERIFY: L1 $4,000 and L7 $600,000 until 0.55, when the crew began to walk)
+const GOAL_OF = { 1:3500, 2:10000, 3:35000, 4:55000, 5:120000, 6:250000, 7:450000, 8:1500000 };   // Bible v2.0 6.1 (VERIFY: L1 $4,000 and L7 $600,000 until 0.55, when the crew began to walk)
 const UPGRADES = PG.UPGRADES.filter(u => !GONE.includes(u.id)).map(u => Object.assign({}, u, LATER[u.id] ? { lv:LATER[u.id] } : {})).map(u => Object.assign(u, u.lv >= 3 && u.lv <= 8 && !u.planned ? { cost:[.02, .04, .08].slice(0, u.cost.length).map(k => Math.round(GOAL_OF[u.lv] * k / 10) * 10) } : {})).map(u => Object.assign({}, u, { desc:`Each step: ${u.per}.` }));
 const upSteps = u => PG.maxSteps(u, S.level);
 const upCost = u => PG.stepCost(u, S.up[u.id] || 0);
@@ -212,10 +212,10 @@ const CHARTER6 = [
   { id:'crates', k:'Output', text:'900 crates shipped in all', need:900, get:s => s.shipped },
   { id:'rep', k:'Standing', text:'Reputation 70%', need:70, get:s => Math.round(s.rep), pct:true },
 ];
-// level 7 charter (Bible v2.0): $600K (VERIFY: $480K since 0.55), 12 off the order board, Hollis Reed a regular, two supervisor zones, 15 on time,
+// level 7 charter (Bible v2.0): $600K (VERIFY: $450K since 0.55), 12 off the order board, Hollis Reed a regular, two supervisor zones, 15 on time,
 // the siding approved, 74%
 const CHARTER7 = [
-  { id:'money', k:'Money', text:'Earn $480,000 at this level', need:480000, get:s => s.earned - s.l7.e0, money:true },   // Bible $600,000 (VERIFY): with the crew at a walk (0.55) the loaders are flat out at Level 7 and the simulator's average player earned $600,000 in 70 min of a 50-min level
+  { id:'money', k:'Money', text:'Earn $450,000 at this level', need:450000, get:s => s.earned - s.l7.e0, money:true },   // Bible $600,000 (VERIFY): with the crew at a walk (0.55) the loaders are flat out at Level 7 and the simulator's average player earned $600,000 in 70 min of a 50-min level ($480,000 in 51-59)
   { id:'board', k:'Output', text:'Deliver 12 orders from the order board', need:12, get:s => s.l7.bDone || 0 },
   { id:'hollis', k:'People', text:'Make Hollis Reed a regular client', need:1, get:s => +!!s.l7.hollis.regular, detail:s => `${s.l7.hollis.streak || 0} of 3 on time in a row` },
   { id:'zones', k:'People', text:'Run two supervisor zones', need:2, get:() => zonesLive(), detail:() => 'Promote a second supervisor and lead them to a post' },
@@ -3334,7 +3334,7 @@ function walk(c, dt){
   if (c.path.cut && c.path.length === 1 && segBlocked(c.o.position.x, c.o.position.z, c.path[0][0], c.path[0][1], .05)) {   // no way through yet (a lorry in the bay, a stopped vehicle): wait here and ask again
     c.play('idle'); if (!(c.cutT > T)) { c.cutT = T + 2; const g = c.path[0]; c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); } return false; }
   const [tx, tz] = c.path[0], dx = tx - c.o.position.x, dz = tz - c.o.position.z, d = Math.hypot(dx, dz);
-  const sp = CREW_V * walkK(crewSpeed(c)) * (c.pushing ? .34 : 1) * (c.stack.length ? .92 * (c.st && c.st.role === 'loader' ? 1 + .1 * S.up.truck2 : 1) : 1), last = c.path.length === 1;   // 0.55: a walk (CREW_V), not a run
+  const sp = Math.min(WALK_MAX, CREW_V * walkK(crewSpeed(c)) * (c.pushing ? .34 : 1) * (c.stack.length ? .92 * (c.st && c.st.role === 'loader' ? 1 + .1 * S.up.truck2 : 1) : 1)), last = c.path.length === 1;   // 0.55: a walk (CREW_V), not a run; the hand trucks too stop at a brisk walk
   // arrival tolerance grows with the step size: at a low frame rate one step (and one crowd push) can be
   // larger than a fixed 6 cm, and the walker would circle the spot for ever (build 0.7: Walt stuck at 8 cm
   // from the saw while the owner stood beside it). The last waypoint snaps so the work spot is exact.
