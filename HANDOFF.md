@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (15 Dec 2026, build 0.54: the HD people walk, run and stand like people)
+# Handover: where Iron Valley stands (15 Dec 2026, build 0.55: the people walk; no freeze going indoors)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,84 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.55: people walk; no freeze going in or out; fewer draws (tests: `node tools/fixes064.mjs <url> [outDir] [phone url]`, fixes063)
+The user (two phone videos, Level 2, Samsung Chrome, the phone copy): the people run instead of walking; the frame rate
+glitches; going into or out of a building freezes or slows. Big bugs.
+- The freeze going in and out, at the root: three's `Material.clone()` drops `onBeforeCompile` and
+  `customProgramCacheKey`, so every copy of a material (a machine's lamp turned red or green, a wall turned see-through)
+  wanted a plain shader of its own, built at load but never drawn; the first time it was drawn the game waited on it
+  (2-6 s in the test browser walking into the workshop, where a lamp on the wall first comes into view). A patch at the
+  top of game.js copies both hooks (the copies also keep the snow now). `warmUploads` then draws the whole scene once at
+  load and behind the level card (hidden parts shown, nothing culled, clipped to one pixel), and once more with the
+  walls' and roofs' see-through copies in, so no texture, buffer or shader is first used in play. The fade is timed
+  (`FADE_S` .35 s, `updateFade(dt)`), not 0.08 a frame (0.8 s at 15 fps). Worst frame in and out: 17 ms.
+- Fewer draws: the sun's shadow box fits the view (`fitShadow`, seen along the sun's rays with casters up to 9 m:
+  34.8 x 22 m, map 1874 x 1183, where it was 38 x 38 m at 2048 x 2048; the same texel size, snapped, no shimmer; the opening
+  film keeps the square, `shadowSquare`); every person's skinned parts are culled by one sphere round the body in any pose
+  (they were never culled, so everyone on the site was drawn twice a frame, seen or not). About 607 -> 460 draws a frame
+  in the Level 2 test view.
+- `?fps=1` shows the frame meter on the phone copy too (frames a second, slowest frame, hitches, draws, triangles).
+  Ask the user to open the phone copy with `?fps=1` and send the numbers.
+- Walking (`CREW_V` 1.4 m/s, `OWNER_V` 1.5, `WALK_MAX` 2.4): the crew walk at 1.4 m/s; training speeds the work as
+  before (`crewSpeed`) but the feet only up to a brisk walk (`walkK`: half the extra rate, at most 2.4 m/s); the owner
+  walks at 1.5 m/s, the boots (+12% a step) and the walking skill (+10%) to 2.4 at most; the hand trucks too stop at
+  2.4. In 0.54 the owner ran at 3.4 m/s (7.1 with the boots) and a trained crew at up to 5.7.
+- The clips (`gait_hd.py`): the walk 1.4 m/s, 32 frames at 30 fps (112 steps a minute, a 1.49 m stride), upright, heel strike to toe-off, stance
+  62%; the run is gone, a brisk walk in its place (1.95 m/s, 26 frames: 138 steps a minute; stance 15/26 so toe-off falls on a frame: off a
+  frame the toe slipped 1.3 m/s); `carry2` the brisk walk with a load. Toes slip at most 0.07 m/s, no scuffs. 14 clips;
+  worker_hd 378.0 KiB, owner_hd 250.1 KiB. `gaitTick` turns a walk brisk only when the pace stays over 1.72 m/s for
+  0.3 s (back under 1.58): the crowd's push between two people made one-frame spikes.
+- Pacing: at a walk the yard ships less, and Levels 3-8 ran long. `SIMSTATES=1 node tools/sim.mjs ...` now prints where
+  each role's time goes (walking or not, by state). What it showed and what changed:
+  - Level 6 from a cold start (`sim.mjs url out 6 6`) never finishes, in 0.54 too (680 of 900 crates in 88 min): its
+    "900 crates shipped in all" counts from Level 1. Judge Levels 5-8 on full chains only.
+  - The saws starved: loaders carried the supplier's planks 33 m from goods-in to the stock room four to six at a time.
+    Now a loader takes a trolley from the bay for it (`CART_PLANKS` 12, flat on the deck, three across), and three
+    loaders work the supplier's lorry once there are four (two before).
+  - Level 1 loader trolley carries six crates (it was four).
+  - Level 7's five loaders (the Bible's cap) are flat out (82% of their time walking): steel coils one at a time, and a
+    coil fills a trolley's deck, so no trolley helps there.
+  - Hand trucks (`truck2`, +10% a step loaded) stop at the brisk walk too (a trained loader with both reached 2.65 m/s).
+  - Goals (Bible VERIFY values, each commented where it lives, and in `GOAL_OF`, which also scales the login and chalk
+    bonuses): Level 1 $3,500 (Bible $4,000), Level 7 $400,000 (Bible $600,000: about $8,200 a minute at a walk, $480,000
+    took 51-59 min and $450,000 56-64), Level 8 $1,400,000 (Bible $1.5M: a works that walks comes to Level 8 poorer; 55-59
+    min). Level 3 stays at $35,000, Level 4's forklift at 100, Level 6 at 900 crates.
+- Lunch: a second of play is a minute on the clock, so at a walk the mess is 10-20 clock minutes from the far posts and
+  the crew arrived at 12:15-12:18 and the smokers never got out. Each one now sets off in time to sit down at the
+  whistle (`lunchSoon`, `lunchLead`: the straight distance to the mess, +30% for the way round, at 1.4 m/s, at most 12 min) and keeps going once started;
+  the half hour away is the same, earlier. Gus too.
+- Measured: two full L1-8 chains of the final build (`SIMSTATES=1 node tools/sim.mjs <url> <out>`), game minutes, with a
+  0.54 chain beside them:
+
+  | Level | Target (±20%) | 0.54 | 0.55 chain 1 | 0.55 chain 2 |
+  |---|---|---|---|---|
+  | 1 | 30 (24-36) | 32 | 31 | 32 |
+  | 2 | 30 (24-36) | 25 | 28 | 30 |
+  | 3 | 40 (32-48) | 36 | 39 | 40 |
+  | 4 | 40 (32-48) | 37 | 45 | 43 |
+  | 5 | 50 (40-60) | 47 | 47 | 49 |
+  | 6 | 40 (32-48) | 42 | 43 | 40 |
+  | 7 | 50 (40-60) | 56 | 55 | 60 |
+  | 8 | 50 (40-60) | 51 | **66** | 47 |
+
+  Chain 1's Level 8 waited on its beams (150 shipped at min 62; 43-51 in the eight other chains, 0.54's at 48): beams
+  leave by train, up to twenty a wagon, and one late train is ten minutes; nothing in 0.55 touches the furnace, the beams
+  or the trains. Level 1 took 40 min once in nine runs at $3,500 (both lines late, the time spent as in the others: the orders'
+  luck); the others 30-33.
+- Tests: fixes064 (new, 18): warm at load; in and out of the workshop twice with GL hooked (no program first used, no GL
+  call over 50 ms, nothing new uploaded); the fade at 10 fps; the shadow box; people culled; a new loader 1.38 m/s, a
+  trained one brisk at 2.36; the owner 1.47, in the best boots with the skill 2.28; 80 s of Level 2 nobody over 1.55 m/s
+  over a second; the phone copy's `?fps=1` meter. fixes063 (28) now expects the walk and the brisk walk (no run);
+  fixes062 (18) fourteen clips; fixes044 (20) starts at 11:46 so the crew can set off; v2_act1 (45), level7 (24) and
+  level8 (23) check the new goals.
+- Regressions on the final build: prologue all (113), fixes062 (18), fixes063 (28), fixes064 (18), fixes034 (18),
+  fixes038 (6), all pass; during the build, after the last change each touched: fixes044 (20), v2_act1 (45, clean),
+  level7 (24, clean), level8 (23, clean); check_bundle every MUST (SHOULDs: game.js 872 KiB, three.js 565 KiB); the lint
+  in package.mjs clean. No placement changed, so layout_lint was not needed.
+- Not changed: the HD on/off switch in Settings (the user asked why it is there; the question whether to remove it is
+  open). The simulator moves the owner by hand, so it does not feel the owner's slower walk: a real player at Levels 1-2,
+  where the owner works, will take longer than the table says.
 
 ## Build 0.54: the HD people walk, run and stand properly; no hitch going indoors (test: `node tools/fixes063.mjs <url> [outDir]`)
 The user: the people did not walk or run smoothly, were not fully on the ground, and the game stuck a little going
