@@ -64,6 +64,10 @@ into a building.
   cheer and sit; soles planted (a path, a passer-by, a woman, the owner running, a crate carried, the owner on a route
   moved by the game's own step); full stick runs, the phase kept into the run, a route walks at its pace, against a wall he stands,
   footsteps; `?hd=0` as before. fixes062 now expects 13 clips; fixes034 reads the footstep phases from `footAt`.
+- Regressions: fixes063 (28), fixes062, fixes034, fixes044 (21) and fixes038 (7) pass; check_bundle passes every MUST
+  (the two size SHOULDs as before). prologue.mjs `all` alone: play (all 9 scenes, first crate 16.1 s after the film,
+  replay) and skips 0-6 passed, then it lost its tab in the scene 7 skip run, as in 0.48 and 0.52; skips 7 and 8 and the
+  old-game checks passed alone (`tools/_probe_pro8.mjs late`).
 
 ## Build 0.53: HD people (test: `node tools/fixes062.mjs <url> [outDir]`)
 - `blender/assets/people_hd.py` (the rig, the clips, the bodies, the clothes), `worker_hd.py`, `owner_hd.py` ->
