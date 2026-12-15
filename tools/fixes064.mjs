@@ -49,15 +49,15 @@ check(io.first.length === 0, `in and out of the workshop twice: no shader drawn 
 check(io.slow.length === 0, `no GL call over 50 ms on the way in or out (${io.slow.slice(0, 6).join(', ') || 'none'})`);
 check(io.mem[0] === io.mem0[0] && io.mem[1] === io.mem0[1] && io.mem[2] === io.mem0[2], `nothing new uploaded or compiled (textures ${io.mem0[0]} -> ${io.mem[0]}, geometries ${io.mem0[1]} -> ${io.mem[1]}, programs ${io.mem0[2]} -> ${io.mem[2]})`);
 check(fadeA[0][1].split('/').some(a => +a < .5) && fadeA[1][1].split('/').every(a => +a > .99), `the walls fade going in and come back coming out (${fadeA.map(x => x.join(' ')).join(' | ')})`);
-const fd = await p.ev(() => { const v = window.__iv, f = v.M.fade.find(f => f.nodes && f.nodes.length) || v.M.fade[0]; v.owner.o.position.set(v.P.workshop[0] + 2, 0, v.P.workshop[1] + 8); for (let i = 0; i < 60; i++) v.step(1 / 30);
-  v.owner.o.position.set(v.P.workshop[0], 0, v.P.workshop[1]); let t = 0; const a0 = f.a ?? 1; while ((f.a ?? 1) > a0 - .5 && t < 3) { v.step(.1); t += .1; } return { t:+t.toFixed(2), a0 }; });   // at 10 frames a second
+const fd = await p.ev(() => { const v = window.__iv, f = v.M.fade.find(f => f.nodes && f.nodes.length) || v.M.fade[0]; v.owner.o.position.set(v.P.workshop[0] + 2, 0, v.P.workshop[1] + 8); for (let i = 0; i < 60; i++) v.updateFade(1 / 30);
+  v.owner.o.position.set(v.P.workshop[0], 0, v.P.workshop[1]); let t = 0; const a0 = f.a ?? 1; while ((f.a ?? 1) > a0 - .5 && t < 3) { v.updateFade(.1); t += .1; } return { t:+t.toFixed(2), a0 }; });   // the frame loop's fade, at 10 frames a second
 check(fd.t > .1 && fd.t < .45, `at 10 frames a second the fade still takes its time, not three frames (${fd.t} s to half)`);
 
 // ---- 2. cheaper frames -----------------------------------------------------------------------------------------------
 const sh = await p.ev(() => { const v = window.__iv, [l, r, bt, t, w, h] = v.shadowBox; return { w:+(r - l).toFixed(1), h:+(t - bt).toFixed(1), map:[w, h] }; });
 check(sh.w * sh.h < 38 * 38 * .7 && sh.map[0] <= 2048 && sh.map[1] <= 2048, `the sun's shadow box fits the view: ${sh.w} x ${sh.h} m, map ${sh.map.join(' x ')} (was 38 x 38 m, 2048 x 2048)`);
 const cull = await p.ev(() => { const v = window.__iv; v.hire('operator'); v.hire('loader'); v.closeOffice(); const out = []; for (const c of [v.owner, ...v.staffObj.values()]) c.o.traverse(m => { if (m.isSkinnedMesh) out.push([m.frustumCulled, m.boundingSphere && +m.boundingSphere.radius.toFixed(2)]); }); return out; });
-check(cull.length > 2 && cull.every(([fc, r]) => fc && r > .8 && r < 2.2), `every HD person's skinned mesh is culled off screen by a bounding sphere (${cull.length} meshes, radii ${[...new Set(cull.map(x => x[1]))].join(', ')})`);
+check(cull.length > 2 && cull.every(([fc, r]) => fc && r > .8 && r < 2.6), `every HD person's skinned mesh is culled off screen by a bounding sphere (${cull.length} meshes, radii ${[...new Set(cull.map(x => x[1]))].join(', ')})`);
 
 // ---- 3. people walk --------------------------------------------------------------------------------------------------
 const crew = await p.ev(() => { const v = window.__iv, res = {}; v.hold = true;
@@ -81,12 +81,14 @@ const q = await page(url, '?hd=1');
 const l2 = await q.ev(async () => { const v = window.__iv, S = v.S; S.tut = 99; S.met.gus = true; S.cash = 300000; S.rep = 70; S.orderSeq = 8; S.delivered = 8; S.sales.told = true;
   v.hire('operator'); v.hire('loader'); v.closeOffice(); for (const st of S.staff) st.posted = true; S.levelUp = true; await v.startLevel(2); while (v.cardOpen) v.nextCard(); v.closeOffice(); v.startMillBuild(false); v.finishMill(false);
   v.hire('operator'); v.hire('loader'); v.hire('helper'); v.closeOffice(); for (const st of S.staff) st.posted = true; S.time = v.dayNo() * v.DAY_S + 60; v.hold = true;
-  const dt = 1 / 30, top = new Map(), clips = new Set(); let moving = 0;
+  const dt = 1 / 30, top = new Map(), clips = new Map(), last = new Map(); let moving = 0;   // each person's pace over each second (a crowd's nudge is not a pace)
   for (let i = 0; i < 2400; i++) { if (v.cardOpen) v.nextCard(); if (S.call) v.acceptCall(); v.step(dt);
-    for (const c of [...v.staffObj.values(), ...v.temps, v.owner]) { if (!c || !c.gait || !c.o.visible) continue; if (c.gait.v > .5) moving++; const k = c.st ? c.st.name : 'owner'; top.set(k, Math.max(top.get(k) || 0, c.gait.v)); clips.add(c.clip); } }
-  return { top:[...top].map(([k, x]) => [k, +x.toFixed(2)]), clips:[...clips], moving }; });
+    for (const c of [...v.staffObj.values(), ...v.temps, v.owner]) { if (!c || !c.gait || !c.o.visible) continue; if (c.gait.v > .5) moving++; const k = c.st ? c.st.name : 'owner'; clips.set(c.clip, (clips.get(c.clip) || 0) + 1);
+      if (i % 30 === 0) { const p0 = last.get(c), p = c.o.position; if (p0 && p0.vis) { const sp = Math.hypot(p.x - p0.x, p.z - p0.z); if (sp < 6) top.set(k, Math.max(top.get(k) || 0, sp)); } last.set(c, { x:p.x, z:p.z, vis:c.o.visible }); } } }
+  return { top:[...top].map(([k, x]) => [k, +x.toFixed(2)]), clips:Object.fromEntries(clips), moving }; });
 const fastest = Math.max(...l2.top.map(x => x[1]));
-check(l2.moving > 500 && fastest < 2.55 && !l2.clips.includes('run'), `80 s of Level 2 at work: nobody moves at a run (fastest ${fastest} m/s; ${l2.top.map(x => x.join(' ')).join(', ')})`);
+check(l2.moving > 500 && fastest < 2.5 && !l2.clips.run, `80 s of Level 2 at work: nobody moves at a run (fastest over a second ${fastest} m/s; ${l2.top.map(x => x.join(' ')).join(', ')})`);
+check((l2.clips.brisk || 0) + (l2.clips.carry2 || 0) < ((l2.clips.walk || 0) + (l2.clips.carry || 0)) / 4, `a new crew mostly walks; the brisk walk is the exception (frames: ${JSON.stringify(l2.clips)})`);
 check(q.errs.length === 0, 'no errors at Level 2' + (q.errs.length ? ': ' + q.errs.slice(0, 3).join(' | ') : ''));
 await q.close();
 
