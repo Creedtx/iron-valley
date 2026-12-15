@@ -8,13 +8,13 @@
 export const LEVEL_TABLE = [
   null,
   // Bible v2.0 6.1 and 6.2: dates, target minutes and cash goals (VERIFY in the simulator, within 20%)
-  { n:1,  act:'I',   title:'Inherited Workshop',      system:'Assign a worker; the first order',        product:'Wooden crates',            goal:4000,      minutes:30, days:3 },
+  { n:1,  act:'I',   title:'Inherited Workshop',      system:'Assign a worker; the first order',        product:'Wooden crates',            goal:3500,      minutes:30, days:3 },   // Bible $4,000 (VERIFY; 0.55)
   { n:2,  act:'I',   title:'Reopened Factory',        system:'Loaders, the lorry, the power limit',     product:'Steel pipes',              goal:10000,     minutes:30, days:3 },
   { n:3,  act:'I',   title:'Local Manufacturer',      system:'Issues and repairs; supplies; mains',     product:'Basic tools',              goal:35000,     minutes:40, days:4 },
   { n:4,  act:'I',   title:'Growing Enterprise',      system:'Supervisor zone; forklift',               product:'Second crate line',        goal:55000,     minutes:40, days:4 },
   { n:5,  act:'II',  title:'Regional Manufacturer',   system:'Pay day, weekly accounts, loans',         product:'Second pipe mill, dock 2', goal:120000,    minutes:50, days:5 },
   { n:6,  act:'II',  title:'Industrial Company',      system:'The clerk; tier 2; machine service',      product:'Tier 2 refits',            goal:250000,    minutes:40, days:4 },
-  { n:7,  act:'II',  title:'Major Manufacturer',      system:'The order board',                         product:'Second supervisor zone',   goal:600000,    minutes:50, days:5 },
+  { n:7,  act:'II',  title:'Major Manufacturer',      system:'The order board',                         product:'Second supervisor zone',   goal:480000,    minutes:50, days:5 },   // Bible $600,000 (VERIFY; 0.55)
   { n:8,  act:'II',  title:'Steel Works',             system:'Rail supplies; storage limits; build zones', product:'Steel beams',           goal:1.5e6,     minutes:50, days:5 },
   { n:9,  act:'III', title:'Assembly Plant',          system:'Two-step recipes; conveyors',             product:'Valves',                   goal:3.5e6,     minutes:50, days:5 },
   { n:10, act:'III', title:'Night Shift',             system:'Shifts and the night shift',              product:'Tier 3 refits',            goal:8e6,       minutes:55, days:5 },

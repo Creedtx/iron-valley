@@ -32,7 +32,7 @@ await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); c
 
 
 check(await ev(() => window.__iv.S.level === 7 && window.__iv.dateOf(window.__iv.calDay()) === 'Monday 7 October 1974'), 'Level 7 opens on Monday 7 October 1974');
-check(await ev(() => { const c = window.__iv.charter(); return c.length === 7 && c[0].need === 600000 && ['board', 'hollis', 'zones', 'ontime', 'siding', 'rep'].every(id => c.some(x => x.id === id)); }), 'the v2.0 charter: $600K, 12 off the board, Hollis regular, 2 zones, 15 on time, siding, 74%');
+check(await ev(() => { const c = window.__iv.charter(); return c.length === 7 && c[0].need === 480000 && ['board', 'hollis', 'zones', 'ontime', 'siding', 'rep'].every(id => c.some(x => x.id === id)); }), 'the v2.0 charter: $480K (Bible $600K VERIFY), 12 off the board, Hollis regular, 2 zones, 15 on time, siding, 74%');
 await ev(() => { window.__noauto = true; }); await run(12);
 check(await ev(() => window.__iv.S.l7.board.length === 3 && window.__iv.S.l7.board.every(c => c.est !== undefined && c.hrs > 0 && c.pay > 0)), 'three cards pinned on the order board, each with pay, estimated profit and machine hours');
 check(await ev(() => window.__iv.M.boardCards.filter(m => m.visible).length === 3), 'the cards are pinned on the office wall');

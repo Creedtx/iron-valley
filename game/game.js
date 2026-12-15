@@ -105,7 +105,7 @@ const DEPTS = [
 // upgrades and equipment are data rows in progression.js; the number of steps open grows with the level
 const GONE = ['wc', 'cooler', 'mop', 'gen', 'ppe', 'meter'];   // welfare, diesel, timber runs, focus and the electrician are not in the Bible's game
 const LATER = { surge:3, tools:3, fuel:3, supply:3 };   // fuel saver and the bigger trolley matter once timber and diesel are bought (level 3)                                              // these belong to the issues system (level 3)
-const GOAL_OF = { 1:4000, 2:10000, 3:35000, 4:55000, 5:120000, 6:250000, 7:600000, 8:1500000 };   // Bible v2.0 6.1
+const GOAL_OF = { 1:3500, 2:10000, 3:35000, 4:55000, 5:120000, 6:250000, 7:480000, 8:1500000 };   // Bible v2.0 6.1 (VERIFY: L1 $4,000 and L7 $600,000 until 0.55, when the crew began to walk)
 const UPGRADES = PG.UPGRADES.filter(u => !GONE.includes(u.id)).map(u => Object.assign({}, u, LATER[u.id] ? { lv:LATER[u.id] } : {})).map(u => Object.assign(u, u.lv >= 3 && u.lv <= 8 && !u.planned ? { cost:[.02, .04, .08].slice(0, u.cost.length).map(k => Math.round(GOAL_OF[u.lv] * k / 10) * 10) } : {})).map(u => Object.assign({}, u, { desc:`Each step: ${u.per}.` }));
 const upSteps = u => PG.maxSteps(u, S.level);
 const upCost = u => PG.stepCost(u, S.up[u.id] || 0);
@@ -150,7 +150,7 @@ const PADS = [
 // does not count); a ticked line stays ticked; each line has its own id, so two lines of one kind never share a tick.
 const posted = role => S.staff.filter(x => x.role === role && x.posted !== false).length;
 const CHARTER = [
-  { id:'money', k:'Money', text:'Earn $4,000', need:4000, get:s => s.earned, money:true },
+  { id:'money', k:'Money', text:'Earn $3,500', need:3500, get:s => s.earned, money:true },   // Bible $4,000 (VERIFY): with the crew at a walk (0.55) the simulator's average player took 35-37 min of a 30-min level to earn it
   { id:'tut', k:'Output', text:'Deliver the 4 first orders', need:4, get:s => Math.min(4, s.delivered) },
   { id:'crates', k:'Output', text:'Ship 200 crates', need:200, get:s => s.shipped },
   { id:'crew', k:'People', text:'Post an operator and a loader', need:2, get:() => +(posted('operator') > 0) + +(posted('loader') > 0) },
@@ -212,10 +212,10 @@ const CHARTER6 = [
   { id:'crates', k:'Output', text:'900 crates shipped in all', need:900, get:s => s.shipped },
   { id:'rep', k:'Standing', text:'Reputation 70%', need:70, get:s => Math.round(s.rep), pct:true },
 ];
-// level 7 charter (Bible v2.0): $600K, 12 off the order board, Hollis Reed a regular, two supervisor zones, 15 on time,
+// level 7 charter (Bible v2.0): $600K (VERIFY: $480K since 0.55), 12 off the order board, Hollis Reed a regular, two supervisor zones, 15 on time,
 // the siding approved, 74%
 const CHARTER7 = [
-  { id:'money', k:'Money', text:'Earn $600,000 at this level', need:600000, get:s => s.earned - s.l7.e0, money:true },
+  { id:'money', k:'Money', text:'Earn $480,000 at this level', need:480000, get:s => s.earned - s.l7.e0, money:true },   // Bible $600,000 (VERIFY): with the crew at a walk (0.55) the loaders are flat out at Level 7 and the simulator's average player earned $600,000 in 70 min of a 50-min level
   { id:'board', k:'Output', text:'Deliver 12 orders from the order board', need:12, get:s => s.l7.bDone || 0 },
   { id:'hollis', k:'People', text:'Make Hollis Reed a regular client', need:1, get:s => +!!s.l7.hollis.regular, detail:s => `${s.l7.hollis.streak || 0} of 3 on time in a row` },
   { id:'zones', k:'People', text:'Run two supervisor zones', need:2, get:() => zonesLive(), detail:() => 'Promote a second supervisor and lead them to a post' },
