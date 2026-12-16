@@ -4,12 +4,13 @@
 | pipe_machine | 35.5 KiB | 150 KiB | 2080 | 9 | 0 | OK |
 | tool_press | 42.3 KiB | 150 KiB | 2316 | 10 | 0 | OK |
 | generator | 36.8 KiB | 150 KiB | 1960 | 9 | 0 | OK |
+| wc_hd | 114.8 KiB | 200 KiB | 2557 | 5 | 0 | OK |
 | truck | 96.1 KiB | 220 KiB | 6160 | 28 | 0 | OK |
 | props | 28.7 KiB | 60 KiB | 1508 | 8 | 0 | OK |
 | env | 251.8 KiB | 260 KiB | 11974 | 76 | 0 | OK |
 | site | 328.7 KiB | 390 KiB | 21296 | 40 | 0 | OK |
 | yard | 93.5 KiB | 200 KiB | 6680 | 13 | 0 | OK |
-| facilities | 45.6 KiB | 110 KiB | 2044 | 18 | 0 | OK |
+| facilities | 23.3 KiB | 60 KiB | 1216 | 7 | 0 | OK |
 | level2 | 59.7 KiB | 140 KiB | 3524 | 14 | 0 | OK |
 | level3 | 27.0 KiB | 90 KiB | 1076 | 9 | 0 | OK |
 | level4 | 96.8 KiB | 170 KiB | 6754 | 19 | 0 | OK |
@@ -19,4 +20,4 @@
 | worker_hd | 378.0 KiB | 400 KiB | 19320 | 13 | 14 | OK |
 | owner_hd | 250.1 KiB | 400 KiB | 9178 | 2 | 14 | OK |
 
-Total: 2195.1 KiB (level 1 first download target: under 5 MiB including code)
+Total: 2287.6 KiB (level 1 first download target: under 5 MiB including code)

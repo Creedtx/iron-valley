@@ -157,6 +157,49 @@
       "ok": true
     },
     {
+      "bytes": 117552,
+      "kib": 114.8,
+      "triangles": 2557,
+      "vertices": 4277,
+      "draw_calls": 5,
+      "materials": 2,
+      "nodes": [
+        "wc_door_1",
+        "wc_door_2",
+        "wc_hd_body",
+        "wc_lamp",
+        "wc_roof",
+        "wc_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 187.5,
+      "validator": {
+        "errors": 0,
+        "warnings": 4
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 41.2
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 30.6
+        }
+      ],
+      "name": "wc_hd",
+      "kind": "building",
+      "budget_kib": 200,
+      "seconds": 533.8,
+      "renders": [
+        "renders/wc_hd.png"
+      ],
+      "ok": true
+    },
+    {
       "bytes": 98432,
       "kib": 96.1,
       "triangles": 6160,
@@ -480,44 +523,31 @@
       "ok": true
     },
     {
-      "bytes": 46692,
-      "kib": 45.6,
-      "triangles": 2044,
-      "vertices": 3111,
-      "draw_calls": 18,
+      "bytes": 23896,
+      "kib": 23.3,
+      "triangles": 1216,
+      "vertices": 2010,
+      "draw_calls": 7,
       "materials": 3,
       "nodes": [
-        "fac_bottle_mesh",
-        "fac_bottle",
-        "fac_bottle_rack_mesh",
-        "fac_bottle_rack",
-        "fac_mop_bucket_mesh",
-        "fac_mop_bucket",
-        "door_1",
-        "door_2",
-        "fac_toilet_block_mesh",
-        "occ_1",
-        "occ_2",
-        "fac_toilet_block",
-        "cooler_bottle",
-        "cooler_water",
-        "fac_water_cooler_mesh",
-        "fac_water_cooler",
-        "fac_wet_sign_mesh",
-        "fac_wet_sign",
+        "fac_wc_leanto_mesh",
+        "wc_door_1",
+        "wc_door_2",
+        "wc_lamp",
+        "fac_wc_leanto",
         "facilities"
       ],
       "animations": [],
       "images": 0,
-      "raw_kib": 124.0,
+      "raw_kib": 76.1,
       "validator": {
         "errors": 0,
         "warnings": 0
       },
       "name": "facilities",
       "kind": "props",
-      "budget_kib": 110,
-      "seconds": 21.6,
+      "budget_kib": 60,
+      "seconds": 18.2,
       "renders": [
         "renders/facilities.png"
       ],
@@ -936,5 +966,5 @@
       "ok": true
     }
   ],
-  "total_kib": 2195.1
+  "total_kib": 2287.6
 }
