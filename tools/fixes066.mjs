@@ -9,7 +9,8 @@
 //  4. A queue: three men at once: one in, the others a spot apart along the fence, all through in turn.
 //  5. Held on: ten minutes before dinner nobody sets off unless desperate.
 //  6. Tiredness: below 40% slower at work and on foot; worn out, a breather; back to work at 60%.
-//  7. A whole Level 1 day with a crew: trips each, the share of the shift they cost, tea at dinner, nobody stuck.
+//  7. A whole Level 1 day with a crew (from a real morning: the clock waits at the whistle until a day has closed): trips
+//     each, the share of the shift they cost, tea at dinner, nobody stuck; worn down to 30% before dinner, dinner gives 35 back.
 //  8. HD off: the simpler lean-to, the same doors, plates and colliders; and back. The office and the cards. Pictures.
 //   node tools/fixes066.mjs <url of game/index.html> [outDir]
 import puppeteer from 'puppeteer-core';
@@ -141,7 +142,7 @@ check(avg < 9 && Math.max(...away) < 13, `the trips cost ${avg.toFixed(1)}% of t
 check(s7.rec.every(r => r.max < 40), `nobody stuck on a trip (longest ${Math.max(...s7.rec.map(r => r.max))} min)`);
 check(s7.tea === s7.n, `tea with dinner for all ${s7.n} (${s7.tea}); WC trips from the mess ${s7.lunchWC}; the day: ${s7.day}`);
 check(s7.rec.every(r => r.dinner != null && r.dinner >= 30), `worn down to 30% by dinner, dinner gives energy back (${s7.rec.map(r => `${r.k} +${r.dinner} at ${r.eatAt}`).join(', ')})`);
-console.log(`  the day from ${s7.from} min for ${s7.ran} min; energy by 285 min (of work): ` + s7.rec.map(r => `${r.k} ${r.e285}%`).join(', ') + '; lows ' + s7.rec.map(r => `${r.low}%`).join(', '));
+console.log(`  the day from ${s7.from} min for ${s7.ran} min; energy at 285 min: ` + s7.rec.map(r => `${r.k} ${r.e285}%`).join(', ') + '; lows ' + s7.rec.map(r => `${r.low}%`).join(', '));
 
 // ---- Level 2: more hands ---------------------------------------------------------------------------------------------------
 const nL2 = await p.ev(async () => { const v = window.__iv, S = v.S; S.tut = 99; S.met.gus = true; S.cash = 300000; S.rep = 70; S.orderSeq = 8; S.delivered = 8; S.sales.told = true;

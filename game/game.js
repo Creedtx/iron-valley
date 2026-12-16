@@ -2338,9 +2338,11 @@ function canPause(c, urgent, cartOk){
   if (r === 'foreman') return !['brief', 'toBrief'].includes(s);
   return ['home', 'idle', 'toHome'].includes(s);
 }
-// working (not waiting at a stopped machine, not sitting at home, not stood about)
+// how hard they are working: 1 at it; .5 an operator minding his machine while it stands (between pieces, waiting on planks
+// or for the pallet to be cleared: on his feet, no rest; counted as rest at first, operators ended every day fresh);
+// 0 sat at home or stood about
 function workingHard(c){ const s = c.state, r = c.st.role;
-  if (r === 'operator') return (s === 'work' && opsOf(c).running(c)) || s === 'cleaning';
+  if (r === 'operator') return s === 'cleaning' || (s === 'work' && opsOf(c).running(c)) ? 1 : s === 'work' ? .5 : 0;
   if (r === 'mechanic') return ['fixing', 'service', 'toJob', 'toService'].includes(s);
   return !((c.idleT || 0) > 0 || ['home', 'idle', 'waiting', 'bay', 'patrolWait', 'talking'].includes(s)); }
 // what wears them down: the work (harder in the heat); waiting gives some back. Thirst and the bladder run all day.
@@ -2348,7 +2350,7 @@ function needsTick(c, dt){
   const st = c.st, busy = workingHard(c);
   st.thirst = Math.max(0, st.thirst - dt * 100 / NEED.thirstMins * heatK() * needK(st) * (busy ? 1 : .85));
   st.bladder = Math.max(0, st.bladder - dt * 100 / NEED.bladderMins * needK(st));
-  if (busy) st.energy = Math.max(0, st.energy - dt * 100 / NEED.energyMins * NEED_ROLES[st.role] * (heatOn() ? 1.25 : 1));
+  if (busy) st.energy = Math.max(0, st.energy - dt * 100 / NEED.energyMins * NEED_ROLES[st.role] * (heatOn() ? 1.25 : 1) * busy);
   else st.energy = Math.min(100, st.energy + dt * 100 / NEED.restMins);
 }
 function updateNeeds(c, dt){
