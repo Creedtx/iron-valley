@@ -29,13 +29,14 @@ await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); c
   for (const st of S.staff) st.posted = true; S.levelUp = true; await v.startLevel(5); while (v.cardOpen) v.nextCard(); v.closeOffice(); });
 check(await ev(() => window.__iv.S.level === 5 && window.__iv.dateOf(window.__iv.calDay()) === 'Monday 14 January 1974'), 'Level 5 opens on Monday 14 January 1974');
 check(await ev(() => { const c = window.__iv.charter(); return c.length === 7 && c[0].need === 120000 && ['mill2', 'dock2', 'pairs', 'accounts', 'farewell', 'rep'].every(id => c.some(x => x.id === id)); }), 'the v2.0 charter: $120K, mill 2, dock 2, two the same day x5, accounts, farewell, 68%');
-check(await ev(() => !window.__iv.M.officeBlock && !!window.__iv.M.zebra && !!window.__iv.M.dock2 && window.__iv.S.l5.wing === 1 && !!window.__iv.M.wingScaffold), 'no office block across the road: scaffolding up on the works office for its upper floor; the zebra and dock 2 on the approved spots');
+check(await ev(() => !window.__iv.M.officeBlock && !!window.__iv.M.zebra && !window.__iv.M.dock2 && window.__iv.COLKEYS().includes('cornerN') && window.__iv.S.l5.wing === 1 && !!window.__iv.M.wingScaffold), 'no office block across the road: scaffolding up on the works office for its upper floor; the zebra on its spot; no dock 2 on Ada\'s plot until it is bought (0.58)');
 // walkers keep to the zebra
 check(await ev(() => { const v = window.__iv, path = v.findPath(2, 10, 2.0, 20.6); let x = 2, z = 10, ok = true; for (const q of path) { const n = Math.ceil(Math.hypot(q[0] - x, q[1] - z) / .2); for (let i = 1; i <= n; i++) { const px = x + (q[0] - x) * i / n, pz = z + (q[1] - z) * i / n; if (pz > 14.3 && pz < 18.1 && !(px > 4.1 && px < 5.9) && !(px > 13.6 && px < 15.3)) ok = false; } x = q[0]; z = q[1]; } return ok && path.length > 1; }), 'the way across Mill Road is on a zebra');
 await run(150); check(await ev(() => window.__iv.S.wx.lying > .3), 'heavy snow on Monday lies on the ground');
 // Tuesday: Ada's plot, the second pipe mill
 await ev(() => { const v = window.__iv, S = v.S; S.plots.shop = { st:3 }; v.finishPlot('shop', false); v.startMill2Build(false); v.finishMill2(false); v.hire('operator'); v.hire('loader'); v.hire('helper'); v.closeOffice(); for (const st of S.staff) st.posted = true; S.coils = 8; v.syncCoilBay(); S.l5.coil2 = 2; S.l5.rack2 = 10; });
 check(await ev(() => window.__iv.mill2Ready()), 'the second pipe mill is installed on Ada\'s corner plot');
+check(await ev(() => !!window.__iv.M.dock2 && !window.__iv.COLKEYS().includes('cornerN') && window.__iv.COLKEYS().includes('c5n1')), 'buying Ada\'s plot fences it into the works with dock 2 on it');
 await run(80, '(S.l5.made2 || 0) > 0'); check(await ev(() => (window.__iv.S.l5.made2 || 0) > 0), 'the second mill makes pipes');
 // dock 2: a pipe order, the white lorry, loaders up the ramp, signed
 await ev(() => { const v = window.__iv; v.S.call = v.dock2Spec(); v.acceptCall2(v.S.call); v.S.call = null; });
