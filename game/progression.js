@@ -160,10 +160,12 @@ export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII',
 export const econ = level => ({ qty:level <= 2 ? 1 : level === 3 ? 1.25 : Math.min(2.6, 1 + .4 * (level - 1)), price:level <= 2 ? 1 : level <= 5 ? Math.pow(1.1, level - 2) : level <= 8 ? [3.0, 3.0, 4.5][level - 6] : 4.5 * Math.pow(1.1, level - 8) });   // Act II pays industrial prices: 3.0, 3.0, 4.5 at Levels 6-8 (simulator)
 
 // ---------------------------------------------------------------- facilities: what the crew needs
-// welfare (0.57, decision D-11): clock minutes (a second of play). Full to empty: thirst in 5.5 h of work (x1.5 in a heat
-// wave, x1.15 summer, x.9 winter; x.85 when stood waiting), the bladder in 8 h, energy in 5 h of work at an operator's
-// rate (loaders x1.3, supervisors x.6); it comes back in 4 h of waiting. A trip starts below urgent / urgentWC (held in
-// the last 20 min before dinner and the whistle unless under desperate); topUp: seen to on the same trip. A breather sits
-// (sitMins to full) or stands (standMins) to `breather`. lunchWC: after dinner if the bladder is under it.
-export const NEEDS = { thirstMins:330, bladderMins:480, urgent:30, urgentWC:25, desperate:8, topUp:60, lunchWC:70, drinkBladder:12,
-  drinkMins:1.5, washMins:1.2, wcMins:3, energyMins:300, restMins:240, sitMins:10, standMins:14, breather:60 };
+// welfare (0.57, decision D-31: the owner's call over Bible 12.1): clock minutes (a second of play). Full to empty: thirst
+// in 6 h 40 of work (x1.5 in a heat wave, x1.15 summer, x.9 winter; x.85 when stood waiting), the bladder in 9 h, energy
+// in 8 h of work at an operator's rate (loaders x1.3, supervisors x.6), so a full day leaves them tired at the whistle,
+// not by dinner; it comes back in 4 h of waiting, and dinner (sat down with a mug of tea) gives dinnerEnergy back. A trip
+// starts below urgent / urgentWC (held in the last 20 min before dinner and the whistle unless under desperate); topUp:
+// seen to on the same trip. A breather sits (sitMins to full) or stands (standMins) to `breather`. lunchWC: after dinner
+// if the bladder is under it. Measured with two full L1-8 chains of the pacing simulator (HANDOFF, build 0.57).
+export const NEEDS = { thirstMins:400, bladderMins:540, urgent:30, urgentWC:25, desperate:8, topUp:60, lunchWC:70, drinkBladder:12,
+  drinkMins:1.5, washMins:1.2, wcMins:3, energyMins:480, restMins:240, dinnerEnergy:35, sitMins:10, standMins:14, breather:60 };

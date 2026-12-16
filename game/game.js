@@ -2289,7 +2289,7 @@ function sawUse(){
 
 /* =====================================================================
    WELFARE (build 0.57): THE WORKS WCs, THE DRINKING-WATER TAP, TIREDNESS
-   The owner's call (16 Dec 2026, decision D-11 in HANDOFF): the crew get thirsty, need the toilet and tire again. The
+   The owner's call (16 Dec 2026, decision D-31 in HANDOFF): the crew get thirsty, need the toilet and tire again. The
    Bible's 12.1 had taken worker needs, washrooms and water out; "workers never quit or get hurt" still stands, and there
    is still no cleaner to hire. A second of play is a minute on the clock, so a walk to the WCs and back costs a quarter
    of an hour of a shift: the rates (PG.NEEDS) send each of the crew about once in the morning (sooner on a hot day,
@@ -2301,8 +2301,8 @@ function sawUse(){
    DRINKING WATER tap on its south end. The men queue along the fence for the GENTS, the women at the north end of the
    alley for the LADIES; one at the tap at a time, the rest a step back. After the WC, hands are washed at the sink.
    Tiredness: a day's work wears everybody down, the loaders and helpers (lifting) most, the supervisors and the foreman
-   least; it comes back slowly while waiting and all the way over dinner. Below 40% they work and walk slower (to 0.92
-   at empty) and, from Level 4, lose focus sooner; at empty they take a breather: the nearest free seat within a few
+   least, so that most are tired by the whistle; it comes back slowly while waiting, and a good part of it at dinner
+   (sat down with their tea). Below 40% they work and walk slower (to 0.92 at empty); at empty they take a breather: the nearest free seat within a few
    metres, else they stand and get their breath back, to 60%. The furnacemen keep a can of water at the furnace and
    the clerk has her tea at her desk: no trips for them.
    ===================================================================== */
@@ -2323,7 +2323,6 @@ const hasNeeds = c => !!(c && c.st && c.st.id > 0 && NEED_ROLES[c.st.role] && c.
 const needK = st => .88 + (hashOf((st.id || 0) * 13 + 5) % 25) / 100;   // nobody is quite like the next
 const heatK = () => heatOn() ? 1.5 : ({ summer:1.15, winter:.9 }[seasonOf()] || 1);
 const tiredK = c => { const e = c.st && c.st.id > 0 && NEED_ROLES[c.st.role] ? c.st.energy ?? 100 : 100; return e >= 40 ? 1 : .92 + .08 * e / 40; };
-const needsDrain = c => 1 + ((c.st.thirst ?? 100) <= 0 ? 1.5 : 0) + ((c.st.bladder ?? 100) <= 0 ? 1.5 : 0);
 const holdOn = () => { const m = dayMin(); return (m >= LUNCH[0] - 20 && m < LUNCH[1]) || m >= SHIFT_MIN - 20 || !!(S.day && S.day.closing); };
 const welDay = () => { if (!S.wel || S.wel.d !== dayNo()) S.wel = { d:dayNo(), wc:0, drink:0, rest:0 }; return S.wel; };   // today's visits, drinks and breathers
 const crewNow = () => [...staffObj.values()];
@@ -3524,12 +3523,12 @@ function maybeSlack(c, dt){
   return false;
 }
 function endSlack(c, focus){ c.st.focus = focus; c.state = 'idle'; }
-function updateFocus(c, dt){
-  const sup = supervisor();
+// Bible v2.0 has no slacking: the supervisor's ring makes the crew inside it 15% quicker (crewSpeed) instead. Focus stays full,
+// as in 0.55-0.56, where the switched-off welfare code held it there; a supervisor's trip to the WCs or a breather only
+// takes the ring away while he is gone.
+function updateFocus(c){
   c.zone = zoneCentres().some(zc => dist2(c.o, zc) < zoneR());
-  if (c.zone) { c.st.focus = 100; if (c.state === 'slack') endSlack(c, 100); return; }
-  if (S.level < 4) { c.st.focus = 100; return; }
-  if (S.tutDone && c.state !== 'break' && c.state !== 'toBreak' && c.state !== 'slack') c.st.focus = Math.max(0, (c.st.focus ?? 100) - dt * (100 / 90) * (1 + (100 - c.st.energy) / 200) * (c.st.role === 'operator' ? PG.cut(.15, S.up.ppe) : 1) * needsDrain(c));
+  c.st.focus = 100; if (c.state === 'slack') endSlack(c, 100);
 }
 // operators: one per machine. The saw and the pipe mill share the same routine through this table.
 const OPS = {
@@ -8585,7 +8584,7 @@ function lunchAt(c, dt){
   const s = SEATS[c.lunchI];
   if (c.lunch === 'go') { if (walk(c, dt)) { c.lunch = 'sit'; c.slide = 0; } return; }
   if (c.lunch === 'sit') { c.slide = Math.min(1, (c.slide || 0) + dt / .35); c.o.position.set(lerp(s.ax, s.x, c.slide), 0, lerp(s.az, s.z, c.slide)); if (s.face != null) c.faceNow(s.face); else c.faceTo(SMOKE_C, dt);
-    c.play(s.sit ? 'sit' : 'idle'); if (c.slide >= 1) { c.lunch = 'eat'; c.ateAt = T; if (c.st && hasNeeds(c) && c.st.teaDay !== dayNo()) { c.st.teaDay = dayNo(); c.st.thirst = 100; c.st.bladder = Math.max(0, (c.st.bladder ?? 100) - 8); } } return; }
+    c.play(s.sit ? 'sit' : 'idle'); if (c.slide >= 1) { c.lunch = 'eat'; c.ateAt = T; if (c.st && hasNeeds(c) && c.st.teaDay !== dayNo()) { c.st.teaDay = dayNo(); c.st.thirst = 100; c.st.bladder = Math.max(0, (c.st.bladder ?? 100) - 8); c.st.energy = Math.min(100, (c.st.energy ?? 100) + NEED.dinnerEnergy); } } return; }
   c.play(s.sit ? 'sit' : 'idle'); if (s.face == null) c.faceTo(SMOKE_C, dt);
   if (c.st) c.st.energy = Math.min(100, (c.st.energy ?? 100) + dt * 4);
   if (s.kind === 'smoke') { if (T >= (c.puffT || 0)) { c.puffT = T + rand(1.6, 3.2); smokePuff(c); } return; }

@@ -1,4 +1,4 @@
-// Build 0.57: the crew's thirst, toilet and tiredness are back (the owner's call, decision D-11), with the works WCs in
+// Build 0.57: the crew's thirst, toilet and tiredness are back (the owner's call, decision D-31), with the works WCs in
 // grandad's lean-to on the workshop's west gable (option 1 of the toilet plan; 1.8 m north of the plan along the same
 // gable so the gable window stays clear).
 //  1. A new game: the lean-to is there, HD, with its two doors, lamp and plates; its colliders; the doors, the tap and
@@ -123,13 +123,15 @@ const s7 = await p.ev(() => { const v = window.__iv, S = v.S, dt = 1 / 20;
     for (const c of crew()) { const r = rec.get(c.st.id); if (!r) continue; r.low = Math.min(r.low, c.st.energy);
       if (c.need) { if (!r.cur) { r.trips++; r.kinds.push(c.need.kind + '@' + Math.round(v.dayMin())); if (v.lunchTime()) lunchWC++; } r.cur += dt; if (!v.lunchTime()) r.away += dt; r.maxNeed = Math.max(r.maxNeed, r.cur); }
       else r.cur = 0;
-      if (c.lunch === 'eat' && c.st.teaDay === v.dayNo() && !c.teaSeen) { c.teaSeen = true; tea++; } } }
-  return { rec:[...rec.values()].map(r => ({ k:r.k, trips:r.trips, away:+(r.away / 540 * 100).toFixed(1), kinds:r.kinds, max:+r.maxNeed.toFixed(1), low:Math.round(r.low) })), tea, lunchWC, n:crew().length, day:v.welToday() }; });
+      if (c.lunch === 'eat' && c.st.teaDay === v.dayNo() && !c.teaSeen) { c.teaSeen = true; tea++; }
+      if (c.lunch === 'eat' && r.preE == null) { r.preE = r.lastE; r.postE = c.st.energy; } r.lastE = c.st.energy; } }
+  return { rec:[...rec.values()].map(r => ({ k:r.k, trips:r.trips, away:+(r.away / 540 * 100).toFixed(1), kinds:r.kinds, max:+r.maxNeed.toFixed(1), low:Math.round(r.low), dinner:r.preE == null ? null : Math.round(r.postE - r.preE) })), tea, lunchWC, n:crew().length, day:v.welToday() }; });
 const away = s7.rec.map(r => r.away), avg = away.reduce((a, x) => a + x, 0) / away.length;
 check(s7.rec.every(r => r.trips >= 1 && r.trips <= 4), `a day at Level 1: everyone goes (trips ${s7.rec.map(r => `${r.k} ${r.trips}: ${r.kinds.join(' ')}`).join('; ')})`);
 check(avg < 9 && Math.max(...away) < 13, `the trips cost ${avg.toFixed(1)}% of the working day on average (most ${Math.max(...away)}%)`);
 check(s7.rec.every(r => r.max < 40), `nobody stuck on a trip (longest ${Math.max(...s7.rec.map(r => r.max))} min)`);
 check(s7.tea === s7.n, `tea with dinner for all ${s7.n} (${s7.tea}); WC trips from the mess ${s7.lunchWC}; the day: ${s7.day}`);
+check(s7.rec.every(r => r.dinner != null && (r.dinner >= 30 || r.low > 65)), `dinner gives energy back (${s7.rec.map(r => `${r.k} +${r.dinner}`).join(', ')})`);
 console.log('  energy lows: ' + s7.rec.map(r => `${r.k} ${r.low}%`).join(', '));
 
 // ---- Level 2: more hands ---------------------------------------------------------------------------------------------------
