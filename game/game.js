@@ -1038,6 +1038,25 @@ function buildNav(){
   const cand = new Int32Array(BX.length / 4);
   for (let i = 0; i < NAV.length; i++) for (let j = i + 1; j < NAV.length; j++) { const a = NAV[i], b = NAV[j];
     if (Math.hypot(a.x - b.x, a.z - b.z) < 9 && !linkBlocked(a.x, a.z, b.x, b.z, BX, cand)) { a.nb.push(j); b.nb.push(i); } }
+  pruneNavIslands();
+}
+// build 0.58 (a player's Level 5 video: Bolt pacing by the pine across Mill Road): the corners of things standing out
+// beyond the front fence (the pine on the far verge) made little groups of way points linked only to each other. The
+// search sent whoever stood near one to it and then straight at the road, to and fro. A group that cannot reach the yard
+// and lies wholly out past the front fence is dropped: from out there the way goes by the pavement and a zebra instead.
+function pruneNavIslands(){
+  if (!NAV.length || !P.frontIn) return;
+  let s0 = -1, bd = Infinity; for (let i = 0; i < NAV.length; i++) { const d = Math.hypot(NAV[i].x - P.frontIn[0], NAV[i].z - P.frontIn[1]); if (d < bd) { bd = d; s0 = i; } }
+  const main = new Uint8Array(NAV.length), st = [s0]; main[s0] = 1;
+  while (st.length) { const i = st.pop(); for (const j of NAV[i].nb) if (!main[j]) { main[j] = 1; st.push(j); } }
+  const drop = new Uint8Array(NAV.length), seen = new Uint8Array(NAV.length);
+  for (let i = 0; i < NAV.length; i++) { if (main[i] || seen[i]) continue; const grp = [], q = [i]; seen[i] = 1;
+    while (q.length) { const k = q.pop(); grp.push(k); for (const j of NAV[k].nb) if (!seen[j]) { seen[j] = 1; q.push(j); } }
+    if (grp.every(k => NAV[k].z > SITE.z1 + .3)) for (const k of grp) drop[k] = 1; }
+  if (!drop.some(Boolean)) return;
+  const map = new Int32Array(NAV.length).fill(-1), keep = []; for (let i = 0; i < NAV.length; i++) if (!drop[i]) { map[i] = keep.length; keep.push(NAV[i]); }
+  for (const n of keep) n.nb = n.nb.map(j => map[j]).filter(j => j >= 0);
+  NAV.length = 0; NAV.push(...keep);
 }
 // Build 0.41f: a way point may stand 0.12 m from a box (the test above), so a link leaves it at that clearance from that
 // box for its first 0.35 m (tested at 0.18 every link began inside the padding, so a point beside a box reached only the
@@ -1509,7 +1528,7 @@ function buildWorld(){
   // build 0.41e: the ones on the public pavement grow against the front fence, narrow side out, so a metre of pavement stays
   // clear (in mid-pavement, solid since 0.41, one left less than a body's width to pass and the morning queue stood in it)
   for (const [x, z] of [[-14.8, 13.0], [-2, 13.2], [9.6, 13.4], [24.8, -12.6], [24.6, 13.0], [-14.7, -12.8], [13.6, 13.3], [27, 1]]) { const kerb = z > SITE.z1 && z < 14.3;
-    put(inst('env_bush'), x, kerb ? SITE.z1 + .45 : z, kerb ? Math.PI + (Math.random() - .5) * .3 : Math.random() * 6); }
+    put(inst('env_bush'), x, kerb ? SITE.z1 + .33 : z, kerb ? Math.PI + (Math.random() - .5) * .3 : Math.random() * 6, 0, kerb ? .62 : 1); }   // build 0.58: a low shrub at the fence foot, a metre of pavement clear beside it (at full size only 0.75 m was left, and two could not pass)
   // the truck and the (spare) flatbed
   M.truck = put(A.truck.scene.getObjectByName('truck_lorry').clone(true), -60, ROAD_Z, 0); M.truck.userData.dyn = true; M.truck.add(blob(5.2, 2.4));
   M.flat = put(A.truck.scene.getObjectByName('truck_flatbed').clone(true), -80, ROAD_Z, 0); M.flat.userData.dyn = true; M.flat.add(blob(5.2, 2.4));
@@ -3439,7 +3458,13 @@ function walk(c, dt){
   if (!c.path || !c.path.length) return true;
   if (c.pauseUntil > T) { c.play('idle'); return false; }   /* stepped out of a vehicle's line: waits there while it goes by */
   if (c.path.cut && c.path.length === 1 && segBlocked(c.o.position.x, c.o.position.z, c.path[0][0], c.path[0][1], .05)) {   // no way through yet (a lorry in the bay, a stopped vehicle): wait here and ask again
-    c.play('idle'); if (!(c.cutT > T)) { c.cutT = T + 2; const g = c.path[0]; c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); } return false; }
+    c.play('idle'); c.cutW = (c.cutW || 0) + dt;
+    if (!(c.cutT > T)) { c.cutT = T + 2; const g = c.path[0], x = c.o.position.x, z = c.o.position.z;
+      // build 0.58: still waiting after 20 s out on the pavement (a player's Level 5 video: a man by the fence-foot bush
+      // for five minutes): in by the main gateway, round whatever stands on the pavement, and on from inside
+      if (c.cutW > 20 && z > SITE.z1 + .1 && z < 14.1 && P.frontOut && g[1] < SITE.z1) { c.cutW = 0; c.path = [...kerbLeg([x, z], P.frontOut.slice()), [P.frontOut[0], 12.0], ...findPath(P.frontIn[0], P.frontIn[1], g[0], g[1])]; c.wd = null; return false; }
+      c.path = findPath(x, z, g[0], g[1]); } return false; }
+  c.cutW = 0;
   const [tx, tz] = c.path[0], dx = tx - c.o.position.x, dz = tz - c.o.position.z, d = Math.hypot(dx, dz);
   const sp = Math.min(WALK_MAX, CREW_V * walkK(crewSpeed(c)) * (c.pushing ? .34 : 1) * (c.stack.length ? .92 * (c.st && c.st.role === 'loader' ? 1 + .1 * S.up.truck2 : 1) : 1)), last = c.path.length === 1;   // 0.55: a walk (CREW_V), not a run; the hand trucks too stop at a brisk walk
   // arrival tolerance grows with the step size: at a low frame rate one step (and one crowd push) can be
@@ -3985,17 +4010,22 @@ function updateSupervisor(c, dt){
   if (free) {
     // with a post (level 4) she keeps to her zone: slackers and idlers outside it are not hers to chase
     const post = S.level >= 4 && (c.st.post || (c === supervisor() && S.lv4.post)), mine = o => !post || dist2(o.o, post) < zoneR() + 1 || (mill2Ready() && dist2(o.o, P.mill2) < 5);   // the frontage is hers too (level 5)
-    const f = S.faults.find(f => !f.diag && !f.supBy), slack = [...staffObj.values()].find(o => o.state === 'slack' && mine(o));
+    const reach = o => !(c.noReach && c.noReach[o.st.id] > T);   // build 0.58: somebody she could not get to (a shut gate, across the road) is let be for a while
+    const f = S.faults.find(f => !f.diag && !f.supBy), slack = [...staffObj.values()].find(o => o.state === 'slack' && mine(o) && reach(o));
     if (f) { f.supBy = c.st.id; const sp = WHERE[f.where].spot(); c.tgt = { type:'fault', id:f.id, at:[sp[0] + .7, sp[1] + .2] }; }
     else if (S.order && S.order.ready) c.tgt = { type:'sign', at:[P.drop[0] - .2, P.drop[1] + .2] };
     else if (S.level >= 5 && S.order2 && S.order2.ready && truckB.state === 'docked') c.tgt = { type:'sign2', at:[P.drop2[0] - .2, P.drop2[1] + .3] };
     else if (c === supervisor() && (c.send = supSend())) { const [w, task] = c.send; c.tgt = { type:'send', id:w.st.id, task, at:[w.o.position.x + .7, w.o.position.z + .4] }; }
     else if (slack) c.tgt = { type:'slack', id:slack.st.id, at:[slack.o.position.x + .7, slack.o.position.z + .5] };
-    else { const idler = [...staffObj.values()].find(o => o !== c && (o.idleT || 0) > 6 && !(o.talkCD > 0) && !o.talk && o.st.role !== 'supervisor' && dist2(c.o, [o.o.position.x, o.o.position.z]) < 9 && mine(o));
+    else { const idler = [...staffObj.values()].find(o => o !== c && (o.idleT || 0) > 6 && !(o.talkCD > 0) && !o.talk && o.st.role !== 'supervisor' && dist2(c.o, [o.o.position.x, o.o.position.z]) < 9 && mine(o) && reach(o));
       c.tgt = idler ? { type:'idle', id:idler.st.id, at:[idler.o.position.x + .7, idler.o.position.z + .4] } : null; }
     if (c.tgt) { if (c.tgt.type !== 'sign' && c.tgt.type !== 'sign2') c.tgt.at = freeSpot(...c.tgt.at); goTo(c, ...c.tgt.at); c.state = 'toTarget'; }   /* beside the worker, on open floor (never in a rail or the coil bay) */
   }
-  if (c.state === 'toTarget') { if (walk(c, dt)) { c.state = 'check'; c.wait = 1.1; } return; }
+  if (c.state === 'toTarget') { if (walk(c, dt)) { const t = c.tgt;
+      // build 0.58 (the watchdog: Sheila on the kerb of Mill Road, checking over and over a man she could not reach behind a
+      // shut gate): the way ended short of the worker, so she lets them be for 40 s and goes back to her round
+      if (t && ['idle', 'slack', 'send'].includes(t.type) && Math.hypot(c.o.position.x - t.at[0], c.o.position.z - t.at[1]) > 1.2) { (c.noReach ||= {})[t.id] = T + 40; c.tgt = null; c.state = 'idle'; c.path = null; return; }
+      c.state = 'check'; c.wait = 1.1; } return; }
   if (c.state === 'check') { c.play('inspect'); c.wait -= dt; const t = c.tgt;
     if (t.type === 'fault') { const f = faultById(t.id); if (f) c.faceTo([WHERE[f.where].mark[0], WHERE[f.where].mark[2]], dt); }
     if (c.wait > 0) return;
@@ -4111,6 +4141,7 @@ function updateStaff(dt){
     if (c.talk) continue;
     if (c.party) { try { partyStep(c, dt); } catch(e) { c.party = null; } continue; }
     if (c.st.posted === false) { try { leadStep(c, dt); } catch(e) { recoverChar(c, e); } continue; }
+    if (c.aside) { try { if (asideStep(c, dt)) { c.idleT = 0; continue; } } catch(e) { c.aside = null; } }   // out of a forklift's way first (build 0.58)
     try {
       if (c.holdUntil) { if (T < c.holdUntil || gateSwinging()) { c.play('idle'); c.faceTo(P.frontIn, dt); continue; } c.holdUntil = 0; }   // the gate leaves are still swinging open
       if (r === 'forklift' && S.day && S.day.closing && !c.seated && !c.seated8 && closingStep(c, dt)) { c.idleT = 0; continue; }   // off the forklift after the whistle: home like everybody else
@@ -4745,6 +4776,7 @@ function updateCornerFolk(dt){
 function updateAbel(dt){
   const c = folk.get('abel'); if (!c || c.gone) return; const A = c.abel ||= { st:'work', i:0, t:0, at:null };
   const closing = !!(S.day && S.day.closing), go = (to, sp) => folkGo(c, to, dt, sp);
+  if (S.plots.north.st >= 2 || (S.plots.north.st >= 1 && wallAt(c.o.position.x, c.o.position.z))) { despawnFolk('abel'); return; }   // build 0.58: gone before the builders come (a skipped-ahead game put the press round him)
   if (S.plots.north.st >= 1) { if (!A.sold) { A.sold = true; c.say = { text:'She\'s yours now. Look after the old girl.', until:T + 3 }; } if (go(ABEL_HOME)) despawnFolk('abel'); return; }   // the field is sold: he finishes up and goes; Big Tom's crew has it next
   if (closing) { if (A.st !== 'home') { A.st = 'leave'; if (go(ABEL_HOME)) { A.st = 'home'; c.o.visible = false; } } return; }
   if (A.st === 'home') { A.st = 'work'; A.t = 0; c.o.visible = true; c.o.position.set(ABEL_HOME[0], 0, ABEL_HOME[1]); }   // the morning: back over his own gate
@@ -5426,11 +5458,38 @@ function forkLevel(dt = 1){ const o = fork.o, a = o.rotation.y, fx = Math.cos(a)
 // the driver waits and toots; after 3 s the person in the way steps 1.8 m out of its line (as a yard hand would) and lets it by
 function forkGiveWay(dx, dz, dt){ const c = fork.blockBy; if (!c) return; if (fork.heldBy !== c) { fork.heldBy = c; fork.heldT = 0; } fork.heldT += dt; fork.heldAll = (fork.heldAll || 0) + dt;   /* held by anybody, one after another: a crowd at a corner */
   if (c === bolt) { if (fork.heldT > 2.5) { bolt.ignore = T + 5; fork.heldT = 0; } return; }   // a dog never holds the works up: after a toot the forklift creeps on and he trots aside
+  if (c === owner && fork.heldT > 2 && !(fork.ownerSay > T)) { fork.ownerSay = T + 8; const d = forkDriver(); if (d) d.say = { text:'Mind your back, boss! Forklift coming through.', until:T + 2.6 }; }   // the boss is never moved: the driver tells him
   if (fork.heldAll > 6 && !(fork.backT > 0)) { fork.backT = 1.6; fork.heldT = 0; fork.heldAll = 0; return; }   /* nobody could step aside (a tight corner): the forklift backs off and lets them by */
-  if (fork.heldT < 3 || c === owner || c.giveWayT > T) return;
-  const e = stepAside(c, { position:fork.o.position, rotation:{ y:Math.atan2(-dz, dx) } }); if (!e) return; e.hold = 3;
-  if (c.path && c.path.length) c.path.unshift(e); else if (['waiting', 'idle'].includes(c.state)) c.path = [e, [c.o.position.x, c.o.position.z]]; else return;   /* standing (waiting at the dock): out of its line, then back to the spot */
-  c.giveWayT = T + 4; c.wd = null; fork.heldT = 0; }
+  if (fork.heldT < 3 || c === owner || c.giveWayT > T || c.aside) return;
+  if (giveWayTo(c, fork.o.position, [[fork.o.position.x, fork.o.position.z], ...(fork.path || []).slice(0, 4)], { position:fork.o.position, rotation:{ y:Math.atan2(-dz, dx) } })) fork.heldT = 0; }
+// build 0.58 (the user's pictures: Maureen at the head of the forklift ramp at Level 4, the warehouse door at Level 6, Joe under
+// the furnace shed at Level 8): whoever holds a forklift up steps right out of its way, to the nearest open floor clear of its
+// route, whatever they were doing. A walker carries on from there; somebody at a standing job (waiting at the dock, at a pallet,
+// the foreman watching the furnace) comes back to the spot once the forklift has gone by. Before, only a walker or an idle hand
+// was moved, 1.8 m square to its line or not at all, and a standing worker was given a path nobody walked: both waited for ever
+function clearOfRoute(c, route){
+  const p = c.o.position, off = (x, z) => { let best = 1e9; for (let i = 0; i < route.length; i++) { const a = route[i], b = route[Math.min(i + 1, route.length - 1)], vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz, t = L2 ? clamp(((x - a[0]) * vx + (z - a[1]) * vz) / L2, 0, 1) : 0; best = Math.min(best, Math.hypot(x - a[0] - vx * t, z - a[1] - vz * t)); } return best; };
+  for (const r of [1.0, 1.4, 1.9, 2.5, 3.2]) { let pick = null, pd = 1e9;
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, o = off(x, z);
+      if (o < 1.35 || !boltFree(x, z) || wallAt(x, z) || segBlocked(p.x, p.z, x, z, .12) || vehAt(x, z)) continue;
+      if (-o < pd) { pd = -o; pick = [x, z]; } }   // of those at this distance, the one furthest off its line
+    if (pick) return pick; }
+  return null; }
+const vehAt = (x, z) => [M.truck, M.truck2, M.flat, M.car].some(m => m && m.visible && inFoot(m, x, z, 3.6, 3.6, 1.4)) || (typeof fork8 !== 'undefined' && fork8.o && Math.hypot(fork8.o.position.x - x, fork8.o.position.z - z) < 1.6);
+function giveWayTo(c, at, route, line){
+  const e = clearOfRoute(c, route) || stepAside(c, line); if (!e) return false; e.hold = 0;
+  if (staffObj.has(c.st && c.st.id)) { c.aside = { e, back:c.path && c.path.length ? null : [c.o.position.x, c.o.position.z], goal:c.path && c.path.length ? (c.goal || c.path[c.path.length - 1]) : null, path0:c.path, ph:'go', t:0, from:at }; c.path = [e]; }
+  else { const g = c.goal || (c.path && c.path.length ? c.path[c.path.length - 1] : null); c.path = [Object.assign(e, { hold:3 }), ...(g ? findPath(e[0], e[1], g[0], g[1]) : [])]; }
+  c.say = c.say && c.say.until > T ? c.say : { text:'Mind out, forklift.', until:T + 1.6 }; c.giveWayT = T + 4; c.wd = null; return true; }
+// a worker stepping out of a forklift's way: out to the spot, a moment there till it has passed, then back to the job
+function asideStep(c, dt){ const a = c.aside; a.t += dt;
+  if (a.ph === 'go') { if (walk(c, dt) || a.t > 6) { a.ph = 'hold'; a.t = 0; c.path = null; } return true; }
+  if (a.ph === 'hold') { c.play('idle'); c.faceTo([a.from.x, a.from.z], dt);
+    if (a.t < 2.5 || (a.t < 12 && Math.hypot(a.from.x - (a.back || a.e)[0], a.from.z - (a.back || a.e)[1]) < 2.4)) return true;
+    if (a.back && Math.hypot(a.back[0] - c.o.position.x, a.back[1] - c.o.position.z) < 4) { a.ph = 'back'; a.t = 0; c.path = findPath(c.o.position.x, c.o.position.z, a.back[0], a.back[1]); return true; }
+    c.aside = null; c.path = a.goal ? findPath(c.o.position.x, c.o.position.z, a.goal[0], a.goal[1]) : null; c.wd = null; return false; }
+  if (walk(c, dt) || a.t > 8) { c.aside = null; c.path = null; c.wd = null; return false; }   // back at the job (a stand, not a walk: nothing more to walk)
+  return true; }
 // people have right of way: the forklift waits (and gives a toot) while anybody stands in the next 2.4 m of its way
 function forkYield(ux, uz, reach = 2.6){
   const o = fork.o.position, drv = forkDriver(), people = [...staffObj.values(), ...folk.values(), owner, ...(walker ? [walker.c] : []), ...(bolt.on && bolt.o && bolt.o.visible && !(bolt.ignore > T) ? [bolt] : [])];
@@ -6914,7 +6973,9 @@ function updateFork8(dt){
   const ux = dx / d, uz = dz / d, inLine = o => { const rx = o.o.position.x - p.x, rz = o.o.position.z - p.z, f = rx * ux + rz * uz, side = Math.abs(rx * uz - rz * ux); return f > .4 && f < 2.4 && side < .95; };
   const blocker = [owner, ...staffObj.values()].find(o => o && !o.seated8 && o.o.visible && inLine(o));
   if (blocker) { fork8.hold = (fork8.hold || 0) + dt; if (fork8.hold > 1.2 && !fork8.tooted) { fork8.tooted = true; sfxAt('horn', p.x, p.z, .4); }   // people first: stop and toot (4.4 rules 1, 10)
-    if (fork8.hold > 3 && blocker !== owner) { const e = stepAside(blocker, fork8.o); if (e) { const g = blocker.goal || (blocker.path && blocker.path.length ? blocker.path[blocker.path.length - 1] : null); blocker.path = [e, ...(g ? findPath(e[0], e[1], g[0], g[1]) : [])]; blocker.wd = null; } fork8.hold = 0; fork8.tooted = false; }   /* he walks out of its way (never pushed through a fence) */ return; }
+    if (fork8.hold > 3 && blocker !== owner && !blocker.aside) { const ahead = []; for (let i = fork8.i; i >= 0 && i < route.length && ahead.length < 4; i += dir) ahead.push(route[i]); giveWayTo(blocker, p, [[p.x, p.z], ...ahead], fork8.o); fork8.hold = 0; fork8.tooted = false; }   /* he walks out of its way (never pushed through a fence), and back to his work once it has passed (build 0.58) */
+    if (blocker === owner && fork8.hold > 2 && !(fork8.ownerSay > T)) { fork8.ownerSay = T + 8; drv.say = { text:'Mind your back, boss! Beam truck.', until:T + 2.6 }; }
+    return; }
   fork8.hold = 0; fork8.tooted = false;
   const s = Math.min(d, dt * spd); p.x += dx / d * s; p.z += dz / d * s; fork8.o.rotation.y = Math.atan2(-dz, dx) + (dir < 0 ? Math.PI : 0) - Math.PI / 2;
 }
@@ -8225,7 +8286,9 @@ function boltGo(x, z){ const p = bolt.o.position; bolt.path = findPath(p.x, p.z,
 // one step along his path; false while still going
 // a point a dog's body fits at: clear of every collider by his radius, inside the bounds unless he is still a stray outside
 function boltFree(x, z, inside = true){ for (const [k, [x0, z0, x1, z1]] of COL) { if (k === 'truck' || k === 'supply') continue; if (x > x0 - RAD && x < x1 + RAD && z > z0 - RAD && z < z1 + RAD) return false; }
-  if (inside) { const b = siteBounds(); if (x < b[0] || x > b[1] || z < b[2] || z > b[3]) return false; } return true; }
+  if (inside) { const b = siteBounds(); if (x < b[0] || x > b[1] || z < b[2] || z > b[3]) return false;
+    if (z > 13.75 && !(M.cornerBuilt && x > CORNER[0] && x < CORNER[2] && z > CORNER[1] + .3)) return false; }   // build 0.58: a sniff, a dodge, never out in Mill Road or on its far verge (only Ada's old plot, once it is ours)
+  return true; }
 // the dog moves like an animal: he speeds up and slows down (no instant full speed), turns at a natural rate and slows for
 // a sharp turn; when something holds him back (a pillar, the car, a fence corner) he first plans a new way, and if that is
 // blocked too he steps aside into open ground and tries again, so he never stands pressing against an obstacle
