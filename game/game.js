@@ -3445,7 +3445,11 @@ function traceMove(c, site, x0, z0){ if (!TRACE) return; const p = c.o.position,
 function wallCrossKey(ax, az, bx, bz){ const ka = wallAt(ax, az), kb = wallAt(bx, bz), n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / .04)); for (let i = 1; i <= n; i++) { const k = wallAt(ax + (bx - ax) * i / n, az + (bz - az) * i / n); if (k && k !== ka && k !== kb) return k; } return null; }
 const wallCrossed = (ax, az, bx, bz) => !!wallCrossKey(ax, az, bx, bz);
 // a spot on open floor near (x, z): pushed out of any box it falls in (a patrol spot beside a worker who stands at a rail)
-const freeSpot = (x, z) => { const p = { x, z }; collide(p, false); return [p.x, p.z]; };
+// build 0.58 (the watchdog: the supervisor stood on Mill Road beside a man on the works zebra, 'checking' him): a spot beside
+// somebody is never out in the road or the lorries' corner, it is stepped back onto the nearest walkable edge
+const freeSpot = (x, z) => { const p = { x, z };
+  for (const [x0, z0, x1, z1] of NAVOUT) if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) { const e = [[p.x - x0, x0 - .08, p.z], [x1 - p.x, x1 + .08, p.z], [p.z - z0, p.x, z0 - .08], [z1 - p.z, p.x, z1 + .08]].sort((a, b) => a[0] - b[0])[0]; p.x = e[1]; p.z = e[2]; }
+  collide(p, false); return [p.x, p.z]; };
 function wallBetween(ax, az, bx, bz){ const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / .04)); for (let i = 1; i <= n; i++) if (wallAt(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return true; return false; }
 function wallAt(x, z){ for (const [k, b] of COL) { if (WALK_THRU.test(k)) continue; if (x > b[0] + .03 && x < b[2] - .03 && z > b[1] + .03 && z < b[3] - .03) return k; } return null; }
 // round a box by its nearest clear corner (an open gate leaf on the pavement, a post): the way a person steps round it
@@ -3549,7 +3553,7 @@ function kerbCourtesy(c, V, cur, x, z){
 function carLane(x, z){ if (!trip || !M.car || !M.car.visible) return false; const ph = trip.phase; if (!(ph === 'park' || (ph === 'out' && M.car.position.z < 14))) return false;
   const path = ph === 'park' ? CAR_REV : CAR_OUT; for (let s = Math.max(0, CAR.s - .5); s <= Math.min(path.len, CAR.s + 7); s += .4) { const q = pathAt(path, s); if (Math.hypot(x - q.x, z - q.z) < 1.4) return true; } return false; }
 function vehInWay(c, x, z){
-  if (c.seated || (c === owner && trip)) return null;
+  if (c.seated || c.seated8 || (c === owner && trip)) return null;
   const cur = [c.o.position.x, c.o.position.z];
   if (c !== owner && carLane(x, z) && !carLane(...cur) && !waitsOn(CAR, c)) return 'wait';   /* the kerb rule: nobody steps into the car's way while it parks; anybody already in it walks on and clears it; nobody the car is waiting for */
   if (c !== owner && trip && kerbCourtesy(c, CAR, cur, x, z)) return 'wait';
@@ -3557,6 +3561,7 @@ function vehInWay(c, x, z){
   const fresh = V => !(V.yieldT > T - .25);
   const list = [];
   if (typeof fork !== 'undefined' && fork.o && fork.state !== 'park') { const drv = /^to/.test(fork.state) && !fork.blockBy; list.push(drv ? [fork.o, true, 1.6, 1.9, 1.0, 1.3, .6] : [fork.o, false, 1.3, 1.5, .62, 1.3, .6]); }   // moving: a margin round it; standing: its own outline
+  if (typeof fork8 !== 'undefined' && fork8.o && fork8.o.visible && c.state !== 'toFork8') { const mv = ['go', 'fetch'].includes(fork8.state) && !fork8.blockBy; list.push(mv ? [fork8.o, true, 1.6, 1.9, 1.0, 1.3, .6] : [fork8.o, false, 1.3, 1.5, .62, 1.3, .6]); }   // build 0.58: the beam truck too (people walked through it)
   list.push([M.truck, ['arrive', 'leave'].includes(truck.state) && fresh(truck), 3.5, 3.5, 1.65, 3.3, 1.2], [M.flat, ['arrive', 'leave'].includes(sup.state) && fresh(sup), 3.5, 3.5, 1.65, 3.3, 1.2],
     [M.car, !!trip && ['out', 'back', 'park'].includes(trip.phase) && !waitsOn(CAR, c) && (!onZebra(c.o.position) || fresh(CAR)), 2.2, 2.2, 1.05, 2.0, .9]);   /* a car on the move counts as moving while it pauses for somebody (walkers keep clear of it, never walk round it into its way), except for somebody at a zebra: there the walker has the right of way and the car waits */
   for (const [m, driving, back, front, half, len, wid] of list) {
@@ -3566,7 +3571,7 @@ function vehInWay(c, x, z){
       if (sd(x, z) >= sd(...cur) - 1e-4) continue; return 'wait'; }
     if (driving) return 'wait';
     if (Math.hypot(x - m.position.x, z - m.position.z) > Math.hypot(cur[0] - m.position.x, cur[1] - m.position.z)) continue;   // stepping away from it
-    if (m === fork.o || ['arrive', 'leave'].includes(m === M.truck ? truck.state : m === M.flat ? sup.state : '') || (m === M.car && trip)) return { round:footBox(m, len, wid, .3), m };
+    if (m === fork.o || m === fork8.o || ['arrive', 'leave'].includes(m === M.truck ? truck.state : m === M.flat ? sup.state : '') || (m === M.car && trip)) return { round:footBox(m, len, wid, .3), m };
   }
   return null;
 }
@@ -4763,15 +4768,18 @@ function updateRusty(dt){
 // plot to Ada's shop behind it and are out again in the morning once the gates are open, like every other neighbour.
 // (The watchdog: "ada / vera still in sight after the gates shut".) Build 0.41e: by the walking map, round dock 2's ramp and
 // whatever else stands on the plot now (a straight line took Ada through the ramp's kerbs)
-const ADA_SHOP_Z = 26.2;
+const ADA_SHOP_Z = 26.2, ADA_GATE = [18.55, 19.65];   // Ada's back gate, from her plot to the shop behind it
 function updateCornerFolk(dt){
   const closing = !!(S.day && S.day.closing);
   for (const id of ['ada', 'vera']) { const c = folk.get(id); if (!c || !c.home || S.level !== 5) continue;
     if (S.plots.shop.st !== 0) { despawnFolk(id); continue; }   // sold (however it changed hands): Ada has moved out, Vera's papers are signed
     const N = c.nb ||= { st:'post' }, back = [c.home[0], ADA_SHOP_Z];
-    if (closing) { if (N.st !== 'home') { if (N.st !== 'leave') { N.st = 'leave'; N.t = 0; goTo(c, ...back); } N.t += dt; if (walk(c, dt) || N.t > 60) { N.st = 'home'; c.o.visible = false; c.path = null; } } continue; }
-    if (N.st === 'home') { if (gateShut()) continue; N.st = 'back'; N.t = 0; c.o.visible = true; c.o.position.set(back[0], 0, back[1]); goTo(c, ...c.home); }
-    if (N.st === 'leave') { N.st = 'back'; N.t = 0; goTo(c, ...c.home); }
+    // build 0.58 (the watchdog: Ada and Vera pressed against her old fence twice a day, the way round it being no way at all):
+    // Ada's plot is her own fenced yard behind the shop; they come and go by her back gate, on a fixed way, never round the fence
+    const gx = (ADA_GATE[0] + ADA_GATE[1]) / 2, RB = ROAD_Z + 7.5, wayTo = to => { const out = to[1] > RB; c.path = out ? [[gx, RB - .7], [gx, RB + .7], to] : [[gx, RB + .7], [gx, RB - .7], to]; c.goal = to; c.wd = null; };
+    if (closing) { if (N.st !== 'home') { if (N.st !== 'leave') { N.st = 'leave'; N.t = 0; wayTo(back); } N.t += dt; if (walk(c, dt) || N.t > 60) { N.st = 'home'; c.o.visible = false; c.path = null; } } continue; }
+    if (N.st === 'home') { if (gateShut()) continue; N.st = 'back'; N.t = 0; c.o.visible = true; c.o.position.set(back[0], 0, back[1]); wayTo(c.home); }
+    if (N.st === 'leave') { N.st = 'back'; N.t = 0; wayTo(c.home); }
     if (N.st === 'back') { N.t = (N.t || 0) + dt; if (walk(c, dt) || N.t > 60) { N.st = 'post'; c.path = null; c.o.position.set(c.home[0], 0, c.home[1]); c.faceNow(c.face0 || 0); c.play('idle'); } } } }
 function updateAbel(dt){
   const c = folk.get('abel'); if (!c || c.gone) return; const A = c.abel ||= { st:'work', i:0, t:0, at:null };
@@ -5251,7 +5259,7 @@ function buildPlots(){
   // the road frontage south of the front fence, between the gate and the road (sold by the council at level 4)
   // build 0.21c: the plot lies across the road (south of it), fenced on all four sides; nothing crosses the road
   const RS = ROAD_Z + 3.0, RB = RS + 4.5;   // off the road's far edge, on the verge; 4.5 m deep
-  M.cornerFence = [...fenceLine(13.5, RS, 28.2, RS, true, 'cornerN'), ...fenceLine(13.5, RS, 13.5, RB, true, 'cornerW'), ...fenceLine(13.5, RB, 28.2, RB, true, 'cornerS')]; M.frontEast = fenceLine(28.2, RS, 28.2, RB, true, 'frontEast');
+  M.cornerFence = [...fenceLine(13.5, RS, 28.2, RS, true, 'cornerN'), ...fenceLine(13.5, RS, 13.5, RB, true, 'cornerW'), ...fenceLine(13.5, RB, ADA_GATE[0], RB, true, 'cornerS'), ...fenceLine(ADA_GATE[1], RB, 28.2, RB, true, 'cornerS2'), ...ADA_GATE.map(x => { const g = put(inst('env_gate_post'), x, RB, 0); g.userData.dyn = true; return g; })]; M.frontEast = fenceLine(28.2, RS, 28.2, RB, true, 'frontEast');
   M.roadSign = plotSign(PLOTS.road.sign, 'Road frontage', 'Valley Council · permit office', '#2f5d8a');
   // Rusty's junk is cleared by Big Tom's crew once the yard is bought, so it stays out of the static batch
   M.scrapJunk = [];
@@ -6064,7 +6072,7 @@ function buildLevel5(){
 function buildCornerPlot(){
   if (M.cornerBuilt || S.level < 5) return; M.cornerBuilt = true;
   const [cx0, cz0, cx1, cz1] = CORNER;
-  for (const f of [...(M.cornerFence || []), ...(M.frontEast || [])]) f.visible = false; if (M.cornerTree) M.cornerTree.visible = false; for (const k of ['cornerN', 'cornerW', 'cornerS', 'frontEast']) COL.delete(k);
+  for (const f of [...(M.cornerFence || []), ...(M.frontEast || [])]) f.visible = false; if (M.cornerTree) M.cornerTree.visible = false; for (const k of ['cornerN', 'cornerW', 'cornerS', 'cornerS2', 'frontEast']) COL.delete(k);
   const run = (x0, z0, x1, z1, k) => { fenceRun(x0, z0, x1, z1); addCol([Math.min(x0, x1) - .1, Math.min(z0, z1) - .1, Math.max(x0, x1) + .1, Math.max(z0, z1) + .1], k); };
   const GW = GATE5, GL = [24.75, 27.85];   // the goods gate (crew, coils, pipes) and the lorry gate in the north fence
   run(cx0, cz0, GW[0], cz0, 'c5n1'); run(GW[1], cz0, GL[0], cz0, 'c5n2'); run(GL[1], cz0, cx1, cz0, 'c5n3'); run(cx0, cz0, cx0, cz1, 'c5w'); run(cx0, cz1, cx1, cz1, 'c5s'); run(cx1, cz0, cx1, cz1, 'c5e');
@@ -6954,30 +6962,50 @@ function buildStore(done){ const k = S.l8.pad; if (!k || M.store8) return; const
 // the second forklift carries beams from the cooling bed to the store, two at a time
 const fork8 = { o:null, state:'park', path:null, load:0, d:0 };
 function fork8Route(){ const k = S.l8.pad, a = [(BED[0] + BED[2]) / 2, BED[3] + .9];
-  if (k === 'B') return [a, [-20.1, -3.2], [-21.0, -.6], [PADS8.B[0] + 2.4, PADS8.B[1]]];
+  if (k === 'B') return [a, [-20.2, -3.0], [PADS8.B[0], -2.95], [PADS8.B[0], PADS8.B[1] - 2.3]];   // build 0.58: into the store's north face, forks first (it came round its east end and stood with its forks in the crate machine)
   if (k === 'A') return [a, [-17.0, -5.0], [-14.8, -7.4], [-14.8, -13.2], [PADS8.A[0] - 2.6, PADS8.A[1]]];
-  return [a, [-23.4, -5.0], [-26.0, -7.4], [-29.0, -6.8], [PADS8.C[0] + 2.4, PADS8.C[1]]]; }
+  return [a, [-23.4, -5.0], [-26.0, -7.4], [-26.4, PADS8.C[1]], [PADS8.C[0] + 2.4, PADS8.C[1]]]; }   // the last leg straight in from the east, forks into the store
+// build 0.58 (a player's Level 8 picture: the beam truck stood in the gateway to the furnace house, Joe and a furnace hand
+// facing it): it waits for beams beside the store, not in the 3 m gap in the compound fence everybody walks through to the
+// furnace door. It goes to the cooling bed only for a load (two beams), backs out with them, drives forks first like any
+// forklift (it ran sideways before: the model's forks are along its own +X, like the yard forklift) and turns at a steady
+// rate; the beams ride on its forks; walkers keep out of its way and round it when it stands
+const wrapA = a => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+function fork8Seat(){ const s = fork8.o.getObjectByName('seat_spot'); return s ? s.getWorldPosition(new THREE.Vector3()) : fork8.o.position.clone(); }
 function fork8Driver(c, dt){
   if (!fork8.o) { c.play('idle'); return; }
-  if (!c.seated8) { if (forkStandDown()) return; if (c.state !== 'toFork8') { goTo(c, fork8.o.position.x + .9, fork8.o.position.z); c.state = 'toFork8'; } if (walk(c, dt)) { c.seated8 = true; c.state = 'driving8'; c.say = { text:'Beam truck\'s running, boss.', until:T + 2 }; } return; }
-  c.o.position.set(fork8.o.position.x, .45 + sitDY(c), fork8.o.position.z); c.o.rotation.y = fork8.o.rotation.y + Math.PI / 2; c.play('sit');
+  if (!c.seated8) { if (forkStandDown()) return; if (c.state !== 'toFork8') { const w = fork8Seat(), a = fork8.o.rotation.y; goTo(c, w.x + Math.sin(a) * .85, w.z + Math.cos(a) * .85); c.state = 'toFork8'; }   // to the step on its side
+    if (walk(c, dt)) { c.seated8 = true; c.state = 'driving8'; c.say = { text:'Beam truck\'s running, boss.', until:T + 2 }; } return; }
+  const w = fork8Seat(); c.o.position.set(w.x, w.y + sitDY(c), w.z); c.o.rotation.y = fork8.o.rotation.y + Math.PI / 2; c.play('sit');
 }
+function syncFork8Load(){ const f = fork8.forks || fork8.o; for (const m of [...f.children]) if (m.name === 'f8beam') m.removeFromParent();
+  for (let i = 0; i < fork8.load; i++) { const m = new THREE.Mesh(BX(.22, .18, 3.6), std('#8a8f94', .45, .6)); m.name = 'f8beam'; m.position.set(.55, .12 + i * .19, 0); m.castShadow = true; f.add(m); } }
+const fork8Park = () => { const r = fork8Route(), e = r[r.length - 1], q = r[r.length - 2]; return { at:e, rot:Math.atan2(-(e[1] - q[1]), e[0] - q[0]) }; };
 function updateFork8(dt){
-  const L = S.l8, drv = staffOf('forklift').find(c => c.seated8); if (L.pad && M.store8 && !fork8.o) { fork8.o = put(inst('l4_forklift'), ...fork8Route()[0], 0); fork8.o.userData.dyn = true; fork8.state = 'park'; clearLane(fork8Route(), .85); }
+  const L = S.l8, drv = staffOf('forklift').find(c => c.seated8);
+  if (L.pad && M.store8 && !fork8.o) { const pk = fork8Park(); fork8.o = put(inst('l4_forklift'), ...pk.at, pk.rot); fork8.o.userData.dyn = true; fork8.forks = fork8.o.getObjectByName('forks'); fork8.state = 'park'; fork8.i = fork8Route().length - 1; clearLane(fork8Route(), .85); }
   if (!L.pad || !M.store8 || !drv) return;
-  const route = fork8Route(), spd = 2.6 * (1 + [0, .15, .3, .5][Math.min(3, S.up.fork || 0)]);
-  if (fork8.state === 'park' && forkStandDown()) { drv.seated8 = false; drv.state = 'idle'; drv.o.position.set(fork8.o.position.x + .7, 0, fork8.o.position.z); return; }   // parked at the whistle (knocking-off or lunch): he climbs down
-  if (fork8.state === 'park') { if (L.bed >= 2 && L.store < storeCap8) { fork8.load = Math.min(2, L.bed); L.bed -= fork8.load; syncBeams(); fork8.state = 'go'; fork8.i = 1; sfx('clank', .3); } return; }
+  const route = fork8Route(), last = route.length - 1, spd = 2.6 * (1 + [0, .15, .3, .5][Math.min(3, S.up.fork || 0)]);
+  if (fork8.state === 'park' && forkStandDown()) { drv.seated8 = false; drv.state = 'idle'; const w = fork8Seat(), a = fork8.o.rotation.y; drv.o.position.set(w.x + Math.sin(a) * .85, 0, w.z + Math.cos(a) * .85); return; }   // parked at the whistle (knocking-off or lunch): he climbs down
+  if (fork8.state === 'park') { if (L.bed >= 2 && L.store < storeCap8) { fork8.state = 'fetch'; fork8.i = last - 1; } return; }
+  if (fork8.state === 'load') { const sq = wrapA(Math.PI / 2 - fork8.o.rotation.y); if (Math.abs(sq) > .04) { fork8.o.rotation.y = wrapA(fork8.o.rotation.y + clamp(sq, -1.6 * dt, 1.6 * dt)); return; }   // squares up to the bed, forks under the beams
+    fork8.t -= dt; if (fork8.t > 0) return; fork8.load = Math.min(2, L.bed); L.bed -= fork8.load; syncBeams(); syncFork8Load(); sfx('clank', .3); fork8.state = 'go'; fork8.i = 1; return; }
   const dir = fork8.state === 'go' ? 1 : -1, tgt = route[fork8.i], p = fork8.o.position, dx = tgt[0] - p.x, dz = tgt[1] - p.z, d = Math.hypot(dx, dz);
-  if (d < .05) { fork8.i += dir; if (fork8.i >= route.length) { L.store += fork8.load; fork8.load = 0; syncBeams(); fork8.state = 'back'; fork8.i = route.length - 2; } else if (fork8.i < 0) { fork8.state = 'park'; } return; }
+  if (d < .05) { fork8.i += dir;
+    if (fork8.i > last) { L.store += fork8.load; fork8.load = 0; syncBeams(); syncFork8Load(); fork8.state = 'park'; fork8.i = last; }   // into the store, and it waits there for the next two
+    else if (fork8.i < 0) { fork8.i = 0; fork8.state = 'load'; fork8.t = 1.2; }   // forks under the beams at the cooling bed
+    return; }
+  const rev = (fork8.state === 'go' && fork8.i === 1) || (fork8.state === 'fetch' && fork8.i === last - 1);   // backing out of the bed with its load, out of the store empty
   const ux = dx / d, uz = dz / d, inLine = o => { const rx = o.o.position.x - p.x, rz = o.o.position.z - p.z, f = rx * ux + rz * uz, side = Math.abs(rx * uz - rz * ux); return f > .4 && f < 2.4 && side < .95; };
   const blocker = [owner, ...staffObj.values()].find(o => o && !o.seated8 && o.o.visible && inLine(o));
-  if (blocker) { fork8.hold = (fork8.hold || 0) + dt; if (fork8.hold > 1.2 && !fork8.tooted) { fork8.tooted = true; sfxAt('horn', p.x, p.z, .4); }   // people first: stop and toot (4.4 rules 1, 10)
-    if (fork8.hold > 3 && blocker !== owner && !blocker.aside) { const ahead = []; for (let i = fork8.i; i >= 0 && i < route.length && ahead.length < 4; i += dir) ahead.push(route[i]); giveWayTo(blocker, p, [[p.x, p.z], ...ahead], fork8.o); fork8.hold = 0; fork8.tooted = false; }   /* he walks out of its way (never pushed through a fence), and back to his work once it has passed (build 0.58) */
+  if (blocker) { fork8.blockBy = blocker; fork8.v = 0; fork8.hold = (fork8.hold || 0) + dt; if (fork8.hold > 1.2 && !fork8.tooted) { fork8.tooted = true; sfxAt('horn', p.x, p.z, .4); }   // people first: stop and toot (4.4 rules 1, 10)
+    if (fork8.hold > 3 && blocker !== owner && !blocker.aside) { const ahead = []; for (let i = fork8.i; i >= 0 && i <= last && ahead.length < 4; i += dir) ahead.push(route[i]); giveWayTo(blocker, p, [[p.x, p.z], ...ahead], { position:p, rotation:{ y:Math.atan2(-uz, ux) } }); fork8.hold = 0; fork8.tooted = false; }   /* he walks out of its way (never pushed through a fence), and back to his work once it has passed (build 0.58) */
     if (blocker === owner && fork8.hold > 2 && !(fork8.ownerSay > T)) { fork8.ownerSay = T + 8; drv.say = { text:'Mind your back, boss! Beam truck.', until:T + 2.6 }; }
     return; }
-  fork8.hold = 0; fork8.tooted = false;
-  const s = Math.min(d, dt * spd); p.x += dx / d * s; p.z += dz / d * s; fork8.o.rotation.y = Math.atan2(-dz, dx) + (dir < 0 ? Math.PI : 0) - Math.PI / 2;
+  fork8.blockBy = null; fork8.hold = 0; fork8.tooted = false;
+  const want = Math.atan2(-dz, dx) + (rev ? Math.PI : 0), a = wrapA(want - fork8.o.rotation.y); fork8.o.rotation.y = wrapA(fork8.o.rotation.y + clamp(a, -2.0 * dt, 2.0 * dt));   // a steady turning rate
+  const vt = spd * (rev ? .55 : 1) * clamp(1 - Math.abs(a) / 1.1, .12, 1); fork8.v = (fork8.v || 0) + clamp(vt - (fork8.v || 0), -3.5 * dt, 1.6 * dt);
+  const st = Math.min(d, fork8.v * dt); p.x += ux * st; p.z += uz * st;
 }
 // ---- Joe Brennan (foreman), Victor Krane's bid, Dolores Marsh -------------------------------------------------------
 const DAIRY = [24.6, -5.5, 38.0, 12.0], DAIRY_PAD = [22.9, 3.0], DAIRY_PRICE = 150000;
@@ -8047,7 +8075,7 @@ const nightTrip = () => !!(trip && trip.kind === 'night');
 const ownerOff = () => !(S.day && S.day.closing && S.tutDone) || ['asleep', 'gone'].includes((S.day.closing.night || {}).st) || (nightTrip() && trip.phase === 'away');   // gone home or asleep in the office
 // the fail-safe shut: a forklift still out goes straight into its bay (nothing moves once the gates are shut)
 function parkForkliftsNow(){ if (fork.o && fork.state !== 'park' && P.forkPark) { fork.o.position.set(P.forkPark[0], 0, P.forkPark[1]); fork.state = 'park'; fork.path = null; fork.task = null; fork.liftTo = 0; fork.wait = 0; }
-  if (fork8.o && fork8.state !== 'park') { const r = fork8Route(); fork8.o.position.set(r[0][0], 0, r[0][1]); fork8.state = 'park'; fork8.i = 0; } }
+  if (fork8.o && fork8.state !== 'park') { const pk = fork8Park(), L8 = S.l8; if (fork8.load) { L8.store += fork8.load; fork8.load = 0; syncBeams(); syncFork8Load(); } fork8.o.position.set(pk.at[0], 0, pk.at[1]); fork8.o.rotation.y = pk.rot; fork8.state = 'park'; fork8.i = fork8Route().length - 1; fork8.v = 0; } }
 // build 0.41e: Gus retired and still on site (walking out after his farewell, or dropped by): the gates wait for him
 // build 0.41i: and Abel crossing his field to his own gate (in snow, with the owner bedding down in the office, the gates
 // shut while he was half a second short of it: the 8 Dec snow watchdog, Level 2)
