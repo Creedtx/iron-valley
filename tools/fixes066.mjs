@@ -67,8 +67,9 @@ const s2 = await p.ev(() => { const v = window.__iv, S = v.S, dt = 1 / 30; S.tim
   const c = [...v.staffObj.values()].find(c => c.st.role === 'loader'); c.o.position.set(2, 0, 4); c.state = 'idle'; c.path = null;
   c.st.thirst = 25; c.st.bladder = 95; c.st.needDay = v.dayNo(); const d0 = v.welDay().drink, stages = new Set(); let t = 0, drank = null, at = null;
   while (t < 90) { v.step(dt); t += dt; if (c.need) { stages.add(c.need.stage); if (c.need.stage === 'drink' && !at) at = [c.o.position.x, c.o.position.z]; } else if (stages.size) { drank = t; break; } }
-  return { stages:[...stages], t:drank && +drank.toFixed(1), thirst:Math.round(c.st.thirst), d:v.welDay().drink - d0, at:at && at.map(x => +x.toFixed(2)), state:c.state }; });
-check(s2.stages.includes('drink') && s2.thirst === 100 && s2.d === 1, `a thirsty loader goes for a drink: ${s2.stages.join(' > ')}; thirst ${s2.thirst}, the day's drinks +${s2.d}`);
+  return { stages:[...stages], t:drank && +drank.toFixed(1), thirst:Math.round(c.st.thirst), d:v.welDay().drink - d0, at:at && at.map(x => +x.toFixed(2)),
+    why:[c.state, c.stack.length, !!c.cart, !!c.trolley, c.lunch || '', !!c.talk, !!c.job, (c.lock || 0) > 0, !!c.seated, Math.round(v.dayMin()), S.tutDone, v.cardOpen].join('/') }; });
+check(s2.stages.includes('drink') && s2.thirst === 100 && s2.d === 1, `a thirsty loader goes for a drink: ${s2.stages.join(' > ')}; thirst ${s2.thirst}, the day's drinks +${s2.d}${s2.d ? '' : ' (' + s2.why + ')'}`);
 check(s2.at && Math.hypot(s2.at[0] + 12.55, s2.at[1] + 7.13) < .1 && s2.t < 60, `drinks at the tap (${s2.at}) and is back to work in ${s2.t} min`);
 
 // ---- 3. the GENTS and the LADIES -------------------------------------------------------------------------------------------
@@ -98,7 +99,8 @@ const s5 = await p.ev(() => { const v = window.__iv, S = v.S, dt = 1 / 30;
   S.time = v.dayNo() * v.DAY_S + 300 - 10; c.st.thirst = 20; c.st.bladder = 90; c.st.needDay = v.dayNo();
   for (let i = 0; i < 30; i++) v.step(dt); const held = !c.need;
   const was = [c.state, !!c.cart, c.lunch || '', c.task && c.task.type || ''].join('/');
-  c.st.thirst = 5; for (let i = 0; i < 300 && !c.need; i++) v.step(dt); const went = !!c.need;   // a trolley goes back to the bay first if (c.need) v.endNeed(c); c.lunch = null; c.lunchI = undefined;
+  c.st.thirst = 5; for (let i = 0; i < 300 && !c.need; i++) v.step(dt); const went = !!c.need;   // a trolley goes back to the bay first
+  if (c.need) v.endNeed(c); c.lunch = null; c.lunchI = undefined;
   return { held, went, was, now:[c.state, !!c.cart].join('/') }; });
 check(s5.held && s5.went, `ten minutes before dinner a thirsty loader waits for his tea (held ${s5.held}); a parched one still goes (${s5.went}; ${s5.was} > ${s5.now})`);
 
@@ -115,24 +117,31 @@ check(s6.due && s6.sat && s6.back && s6.back < 16 && s6.e >= 60, `worn out, a br
 
 // ---- 7. a whole day at Level 1 -------------------------------------------------------------------------------------------------
 const s7 = await p.ev(() => { const v = window.__iv, S = v.S, dt = 1 / 20;
-  for (const c of v.staffObj.values()) { c.need = null; c.o.visible = true; c.state = 'idle'; c.path = null; c.st.needDay = -1; }
-  S.time = (v.dayNo() + 1) * v.DAY_S + 1; v.wcBy[0] = v.wcBy[1] = null;
-  const rec = new Map(); const crew = () => [...v.staffObj.values()].filter(v.hasNeeds); let tea = 0, stuck = 0, lunchWC = 0, t = 0;
+  const tick = () => { if (v.cardOpen) v.nextCard(); if (S.call) v.acceptCall(); if (S.order && !S.order.briefed) v.briefOrder(null); v.step(dt); };   // the owner takes every call and tells the operator
+  for (const c of v.staffObj.values()) { c.need = null; c.o.visible = true; c.state = 'idle'; c.path = null; c.lunch = null; c.lunchI = undefined; c.teaSeen = false; c.st.teaDay = -1; }
+  // on to the next morning: the clock waits at the whistle until the day has closed, so step through the knock-off and the night
+  S.time = (v.dayNo() + 1) * v.DAY_S + 1; v.wcBy[0] = v.wcBy[1] = null; tick();
+  if (v.dayMin() > 30) { const d0 = v.dayNo(); for (let g = 0; g < 40000 && !(v.dayNo() > d0 && v.dayMin() < 30); g++) tick(); }
+  const day = v.dayNo(), m0 = Math.round(v.dayMin());
+  const rec = new Map(); const crew = () => [...v.staffObj.values()].filter(v.hasNeeds); let tea = 0, lunchWC = 0, t = 0;
   for (const c of crew()) rec.set(c.st.id, { k:c.st.name + ' (' + c.st.role + ')', trips:0, away:0, kinds:[], maxNeed:0, cur:0, low:100 });
-  while (t < 598) { if (v.cardOpen) v.nextCard(); if (S.call) v.acceptCall(); v.step(dt); t += dt;
-    for (const c of crew()) { const r = rec.get(c.st.id); if (!r) continue; r.low = Math.min(r.low, c.st.energy);
+  while (t < 590 && v.dayNo() === day) { tick(); t += dt;
+    for (const c of crew()) { const r = rec.get(c.st.id); if (!r) continue;
+      if (!r.tired && v.dayMin() >= 285) { r.tired = true; r.e285 = Math.round(c.st.energy); c.st.energy = 30; }   // worn down by the morning: dinner gives some back
+      r.low = Math.min(r.low, c.st.energy);
       if (c.need) { if (!r.cur) { r.trips++; r.kinds.push(c.need.kind + '@' + Math.round(v.dayMin())); if (v.lunchTime()) lunchWC++; } r.cur += dt; if (!v.lunchTime()) r.away += dt; r.maxNeed = Math.max(r.maxNeed, r.cur); }
       else r.cur = 0;
-      if (c.lunch === 'eat' && c.st.teaDay === v.dayNo() && !c.teaSeen) { c.teaSeen = true; tea++; }
-      if (c.lunch === 'eat' && r.preE == null) { r.preE = r.lastE; r.postE = c.st.energy; } r.lastE = c.st.energy; } }
-  return { rec:[...rec.values()].map(r => ({ k:r.k, trips:r.trips, away:+(r.away / 540 * 100).toFixed(1), kinds:r.kinds, max:+r.maxNeed.toFixed(1), low:Math.round(r.low), dinner:r.preE == null ? null : Math.round(r.postE - r.preE) })), tea, lunchWC, n:crew().length, day:v.welToday() }; });
+      if (c.lunch === 'eat' && c.st.teaDay === day && !c.teaSeen) { c.teaSeen = true; tea++; }
+      if (c.lunch === 'eat' && r.preE == null && r.tired) { r.preE = r.lastE; r.postE = c.st.energy; r.eatAt = Math.round(v.dayMin()); } r.lastE = c.st.energy; } }
+  return { rec:[...rec.values()].map(r => ({ k:r.k, trips:r.trips, away:+(r.away / 540 * 100).toFixed(1), kinds:r.kinds, max:+r.maxNeed.toFixed(1), low:Math.round(r.low), e285:r.e285,
+    dinner:r.preE == null ? null : Math.round(r.postE - r.preE), eatAt:r.eatAt })), tea, lunchWC, n:crew().length, day:v.welToday(), from:m0, ran:Math.round(t) }; });
 const away = s7.rec.map(r => r.away), avg = away.reduce((a, x) => a + x, 0) / away.length;
 check(s7.rec.every(r => r.trips >= 1 && r.trips <= 4), `a day at Level 1: everyone goes (trips ${s7.rec.map(r => `${r.k} ${r.trips}: ${r.kinds.join(' ')}`).join('; ')})`);
 check(avg < 9 && Math.max(...away) < 13, `the trips cost ${avg.toFixed(1)}% of the working day on average (most ${Math.max(...away)}%)`);
 check(s7.rec.every(r => r.max < 40), `nobody stuck on a trip (longest ${Math.max(...s7.rec.map(r => r.max))} min)`);
 check(s7.tea === s7.n, `tea with dinner for all ${s7.n} (${s7.tea}); WC trips from the mess ${s7.lunchWC}; the day: ${s7.day}`);
-check(s7.rec.every(r => r.dinner != null && (r.dinner >= 30 || r.low > 65)), `dinner gives energy back (${s7.rec.map(r => `${r.k} +${r.dinner}`).join(', ')})`);
-console.log('  energy lows: ' + s7.rec.map(r => `${r.k} ${r.low}%`).join(', '));
+check(s7.rec.every(r => r.dinner != null && r.dinner >= 30), `worn down to 30% by dinner, dinner gives energy back (${s7.rec.map(r => `${r.k} +${r.dinner} at ${r.eatAt}`).join(', ')})`);
+console.log(`  the day from ${s7.from} min for ${s7.ran} min; energy by 285 min (of work): ` + s7.rec.map(r => `${r.k} ${r.e285}%`).join(', ') + '; lows ' + s7.rec.map(r => `${r.low}%`).join(', '));
 
 // ---- Level 2: more hands ---------------------------------------------------------------------------------------------------
 const nL2 = await p.ev(async () => { const v = window.__iv, S = v.S; S.tut = 99; S.met.gus = true; S.cash = 300000; S.rep = 70; S.orderSeq = 8; S.delivered = 8; S.sales.told = true;

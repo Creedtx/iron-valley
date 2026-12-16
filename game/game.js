@@ -4074,7 +4074,7 @@ function leadStep(c, dt){
 function updateStaff(dt){
   updateTalks(dt);
   for (const c of staffObj.values()) { const r = c.st.role;
-    c.talkCD = Math.max(0, (c.talkCD || 0) - dt);
+    c.talkCD = Math.max(0, (c.talkCD || 0) - dt); if (c.lock > 0) c.lock = Math.max(0, c.lock - dt);   // a pose held for a moment (a joke, the photograph, a briefing): it wears off, as the owner's and Gus's do
     if (c.talk) continue;
     if (c.party) { try { partyStep(c, dt); } catch(e) { c.party = null; } continue; }
     if (c.st.posted === false) { try { leadStep(c, dt); } catch(e) { recoverChar(c, e); } continue; }
