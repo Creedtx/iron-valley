@@ -2327,7 +2327,7 @@ const holdOn = () => { const m = dayMin(); return (m >= LUNCH[0] - 20 && m < LUN
 const welDay = () => { if (!S.wel || S.wel.d !== dayNo()) S.wel = { d:dayNo(), wc:0, drink:0, rest:0 }; return S.wel; };   // today's visits, drinks and breathers
 const crewNow = () => [...staffObj.values()];
 // a day's start: fresh, a cup of tea at home, not all alike
-function needsMorning(st){ const h = hashOf((st.id || 0) * 31 + dayNo() * 7); st.thirst = 82 + h % 19; st.bladder = 88 + (h >> 5) % 13; st.energy = 100; st.needDay = dayNo(); }
+function needsMorning(st){ const h = hashOf((st.id || 0) * 31 + dayNo() * 7); st.thirst = 82 + h % 19; st.bladder = 88 + (h >> 5) % 13; st.energy = 100; st.worn = false; st.needDay = dayNo(); }
 function canPause(c, urgent, cartOk){
   if (c.stack.length || c.trolley || (c.cart && !cartOk) || (c.tplanks && c.tplanks.length) || c.talk || c.job || c.fjob || (c.lock || 0) > 0 || (c.needCD || 0) > 0 || c.lunch || c.seated) return false;
   const r = c.st.role, s = c.state;
@@ -2348,9 +2348,9 @@ function workingHard(c){ const s = c.state, r = c.st.role;
 // what wears them down: the work (harder in the heat); waiting gives some back. Thirst and the bladder run all day.
 function needsTick(c, dt){
   const st = c.st, busy = workingHard(c);
-  st.thirst = Math.max(0, st.thirst - dt * 100 / NEED.thirstMins * heatK() * needK(st) * (busy ? 1 : .85));
+  st.thirst = Math.max(0, st.thirst - dt * 100 / NEED.thirstMins * heatK() * needK(st) * (busy >= 1 ? 1 : .85));   // minding a stopped machine: thirst as when waiting
   st.bladder = Math.max(0, st.bladder - dt * 100 / NEED.bladderMins * needK(st));
-  if (busy) st.energy = Math.max(0, st.energy - dt * 100 / NEED.energyMins * NEED_ROLES[st.role] * (heatOn() ? 1.25 : 1) * busy);
+  if (busy) { st.energy = Math.max(0, st.energy - dt * 100 / NEED.energyMins * NEED_ROLES[st.role] * (heatOn() ? 1.25 : 1) * busy); if (st.energy <= 0) st.worn = true; }   // run down to nothing: worn out until a breather (a moment stood waiting does not undo it)
   else st.energy = Math.min(100, st.energy + dt * 100 / NEED.restMins);
 }
 function updateNeeds(c, dt){
@@ -2439,7 +2439,7 @@ function updateWelfare(dt){
 }
 // a breather: tired out, they sit on the nearest free seat within a few metres, else stand where they are and get their breath
 function seatFree(c){ for (let i = 0; i < P.seats.length; i++) { const taken = crewNow().some(o => o !== c && o.seat === i); if (!taken) return i; } return -1; }
-function breakDue(c){ return hasNeeds(c) && S.tutDone && (c.st.energy ?? 100) <= 0 && c.state !== 'break' && c.state !== 'toBreak' && !c.need && !c.lunch && !c.stack.length && !c.trolley; }
+function breakDue(c){ return hasNeeds(c) && S.tutDone && (c.st.worn || (c.st.energy ?? 100) <= 0) && c.state !== 'break' && c.state !== 'toBreak' && !c.need && !c.lunch && !c.stack.length && !c.trolley; }
 function startBreak(c){ const jf = c.job && faultById(c.job); if (jf) jf.by = null; c.job = null;
   const s = seatFree(c), sp = s >= 0 ? P.seats[s] : null, near = sp && Math.hypot(c.o.position.x - sp[0], c.o.position.z - sp[1]) < 9;
   c.seat = near ? s : -1; c.state = 'toBreak'; c.path = null; c.task = null; welDay().rest++;
@@ -2449,7 +2449,7 @@ function updateBreak(c, dt){
   if (c.state === 'toBreak') { if (c.seat < 0 || walk(c, dt)) { c.state = 'break'; if (c.seat >= 0) { c.faceNow(Math.PI); c.o.position.set(P.seats[c.seat][0], 0, P.seats[c.seat][1] - .05); } } return true; }
   if (c.state === 'break') { c.play(c.seat >= 0 ? 'sit' : 'idle'); const fast = S.restored.coffee && circuitOn('office');
     c.st.energy = Math.min(100, (c.st.energy ?? 0) + dt * 100 / (c.seat >= 0 ? NEED.sitMins : NEED.standMins) * (fast ? 1.5 : 1)); c.st.focus = 100;
-    if (c.st.energy >= NEED.breather) { c.state = 'idle'; c.seat = undefined; } return true; }
+    if (c.st.energy >= NEED.breather) { c.state = 'idle'; c.seat = undefined; c.st.worn = false; } return true; }
   return false;
 }
 // the lean-to itself: HD or the simpler model, its colliders, its doors and lamp, the plates
@@ -8586,7 +8586,7 @@ function lunchAt(c, dt){
   const s = SEATS[c.lunchI];
   if (c.lunch === 'go') { if (walk(c, dt)) { c.lunch = 'sit'; c.slide = 0; } return; }
   if (c.lunch === 'sit') { c.slide = Math.min(1, (c.slide || 0) + dt / .35); c.o.position.set(lerp(s.ax, s.x, c.slide), 0, lerp(s.az, s.z, c.slide)); if (s.face != null) c.faceNow(s.face); else c.faceTo(SMOKE_C, dt);
-    c.play(s.sit ? 'sit' : 'idle'); if (c.slide >= 1) { c.lunch = 'eat'; c.ateAt = T; if (c.st && hasNeeds(c) && c.st.teaDay !== dayNo()) { c.st.teaDay = dayNo(); c.st.thirst = 100; c.st.bladder = Math.max(0, (c.st.bladder ?? 100) - 8); c.st.energy = Math.min(100, (c.st.energy ?? 100) + NEED.dinnerEnergy); } } return; }
+    c.play(s.sit ? 'sit' : 'idle'); if (c.slide >= 1) { c.lunch = 'eat'; c.ateAt = T; if (c.st && hasNeeds(c) && c.st.teaDay !== dayNo()) { c.st.teaDay = dayNo(); c.st.thirst = 100; c.st.bladder = Math.max(0, (c.st.bladder ?? 100) - 8); c.st.energy = Math.min(100, (c.st.energy ?? 100) + NEED.dinnerEnergy); c.st.worn = false; } } return; }
   c.play(s.sit ? 'sit' : 'idle'); if (s.face == null) c.faceTo(SMOKE_C, dt);
   if (c.st) c.st.energy = Math.min(100, (c.st.energy ?? 100) + dt * 4);
   if (s.kind === 'smoke') { if (T >= (c.puffT || 0)) { c.puffT = T + rand(1.6, 3.2); smokePuff(c); } return; }

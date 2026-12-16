@@ -8,7 +8,8 @@
 //     the sink, back to work. A woman uses the LADIES.
 //  4. A queue: three men at once: one in, the others a spot apart along the fence, all through in turn.
 //  5. Held on: ten minutes before dinner nobody sets off unless desperate.
-//  6. Tiredness: below 40% slower at work and on foot; worn out, a breather; back to work at 60%.
+//  6. Tiredness: below 40% slower at work and on foot; worn out, a breather; back to work at 60%. Worked down to nothing,
+//     a moment stood waiting does not undo it: still a breather.
 //  7. A whole Level 1 day with a crew (from a real morning: the clock waits at the whistle until a day has closed): trips
 //     each, the share of the shift they cost, tea at dinner, nobody stuck; worn down to 30% before dinner, dinner gives 35 back.
 //  8. HD off: the simpler lean-to, the same doors, plates and colliders; and back. The office and the cards. Pictures.
@@ -115,6 +116,17 @@ const s6 = await p.ev(() => { const v = window.__iv, S = v.S, dt = 1 / 30;
   return { k20:+(k20 / k100).toFixed(3), k0:+(k0 / k100).toFixed(3), due, sat, back:back && +back.toFixed(1), e:Math.round(c.st.energy), seat:c.seat0, rest:v.welDay().rest - r0 + 1 }; });
 check(Math.abs(s6.k20 - .96) < .005 && Math.abs(s6.k0 - .92) < .005, `tired: 20% energy works and walks at ${s6.k20}, worn out at ${s6.k0}`);
 check(s6.due && s6.sat && s6.back && s6.back < 16 && s6.e >= 60, `worn out, a breather (${s6.seat >= 0 ? 'on the bench' : 'stood'}); back to work after ${s6.back} min at ${s6.e}%`);
+
+// worked down to nothing, then a moment stood waiting (which gives a little back): still worn out, still a breather
+const s6b = await p.ev(() => { const v = window.__iv, S = v.S, dt = 1 / 30;
+  S.time = v.dayNo() * v.DAY_S + 140; const c = [...v.staffObj.values()].find(c => c.st.role === 'loader'); c.need = null; c.lunch = null; c.lunchI = undefined;
+  c.st.thirst = 95; c.st.bladder = 95; c.st.needDay = v.dayNo(); c.stack.length = 0; c.st.worn = false; c.st.energy = .4; c.o.position.set(-6, 0, 2); c.path = null;
+  c.state = 'toRack'; for (let i = 0; i < 4; i++) v.updateNeeds(c, .5); const worn = !!c.st.worn, e0 = c.st.energy;
+  c.state = 'waiting'; v.updateNeeds(c, 1); const e1 = c.st.energy, due = v.breakDue(c); let went = false;
+  for (let i = 0; i < 90 && !went; i++) { v.step(dt); went = c.state === 'toBreak' || c.state === 'break'; }
+  let t = 0; while (t < 30 && (c.state === 'toBreak' || c.state === 'break')) { v.step(dt); t += dt; }
+  return { worn, e0, e1:+e1.toFixed(2), due, went, after:!c.st.worn, e:Math.round(c.st.energy) }; });
+check(s6b.worn && s6b.e0 === 0 && s6b.e1 > 0 && s6b.due && s6b.went && s6b.after && s6b.e >= 60, `worked down to nothing, a moment's wait gives ${s6b.e1}% back: still worn out, he takes his breather (${s6b.went}) and is back at ${s6b.e}%`);
 
 // ---- 7. a whole day at Level 1 -------------------------------------------------------------------------------------------------
 const s7 = await p.ev(() => { const v = window.__iv, S = v.S, dt = 1 / 20;
