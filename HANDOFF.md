@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (15 Dec 2026, build 0.56: the old people back with the HD machines; toilets planned)
+# Handover: where Iron Valley stands (16 Dec 2026, build 0.57: the works WCs in grandad's lean-to; thirst, the toilet and tiredness back)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,101 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.57: the works WCs in grandad's lean-to; thirst, the toilet and tiredness back (tests: `node tools/fixes066.mjs <url> [outDir]`)
+The user, choosing option 1 of `plans/toilet_plan.png`: "do it systematically and comprehensively; also I noticed why
+crew's thirsty and tired has skip, I really not told in any time and also I forget to restore".
+- **Decision D-31 (16 Dec 2026, the owner's call): worker needs are back.** Bible v2.0 12.1 (CANON) had removed
+  "cleaners, electricians, washrooms, water and worker needs"; the owner wants thirst, the toilet and tiredness back.
+  What stays from 12.1: workers never quit or get hurt, and there is no cleaner or electrician to hire. Water is a free
+  mains tap on the lean-to, not bottles to buy. The furnacemen (a can of water at the furnace), the clerk (tea at her
+  desk), the forklift drivers and Gus have no trips. Not yet written into the Bible doc (ask before editing it).
+- **The lean-to** (`blender/assets/wc_hd.py`, HD, 114.8 KiB, 2,557 tris, 5 draws; the simple one is `fac_wc_leanto` in
+  `facilities.py`, 23.3 KiB): grandad's brick lean-to on the workshop's west gable, in the alley by the west fence,
+  x -13.0..-12.0, z -10.5..-7.92 (`WC_AT`, the model's origin). **Moved 1.8 m north of the plan** along the same gable so it
+  no longer covers the gable window. Corrugated roof falling west (shader flag .375: ribs along x), gutter and
+  downpipe, a soil-vent pipe, a bulkhead lamp (`wc_lamp`, lit with the yard lamps). Two ledged-and-braced doors on the
+  alley, GENTS to the south (z -8.6), LADIES to the north (z -9.82) (the Factories Act 1961 wanted separate
+  conveniences), each with its enamel plate and a VACANT / ENGAGED bolt; a Belfast sink under the DRINKING WATER tap on
+  the south end, W.C. over it, NOW WASH YOUR HANDS PLEASE between the doors. The plates are canvas textures
+  (`wcPlates`, `WC_TEX`), the same on both models. Colliders `wc`, `wcSink`, `wcPipe`; `P.wc` (the upgrade marker's spot)
+  is the alley between the doors.
+- **Doors on hinges:** the HD export puts each moving node at its leaf's bbox centre with a uniform scale (the doors:
+  scale 0.87), so a pivot set in Blender is lost. `wcHinge` wraps each door in a runtime group on its hinge line (the
+  north jamb, `WC_HINGE`); the door eases open to -1.4 rad (`wcDoor`), out into the alley, and the plates ride on the
+  group. Measured: shut, the leaves sit in their openings (x -13.05..-12.94); open, the free edge reaches x -13.67.
+- **The rates** (`PG.NEEDS`, clock minutes): thirst full to empty in 6 h 40 of work (x1.5 in a heat wave, x1.15 in
+  summer, x.9 in winter, x.85 when stood waiting), the bladder in 9 h, energy in 8 h of work at an operator's rate
+  (loaders x1.3, helpers x1.2, supervisors x.6, the foreman x.5); energy comes back in 4 h of waiting and 35 points with
+  dinner (as they sit down with their tea; eating then refills 4 a minute, as since 0.41). Below 40% energy they work
+  and walk slower (`tiredK`, to 0.92 at empty); at empty, a breather: the nearest free seat within 9 m, else standing,
+  to 60%. A trip starts below 30 thirst / 25 bladder; nobody sets off in the last
+  20 min before dinner or the whistle unless under 8; going for one need they see to the other if it is under 60. Tea
+  with dinner fills thirst; after eating, a call at the WCs if the bladder is under 70 and there are 12 min of dinner left.
+- **The trip:** to the back of the queue (the men along the fence, the women at the north end of the alley; one at the
+  tap, the rest a step back: `queueStep` is fair), the door opens (latch), out of sight inside with ENGAGED on the bolt,
+  the flush, out, hands washed at the sink, a drink if wanted, back to work. Operators go between pieces; loaders and
+  helpers when idle or waiting, a loader with the trolley taking it back to the bay first; a desperate one leaves the
+  walk in to dinner.
+- **A held pose wears off.** `c.lock` (a man holding a pose for a moment: the "small joy" jokes every quiet 70 s, the
+  photograph's "Cheese!", a supervisor's briefing) was only ever counted down for the owner and Gus, so a crewman who
+  told a joke kept it for good, and `canPause` (which waits for it) never let him go to the WCs or the tap again. It
+  now wears off in the crew loop. The fixes066 tests found it (a parched loader at dinner who never went).
+- **Operators tire too.** `workingHard` counted an operator as working only while his machine was cutting; the crate
+  machine stands between pieces, waiting on planks or for the pallet to be cleared (in a probe it ran a quarter of the
+  time), and the rest of the time he recovered at the resting rate, so operators ended every day fresh (the sim's new
+  `welfare:` line: operator energy averaging 99-100%, lowest 80-97%, while loaders averaged 61-83%). Minding a stopped
+  machine now tires at half rate (`workingHard` returns 1, .5 or 0); thirst stays at the waiting rate there (with it at
+  the working rate, chain i, operators' trips nearly doubled, and an operator's trip stops his machine). Operators now
+  average 83-88% energy over a level, lowest 58-70%: "Getting tired" by the whistle, never slowed.
+- **A breather really happens.** `breakDue` wanted energy at exactly 0, but the moment a run-down loader stood waiting the
+  waiting rate lifted him off 0 before the check, so nobody ever took one (the sim's `rest 0` everywhere, with loaders at
+  0% in Levels 5-6). Running down to 0 now sets `st.worn`, which a breather (back to 60%), dinner or the morning clears;
+  fixes066 checks the real path (worked to 0, a moment's wait, still a breather).
+- **Slacking stays off.** In 0.55-0.56 the switched-off welfare code held every worker's focus at 100, so nobody went
+  "on the phone"; with the needs back that hold went, and operators and helpers slacked 15% of Level 4 (a supervisor's
+  trip took his ring away). Bible v2.0 has no slacking (the ring makes the crew inside 15% quicker), so `updateFocus`
+  now keeps focus full. The old drains it used (`needsDrain`) are gone.
+- **UI:** staff cards and the office show Energy, Thirst and Toilet bars (`needRows`, `needBars`); statuses ("Queueing for
+  the Gents", "Having a drink of water", "Worn out: a breather"); the WCs' card (who is in, the queue, today's count);
+  a label over the lean-to when somebody queues or the owner is near; sounds `latch`, `flush`, `water`; a one-time toast
+  the first time somebody goes.
+- **Layout:** `layout_lint` (l3) and `solid_audit` show nothing new (the lean-to's origin is out of `P`, so it is no longer
+  a "work spot nobody can reach").
+- **Pacing** (`SIMSTATES=1 node tools/sim.mjs`, game minutes, target ±20%, all with slacking off): a, b the first rates;
+  c, d, e the final rates; f, g, h with the held pose wearing off; i with operators tiring at a stopped machine and thirsty
+  there at the working rate; l, m with thirst there at the waiting rate; **n, o the build as shipped** (breathers really
+  happen):
+
+  | Level | target | 0.55 | a | b | c | d | e | f | g | h | i | l | m | **n** | **o** |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | 1 | 30 (24-36) | 31, 32 | 41 | 35 | 33 | 33 | 42 | 32 | 35 | 32 | 42 | 33 | 32 | 36 | 33 |
+  | 2 | 30 (24-36) | 28, 30 | 30 | 30 | 29 | 32 | 32 | 30 | 29 | 30 | 30 | 31 | 27 | 31 | 29 |
+  | 3 | 40 (32-48) | 39, 40 | 39 | 37 | 40 | 38 | 39 | 41 | 39 | 38 | 41 | 37 | 40 | 37 | 40 |
+  | 4 | 40 (32-48) | 45, 43 | 44 | 42 | 46 | 42 | 43 | 42 | 48 | 43 | 50 | 42 | 41 | 42 | 44 |
+  | 5 | 50 (40-60) | 47, 49 | 47 | 52 | 46 | 47 | 50 | 53 | 49 | 53 | 48 | 48 | 52 | 47 | 51 |
+  | 6 | 40 (32-48) | 43, 40 | 45 | 44 | 41 | 46 | 45 | 47 | 44 | 45 | 43 | 44 | 48 | 47 | 46 |
+  | 7 | 50 (40-60) | 55, 60 | 56 | 53 | 64 | 55 | 49 | 54 | 56 | 59 | 60 | 60 | 54 | 58 | 55 |
+  | 8 | 50 (40-60) | 66, 47 | 50 | 47 | 54 | 46 | 53 | 53 | 52 | 51 | 49 | 45 | 59 | 54 | 53 |
+
+  n and o: all 16 inside the band (L1 36 in n at its edge); f, g, h, l and m likewise. Two chains stopped early with
+  slacking still on (before the `updateFocus` fix): L1 36 and 32, L4 53 and 66, L5 53 and 54. With the first rates (energy
+  empty in 5 h, thirst 5 h 30, bladder 8 h) L1 ran 41 and 35; hence the final rates. Outside the band: L7 64 in c; L1 42 in
+  e and i, both with the same milestones (money@40, crates@34) and the same time split as the 32-minute runs (operator
+  at work 83-86%, at the WCs 3%), a known L1 tail (0.55: "40 once in nine runs"); two lone L1 runs with `SIMDBG` gave 35
+  and 33; and L4 50 in i, which l, m, n and o (41-44) do not repeat. Welfare in n and o: operators average 83-88% energy
+  per level (lowest 58-70%), loaders 62-85% (lowest 0% in Levels 5-7, under 40% for up to 19% of the time in Levels
+  5-6, where they carry most); one breather in n's Level 5 (a loader run down near dinner or the whistle is set right
+  by dinner or the morning instead).
+- Tests: fixes066 (new, 30): the lean-to, colliders, reachability of the doors, tap and all 16 queue spots; the doors'
+  geometry and swing; a drink; the GENTS and the LADIES; held on before dinner; tiredness and a breather; a whole Level
+  1 day from a real morning (the clock waits at the whistle until a day has closed, so the test steps through the
+  knock-off and the night first; trips, time away, tea, worn down to 30% before dinner and +35 back); a queue of three
+  at Level 2; HD off and on; the cards, the office; pictures
+  (`wc_yard`, `wc_door`, `wc_tap`, `wc_game`). The sim's `SIMSTATES=1` output gains a `welfare:` line per level (each role's
+  lowest and average energy, the share of time under 40%, and its WC, drink and breather trips); `SIMDBG` adds the weather
+  and the crates made and shipped. Regressions on the final code: fixes062 (18), fixes063 (28), fixes064 (18),
+  fixes065 (15), fixes044 (20), v2_act1 (45, clean), fixes034 (18), fixes038 (6), level8 (23, clean), prologue all (113).
 
 ## Build 0.56: the old people back, everything else HD; the toilets planned (tests: `node tools/fixes065.mjs <url> [outDir]`)
 The user, after 0.55: "I quit off for people improvement, I want back my old characters instead of that's characters,
