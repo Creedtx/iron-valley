@@ -386,7 +386,9 @@ def build(mats):
     for k, (z, a, b) in DOORS.items():
         into = 1 if z == CZ1 else -1                     # into the room: south of the corridor, or north
         leaf_x(fit, a + 0.03, z + into * PT, b - a - 0.06, math.radians(90 if into > 0 else -90), TEAK)
-    leaf_x(fit, MD_DOOR[0] - PT, MD_DOOR[1], MD_DOOR[2] - MD_DOOR[1] - 0.06, math.radians(180 - 5), TEAK)
+    # the MD's door hangs on its north jamb and stands open flat against the partition: the ways to his desk and to the
+    # settee stay clear
+    leaf_x(fit, MD_DOOR[0] - PT - 0.03, MD_DOOR[1], MD_DOOR[2] - MD_DOOR[1] - 0.06, math.radians(-90), TEAK)
     # --- the hall: Priya's desk (she faces west, the door to the MD on her right), visitors' chairs, a plant, a coat stand
     desk(fit, 4.95, 24.4, 1.5, 0.65, along="z")
     chair(fit, 5.42, 24.4, "w", ORANGE)
@@ -427,8 +429,9 @@ def build(mats):
     phone(fit, -4.7, 24.95, CREAM)
     for z in (23.25, 23.78, 24.31):
         cabinet(fit, -2.17, z, "w", OLIVE)
-    wbox(fit, -2.75, 25.35, -1.9, 25.95, FLOOR, 0.72, TEAK, PAINT)                   # the telex on its table
-    wbox(fit, -2.6, 25.45, -2.05, 25.85, 0.72, 0.98, "#c9c2a8", PAINT)
+    # the telex on its table against the west partition (by the door it stood in the way in)
+    wbox(fit, -6.12, 23.5, -5.55, 24.35, FLOOR, 0.72, TEAK, PAINT)
+    wbox(fit, -6.05, 23.65, -5.62, 24.2, 0.72, 0.98, "#c9c2a8", PAINT)
     wbox(fit, -6.1, ZI0 + 0.02, -5.7, ZI0 + 0.4, FLOOR, 1.0, STEEL, METAL)          # stationery cupboard by the window
     # --- the accounts office: the accountant's desk, the safe, ledgers
     desk(fit, -8.0, 24.3, 1.4, 0.7)
@@ -481,12 +484,12 @@ def build(mats):
     wbox(fit, 3.95, 29.25, 4.55, 29.65, 0.8, 0.94, "#9a9ea0", METAL)               # the sink
     for k in range(6):
         wcyl(fit, 4.7 + (k % 3) * 0.13, 29.35 + (k // 3) * 0.14, 0.94, 0.04, 0.08, ("#ece4d0", "#2b4a7a", "#ece4d0", "#a83a2a", "#ece4d0", "#2b4a7a")[k], PAINT, segs=8)
-    wbox(fit, 4.6, 27.95, 5.4, 28.5, 0.7, 0.74, "#e2dccb", PAINT)                  # the formica table
-    wcyl(fit, 5.0, 28.22, FLOOR, 0.04, 0.7, "#9a9ea0", METAL, segs=6)
-    for x, z in ((5.0, 28.8), (4.35, 28.22)):
-        wcyl(fit, x, z, FLOOR, 0.17, 0.45, "#b8541e", PAINT, segs=10)               # stools
+    # the formica table against the east wall, the peon's stool south of it; the way in from the door stays clear
+    wbox(fit, 4.95, 27.95, 5.7, 28.5, 0.7, 0.74, "#e2dccb", PAINT)
+    wcyl(fit, 5.32, 28.22, FLOOR, 0.04, 0.7, "#9a9ea0", METAL, segs=6)
+    wcyl(fit, 5.32, 28.86, FLOOR, 0.17, 0.45, "#b8541e", PAINT, segs=10)               # the stool
     # the tea trolley: two trays on a chrome frame, the pot, cups
-    tx, tz = 3.82, 28.15
+    tx, tz = 3.72, 28.75
     for y in (0.3, 0.75):
         wbox(fit, tx - 0.22, tz - 0.34, tx + 0.22, tz + 0.34, y, y + 0.03, "#c9cbcc", METAL)
     for sx in (-0.2, 0.2):

@@ -200,10 +200,10 @@
       "ok": true
     },
     {
-      "bytes": 298084,
-      "kib": 291.1,
-      "triangles": 10418,
-      "vertices": 19616,
+      "bytes": 297552,
+      "kib": 290.6,
+      "triangles": 10382,
+      "vertices": 19568,
       "draw_calls": 8,
       "materials": 2,
       "nodes": [
@@ -219,7 +219,7 @@
       ],
       "animations": [],
       "images": 2,
-      "raw_kib": 835.4,
+      "raw_kib": 833.4,
       "validator": {
         "errors": 0,
         "warnings": 7
@@ -228,18 +228,18 @@
         {
           "name": "hd_mask",
           "px": 512,
-          "kib": 78.5
+          "kib": 78.2
         },
         {
           "name": "hd_normal",
           "px": 512,
-          "kib": 49.6
+          "kib": 49.2
         }
       ],
       "name": "office_hd",
       "kind": "building",
       "budget_kib": 380,
-      "seconds": 275.6,
+      "seconds": 263.0,
       "renders": [
         "renders/office_hd.png",
         "renders/office_hd_inside.png"
@@ -1013,5 +1013,5 @@
       "ok": true
     }
   ],
-  "total_kib": 2578.7
+  "total_kib": 2578.2
 }
