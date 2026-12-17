@@ -5,6 +5,7 @@
 | tool_press | 42.3 KiB | 150 KiB | 2316 | 10 | 0 | OK |
 | generator | 36.8 KiB | 150 KiB | 1960 | 9 | 0 | OK |
 | wc_hd | 114.8 KiB | 200 KiB | 2557 | 5 | 0 | OK |
+| office_hd | 291.1 KiB | 380 KiB | 10418 | 8 | 0 | OK |
 | truck | 96.1 KiB | 220 KiB | 6160 | 28 | 0 | OK |
 | props | 28.7 KiB | 60 KiB | 1508 | 8 | 0 | OK |
 | env | 251.8 KiB | 260 KiB | 11974 | 76 | 0 | OK |
@@ -20,4 +21,4 @@
 | worker_hd | 378.0 KiB | 400 KiB | 19320 | 13 | 14 | OK |
 | owner_hd | 250.1 KiB | 400 KiB | 9178 | 2 | 14 | OK |
 
-Total: 2287.6 KiB (level 1 first download target: under 5 MiB including code)
+Total: 2578.7 KiB (level 1 first download target: under 5 MiB including code)

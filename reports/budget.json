@@ -200,6 +200,53 @@
       "ok": true
     },
     {
+      "bytes": 298084,
+      "kib": 291.1,
+      "triangles": 10418,
+      "vertices": 19616,
+      "draw_calls": 8,
+      "materials": 2,
+      "nodes": [
+        "of_fit",
+        "of_frame",
+        "of_glass",
+        "of_roof",
+        "of_slab",
+        "of_south",
+        "of_walls",
+        "sign_spot",
+        "office_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 835.4,
+      "validator": {
+        "errors": 0,
+        "warnings": 7
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 78.5
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 49.6
+        }
+      ],
+      "name": "office_hd",
+      "kind": "building",
+      "budget_kib": 380,
+      "seconds": 275.6,
+      "renders": [
+        "renders/office_hd.png",
+        "renders/office_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
       "bytes": 98432,
       "kib": 96.1,
       "triangles": 6160,
@@ -966,5 +1013,5 @@
       "ok": true
     }
   ],
-  "total_kib": 2287.6
+  "total_kib": 2578.7
 }
