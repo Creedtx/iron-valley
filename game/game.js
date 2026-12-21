@@ -3490,6 +3490,8 @@ function detourRound(px, pz, tx, tz, k){ const b = COL.get(k); if (!b) return nu
     const d = Math.hypot(q[0] - px, q[1] - pz) + Math.hypot(tx - q[0], tz - q[1]); if (d < bd) { bd = d; best = q; } }
   return best; }
 function goTo(c, x, z){ c.path = findPath(c.o.position.x, c.o.position.z, x, z); c.goal = [x, z]; c.wd = null; }
+// somebody who is never pushed aside (held: the owner, a man at his post) standing within a body's width of a point
+function pointTaken(c, x, z){ for (const o of [owner, ...staffObj.values(), ...temps]) { if (!o || o === c || !o.o.visible) continue; if (Math.hypot(o.o.position.x - x, o.o.position.z - z) < .5 && held(o)) return true; } return false; }
 function walk(c, dt){
   if (!c.path || !c.path.length) return true;
   if (c.ofSat) ofUp(c);   // up out of an office chair first (build 0.58)
@@ -3509,6 +3511,10 @@ function walk(c, dt){
   // larger than a fixed 6 cm, and the walker would circle the spot for ever (build 0.7: Walt stuck at 8 cm
   // from the saw while the owner stood beside it). The last waypoint snaps so the work spot is exact.
   if (d < Math.max(.06, sp * dt * (last ? 1.6 : 1)) && !wallCrossed(c.o.position.x, c.o.position.z, tx, tz)) { const x0 = c.o.position.x, z0 = c.o.position.z; if (last) c.o.position.set(tx, groundY(tx, tz), tz); traceMove(c, 'arrive', x0, z0); const hold = c.path[0].hold; c.path.shift(); if (hold) c.pauseUntil = T + hold; c.wd = null; c.detourN = 0; return !c.path.length; }   /* never snapped across a rail end or a post (the watchdog: through c52 to a waiting spot) */
+  // build 0.58 (the workday test: Wilf and his trolley at the pallet's corner for good after dinner): a way point on the way, not the
+  // end, that somebody the crowd push never moves stands on (the owner, a man at his work spot) cannot be reached, and the
+  // watchdog asked the same way again and again. Close to it with the next leg clear, it counts as passed
+  if (!last && d < .75 && !c.pushing && pointTaken(c, tx, tz) && !wallCrossed(c.o.position.x, c.o.position.z, c.path[1][0], c.path[1][1]) && !segBlocked(c.o.position.x, c.o.position.z, c.path[1][0], c.path[1][1], .12)) { const hold = c.path[0].hold; c.path.shift(); if (hold) c.pauseUntil = T + hold; c.wd = null; return false; }
   // watchdog: no headway on this waypoint for 2.5 s (someone standing in the way, a crowd push) -> re-path,
   // and after two re-paths step over the gap. Counted in S.unstuck so the soak test can see it.
   const wd = c.wd && c.wd.wp === c.path[0] ? c.wd : (c.wd = { wp:c.path[0], best:d, t:0, n:c.wd ? c.wd.n : 0 });
@@ -8264,7 +8270,9 @@ const lunchTime = () => !!(S.day && S.day.lunch === dayNo() && dayMin() >= LUNCH
 // one sets off in time to sit down as the whistle goes and lunch is spent at the table, not on the way to it (the half
 // hour away from the work is the same, only earlier); once on the way they keep going
 const MESS_C = [-8.8, -5.1], LUNCH_LEAD = 12;
-const lunchLead = c => clamp(Math.hypot(c.o.position.x - MESS_C[0], c.o.position.z - MESS_C[1]) * 1.3 / CREW_V, 0, LUNCH_LEAD);
+// build 0.58: a man with a trolley sets off by way of the bay (he parks it first): the lead counts that leg too
+const lunchLead = c => { const p = c.o.position, k = c.cart && c.cartRec, b = k ? cartSpot(k.slot) : null, d = b ? Math.hypot(p.x - b[0], p.z - b[1]) + Math.hypot(b[0] - MESS_C[0], b[1] - MESS_C[1]) : Math.hypot(p.x - MESS_C[0], p.z - MESS_C[1]);
+  return clamp(d * 1.3 / CREW_V, 0, LUNCH_LEAD); };
 const lunchSoon = c => lunchTime() || !!(S.day && S.tutDone && !S.gus.party && !S.day.closing && S.day.lunch !== dayNo() && dayMin() < LUNCH[0] && dayMin() >= LUNCH[0] - (c.lunch ? LUNCH_LEAD : lunchLead(c)));
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -9070,6 +9078,10 @@ const LUNCH_BUSY = ['arrive', 'pour', 'fill', 'cleaning', 'toJob', 'fixing', 'to
 function lunchStep(c, dt){
   if (!lunchSoon(c)) { if (c.lunch) { leaveSeat(c); c.lunch = null; c.lunchI = undefined; c.state = 'idle'; c.path = null; c.task = null; c.say = { text:pick(['Right, back to it.', 'Back to work.', 'That hit the spot.']), until:T + 2 }; } return false; }
   if (!c.lunch) { const r = c.st.role;
+    // build 0.58 (the workday test: a loader loading his trolley at 11:59 took the crates across the yard to the lorry, wheeled the
+    // trolley back to the bay and reached the mess at 12:30, no dinner): crates still at the pallet go back on it, there and then.
+    // One already on his way with them finishes the run
+    if (c.stack.length && c.carryType === 'crate' && !c.fromWh && ['takePallet', 'idle', 'toTruck'].includes(c.state) && Math.hypot(c.o.position.x - P.pallet[0] - .55, c.o.position.z - P.pallet[1] - .5) < 1.4 && eatsInMess(r) && c.st.posted !== false) { turnBack(c); return false; }
     if (!eatsInMess(r) || c.st.posted === false || c.seated || c.seated8 || c.stack.length || c.trolley || (c.tplanks && c.tplanks.length) || LUNCH_BUSY.includes(c.state)) return false;   /* what is in hand is finished first: a fitter's repair, a forklift parked, a new supervisor led to his post */
     releaseCart(c); c.state = 'lunch'; if (cartHome(c, dt)) return true;
     takeSeat(c); c.state = 'lunch'; c.task = null; }
