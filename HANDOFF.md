@@ -79,7 +79,33 @@ cost 1, paid staff; the melt shop plan 1 (`plans/melt_shop_plan.png`).
   tight to the fence from z -6.75, the sink's line (`TAP_Q`) tight to the wall, the women's line off the back-gate path,
   a walking lane (`ALLEY`) runs down the middle, queue spots are no longer way points, and joiners and the watchdog's
   re-plan walk the lane (`qPath`, `goQ`). None since.
-- Tests: TESTS_PLACEHOLDER
+- **Pacing** (`SIMSTATES=1 node tools/sim.mjs <url> <out> [from] [to]`, game minutes): the sim now buys the Mill Road
+  field and signs Big Tom's contract at Level 5 with $6,000 in hand after each (`NOOF=1`: never). A full chain 1-8
+  before that (offices never signed, so Level 5 could not finish): L1 33, L2 30, L3 39, L4 44, L6 44, L7 57, L8 52; two
+  chains 1-5 with the offices: 33/33, 29/30, 38/42, 40/46, **L5 54/53** (offices signed at min 21/27). All inside ±20%.
+  A run started at Level 4 or 5 has no supervisor from Level 4 and is not comparable (L5 alone: 69 without the offices,
+  72 with).
+- **Level 1, found by the release run** (prologue and workday tests):
+  - *The walk to the phone.* A set route (the night's walk home, a test's walk) no longer counts as standing still
+    (`ownerStill`). The prologue's walk to the office took the trolley whose handle it passed 0.5 m from; the trolley,
+    solid since this build, then wedged beside the crate machine, and the first crate came 250 s after the film. Now 27 s.
+    A player on the stick never had this: walking with the stick was never "still".
+  - *Dinner with a trolley.* A loader still at the pallet when dinner calls puts the crates back on it and parks the
+    trolley (`lunchStep`); one already on his way finishes the run. The lead before the whistle counts the leg to the
+    bay (`lunchLead`). Before, a loader loading at 11:59 went to the lorry, back to the bay, and reached the mess at 12:30.
+  - *A standing owner on a corner.* A way point on the way (not the end) that the owner, or a man at his post, stands
+    on counts as passed once the walker is close and the next leg is clear (`pointTaken` in `walk`). The crowd push
+    never moves those two, so the walker could not reach the point and the watchdog sent him back to it for good
+    (Wilf and his trolley at the pallet's corner after dinner, 26 step-overs and counting).
+- Tests: fixes069 (new, 16): the shop and its parts, colliders, glass, the walk in by the door, the hot zone behind the
+  railing, the fade; both hands at their posts; a heat (arc, tilt, ladle run, tip, stream, strand); a seven-minute
+  watch over the dinner hour (both eat in the mess, the beam truck parked while they go and come back, nobody through a
+  wall, the truck's longest wait 1.6 s, no watchdog step-overs round the compound or the alley, Joe at his walkway
+  stop); the WC alley's lines and lane; pictures (`ms_walkway`, `ms_outside`). fixes044: the smokers read once between
+  12:19 and 12:21 (a one-second step could pass 12:20 by). Regressions on the final code: fixes066, fixes067,
+  fixes068, fixes044, level3, level4, level5, level6, level7 and level8 (all clean), night (clean), car_sweep (yard and
+  office modes, clear), sales_trip, layout_lint l8 (nothing new), solid_audit l8 (0), PROLOGUE_RESULT.
+  `needs_check.mjs` is obsolete (the cooler, stalls and cleaners went with Bible v2.0; fixes066 is the welfare test).
 
 ## Build 0.57: the works WCs in grandad's lean-to; thirst, the toilet and tiredness back (tests: `node tools/fixes066.mjs <url> [outDir]`)
 The user, choosing option 1 of `plans/toilet_plan.png`: "do it systematically and comprehensively; also I noticed why
