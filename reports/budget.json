@@ -247,6 +247,66 @@
       "ok": true
     },
     {
+      "bytes": 232028,
+      "kib": 226.6,
+      "triangles": 8370,
+      "vertices": 12804,
+      "draw_calls": 9,
+      "materials": 2,
+      "nodes": [
+        "cast_spot",
+        "ms_crane_m",
+        "ms_crane",
+        "ms_car_m",
+        "ladle_lip",
+        "melt_spot",
+        "ms_ladle_m",
+        "ms_tip",
+        "ms_ladle",
+        "ms_roof",
+        "ms_shell",
+        "ms_south",
+        "arc_spot",
+        "ms_elec_m",
+        "ms_elec",
+        "ms_furnace",
+        "spout_tip",
+        "ms_tilt",
+        "sign_spot",
+        "stack_top",
+        "strand_spot",
+        "melt_shop_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 559.2,
+      "validator": {
+        "errors": 0,
+        "warnings": 8
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 62.7
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 36.3
+        }
+      ],
+      "name": "melt_shop_hd",
+      "kind": "building",
+      "budget_kib": 390,
+      "seconds": 418.0,
+      "renders": [
+        "renders/melt_shop_hd.png",
+        "renders/melt_shop_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
       "bytes": 98432,
       "kib": 96.1,
       "triangles": 6160,
@@ -1013,5 +1073,5 @@
       "ok": true
     }
   ],
-  "total_kib": 2579.4
+  "total_kib": 2806.0
 }
