@@ -42,10 +42,10 @@ check(sent && sent.coil2 > 0 && !!sent.run, `the second mill runs short: coils a
 // at night the frontage gates and the works wicket shut (and nobody gets through them)
 const shut = await ev(() => { const v = window.__iv, S = v.S; S.day.closing = { t:99, shut:true, at:S.time }; for (let i = 0; i < 80; i++) v.step(.05); const k = [...v.COL.keys()].filter(k => /^gateShut/.test(k)); const leaves = v.M.gateLeaves.map(L => Math.abs(L.g.rotation.y - L.shut) < .05); S.day.closing = null; for (let i = 0; i < 100; i++) v.updateGates(.05); return { k:k.length, allShut:leaves.every(Boolean), open:v.M.gateLeaves.every(L => Math.abs(L.g.rotation.y - L.open) < .05), rot:v.M.gateLeaves.map(L => [L.g.rotation.y.toFixed(2), L.open.toFixed(2)].join('/')), cl:JSON.stringify(S.day.closing) }; });
 check(shut.k >= 4 && shut.allShut && shut.open, `the gates shut at night, barred, and open again in the morning (${JSON.stringify(shut)})`);
-const pri = await ev(() => { const v = window.__iv, S = v.S, o = v.owner.o.position; S.l5.wing = 2; v.finishWing(false); v.placeFolk(); const pr = v.folk.get('priya'); if (!pr) return null; v.closeOffice(); while (v.cardOpen) v.nextCard(); o.set(6, 0, 6); v.step(.05); const far = pr.o.visible; o.set(v.P.deskRing[0] + .4, 0, v.P.deskRing[1] + .8); v.step(.05); while (v.cardOpen) v.nextCard(); v.closeOffice(); v.step(.05);
-  return { block:!!v.M.officeBlock, wing:!!v.M.officeWing, far, near:pr.o.visible, at:[+pr.o.position.x.toFixed(2), +pr.o.position.z.toFixed(2)] }; });
-check(pri && !pri.block && pri.wing && !pri.far && pri.near, `one office: the works office has its upper floor; Priya works up there and comes down to the owner's desk (${JSON.stringify(pri)})`);
-await shot('office_wing', [-8.5, -6.5], [7, 13, 19]);
+const pri = await ev(() => { const v = window.__iv, S = v.S, o = v.owner.o.position; v.placeFolk(); const pr = v.folk.get('priya'); if (!pr) return null; v.closeOffice(); while (v.cardOpen) v.nextCard(); o.set(6, 0, 6); v.step(.05); const far = pr.o.visible; o.set(v.P.deskRing[0] + .4, 0, v.P.deskRing[1] + .8); v.step(.05); while (v.cardOpen) v.nextCard(); v.closeOffice(); v.step(.05);
+  return { block:!!v.M.office, far, near:pr.o.visible, at:[+pr.o.position.x.toFixed(2), +pr.o.position.z.toFixed(2)] }; });
+check(pri && !pri.block && !pri.far && pri.near, `Level 5, no offices built: Priya comes down to the owner's desk in the works office (${JSON.stringify(pri)})`);
+await shot('office_desk', [-8.5, -6.5], [7, 13, 19]);
 await shot('front_top', [13, 18.5], [0, 26, 7]); await shot('front_low', [15, 21.5], [-5, 6, -8]); await shot('works_wicket', [14.4, 13.5], [-3, 5, -6]);
 console.log('pc', await ev(() => JSON.stringify(window.__pc)));
 check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

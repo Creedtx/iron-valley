@@ -28,8 +28,8 @@ await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); c
   S.plots.scrap = { st:3 }; v.openScrapyard(false); v.buyForklift && v.buyForklift(false); S.levelUp = true; await v.startLevel(4); v.closeOffice(); v.startSaw2Build(false); v.finishSaw2(false); v.hire('operator'); v.hire('loader'); v.closeOffice(); S.plots.road = { st:3 }; v.finishPlot('road', false);
   for (const st of S.staff) st.posted = true; S.levelUp = true; await v.startLevel(5); while (v.cardOpen) v.nextCard(); v.closeOffice(); });
 check(await ev(() => window.__iv.S.level === 5 && window.__iv.dateOf(window.__iv.calDay()) === 'Monday 14 January 1974'), 'Level 5 opens on Monday 14 January 1974');
-check(await ev(() => { const c = window.__iv.charter(); return c.length === 7 && c[0].need === 120000 && ['mill2', 'dock2', 'pairs', 'accounts', 'farewell', 'rep'].every(id => c.some(x => x.id === id)); }), 'the v2.0 charter: $120K, mill 2, dock 2, two the same day x5, accounts, farewell, 68%');
-check(await ev(() => !window.__iv.M.officeBlock && !!window.__iv.M.zebra && !window.__iv.M.dock2 && window.__iv.COLKEYS().includes('cornerN') && window.__iv.S.l5.wing === 1 && !!window.__iv.M.wingScaffold), 'no office block across the road: scaffolding up on the works office for its upper floor; the zebra on its spot; no dock 2 on Ada\'s plot until it is bought (0.58)');
+check(await ev(() => { const c = window.__iv.charter(); return c.length === 8 && c[0].need === 120000 && ['mill2', 'dock2', 'pairs', 'offices', 'accounts', 'farewell', 'rep'].every(id => c.some(x => x.id === id)); }), 'the v2.0 charter: $120K, mill 2, dock 2, two the same day x5, the offices, accounts, farewell, 68%');
+check(await ev(() => { const v = window.__iv; return !v.M.office && !!v.M.zebra && !v.M.dock2 && v.COLKEYS().includes('cornerN') && v.plotSt('office') === 0 && !!v.M.ofSign && v.M.ofSign.visible && !v.COLKEYS().some(k => /^of/.test(k)); }), 'no offices yet: Abel\'s board on the Mill Road field (for sale), nothing built on it; the zebra on its spot; no dock 2 on Ada\'s plot until it is bought (0.58)');
 // walkers keep to the zebra
 check(await ev(() => { const v = window.__iv, path = v.findPath(2, 10, 2.0, 20.6); let x = 2, z = 10, ok = true; for (const q of path) { const n = Math.ceil(Math.hypot(q[0] - x, q[1] - z) / .2); for (let i = 1; i <= n; i++) { const px = x + (q[0] - x) * i / n, pz = z + (q[1] - z) * i / n; if (pz > 14.3 && pz < 18.1 && !(px > 4.1 && px < 5.9) && !(px > 13.6 && px < 15.3)) ok = false; } x = q[0]; z = q[1]; } return ok && path.length > 1; }), 'the way across Mill Road is on a zebra');
 await run(150); check(await ev(() => window.__iv.S.wx.lying > .3), 'heavy snow on Monday lies on the ground');
@@ -68,7 +68,8 @@ check(await ev(() => { const v = window.__iv, S = v.S; S.l5.loan = null; const c
 // pictures
 await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); v.S.time = v.dayNo() * 600 + 300; v.owner.o.position.set(5, 0, 19.5); });
 for (const [n, x, z, k] of [['l5_office', 2, 21, .9], ['l5_corner', 20, 22, 1.1], ['l5_wide', 10, 14, 1.8]]) { await ev(([x, z, k]) => { const v = window.__iv; v.camLock = [x, z]; v.camZoom = k; }, [x, z, k]); await wait(2500); await p.screenshot({ path:path.join(out, n + '.png') }); }
-await run(80, 'S.l5.wing >= 2'); check(await ev(() => !!window.__iv.M.officeWing && !window.__iv.M.wingScaffold), 'Big Tom\'s crew finishes the upper floor (the offices, Priya\'s desk upstairs)');
+await ev(() => { const v = window.__iv; v.S.plots.office = { st:3 }; v.finishPlot('office', false); v.startOfficeBuild(false); }); await run(330, 'S.l5.of.done');
+check(await ev(() => { const v = window.__iv; return v.S.l5.of.done && v.ofSt() === 4 && !!v.M.office && !v.ofOpen(); }), 'the field bought and Big Tom\'s contract paid: the offices go up and are topped out (they open with Level 6)');
 check(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 console.log(fail.length ? `\n${fail.length} FAILED` : '\nLEVEL 5 CLEAN');
 await b.close(); process.exit(fail.length ? 1 : 0);

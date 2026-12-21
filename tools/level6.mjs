@@ -33,13 +33,13 @@ await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); c
 check(await ev(() => window.__iv.S.level === 6 && window.__iv.dateOf(window.__iv.calDay()) === 'Tuesday 16 April 1974'), 'Level 6 opens on Tuesday 16 April 1974');
 check(await ev(() => { const c = window.__iv.charter(); return c.length === 8 && c[0].need === 250000 && ['clerk', 'tier2', 'svc', 'insp', 'acc', 'crates', 'rep'].every(id => c.some(x => x.id === id)); }), 'the v2.0 charter: $250K, clerk, 3 refits, 5 services, inspector, accounts, 2,000 crates, 70%');
 await wait(4500); await run(2); check(await ev(() => window.__iv.S.met.june || [...document.querySelectorAll('#storyBody [data-junehire]')].length > 0), 'June Finch asks for the clerk\'s job');
-// June at the clerk's window
+// June at her desk in the general office (build 0.58: the offices across Mill Road)
 await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); v.hire('clerk'); v.closeOffice(); });
 check(await ev(() => { const st = window.__iv.S.staff.find(x => x.role === 'clerk'); return st && st.name === 'June' && st.sur === 'Finch'; }), 'June Finch is hired as the clerk (free: the promise to Ada)');
-await run(90, "v.clerkChar() && v.clerkChar().state === 'desk'"); check(await ev(() => { const c = window.__iv.clerkChar(); return c && c.state === 'desk' && Math.hypot(c.o.position.x - 2.9, c.o.position.z - 25.3) < .3; }), 'June walks across the zebra to her window in the office block');
+await run(90, "v.clerkChar() && v.clerkChar().state === 'desk'"); check(await ev(() => { const c = window.__iv.clerkChar(); const s = window.__iv.OF_SEATS.june.seat; return c && c.state === 'desk' && Math.hypot(c.o.position.x - s[0], c.o.position.z - s[1]) < .3; }), 'June walks across the zebra to her desk in the general office');
 await ev(() => { const v = window.__iv; v.S.cashPile = 900; v.syncPile && 0; window.__c0 = v.S.cash; });
 await run(120, 'S.cashPile === 0 && v.clerkChar().state === "desk"');
-check(await ev(() => window.__iv.S.cashPile === 0 && window.__iv.S.cash >= window.__c0 + 900 && window.__iv.S.l6.ledger.some(e => /takings/.test(e.what) && e.by === 'June Finch')), 'June fetches the dock takings and enters them in her ledger');
+check(await ev(() => window.__iv.S.cashPile === 0 && window.__iv.S.l6.ledger.some(e => /takings/.test(e.what) && e.by === 'June Finch' && e.amt === 900) && window.__iv.clerkChar().state === 'desk'), 'June fetches the dock takings, enters them in her ledger and goes back to her desk');   // the cash itself moves with the timber and steel the run orders meanwhile
 // a contractor refit in place
 await ev(() => { const v = window.__iv; v.S.cash += 50000; v.orderRefit('pipe'); });
 check(await ev(() => !window.__iv.S.l6.refit || window.__iv.S.l6.refit.k === 'pipe'), 'the pipe mill refit is ordered');
@@ -94,7 +94,7 @@ check(await ev(() => { const v = window.__iv, S = v.S, acc = { total:5000, paid:
 check(await ev(() => window.__iv.S.shipped >= 900), '900 crates shipped in all (simulator-tuned from 2,000)');
 // pictures
 await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); v.S.time = v.dayNo() * 600 + 300; }); await run(40, "v.clerkChar().state === 'desk'");
-for (const [n, x, z, k] of [['l6_booth', 2.0, 24.0, .8], ['l6_tarp', 21.5, -9.5, .9], ['l6_canteen', -6, 20, 1.2], ['l6_saw', 0.5, 3.5, .9]]) { await ev(([x, z, k]) => { const v = window.__iv; v.camLock = [x, z]; v.camZoom = k; }, [x, z, k]); await wait(2500); await p.screenshot({ path:path.join(out, n + '.png') }); }
+for (const [n, x, z, k] of [['l6_offices', -2.0, 25.0, .9], ['l6_tarp', 21.5, -9.5, .9], ['l6_canteen', -10, -5.5, .8], ['l6_saw', 0.5, 3.5, .9]]) { await ev(([x, z, k]) => { const v = window.__iv; v.camLock = [x, z]; v.camZoom = k; }, [x, z, k]); await wait(2500); await p.screenshot({ path:path.join(out, n + '.png') }); }
 check(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 console.log(fail.length ? `\n${fail.length} FAILED` : '\nLEVEL 6 CLEAN');
 await b.close(); process.exit(fail.length ? 1 : 0);

@@ -389,11 +389,13 @@ def build(mats):
     # the MD's door hangs on its north jamb and stands open flat against the partition: the ways to his desk and to the
     # settee stay clear
     leaf_x(fit, MD_DOOR[0] - PT - 0.03, MD_DOOR[1], MD_DOOR[2] - MD_DOOR[1] - 0.06, math.radians(-90), TEAK)
-    # --- the hall: Priya's desk (she faces west, the door to the MD on her right), visitors' chairs, a plant, a coat stand
-    desk(fit, 4.95, 24.4, 1.5, 0.65, along="z")
-    chair(fit, 5.42, 24.4, "w", ORANGE)
-    phone(fit, 4.85, 23.95, CREAM)
-    wbox(fit, 4.7, 24.55, 5.15, 24.95, 0.74, 0.86, "#3b4a52", PAINT)              # her typewriter
+    # --- the hall: Priya's desk (she faces west, the door to the MD on her right), visitors' chairs, a plant, a coat stand.
+    # Its north end stands 0.55 m back from the open front door's leaf (build 0.58: at 1.5 m long it filled the right half
+    # of the doorway, and nobody could get past the leaf without brushing it)
+    desk(fit, 5.0, 24.6, 1.1, 0.6, along="z")
+    chair(fit, 5.42, 24.6, "w", ORANGE)
+    phone(fit, 4.88, 24.25, CREAM)
+    wbox(fit, 4.78, 24.6, 5.18, 25.0, 0.74, 0.86, "#3b4a52", PAINT)               # her typewriter
     papers(fit, 4.9, 25.3, 2)
     wbox(fit, 5.3, 23.3, 5.72, 23.75, 0.74, 1.05, "#2b2b2b", PAINT)                # the switchboard
     for z in (23.75, 24.3):

@@ -200,8 +200,8 @@
       "ok": true
     },
     {
-      "bytes": 297552,
-      "kib": 290.6,
+      "bytes": 298764,
+      "kib": 291.8,
       "triangles": 10382,
       "vertices": 19568,
       "draw_calls": 8,
@@ -228,18 +228,18 @@
         {
           "name": "hd_mask",
           "px": 512,
-          "kib": 78.2
+          "kib": 78.8
         },
         {
           "name": "hd_normal",
           "px": 512,
-          "kib": 49.2
+          "kib": 50.3
         }
       ],
       "name": "office_hd",
       "kind": "building",
       "budget_kib": 380,
-      "seconds": 263.0,
+      "seconds": 360.4,
       "renders": [
         "renders/office_hd.png",
         "renders/office_hd_inside.png"
@@ -1013,5 +1013,5 @@
       "ok": true
     }
   ],
-  "total_kib": 2578.2
+  "total_kib": 2579.4
 }
