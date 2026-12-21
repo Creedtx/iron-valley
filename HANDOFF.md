@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (16 Dec 2026, build 0.57: the works WCs in grandad's lean-to; thirst, the toilet and tiredness back)
+# Handover: where Iron Valley stands (21 Dec 2026, build 0.58: the 13-bug sweep, the Mill Road offices, the walk-in melt shop)
 
 Read this first when continuing in a new session.
 
@@ -31,6 +31,55 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.58: the 13-bug sweep, the Mill Road offices, the walk-in melt shop (tests: `node tools/fixes067.mjs`, `fixes068.mjs`, `fixes069.mjs` `<url> [outDir]`)
+The user sent screenshots and videos with thirteen bugs ("fix all issues systematically and comprehensively"); options
+chosen on the plans: offices "option 2, buy a plot in Level 5 and give the full construction contract to Tom", plan 1,
+cost 1, paid staff; the melt shop plan 1 (`plans/melt_shop_plan.png`).
+- **Bugs 1-6, 8, 10, 12, 13** (commits 3fe0872, 58fe432, 2dcd8f5, 5288f29; test fixes067): the owner cannot run, feed or
+  mend a machine with the trolley or a load in his hands (1); the trolley's bed is solid at posts, kerbs, the ramp's
+  sides and deck edges (2, 6); Ada's corner plot (dock 2, its ramp, the fence) is built only once bought, with no dock 2
+  calls or snow work before (3); the crate machine's sawdust heap no longer sits as a dark box on the operator's spot
+  (4); whoever holds a forklift up steps right out of its way, the supervisor signs by the lorry's side, spots beside a
+  worker keep out of the forklift lanes (5, 10); headlamps and wipers only while an engine runs (8); a coil used up in
+  mid-air stays gone at mill 2 (12); pavement shrubs, nav islands, Bolt off the verge, Ada's back gate (13).
+- **Bugs 9 and 11: the works offices across Mill Road** (`blender/assets/office_hd.py`, 291.8 KiB, 10,382 tris; test
+  fixes068). Level 5: Abel Thorne's field opposite the main gate is bought (wall and railings, path, car park), then Big
+  Tom's contract ($12,000, `OF_PRICE`) puts up a single-storey 1970s block in four stages (slab, frame, walls, roof and
+  glass). Level 6 moves in: Priya at the front desk, June in the general office, Harold Whitcombe (accounts), Margaret
+  Ellis (personnel) and Kevin Doyle (the office boy) on the payroll (`OF_SAL`, Friday's accounts); the owner's desk in
+  the MD's office, the car in the MD's bay; grandad's office corner becomes a workshop bay; the canteen is a servery in
+  the mess; the order board hangs in the corridor (Level 7). Office chairs are solid; the wages line keeps its head.
+- **Bug 7: the walk-in melt shop** (`blender/assets/melt_shop_hd.py`, 226.6 KiB, 8,370 tris, 9 draws; test fixes069).
+  The Level 8 furnace house is a steel-framed melt shop (x -25..-15.5, z -17.5..-8.5, brick dado, corrugated sheet,
+  ridge monitor) the owner walks into by the walkway door at the south-east corner (`FURN_DOOR` -16.6): a tilting
+  electric arc furnace (`ms_tilt`, rockers, three electrodes on the mast `ms_elec`), the ladle on its transfer car
+  (`ms_ladle`, `ms_tip`), the caster and the roller table out through the south wall to the cooling bed, the glazed
+  pulpit (glass in game), the overhead crane, the stack, the charging belt, the fume duct and the bus duct from the
+  11 kV plinth. A heat (`msTarget`, one `FURN_T`): electrodes down, the arc and its light, up; the furnace tilts to tap
+  into the ladle; the car runs to the caster and the ladle tips; the strand glows out to the bed. The first hand sits at
+  the pulpit console (`MS_OPS[0]`), the second stands on the slag-door platform (`MS_OPS[1]`, `msY` .45); both go in and
+  out by their own steps (`msOp`, `msLeave`: out the way they came, whatever they leave for). Joe watches from the
+  walkway (`MS.joe`). The roof and south wall fade when the owner is inside (`MS.fade`). Colliders: the hot zone behind
+  the railing ('furnace'), `msPulpit`, `msE`, `msS1`, `msS2`, `msTable`, `msStack` (up to the wall). Without the model
+  the old brick box stands as before.
+- **The stand-offs round it** (found by a seven-minute Level 8 watch with and without the melt shop: the same in both):
+  at the lunch whistle the furnace hands walk out through the fork gate past the cooling bed, the one way out of the
+  compound, and the beam truck backing out of the bed met them in that 1.9 m strip. Tommy, asked out of its way, was sent
+  to a spot behind it he could only reach through it, and stood in its line for 12 s; the next man walked round it into
+  its way. Fixed in general: a give-way spot is never reached through the vehicle (`pastBody`) and preferably leaves its
+  route rather than running along it; a worker still in its way after stepping aside is asked again; while a forklift is
+  held up, everyone else keeps its moving margin (they wait for it, never walk round it into its lane), and the beam
+  truck's margin runs 2.7 m the way it travels; the beam truck starts no run from 25 minutes before the lunch whistle
+  to 10 after (`fork8Quiet`). Before: the furnace hands never sat down to eat; after: both eat in the mess by 12:14,
+  the truck's longest wait on anybody 1.6 s.
+- **The WC alley** (x -13.9..-12.0 between the fence and the workshop): the men's queue head stood at the mouth of the
+  0.8 m strip beside the WC and every queue spot was a way point, so people were routed through men standing in line
+  (about twenty watchdog step-overs in seven minutes at Level 8). Now the men's line (`WC_Q[0]`, five places) stands
+  tight to the fence from z -6.75, the sink's line (`TAP_Q`) tight to the wall, the women's line off the back-gate path,
+  a walking lane (`ALLEY`) runs down the middle, queue spots are no longer way points, and joiners and the watchdog's
+  re-plan walk the lane (`qPath`, `goQ`). None since.
+- Tests: TESTS_PLACEHOLDER
 
 ## Build 0.57: the works WCs in grandad's lean-to; thirst, the toilet and tiredness back (tests: `node tools/fixes066.mjs <url> [outDir]`)
 The user, choosing option 1 of `plans/toilet_plan.png`: "do it systematically and comprehensively; also I noticed why

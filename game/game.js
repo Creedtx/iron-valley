@@ -7201,7 +7201,7 @@ function buildMeltShop(){
   // solid: the hot zone behind the railing (the furnace, the rails, the caster, the platform), the pulpit, the east and
   // south walls either side of the door (and the sliding door run back on the outside), the roller table out to the bed, the stack
   addCol(MS.hot, 'furnace'); addCol(MS.pulpit, 'msPulpit'); addCol([-15.75, -17.5, -15.5, -8.4], 'msE'); addCol([-25.0, -8.75, -17.15, -8.4], 'msS1'); addCol([-16.05, -8.75, -15.5, -8.35], 'msS2');
-  addCol([-20.85, -8.5, -19.55, -7.5], 'msTable'); addCol([-26.45, -16.85, -25.55, -15.95], 'msStack');
+  addCol([-20.85, -8.5, -19.55, -7.5], 'msTable'); addCol([-26.45, -16.85, -25.0, -15.95], 'msStack');   // up to the wall: no 0.55 m slot between the stack and the shop for anybody to squeeze into
   // what glows: the melt in the ladle, the pouring stream, the strand on the roller table
   const glow = c => new THREE.MeshBasicMaterial({ color:c, toneMapped:false });
   M.msMelt = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .02, 18), glow('#ffb347')); M.msMelt.visible = false; N.melt_spot.add(M.msMelt);
