@@ -4747,7 +4747,8 @@ const SCENES = {
   vera:  ['Vera Lind, Valley Estates. I\'ve just pinned my land board up by your gate: a growing works needs room.', 'Abel Thorne will sell the North field behind your back fence when you\'re ready to grow (Level 3). Stand at a plot\'s sign and I\'ll bring the papers.'],
   abel:  ['Abel Thorne. That\'s my North field behind your dock.', 'Too much for me now. Vera Lind has the papers: keep my fence line and it\'s yours.'],
   council:['Valley Council, permit office. You\'ll be wanting the road frontage.', 'Pay at the counter, the permit follows. Fix our road and the town will remember it.'],
-  priya: ['Priya Nair, accountant. A payroll this size means bills: wages and power, every six minutes.', 'The first one is on your desk. Pay it at the office desk and I\'ll show you the Finance page. Pay on time and the crew stays happy.'],
+  get priya(){ return ofOpen() ? ['Priya Nair. I kept your books through the winter; Mr Whitcombe has them now, and I run the front office: your diary, the switchboard, the visitors.', 'Anybody who wants the M.D. comes past my desk first. The Friday accounts are on your desk in Finance, as before.']
+    : ['Priya Nair, accountant. A payroll this size means bills: wages and power, every six minutes.', 'The first one is on your desk. Pay it at the office desk and I\'ll show you the Finance page. Pay on time and the crew stays happy.']; },
   harold:['Harold Whitcombe, chartered accountant. Forty years of ledgers, and not one of them wrong.', 'The Friday accounts come to me now. I\'ll trim the power and fuel bills where the tariffs allow: five per cent, if I know my business.'],
   margaret:['Margaret Ellis, personnel. Every hand on the payroll has a card in my cabinet.', 'I deal with the agency now: their fees come down by fifteen per cent, or they can deal with someone else.'],
   kevin: ['Kevin Doyle, sir. Office boy. I do the tea, the post and anything that wants running across the road.', 'Tea at half ten and three. Milk and two for the boss.'],
@@ -6161,7 +6162,8 @@ const OF_FURN = [
   [-9.2, 27.5, -4.2, 29.7], [-4.85, 27.45, -4.79, 28.29],   // the boardroom table and chairs, its door
   [-1.7, 27.77, -.3, 29.05], [-3.64, 27.76, -3.02, 29.3], [.15, 27.45, .21, 28.29],   // personnel: Margaret's desk, the card cabinets, its door
   [3.5, 29.15, 5.75, 29.75], [4.95, 27.95, 5.7, 28.5], [3.5, 28.41, 3.94, 29.09], [4.05, 27.45, 4.11, 28.29],   // the tea room: the counter, the table, the trolley, its door
-  [-9.6, 27.1, -9.4, 27.3]];   // the extinguisher
+  [-9.6, 27.1, -9.4, 27.3],   // the extinguisher
+  [-5.38, 25.49, -4.92, 25.95], [-8.23, 24.69, -7.77, 25.15], [-1.23, 29.12, -.77, 29.58], [5.15, 28.69, 5.49, 29.03]];   // the chairs at June's, Harold's and Margaret's desks, Kevin's stool (each sits in his by a scripted step)
 const OF_TROPHY = [5.37, 26.34, 5.75, 26.76];
 const OF_NAV = [[4.5, 22.15], [4.5, 23.1], [4.35, 24.0], [3.95, 25.6], [4.35, 25.45], [4.5, 26.8], [3.2, 26.8], [3.1, 25.05], [2.1, 25.05], [1.97, 24.15], [1.9, 25.7], [-.6, 25.75],
   [-7.0, 26.8], [-7.0, 25.7], [-6.95, 25.1], [-3.0, 26.8], [-3.0, 25.7], [-3.0, 25.05], [-4.4, 26.95], [-1.3, 26.85], [.6, 26.85], [.6, 27.95], [4.5, 27.95], [-8.5, 26.8]];
