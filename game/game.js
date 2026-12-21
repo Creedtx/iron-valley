@@ -4578,7 +4578,9 @@ function renderOffice(){
 // --- the owner works by hand until the crew takes over (Level Bible, level 1) ---------------------------
 const OWNER_ST = { id:-500, name:'You', role:'owner', lv:1, xp:0, energy:100, focus:100 };
 const OWNER_CARRY = 5;
-const ownerStill = () => inputDir()[2] === 0 && !officeOpen;
+// build 0.58: and not walking a set route (the night's walk home, a test's walk): the prologue's walk to the phone took the
+// trolley whose handle it passed 0.5 m from, and the trolley, solid now, wedged beside the crate machine for good
+const ownerStill = () => inputDir()[2] === 0 && !officeOpen && !owner.stepTo && !(owner.autoPath && owner.autoPath.length);
 // build 0.58: nothing in his hands (no goods, no trolley, no tray, no shovel): a machine, the in-feed and a repair need both
 const handsFree = c => !!c && !c.stack.length && !c.cart && !c.iceTray && !c.shovel;
 let fullNoteAt = null;   // told once per visit to a machine with his hands full
