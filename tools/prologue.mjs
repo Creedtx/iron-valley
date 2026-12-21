@@ -68,8 +68,9 @@ if (mode === 'play' || mode === 'all') {
   const p = await open(W, H, force);
   ok(await p.evaluate(() => !!window.__iv.PRO && document.body.classList.contains('cine')), 'play: a new game opens on the film');
   await wait(800); await p.screenshot({ path:path.join(out, 'p0_title.png') });
+  const f0 = await film(p);   // scene 0 is the title, up until the tap and gone the frame after it: seen here, before the tap
   await p.evaluate(() => { window.__iv.speed = 3; window.__iv.proTap(); });
-  const seen = new Set(), lines = []; let music = false, letter = false, t0 = Date.now(), lastT = -1, stuck = 0;
+  const seen = new Set(f0 && f0.sc === 0 && f0.t > 0 ? [0] : []), lines = []; let music = false, letter = false, t0 = Date.now(), lastT = -1, stuck = 0;
   while (Date.now() - t0 < 1200000) {
     const f = await film(p); if (!f) break;
     if (f.card) { letter = true; await p.screenshot({ path:path.join(out, 'p5_letter.png') }); await readLetter(p); continue; }
