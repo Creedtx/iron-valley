@@ -102,9 +102,15 @@ cost 1, paid staff; the melt shop plan 1 (`plans/melt_shop_plan.png`).
   watch over the dinner hour (both eat in the mess, the beam truck parked while they go and come back, nobody through a
   wall, the truck's longest wait 1.6 s, no watchdog step-overs round the compound or the alley, Joe at his walkway
   stop); the WC alley's lines and lane; pictures (`ms_walkway`, `ms_outside`). fixes044: the smokers read once between
-  12:19 and 12:21 (a one-second step could pass 12:20 by). Regressions on the final code: fixes066, fixes067,
-  fixes068, fixes044, level3, level4, level5, level6, level7 and level8 (all clean), night (clean), car_sweep (yard and
-  office modes, clear), sales_trip, layout_lint l8 (nothing new), solid_audit l8 (0), PROLOGUE_RESULT.
+  12:19 and 12:21 (a one-second step could pass 12:20 by). workday: the owner parks in any empty space, and a
+  trolley parked in passing is not taken again by the second hop (the test's hops stand still between them).
+  prologue: the title scene is counted before the tap (it hands over to scene 1 the frame after, so the old check was
+  a race). Regressions on the final code: prologue (all modes, 112 checks: the one miss was that race; play mode
+  rerun alone after the test fix, all scenes 0-8, first crate 26.6 s), workday, night, fixes029, fixes033,
+  fixes039c, fixes042, fixes044, fixes050, fixes066, fixes067, fixes068, fixes069, level3, level4, level5, level6,
+  level7 and level8 (all clean; one level6 run caught Rusty's first-meeting card in the Friday close and missed the
+  accounts card; reruns on this code and on the code before the Level 1 fixes were both clean), car_sweep (yard and
+  office modes, clear), sales_trip, layout_lint l8 (nothing new), solid_audit l8 (0).
   `needs_check.mjs` is obsolete (the cooler, stalls and cleaners went with Bible v2.0; fixes066 is the welfare test).
 
 ## Build 0.57: the works WCs in grandad's lean-to; thirst, the toilet and tiredness back (tests: `node tools/fixes066.mjs <url> [outDir]`)
