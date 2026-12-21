@@ -25,7 +25,7 @@ const run = (secs, cond) => ev(([secs, cond]) => { const v = window.__iv, S = v.
 const [, , , , L0 = '1', L1 = '8'] = process.argv; const from = +L0, to = +L1;
 if (process.env.SIMSTATES) await ev(() => { window.__hist = {}; });   // SIMSTATES=1: where each role's time goes (walking or not, by state) at each level
 const TARGET = { 1:30, 2:30, 3:40, 4:40, 5:50, 6:40, 7:50, 8:50 };
-await ev(() => { window.__noLL = true; });
+await ev(() => { window.__noLL = true; }); if (process.env.NOOF) await ev(() => { window.__noOf = true; });
 // the bot: one game second at a time, a player's habits; level actions when they can be afforded
 const play = (secs, lv) => ev(([secs, lv]) => { const v = window.__iv, S = v.S; v.hold = true; let t = 0; const A = window.__bot ||= { signT:0, done:{} };
   const once = (k, f) => { if (!A.done[lv + k]) { if (f() !== false) A.done[lv + k] = true; } };
@@ -67,7 +67,10 @@ const play = (secs, lv) => ev(([secs, lv]) => { const v = window.__iv, S = v.S; 
     if (lv === 2) { once('lanes', () => v.applyRestore('lanes', false)); once('gen2', () => { if (S.cash < 700) return false; v.buyUpgrade('gen2'); }); once('wh', () => { if (S.cash < 1600) return false; v.startWhBuild(false); v.finishWh(false); }); }
     if (lv === 3) { once('mains', () => { if (S.cash < 600) return false; v.applyMains && v.applyMains(); }); if ([0, 4].includes(S.lv3.licence || 0) && S.cash >= 600 && v.licReady()) v.applyLicence();   /* failed (a breakdown open on the day): a player puts it right and books the inspector again */ once('scrap', () => { if (S.cash < 3000) return false; S.plots.scrap = { st:3 }; S.cash -= 2500; }); }
     if (lv === 4) { once('promote', () => { const op = S.staff.find(s => s.role === 'operator' && s.lv >= 5); if (!op) return false; v.promote(op.id); v.closeOffice(); const sup = v.supervisor(); if (!sup) return false; S.lv4.post = v.zoneHint(); sup.st.post = S.lv4.post; sup.state = 'toPatrol'; v.hire('operator'); v.closeOffice(); }); once('road', () => { if (S.cash < 7000) return false; S.plots.road = { st:3 }; S.cash -= 6300; v.finishPlot('road', false); }); }
-    if (lv === 5) { once('shop', () => { if (S.cash < 20000) return false; S.plots.shop = { st:3 }; S.cash -= 15000; v.finishPlot('shop', false); v.startMill2Build(false); v.finishMill2(false); }); }
+    if (lv === 5) { once('shop', () => { if (S.cash < 20000) return false; S.plots.shop = { st:3 }; S.cash -= 15000; v.finishPlot('shop', false); v.startMill2Build(false); v.finishMill2(false); });
+      // build 0.58: the Mill Road field ($8,000) once Ada's plot is in, then Big Tom's contract for the offices ($12,000), each with $6,000 left for steel and wages (NOOF=1: never, to measure the level without them)
+      once('ofield', () => { if (window.__noOf || !(S.plots.shop && S.plots.shop.st >= 3) || S.cash < 14000) return false; S.cash -= 8000; S.plots.office = { st:3 }; v.finishPlot('office', false); });
+      once('ofsign', () => { if (!(S.plots.office && S.plots.office.st >= 3) || S.cash < 18000) return false; S.cash -= 12000; v.startOfficeBuild(false); }); }
     if (lv === 6) { once('clerk', () => { v.hire('clerk'); v.closeOffice(); }); for (const k of ['pipe', 'tool', 'saw2']) once('refit' + k, () => { if (S.l6.refit || S.cash < v.REFIT[k].price + 5000) return false; v.orderRefit(k); }); for (const k of Object.keys(v.REFIT)) if (v.svcDue(k)) v.bookService(k); }
     if (lv === 7) {   // two supervisor zones: promote trained operators and lead each to a post (the office's Lead-to-post), Tommy takes the empty machine
       const sp = v.staffOf('supervisor'); if (sp.length < 2) { const op = S.staff.find(s => s.role === 'operator' && s.lv >= 5); if (op) { v.promote(op.id); v.closeOffice(); const all = v.staffOf('supervisor'); all.forEach((c, i) => { if (!c.st.post) { c.st.post = i ? [10, 4] : [0, 5]; if (!i) S.lv4.post = [0, 5]; c.o.position.set(...(i ? [10, 0, 4] : [0, 0, 5])); c.state = 'idle'; } }); } }

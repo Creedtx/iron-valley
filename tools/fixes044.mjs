@@ -63,7 +63,7 @@ for (let t = 0; t < 46; t++) { await run(1);
   if (s.lunch && s.m >= 306 && s.m < 318 && s.all.every(c => c.lunch === 'eat')) seen.eatAll = true;   // 0.41c: with the fitter and the chargehand there are more smokers, out at their corner from 12:11
   if (s.lunch && s.m >= 306 && s.m < 318) seen.not = (seen.not || []).concat([s.m + ':' + s.all.filter(c => c.lunch !== 'eat').map(c => `${c.n}/${c.lunch}/${c.kind}@${c.x.toFixed(1)},${c.z.toFixed(1)}`).join(' ')]);
   for (const c of s.all) if (c.lunch === 'eat') { const inside = c.x > -11.7 && c.x < 2 && c.z > -10.2 && c.z < -2.8; if (c.kind === 'mess' && !inside) seen.inMess = false; if (c.kind !== 'mess' && c.kind !== 'smoke') seen.outside.push(c.n); if (c.kind === 'smoke') seen.smokeOut.add(c.n); }
-  if (s.m === 320) seen.smokers = s.all.filter(c => c.smoker).map(c => c.n);
+  if (s.m >= 319 && s.m <= 321 && !seen.smokers.length) seen.smokers = s.all.filter(c => c.smoker).map(c => c.n);   // (a one-second step can pass a minute by: read once, 12:19 to 12:21)
   seen.talk = s.talks;
   if (s.m === 321) { await ev(() => { const v = window.__iv; v.owner.o.position.set(-5, 0, -1.2); v.camLock = [-8.4, -3.6]; v.camZoom = .55; }); await new Promise(r => setTimeout(r, 3000)); await p.screenshot({ path:path.join(out, 'f44_mess_lunch.png') }); await ev(() => { window.__iv.camLock = null; }); } }
 check(seen.eatAll, `by 12:10 the whole crew and Gus are at lunch, every one at his place${seen.eatAll ? '' : ' (' + (seen.not || []).join(' | ') + ')'}`);
