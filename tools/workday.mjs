@@ -67,7 +67,7 @@ if (want2 > 2) { await walkTo(P.pallet[0], P.pallet[1] + 1); const s2 = await ev
 await walkTo(...P.pallet); await until(n => window.__iv.owner.stack.length >= n, 20, want2); await walkTo(P.trade[0], P.trade[1] - .9);
 check(await until(() => window.__iv.S.walk.served === 2, 30), 'second customer served');
 await until(() => !window.__iv.walker, 120);
-if (await ev(() => !!window.__iv.owner.cart)) { const s3 = await ev(() => window.__iv.cartSpot(window.__iv.owner.cartRec.slot)); await walkTo(s3[0], s3[1] - .8); await walkTo(...s3); await until(() => !window.__iv.owner.cart, 10); }
+if (await ev(() => !!window.__iv.owner.cart)) { const s3 = await ev(() => { const v = window.__iv, i = v.parkSlotNear(v.owner); return v.cartSpot(i >= 0 ? i : v.owner.cartRec.slot); });   // any empty space (the loader may have parked in the one it came from) await walkTo(s3[0], s3[1] - .8); await walkTo(...s3); await until(() => !window.__iv.owner.cart, 10); }
 // 1c. carrying (build 0.18b): nothing rides above the shoulders; three or more crates go on the platform trolley
 check(await ev(() => { const v = window.__iv; for (let i = 0; i < 2; i++) if (v.carriedPos('crate', i, 2, false).y > 1.0) return false; for (let i = 0; i < 16; i++) { const c = v.carriedPos('crate', i, 16, true); if (c.y > 1.3 || c.z < .45) return false; } for (let i = 0; i < 8; i++) if (v.carriedPos('pipe', i).y > .9) return false; return true; }), 'loads stay in the arms or on the trolley, never on the head');
 // 1d. a lorry order: the loader fetches a trolley from the bay for the crates, and parks it again afterwards
