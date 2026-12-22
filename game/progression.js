@@ -165,7 +165,7 @@ export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII',
 // order size and price by level. Sizes grow with the works (more lines, docks and a reputation that wins bigger
 // accounts): v2.0 23 simulator, the average bot left the lines idle most of the day on Act I sizes at Levels 3-8.
 // From Level 5 a lorry load stops growing (timber and steel arrive one supplier lorry at a time); money grows by price
-export const econ = level => ({ qty:level <= 2 ? 1 : level === 3 ? 1.25 : Math.min(2.6, 1 + .4 * (level - 1)), price:level <= 2 ? 1 : level <= 5 ? Math.pow(1.1, level - 2) : level <= 8 ? [3.0, 3.0, 4.5][level - 6] : 4.5 * Math.pow(1.1, level - 8) });   // Act II pays industrial prices: 3.0, 3.0, 4.5 at Levels 6-8 (simulator)
+export const econ = level => ({ qty:level <= 2 ? 1 : level === 3 ? 1.25 : Math.min(2.6, 1 + .4 * (level - 1)), price:level <= 2 ? 1 : level <= 5 ? Math.pow(1.1, level - 2) : level <= 8 ? [3.0, 3.0, 4.5][level - 6] : level === 9 ? 4.95 : 7 * Math.pow(1.1, level - 10) });   // Act II pays industrial prices: 3.0, 3.0, 4.5 at Levels 6-8; a works that runs round the clock 7.0 from Level 10 (simulator)
 
 // ---------------------------------------------------------------- facilities: what the crew needs
 // welfare (0.57, decision D-31: the owner's call over Bible 12.1): clock minutes (a second of play). Full to empty: thirst

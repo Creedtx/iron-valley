@@ -98,7 +98,7 @@ const res = [];
 // the start of each level, the way the tests reach it (earlier levels' buildings done)
 if (!process.env.SIMSAVE) await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); const S = v.S; S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; S.cash = 600; S.orderSeq = 4; S.delivered = 4; S.sales.told = true; v.evNext = 60; v.hire('operator'); v.hire('loader'); v.closeOffice(); for (const st of S.staff) st.posted = true; });
 for (let lv = process.env.SIMSAVE ? from : 1; lv <= to; lv++) {
-  if (lv > 1) await ev(async lv => { const v = window.__iv, S = v.S; S.levelUp = true; await v.startLevel(lv); while (v.cardOpen) v.nextCard(); v.closeOffice();
+  if (lv > 1) await ev(async lv => { const v = window.__iv, S = v.S; if (lv >= 10) { S.time = v.dayNo() * 600 + 2; if (S.day) S.day.closing = null; }   /* a level opens at seven in the morning */ S.levelUp = true; await v.startLevel(lv); while (v.cardOpen) v.nextCard(); v.closeOffice();
     if (lv === 2) { v.startMillBuild(false); v.finishMill(false); } if (lv === 3) { S.plots.north = { st:3 }; v.buyField(false); v.startPressBuild(false); v.finishPress(false); } if (lv === 4) { S.plots.scrap = { st:3 }; v.openScrapyard(false); v.buyForklift && v.buyForklift(false); v.startSaw2Build(false); v.finishSaw2(false); } }, lv);
   if (lv < from) { await ev(lv => { const v = window.__iv, S = v.S; S.cash += [0, 5000, 12000, 30000, 70000, 150000, 300000, 700000][lv]; S.earned += 1e9; S.rep = Math.max(S.rep, 66 + lv);
     if (lv === 2) { S.restored.lanes = true; S.up.gen2 = Math.max(1, S.up.gen2 || 0); } if (lv === 3) { S.mains = { st:3, t:0 }; S.lv3.licence = 2; } }, lv); continue; }   // what an earlier level's charter left behind: lanes, Mk II, mains, licence
