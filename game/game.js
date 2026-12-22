@@ -7918,10 +7918,10 @@ const WALK10 = 180, NIGHT_S = 245, MEAL10 = [135, 160], LIT10 = 14, NIGHT_PAY = 
 const T3_PRICE = { saw:240000, saw2:220000, pipe:260000, mill2:260000, tool:280000 };
 // the lines a night crew can run: their machines, a standard night's output, what the material for one costs, what one sells for
 const LINES10 = {
-  c:{ name:'Crates', one:'crate', machs:['saw', 'saw2'], out:80, mat:9.5, key:'made', price:() => CRATE_PRICE },
-  p:{ name:'Pipes',  one:'pipe',  machs:['pipe', 'pipe2'], out:150, mat:16, key:'pmade', price:() => PIPE_PRICE },
-  t:{ name:'Tools',  one:'tool',  machs:['tool'], out:50, mat:10.5, key:'tmade', price:() => TOOL_PRICE },
-  v:{ name:'Valves', one:'valve', machs:['bench'], out:24, mat:42, key:'vmade', price:() => VALVE_PRICE },
+  c:{ name:'Crates', one:'crate', machs:['saw', 'saw2'], out:130, mat:9.5, key:'made', price:() => CRATE_PRICE },
+  p:{ name:'Pipes',  one:'pipe',  machs:['pipe', 'pipe2'], out:240, mat:16, key:'pmade', price:() => PIPE_PRICE },
+  t:{ name:'Tools',  one:'tool',  machs:['tool'], out:80, mat:10.5, key:'tmade', price:() => TOOL_PRICE },
+  v:{ name:'Valves', one:'valve', machs:['bench'], out:40, mat:42, key:'vmade', price:() => VALVE_PRICE },
 };
 const MACH10 = { saw:{ has:() => true, tier:'saw' }, saw2:{ has:() => saw2Ready(), tier:'saw2' }, pipe:{ has:() => millReady(), tier:'pipe' }, pipe2:{ has:() => mill2Ready(), tier:'mill2' }, tool:{ has:() => pressReady(), tier:'tool' }, bench:{ has:() => !!M.l9Built, tier:null } };
 const machs10 = k => LINES10[k].machs.filter(m => MACH10[m].has()), line10 = k => machs10(k).length > 0;
@@ -7977,7 +7977,7 @@ function dropCrewman(c){   // off the site with nothing left behind: his place i
 function handOver(fx){ const n = ns10(); if (offShift || !n) return; returnHeld();
   offShift = new Map(staffObj); for (const c of offShift.values()) { dropCrewman(c); c.gone = true; c.leaving = false; c.o.visible = false; c.path = null; c.task = null; c.say = null; } staffObj.clear();
   if (fork.o && fork.stack.length) { while (fork.stack.length) fork.stack.pop().removeFromParent(); fork.carryType = null; } parkForkliftsNow(); fork.liftTo = 0; fork.task = null;
-  if (!n.snap) { n.snap = snap10(); Object.assign(S, { timber:Math.max(S.timber, 20), store:Math.max(S.store, 40), coils:coilCap(), coilFeed:Math.max(S.coilFeed, 1), tcoil:S.tcoil || 0 }); S.l5.coil2 = Math.max(S.l5.coil2 || 0, 1); syncStock10(); }   // the night's own timber and steel, brought in at the whistle (the book charges for them)
+  if (!n.snap) { n.snap = snap10(); Object.assign(S, { timber:Math.max(S.timber, LINE_CAP), store:Math.max(S.store, storeCap()), coils:coilCap(), coilFeed:Math.max(S.coilFeed, 1), tcoil:S.tcoil || 0 }); S.l5.coil2 = Math.max(S.l5.coil2 || 0, 1); syncStock10(); }   // the night's own timber and steel, brought in at the whistle (the book charges for them)
   const nth = {};
   nightRota().forEach((st, k) => { st.thirst = 85; st.bladder = 90; st.energy = 100; st.needDay = dayNo(); st.worn = false; const i = nth[st.role] = (nth[st.role] ?? -1) + 1;
     if (fx) { const w = wayIn(k), c = spawnStaff(st, w.q[0], w.q[2]); c.path = w.path; c.goal = w.goal; c.state = 'arrive'; c.holdUntil = T + .6 + k * .5; c.punch = k < 2; }
@@ -8107,7 +8107,7 @@ function fitCanteen10(){ if (M.ncanteen) return; if (!M.canteen) buildCanteen();
   g.updateMatrixWorld(true); M.steam10 = ['nt_steam1', 'nt_steam2'].map(n => g.getObjectByName(n)).filter(Boolean).map(o => o.getWorldPosition(new THREE.Vector3())); }
 // ---- tier 3: the makers' control cabinet beside a machine (Thursday) ------------------------------------------------------
 const T3_AT = { saw:[1.28, -.62], saw2:[1.28, -.62], pipe:[1.62, -.52], mill2:[1.62, -.52], tool:[1.2, -.55] };
-function t3Cabinet(k){ M.t3 ||= {}; if (M.t3[k] || !A.night_hd || !REFIT[k].has()) return; const [x, z] = REFIT[k].at(), [dx, dz] = T3_AT[k], g = new THREE.Group(); g.position.set(x + dx, 0, z + dz); g.userData.dyn = true; const c = N10('nt_t3'); g.add(c); world.add(g); g.updateMatrixWorld(true); const q = c.getObjectByName('nt_t3_plate'); if (q) { const p = q.getWorldPosition(new THREE.Vector3()), b = board(textTex([['TIER 3', 42, 34], ['VALLEY MACHINE CO. 1976', 14, 62, 500]], 256, 80, { bg:'#c9a24a', fg:'#2b2418', border:'#7a5a22', bw:5 }), .26, .08); b.position.copy(p); b.position.z += .008; b.userData.dyn = true; world.add(b); } M.t3[k] = { g, lamp:c.getObjectByName('nt_t3_green'), on:null }; }
+function t3Cabinet(k){ M.t3 ||= {}; if (M.t3[k] || !A.night_hd || !REFIT[k].has()) return; const [x, z] = REFIT[k].at(), [dx, dz] = T3_AT[k], g = new THREE.Group(); g.position.set(x + dx, 0, z + dz); g.userData.dyn = true; const c = N10('nt_t3'); g.add(c); world.add(g); g.updateMatrixWorld(true); const q = c.getObjectByName('nt_t3_plate'); if (q) { const p = q.getWorldPosition(new THREE.Vector3()), b = board(textTex([['TIER 3', 42, 34], ['VALLEY MACHINE CO. 1976', 14, 62, 500]], 256, 80, { bg:'#c9a24a', fg:'#2b2418', border:'#7a5a22', bw:5 }), .26, .08); b.position.copy(p); b.position.z += .008; b.userData.dyn = true; world.add(b); } M.t3[k] = { g, lamp:c.getObjectByName('nt_t3_green'), on:null }; addCol([x + dx - .25, z + dz - .16, x + dx + .25, z + dz + .16], 't3_' + k); rebuildNav(); }
 const t3Price = k => Math.round(T3_PRICE[k] * (1 - .1 * Math.min(3, S.up.t3kit || 0)) / 1000) * 1000, t3Open = () => S.level > 10 || (S.level === 10 && (weekday() >= 3 || dayNo() - (S.l10.d0 || 0) >= 3)), t3Count = () => Object.values(S.l6.tier || {}).filter(t => t >= 3).length;
 function t3Lamps(){ if (!M.t3) return; const run = { saw:sawOn, saw2:saw2On, pipe:pipeOn, mill2:mill2On, tool:toolOn }; for (const k in M.t3) { const c = M.t3[k], on = !!run[k]; if (c.on !== on && c.lamp) { c.on = on; setLamp(c.lamp, on ? '#4cff7a' : '#1c2a1e', on ? 2.4 : 0); } } }
 

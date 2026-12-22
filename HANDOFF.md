@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (22 Dec 2026, build 0.59: Level 9, the Assembly Plant)
+# Handover: where Iron Valley stands (22 Dec 2026, build 0.60: Level 10, the Night Shift)
 
 Read this first when continuing in a new session.
 
@@ -8,7 +8,7 @@ each with the Level 1-8 bug that taught it and the check that proves it) and **R
 (eight, in order). A bug that comes back twice becomes a new row there.
 
 **Act III (Levels 9-12): the owner approved the four maps, the extra Level 11 land and the bookable inspections on
-22 Dec 2026. Level 9 is being built (build 0.59), then 10, 11, 12, one at a time.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
+22 Dec 2026. Levels 9 (build 0.59) and 10 (0.60) are built; next 11 (0.61), then 12 (0.62), one at a time.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
 beam store zones (A, B, C) and redraw with `tools/plan_act3_draw.py`.
 
 ## First job in the new session
@@ -40,6 +40,30 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.60: Level 10, the Night Shift (test: `IV_SAVE9=<Level 9 save> node tools/level10.mjs <url> [outDir] [parts a,b,c,d]`; pacing `SIMSAVE=<Level 9 save> tools/sim.mjs <url> <outDir> 10 10`)
+Monday 5 to Friday 9 April 1976, $8M, 55 minutes. Spec `plans/act3_build_spec.md`. All of it follows `updateLevel9` in `game.js`.
+- **The week:** Monday Big Tom raises four floodlight towers and Rosa Delgado of the General Workers brings her terms (a
+  quarter over the day rate, a hot meal, nobody on both shifts). Tuesday the Pellings and theirs sign on: a night crew of
+  its own (five operators, two loaders, two helpers, a fitter, a forklift driver), so the day posts never move. Thursday the
+  makers' price list for tier 3. Friday the choice of Saturday overtime.
+- **The evening** (`S.day.closing.ns`, `nightGate`, `nightTick`, `NIGHT_S`, `WALK10`): at the whistle the owner walks the
+  night (three minutes, 18:00 to 02:00), goes home, or shuts the works. The day crew go off shift whole (`handOver`, `offShift`)
+  and come back whole (`handBack`).
+- **What a night makes is one sum** (`nightOut`, `LINES10[k].out`), the same walked or at home. The stock is put back to
+  the handover (`snap10`, `restore10`) and the sum goes in (`shiftBook`): the warehouse first, the rest on the trunk lorry
+  at 70% of the trade price. It earns only while the game is played.
+- **The shift board** (office, Staff; and on the corridor wall): each line on or off, five operators to share. Its last row is
+  the stores order: the night crew leave the stock room and the coil bay full for the morning, at the usual price (`fill10`).
+- **Look:** `NL10` and `updateNightLight` (sky, moon, a roaming flood lamp), `#night10` the dark round the edge of the picture.
+- **Prices:** `econ` 7.0 at Level 10 (4.95 at Level 9). The days are bound by one supply lorry at a time.
+- **Found by the tests:** a night operator's machine pace slowed his walk too; pipes in a loader's hands were counted twice
+  after a reload; the day foreman's rule sent an idle night operator to a machine that was off the board (four crates from
+  nowhere); a tier 3 cabinet on the crate machine waited for a crane that never came (`craneRefit`); Friday's night and
+  Saturday go on next Friday's account (`payNext`). Those with the longest walk down tools first for supper (`supperSoon`).
+- **The simulator** starts a level on the next morning, as the game does. Started on the same day, the ore train had
+  "already come" and the melt shop stood idle.
+- **Checked:** RESULTS
 
 ## Build 0.59: Level 9, the Assembly Plant (test: `node tools/level9.mjs <url> [outDir] [parts a,b,c,d]`; pacing `tools/sim.mjs <url> <outDir> 9 9`)
 Monday 8 to Friday 12 September 1975, $3.5M, 50 minutes. Spec `plans/act3_build_spec.md`, map `plans/act3_layout.json`.
