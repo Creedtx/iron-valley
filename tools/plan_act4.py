@@ -67,7 +67,7 @@ def check(site, lv, base):
     for l, pts, tight in P:   # 1, 2, 5: the ground each vehicle sweeps
         v = VEH[l['veh']]
         if tight < v['r'] - .05 and not l.get('free'): no(f"{l['id']}: a bend of {tight:.1f} m, the {v['n']} needs {v['r']}")
-        end = pts[-1]; first = pts[0]; mn, who = 9, ''; keep = {k: b for k, b in still.items() if kinds.get(k, {}).get('k') not in ('bay', 'ramp')}; sw = shapes(l['veh'], pts); near = {k: b for k, b in keep.items() if any(gap(b, [q[0] - 7, q[1] - 7, q[0] + 7, q[1] + 7]) < 0 for q in pts[::20])}
+        end = pts[-1]; first = pts[0]; mn, who = 9, ''; keep = {k: b for k, b in {**still, **{k: parks[k]['box'] for k in l.get('past', [])}}.items() if kinds.get(k, {}).get('k') not in ('bay', 'ramp') and k != l.get('own')}; sw = shapes(l['veh'], pts); near = {k: b for k, b in keep.items() if any(gap(b, [q[0] - 7, q[1] - 7, q[0] + 7, q[1] + 7]) < 0 for q in pts[::20])}
         for i in range(0, len(sw), 2):
             for poly in sw[i]:
                 for k, b in near.items():
@@ -211,6 +211,8 @@ FAULTS = [
     ('a machine too near another', 'zone', 'F', lambda: Q('plant2', 'solids', 'beams at the track shop').update(box=[-39.3, 115.2, -35.5, 116.0]), 'work side blocked|narrow gap'),
     ('the windsock put on the taxiway', 'airfield', 16, lambda: Q('airfield', 'solids', 'windsock').update(box=[196, 26, 197, 27]), 'm from windsock'),
     ('a hut on the proving course', 'ironhill', 15, lambda: Q('ironhill', 'solids', 'test hut').update(box=[-30, -48, -26, -45]), 'm from the'),
+    ('one handover bay pushed against the next', 'plant2', 13, lambda: Q('plant2', 'park', 'handover 2').update(box=[-30.6, 63.2, -28.2, 68.8]), 'convoy, first lorry to the gate: only'),
+    ('the old, too small yard at Ironhill', 'ironhill', 15, lambda: Q('ironhill', 'fences', 'proving ground fence').update(box=[-66, -84, 16, -31]), 'low-loader up Ironhill Lane: only'),
     ('a shed on the path along the river bank', 'west', 14, lambda: SITES['west']['solids'].append(dict(id='river shed', lv=14, box=[-30, 32.6, -27, 35], k='hut')), 'Tarns home along the river bank: only'),
     ("the beam truck's gate left shut", 'west', 13, lambda: SITES['west']['fences'][0].update(gates=[]), 'only')]
 def prove(i, base):

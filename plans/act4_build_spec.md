@@ -11,14 +11,14 @@ The pictures and the checks both read it, and the game must be built from it.
 
     node tools/plan_act4_base.mjs <url> <baseDir> <Level 12 save> -46 -30 66 34 24   # the finished Level 12 works from above
     python3 tools/plan_act4.py <baseDir>                                              # must say PLAN CLEAN
-    python3 tools/plan_act4.py <baseDir> --prove                                      # breaks the plan 18 ways; all must be caught
+    python3 tools/plan_act4.py <baseDir> --prove                                      # breaks the plan 20 ways; all must be caught
     python3 tools/plan_act4_sums.py                                                   # can each charter be finished in its days?
     python3 tools/plan_act4_draw.py <baseDir> plans                                   # redraw after any change
 
-Results on 22 Dec 2026: PLAN CLEAN; 18 of 18 faults caught.
+Results on 22 Dec 2026: PLAN CLEAN; 20 of 20 faults caught.
 
 It checks, for every site at every level: nothing stands in anything else or in the river; the ground each vehicle really sweeps
-(trailers cut corners) is clear; bends and doors are wide enough, with the load; every work spot can be walked to, with a trolley
+(trailers cut corners) is clear, on its whole way in **and** out; bends and doors are wide enough, with the load; every work spot can be walked to, with a trolley
 where one is used; every worker reaches a WC and tap without stepping on a forklift lane or the test track; nobody works on a
 vehicle's way; shut gates really shut; plots not open yet are closed all round; the mess seats the day crew; and 60 random legal
 layouts per free-placement zone all work.
@@ -49,6 +49,8 @@ It does **not** check queues, moving traffic, faults, prices, looks or speed on 
 | L16 mess at the airfield, 24 seats, and a crew room at the hangar, 8 seats | The hangar, tower and jet test posts were 85 s from the mess; now nobody walks more than 45 s |
 | A WC and tap at every row and gate | Build rule 20: no vehicle lane between a worker and a tap or WC |
 | L14 path along the river bank, 48 m, from the ford to Bridge Road | Only 6.9 m lies between our back fence and the water, too little to turn round in |
+| L15 hill 16 m wider to the west, with a road right round | A 10 m low-loader cannot turn in the yard, and must not back over a railway |
+| L13 heavy lorries use the west end of Mill Road | They cannot take the bend from the east without hitting a pole, and they stay clear of the works' gates |
 | L15 low-loader x 2 | Tanks do not drive on public roads. With one, the last tank passes only on Monday at 13:33. One unloads while the other is on the road |
 | The kiln chimney kept | Plant 2's landmark, so the player always knows which site is on screen |
 
