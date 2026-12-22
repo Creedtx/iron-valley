@@ -25,9 +25,15 @@
 | depot_hd | 310.8 KiB | 390 KiB | 11864 | 14 | 0 | OK |
 | crane_hd | 262.4 KiB | 390 KiB | 8950 | 13 | 0 | OK |
 | loco_hd | 190.6 KiB | 390 KiB | 6920 | 5 | 0 | OK |
+| bridge_hd | 169.4 KiB | 390 KiB | 4620 | 1 | 0 | OK |
+| p2north_hd | 334.8 KiB | 395 KiB | 11492 | 19 | 0 | OK |
+| p2halls_hd | 386.9 KiB | 395 KiB | 13560 | 23 | 0 | OK |
+| p2mach_hd | 283.2 KiB | 395 KiB | 9988 | 15 | 0 | OK |
+| abel_hd | 240.3 KiB | 395 KiB | 7156 | 7 | 0 | OK |
+| dunmore_hd | 249.0 KiB | 395 KiB | 6892 | 7 | 0 | OK |
 | worker | 158.8 KiB | 200 KiB | 5820 | 12 | 10 | OK |
 | owner | 106.2 KiB | 150 KiB | 3908 | 2 | 10 | OK |
 | worker_hd | 378.0 KiB | 400 KiB | 19320 | 13 | 14 | OK |
 | owner_hd | 250.1 KiB | 400 KiB | 9178 | 2 | 14 | OK |
 
-Total: 4704.7 KiB (level 1 first download target: under 5 MiB including code)
+Total: 6368.3 KiB (level 1 first download target: under 5 MiB including code)

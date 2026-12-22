@@ -139,7 +139,7 @@ export const UPGRADES = [
   { id:'overtime',lv:10, group:'Crew', kind:'speed', name:'Overtime rota', per:'a Saturday makes 10% more a step', cost:[160000, 320000, 640000], growth:1.9, icon:'clip', tiers:[[10, 3]] },
   { id:'t3kit',   lv:10, group:'Machines', kind:'bill', name:'Tier 3 refit kits', per:'tier 3 refits cost 10% less a step', cost:[160000, 320000, 640000], growth:1.9, icon:'gear', tiers:[[10, 3]] },
   // level 11 (v2.0): the quality lab's four
-  { id:'lathep',  lv:11, group:'Machines', kind:'speed', name:'Lathe precision', per:'parts 20% faster a step, the tool lasts longer, and more of them grade A', cost:[360000, 720000, 1440000], growth:1.9, icon:'gear', tiers:[[11, 3]] },
+  { id:'lathep',  lv:11, group:'Machines', kind:'speed', name:'Lathe precision', per:'parts 20% faster a step, the tool lasts longer, and more of them grade A', cost:[360000, 720000, 1440000], growth:1.9, icon:'gear', tiers:[[11, 3], [13, 2]] },
   { id:'calkit',  lv:11, group:'Site', kind:'breakdown', name:'Calibration kit', per:'the rig holds true 35% longer and is set 4 s faster a step', cost:[360000, 720000, 1440000], growth:1.9, icon:'wrench', tiers:[[11, 3]] },
   { id:'gradea',  lv:11, group:'Site', kind:'batch', name:'Grade A steel contract', per:'no soft steel, and 12 more parts in a hundred grade A a step', cost:[360000, 720000, 1440000], growth:1.9, icon:'star', tiers:[[11, 3]] },
   { id:'rigspeed',lv:11, group:'Machines', kind:'speed', name:'Test rig speed', per:'tests 25% faster and trays that hold 4 more a step', cost:[360000, 720000, 1440000], growth:1.9, icon:'eye', tiers:[[11, 3]] },
@@ -147,10 +147,14 @@ export const UPGRADES = [
   { id:'packspeed',lv:12, group:'Machines', kind:'speed', name:'Container packer speed', per:'containers fill 20% faster a step', cost:[900000, 1800000, 3600000], growth:1.9, icon:'boxes', tiers:[[12, 3]] },
   { id:'boxcrane', lv:12, group:'Machines', kind:'speed', name:'Container crane speed', per:'lifts 25% faster a step', cost:[900000, 1800000, 3600000], growth:1.9, icon:'gear', tiers:[[12, 3]] },
   { id:'dradio',   lv:12, group:'Crew', kind:'speed', name:'Dispatch radio', per:'trains called and signed away 25% quicker a step, and lorries turned round 10% faster', cost:[900000, 1800000, 3600000], growth:1.9, icon:'phone', tiers:[[12, 3]] },
+  // level 13 (v2.0): plant 2's four
+  { id:'eline',   lv:13, group:'Machines', kind:'speed', name:'Engine line speed', per:'engines 20% faster a step', cost:[2200000, 4400000, 8800000], growth:1.9, icon:'gear', tiers:[[13, 3]] },
+  { id:'shuttle', lv:13, group:'Site', kind:'capacity', name:'Shuttle lorries', per:'a longer bed: four more things over the bridge each run', cost:[2200000, 4400000, 8800000], growth:1.9, icon:'truck', tiers:[[13, 3]] },
+  { id:'store13', lv:13, group:'Site', kind:'capacity', name:'Secure store', per:'a locked cage and deeper racks at plant 2: a quarter more of everything', cost:[2200000, 4400000, 8800000], growth:1.9, icon:'boxes', tiers:[[13, 3]] },
+  { id:'track13', lv:13, group:'Site', kind:'speed', name:'Test track surface', per:'a drained track: test laps run in the wet, and each step is 10% quicker round', cost:[2200000, 4400000, 8800000], growth:1.9, icon:'truck', tiers:[[13, 3]] },
   // planned: rows from the strategy doc's "Upgrades by level" table for levels 3 to 16. Each opens with the
   // machine or building it belongs to; the builds for those levels give them their effect code.
   ...[
-    [13, 'Machines', 'speed', 'Engine line speed', 'engines 20% faster', 'gear'], [13, 'Power', 'power', 'Second-plant generator', 'the second plant runs on its own power', 'bolt'], [13, 'Crew', 'speed', 'Plant manager skill', 'the second plant runs 10% faster', 'clip'], [13, 'Site', 'speed', 'Shuttle truck', 'parts move between plants', 'truck'],
     [14, 'Machines', 'speed', 'Robot arm speed', 'robots 15% faster, more uptime', 'gear'], [14, 'Power', 'power', 'Battery bank', 'rides through power cuts', 'bolt'], [14, 'Crew', 'repair', 'Technicians', 'robots repair themselves', 'wrench'], [14, 'Site', 'speed', 'Conveyor network', 'the whole plant on belts', 'boxes'],
     [15, 'Machines', 'speed', 'Heavy press', 'heavy machinery 20% faster', 'gear'], [15, 'Power', 'power', 'Own power station', 'no power limit', 'bolt'], [15, 'Crew', 'speed', 'Engineers', 'research 20% faster', 'people'], [15, 'Site', 'capacity', 'Research slots', 'one more research at a time', 'star'],
     [16, 'Machines', 'speed', 'Corporate standards', 'every machine 5% faster (endless)', 'gear'], [16, 'Power', 'bill', 'Efficiency', 'power bills 5% lower (endless)', 'bolt'], [16, 'Crew', 'speed', 'Executive training', 'every worker 5% faster (endless)', 'people'], [16, 'Site', 'capacity', 'Headquarters floors', 'one more floor (endless)', 'star'],

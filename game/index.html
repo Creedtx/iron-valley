@@ -388,6 +388,11 @@ button{font:inherit;color:inherit}
 #goals #obj{margin-top:7px;padding:6px 8px;border-radius:5px;background:rgba(232,171,44,.1);border:1px solid rgba(232,171,44,.35);box-shadow:none;font-size:12.5px;max-width:none}
 #goals #obj b{color:var(--yellow);font:700 10.5px/1 var(--f-display);letter-spacing:.1em;margin-right:2px}
 #goals.min ul{display:none}
+#sitesBtn{position:absolute;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px));min-width:62px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 8px;border-radius:8px;border:2px solid #12160a;background:linear-gradient(180deg,#3a4224,#232914);color:#f1e8d2;box-shadow:0 2px 0 #12160a,inset 0 1px 0 rgba(255,255,255,.14);cursor:pointer;pointer-events:auto}
+#sitesBtn[hidden]{display:none}
+#sitesBtn svg{width:26px;height:26px}
+#sitesBtn span{font:600 11px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+#sitesBtn:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 #dock{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:2px;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
   background:linear-gradient(180deg,rgba(24,27,31,.92),rgba(15,17,19,.97));border-top:1px solid var(--steel-600);pointer-events:auto}
 #dock button{position:relative;flex:1;max-width:84px;min-width:0;min-height:46px;border:0;border-radius:7px;background:transparent;color:var(--chalk);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 0}
@@ -644,8 +649,8 @@ button{font:inherit;color:inherit}
 #pro .pskip{position:absolute;top:calc(env(safe-area-inset-top,0px) + max(8px,(var(--bar) - 34px) / 2));right:max(12px,env(safe-area-inset-right,0px));z-index:5;min-height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.06);color:rgba(255,255,255,.78);font:600 12px/1 var(--f-body);letter-spacing:.16em;cursor:pointer;transition:opacity .6s}
 #pro .pskip:hover{color:#fff;border-color:rgba(255,255,255,.6)}
 #pro.out .pskip{opacity:0}
-body.cine :is(#hud,#dock,#labels,#officeBtn,#toasts,#ticket,#ticket2,#ticket3,#callc,#callEdge,#guideEdge,#prompt,#card,#joy,#fps){opacity:0!important;pointer-events:none!important;transition:none!important}
-body.cineT :is(#hud,#dock,#labels,#officeBtn,#toasts,#ticket,#ticket2,#ticket3,#callc,#callEdge,#guideEdge,#prompt,#card,#joy){transition:opacity 1.3s ease .4s}
+body.cine :is(#hud,#dock,#sitesBtn,#labels,#officeBtn,#toasts,#ticket,#ticket2,#ticket3,#callc,#callEdge,#guideEdge,#prompt,#card,#joy,#fps){opacity:0!important;pointer-events:none!important;transition:none!important}
+body.cineT :is(#hud,#dock,#sitesBtn,#labels,#officeBtn,#toasts,#ticket,#ticket2,#ticket3,#callc,#callEdge,#guideEdge,#prompt,#card,#joy){transition:opacity 1.3s ease .4s}
 </style>
 
 <div id="stage">
@@ -669,6 +674,7 @@ body.cineT :is(#hud,#dock,#labels,#officeBtn,#toasts,#ticket,#ticket2,#ticket3,#
     <div id="chips"><div class="panel" id="clock"></div><div class="panel" id="crewC" title="Workers"></div><div class="panel" id="tgtC" title="Today's target" hidden></div><div class="panel" id="issC" title="Open issues"></div></div>
     <div class="panel" id="obj"><i></i><span id="objT"></span></div>
   </div>
+  <button id="sitesBtn" type="button" aria-label="Go to the other site" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c3.300-6 6.700-9 10-9s6.700 3 10 9M2 15h20M7 15v-5.200M12 15V6M17 15v-5.200M2 19c1.700 1.300 3.300 1.300 5 0s3.300-1.300 5 0 3.300 1.300 5 0 3.300-1.300 5 0"/></svg><span>Plant 2</span></button>
   <nav id="dock" aria-label="Management"></nav>
   <div id="fps" aria-hidden="true"></div>
   <div id="ticket" role="button" tabindex="0" aria-label="Current order" hidden></div>

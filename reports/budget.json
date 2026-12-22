@@ -1296,6 +1296,352 @@
       "ok": true
     },
     {
+      "bytes": 173516,
+      "kib": 169.4,
+      "triangles": 4620,
+      "vertices": 9528,
+      "draw_calls": 1,
+      "materials": 1,
+      "nodes": [
+        "br_deck",
+        "plate_spot",
+        "ribbon_a",
+        "ribbon_b",
+        "bridge_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 400.9,
+      "validator": {
+        "errors": 0,
+        "warnings": 1
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 54.1
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 38.7
+        }
+      ],
+      "name": "bridge_hd",
+      "kind": "building",
+      "budget_kib": 390,
+      "seconds": 390.7,
+      "renders": [
+        "renders/bridge_hd.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 342784,
+      "kib": 334.8,
+      "triangles": 11492,
+      "vertices": 21180,
+      "draw_calls": 19,
+      "materials": 2,
+      "nodes": [
+        "bar_arm_m",
+        "bar_arm",
+        "chimney",
+        "dr_base",
+        "dr_roof",
+        "dr_sign",
+        "dr_south",
+        "fl_bag_m",
+        "fl_bag",
+        "hut",
+        "hut_sign",
+        "lo_base",
+        "lo_roof",
+        "lo_sign",
+        "lo_south",
+        "me_base",
+        "me_chair_m",
+        "me_chair",
+        "me_roof",
+        "me_sign",
+        "me_south",
+        "me_table_m",
+        "me_table",
+        "s1_cage",
+        "tag_b",
+        "tag_p",
+        "tag_t",
+        "tag_v",
+        "p2north_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 913.7,
+      "validator": {
+        "errors": 0,
+        "warnings": 16
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 75.4
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 52.8
+        }
+      ],
+      "name": "p2north_hd",
+      "kind": "building",
+      "budget_kib": 395,
+      "seconds": 472.8,
+      "renders": [
+        "renders/p2north_hd.png",
+        "renders/p2north_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 396140,
+      "kib": 386.9,
+      "triangles": 13560,
+      "vertices": 26404,
+      "draw_calls": 23,
+      "materials": 2,
+      "nodes": [
+        "el_base",
+        "el_roof",
+        "el_sign",
+        "el_south",
+        "hp_base",
+        "hp_roof",
+        "hp_sign",
+        "hp_south",
+        "tc_base",
+        "tc_door_m",
+        "tc_door",
+        "tc_exhaust",
+        "tc_lamp",
+        "tc_red",
+        "tc_roof",
+        "tc_sign",
+        "tc_south",
+        "vh_base",
+        "vh_doorL_m",
+        "vh_doorL",
+        "vh_doorR_m",
+        "vh_doorR",
+        "vh_hoist_m",
+        "vh_hook_m",
+        "vh_hook",
+        "vh_trolley_m",
+        "vh_trolley",
+        "vh_hoist",
+        "vh_roof",
+        "vh_sign",
+        "vh_south",
+        "p2halls_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1131.5,
+      "validator": {
+        "errors": 0,
+        "warnings": 18
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 78.5
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 62
+        }
+      ],
+      "name": "p2halls_hd",
+      "kind": "building",
+      "budget_kib": 395,
+      "seconds": 448.3,
+      "renders": [
+        "renders/p2halls_hd.png",
+        "renders/p2halls_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 289992,
+      "kib": 283.2,
+      "triangles": 9988,
+      "vertices": 15898,
+      "draw_calls": 15,
+      "materials": 2,
+      "nodes": [
+        "bb_kit",
+        "en_block_m",
+        "en_block",
+        "en_top_m",
+        "en_top",
+        "fr_full_m",
+        "fr_full",
+        "ln_a",
+        "ln_b",
+        "ln_base",
+        "ln_c",
+        "ln_hoist_m",
+        "ln_hoist",
+        "ln_lamp",
+        "pr_base",
+        "pr_lampG",
+        "pr_lampR",
+        "pr_ram_m",
+        "pr_ram",
+        "pr_work",
+        "rk_beam",
+        "rk_hall",
+        "ts_base",
+        "ts_dials",
+        "ts_eng",
+        "p2mach_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 695.1,
+      "validator": {
+        "errors": 0,
+        "warnings": 12
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 80.9
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 37
+        }
+      ],
+      "name": "p2mach_hd",
+      "kind": "machine",
+      "budget_kib": 395,
+      "seconds": 427.9,
+      "renders": [
+        "renders/p2mach_hd.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 246048,
+      "kib": 240.3,
+      "triangles": 7156,
+      "vertices": 12044,
+      "draw_calls": 7,
+      "materials": 1,
+      "nodes": [
+        "ab_base",
+        "ab_blade_m",
+        "ab_blade",
+        "ab_body",
+        "ab_cab",
+        "ab_seat",
+        "ab_smoke",
+        "ab_track",
+        "ll_cab_m",
+        "ll_exhaust",
+        "ll_seat",
+        "ll_cab",
+        "ll_deck",
+        "ll_trail_m",
+        "ll_trail",
+        "abel_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 520.0,
+      "validator": {
+        "errors": 0,
+        "warnings": 7
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 80.8
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 40.2
+        }
+      ],
+      "name": "abel_hd",
+      "kind": "vehicle",
+      "budget_kib": 395,
+      "seconds": 383.5,
+      "renders": [
+        "renders/abel_hd.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 254972,
+      "kib": 249.0,
+      "triangles": 6892,
+      "vertices": 11976,
+      "draw_calls": 7,
+      "materials": 1,
+      "nodes": [
+        "du_body",
+        "du_cab",
+        "du_engine",
+        "du_frame",
+        "du_front",
+        "du_plateF",
+        "du_plateR",
+        "du_seat",
+        "du_smoke",
+        "du_star",
+        "du_tilt",
+        "du_wheels",
+        "dunmore_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 515.7,
+      "validator": {
+        "errors": 0,
+        "warnings": 7
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 87.7
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 44.1
+        }
+      ],
+      "name": "dunmore_hd",
+      "kind": "vehicle",
+      "budget_kib": 395,
+      "seconds": 423.1,
+      "renders": [
+        "renders/dunmore_hd.png",
+        "renders/dunmore_hd_built.png"
+      ],
+      "ok": true
+    },
+    {
       "bytes": 162580,
       "kib": 158.8,
       "triangles": 5820,
@@ -1547,5 +1893,5 @@
       "ok": true
     }
   ],
-  "total_kib": 4704.7
+  "total_kib": 6368.3
 }
