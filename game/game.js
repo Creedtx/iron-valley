@@ -2114,12 +2114,13 @@ function syncBed(){ while (crates.bed.length < S.bed) { const c = crateMesh(); M
 // build 0.18b: goods are carried the way a yard hand carries them. The characters stand about 1.2 m (shoulders at 0.75 m,
 // hands at about 0.55 m when carrying). By hand: pipes across both forearms, at most two crates in front of the chest.
 // More crates go on a platform trolley from the trolley bay (2 x 2 crates a layer); pipes on a trolley lie along its deck.
-const CART_FROM = 3, HAND_CRATES = 2, CART_PLANKS = 12;   // planks on a trolley: three across, four high
+const CART_FROM = 3, HAND_CRATES = 2, CART_PLANKS = 12, CART_COILS = 3;   // planks on a trolley: three across, four high; coils (Level 9, twelve to a lorry): two on the deck and one in the dip between them
 function carriedPos(type, i, n = i + 1, cart = false, hd = !!peopleHD){
   if (hd && !cart) return carriedHD(type, i);
   if (type === 'crate') { if (!cart) return new THREE.Vector3(0, .42 + i * .3, .3);
     const layer = Math.floor(i / 4), k = i % 4; return new THREE.Vector3(k % 2 ? .155 : -.155, .17 + layer * .3, .5 + Math.floor(k / 2) * .31); }
   if ((type === 'timber' || type === 'plank') && cart) return new THREE.Vector3(0, .19 + Math.floor(i / 3) * .065, .45 + (i % 3) * .2);   // flat on the deck, across it
+  if (type === 'coil' && cart) return new THREE.Vector3(0, i % 3 === 2 ? .6 : .165, i % 3 === 2 ? .66 : .47 + (i % 3) * .39);
   if (type === 'toolbox' && cart) return new THREE.Vector3(-.21 + (i % 3) * .21, .165 + Math.floor(i / 6) * .175, .44 + Math.floor((i % 6) / 3) * .42);   // two rows of three, lengthwise
   if (type === 'valve') return cart ? new THREE.Vector3(i % 2 ? .165 : -.165, .165 + Math.floor(i / 6) * .42, .42 + Math.floor((i % 6) / 2) * .23) : new THREE.Vector3(i % 2 ? .12 : i ? -.12 : 0, .5, .3);
   if (type === 'pipe') return cart ? new THREE.Vector3(-.24 + (i % 5) * .12, .2 + Math.floor(i / 5) * .12, .65) : new THREE.Vector3(0, .52 + Math.floor(i / 2) * .12, .24 + (i % 2) * .12);
@@ -2491,9 +2492,13 @@ function queueStep(c, dt, free, test, list, face){
   if (n.q !== ahead) { n.q = ahead; goQ(c, qSpot(list, ahead)); n.stage = 'qgo'; return false; }
   c.play('idle'); c.faceTo(face, dt); return false;
 }
+// build 0.59: the lane between the yard block and the alley fence is one person wide. Whoever is in it comes out before the next goes in (8 s at the most)
+const wcLaneBusy = c => crewNow().some(o => o !== c && o.o.visible && o.o.position.x > -13.9 && o.o.position.x < -13.1 && o.o.position.z > -9.3 && o.o.position.z < -7.05);
 // the stages: walk to the head of the queue, wait your turn, the door, inside, out, wash, drink
 function runNeed(c, dt){
   const n = c.need, st = c.st, s = n.s || 0, TP = TAPS[s];
+  // build 0.59: a place in a queue is kept, but whoever has been on the way to one spot for 90 s gives the errand up and tries again later
+  const leg = n.kind + n.stage + n.q; if (n.leg !== leg) { n.leg = leg; n.legT = 0; } else if (n.stage !== 'qwait' && (n.legT += dt) > 90) { S.needGaveUp = (S.needGaveUp || 0) + 1; endNeed(c); c.needCD = 20; return true; }
   if (n.kind === 'drink') {
     if (n.stage === 'go' || n.stage === 'qgo') { if (!walk(c, dt)) return true; n.stage = 'qwait'; }
     if (n.stage === 'qwait') { if (queueStep(c, dt, !tapUse[s] || tapUse[s] === c, m => m.kind === 'drink' && (m.s || 0) === s, TP.q, TP.at)) { tapUse[s] = c; n.stage = 'toTap'; n.q = -1; goTo(c, ...TP.spot); } return true; }
@@ -2508,7 +2513,7 @@ function runNeed(c, dt){
   // the WC
   const w = n.wc;
   if (n.stage === 'go' || n.stage === 'qgo') { if (!walk(c, dt)) return true; n.stage = 'qwait'; }
-  if (n.stage === 'qwait') { if (queueStep(c, dt, !wcBy[w] || wcBy[w] === c, m => m.kind === 'wc' && m.wc === w, WC_Q[w], w % 2 ? WC_FRONT[w] : [WC_FRONT[w][0], WC_FRONT[w][1] - 2])) { wcBy[w] = c; n.stage = 'toDoor'; n.q = -1; goTo(c, ...WC_FRONT[w]); } return true; }
+  if (n.stage === 'qwait') { if (queueStep(c, dt, (!wcBy[w] || wcBy[w] === c) && !(w === 0 && wcLaneBusy(c) && (n.laneT = (n.laneT || 0) + dt) < 8), m => m.kind === 'wc' && m.wc === w, WC_Q[w], w % 2 ? WC_FRONT[w] : [WC_FRONT[w][0], WC_FRONT[w][1] - 2])) { wcBy[w] = c; n.stage = 'toDoor'; n.q = -1; goTo(c, ...WC_FRONT[w]); } return true; }
   if (n.stage === 'toDoor') { if (walk(c, dt)) { n.stage = 'open'; n.t = .5; wcDoor(w, 1); sfxAt('latch', WC_FRONT[w][0], WC_FRONT[w][1]); } return true; }
   if (n.stage === 'open') { c.faceTo(WC_IN[w], dt); c.play('idle'); n.t -= dt;
     if (n.t <= 0) { c.o.position.set(WC_IN[w][0], 0, WC_IN[w][1]); c.o.visible = false; wcDoor(w, 0); n.stage = 'inside'; n.t = NEED.wcMins * (.8 + Math.random() * .4); sfxAt('latch', WC_FRONT[w][0], WC_FRONT[w][1], .7); } return true; }
@@ -2561,7 +2566,7 @@ function wcNodes(m, s = 0){ M.wcDoors ||= []; M.wcDoors[2 * s] = wcHinge(m, 0); 
 function buildFacilities(){
   if (!(A.wc_hd || PROTO.fac_wc_leanto)) return;
   M.wcBlock = put(wcModel(), WC_AT[0], WC_AT[1], 0); M.wcBlock.userData.dyn = true; hdApply(M.wcBlock); wcNodes(M.wcBlock);
-  addCol([-13.08, -10.5, -12.0, -7.9], 'wc'); addCol([-12.86, -7.92, -12.24, -7.48], 'wcSink'); addCol([-13.12, -7.92, -13.0, -7.76], 'wcPipe');
+  addCol([-13.08, -10.5, -12.0, -7.9], 'wc'); addCol([-12.86, -7.92, -12.24, -7.48], 'wcSink'); addCol([-13.12, -10.5, -13.0, -7.76], 'wcPipe');   // build 0.59: the pipe's 4 cm all along the wall, so a man close to the wall slides past it (a peg at its corner stopped him dead)
 }
 // the second block, on the shed's west wall
 function buildWelfare9(){
@@ -2689,9 +2694,9 @@ const coilsArr = { bay:[], feed:[], tfeed:[] }, pipesArr = { rack:[], bed:[], wh
 const coilMesh = () => inst('l2_coil');
 const pipeMesh = () => inst('prop_pipe');
 // level 5 doubles the bay: four more coils ride in the grooves of the first row
-const coilCap = () => S.level >= 5 ? 10 : COIL_CAP;
-const steelLots = () => S.level >= 5 ? [...STEEL_LOTS, [8, 500]] : STEEL_LOTS;
-const coilBayPos = i => i < 6 ? new THREE.Vector3(P.coilBay[0], .08, P.coilBay[1] - 1.875 + i * .75) : new THREE.Vector3(P.coilBay[0], .62, P.coilBay[1] - 1.5 + (i - 6) * .75);
+const coilCap = () => S.level >= 9 ? 15 : S.level >= 5 ? 10 : COIL_CAP;   // 0.59: six, five and four high under the bay's new roof
+const steelLots = () => S.level >= 9 ? [...STEEL_LOTS, [8, 500], [12, 720]] : S.level >= 5 ? [...STEEL_LOTS, [8, 500]] : STEEL_LOTS;   // Level 9 eats steel: a valve is two pipes and a tool, two thirds of a coil
+const coilBayPos = i => i < 6 ? new THREE.Vector3(P.coilBay[0], .08, P.coilBay[1] - 1.875 + i * .75) : i < 11 ? new THREE.Vector3(P.coilBay[0], .62, P.coilBay[1] - 1.5 + (i - 6) * .75) : new THREE.Vector3(P.coilBay[0], 1.16, P.coilBay[1] - 1.125 + (i - 11) * .75);
 const coilFeedPos = i => new THREE.Vector3(P.pfeed[0], 0, P.pfeed[1] + i * .42);
 // build 0.41 (a player's L2 picture: the owner standing in the coil at the pipe mill's feed): a machine's next coils stand
 // on their rims in a steel cradle, two chocks on the floor that stop them rolling and yellow end stops, and the cradle is
@@ -3735,13 +3740,17 @@ function updateOperator(c, dt){
 }
 // the lorry at dock 1 with an order the crew has been told about: only then does anybody load it (a player's report: the
 // lorry backed in and the loaders started on an order the owner had not briefed yet)
+// Level 9: the shed's racks fill from the first mill. While steel is short and the bench's pipes are low, the second mill leaves
+// the coil in the bay for it, but never waits more than 40 s for one of its own (its lorry has a deadline too)
+let coil2At = -99;
+const mill2Waits = () => M.l9Built && !!benchOp() && S.coils <= 3 && S.coilFeed + coilsFor('mill') < 2 && shedLow('p') && T - coil2At < 40;
 const lorryOrder = () => truck.state === 'docked' && S.order && !S.order.ready && S.order.briefed ? S.order : null;
 function loaderTask(c){
   if (c.forceTask) { const t = c.forceTask; c.forceTask = null; return t; }   // sent by the supervisor
   if (c.st.role === 'helper') { const mach = helperOf(c);   // v2.0 12.6: one helper per machine, keeping its in-feed full
     if (mach === 'mill') return S.coilFeed + coilsFor('mill') < 2 && coilsOut() > 0 ? 'coils' : 'helperWait';
     if (mach === 'press') return S.tfeed + coilsFor('press') < 2 && coilsOut() > 0 ? 'coilsPress' : 'helperWait';
-    if (mach === 'mill2') return S.l5.coil2 + coilsFor('mill2') < 2 && coilsOut() > 0 ? 'coils2' : 'helperWait';
+    if (mach === 'mill2') { if (!(S.l5.coil2 + coilsFor('mill2') < 2 && coilsOut() > 0) || mill2Waits()) return 'helperWait'; coil2At = T; return 'coils2'; }
     if (mach === 'bench') return benchLeg(c) ? 'bench' : supplyTask(supplyHands(c), false) || 'helperWait';   // the parts by hand until the conveyors are laid, then the trolley
     if (S.feed < 6 && S.timber > 0) return 'planks'; if (S.timber <= 5 && S.store > 0 && !trolleyBy) return 'restock';
     if (S.up.autofeed >= 1 && millReady() && !coilHelper('mill') && S.coilFeed + coilsFor('mill') < 2 && coilsOut() > 0 && S.feed >= 4) return 'coils';   // auto-feed: one helper keeps two neighbouring machines fed
@@ -3850,7 +3859,7 @@ function updateLoader(c, dt){
     const task = c.stack.length ? (c.dest === 'wh' ? 'deliverWh' : c.dest === 'bench' ? 'bench' : c.dest === 'shed' ? 'deliverShed' : c.carryType === 'plank' ? (S.feed + c.stack.length > 6 && S.timber + c.stack.length <= LINE_CAP ? 'returnPlanks' : 'deliverPlanks') : c.carryType === 'timber' ? 'deliverTimber' : c.carryType === 'coil' ? (c.coilDest === 'bay' ? 'deliverCoilBay' : c.coilDest === 'press' ? 'deliverCoilPress' : c.coilDest === 'mill2' ? 'deliverCoilMill2' : 'deliverCoilMill') : c.carryType === 'fuel' ? 'deliverFuel' : 'deliverCrates') : loaderTask(c); c.task = task;
     if (c.shovel && task !== 'shovel') dropShovel(c);   // a real job: the shovel is leant against the wall
     // a crate run of more than two: fetch a trolley from the bay first; an empty trolley goes back before any other job
-    const crateRun = (['crates', 'stockC', 'whCrates'].includes(task) && cap >= CART_FROM) || ['supP', 'supT', 'valves'].includes(task) || (task === 'unload' && S.delivery && S.delivery.kind !== 'steel');   // 0.55: the supplier's planks go to the stock room on a trolley too (at a walk, by hand was four to six a trip)
+    const crateRun = (['crates', 'stockC', 'whCrates'].includes(task) && cap >= CART_FROM) || ['supP', 'supT', 'valves'].includes(task) || (task === 'unload' && S.delivery && (S.delivery.kind !== 'steel' || S.level >= 9));   // 0.55: the supplier's planks go to the stock room on a trolley too (at a walk, by hand was four to six a trip)
     if (!c.stack.length && !c.cart && !c.cartFor && crateRun) { const k = freeCart(); if (k) { k.by = c; c.cartFor = k; goTo(c, ...cartSpot(k.slot)); c.state = 'toCart'; return; } }
     if (!c.stack.length && c.cart && !crateRun) { cartBack(c); c.state = 'toCartBack'; return; }
     if (task === 'fuel') { goTo(c, ...P.pump); c.state = 'toPump'; }
@@ -3914,7 +3923,7 @@ function updateLoader(c, dt){
   if (c.state === 'returnTools') { if (!walk(c, dt)) return; while (c.stack.length && giveTo(c, 'rack', world, toolRackPos, () => syncTools())) S.tools++; keptBack(c); c.state = 'idle'; return; }
   if (c.state === 'toCoilDrop') { if (walk(c, dt)) c.state = 'dropCoil'; return; }
   if (c.state === 'dropCoil') { c.faceTo(P.coilBay, dt); c.play('carry', 0); if (c.wait > 0) return; if (!c.stack.length || S.coils >= coilCap()) { c.state = 'idle'; return; }
-    if (giveTo(c, 'bay', world, coilBayPos, () => syncCoilBay())) { S.coils++; giveXp(c.st, 4); c.wait = .3; c.coilDest = null; } return; }
+    if (giveTo(c, 'bay', world, coilBayPos, () => syncCoilBay())) { S.coils++; giveXp(c.st, 4); c.wait = .3; if (!c.stack.length) c.coilDest = null; } return; }
   if (c.state === 'toPRack') { if (walk(c, dt)) c.state = 'takePipes'; return; }
   // dock 2 (Level 5): rack 2 -> up dock 2's ramp -> over the white lorry's side boards
   if (c.state === 'toRack2') { if (walk(c, dt)) c.state = 'takeRack2'; return; }
@@ -3962,7 +3971,7 @@ function updateLoader(c, dt){
   if (c.state === 'toUnload') { if (walk(c, dt)) c.state = 'takeLorry'; return; }
   if (c.state === 'takeLorry') { c.faceTo(P.goodsIn, dt); c.play('idle'); if (c.wait > 0) return;
     if (!S.delivery || goodsIn() <= 0 || c.stack.length >= tcap || (S.delivery.kind === 'steel' ? S.coils + coilsInHands() >= coilCap() : S.store + carriedTimber() >= storeCap())) { c.state = 'idle'; return; }
-    const steel = S.delivery.kind === 'steel'; if (steel && c.stack.length >= 1) { c.state = 'idle'; return; }
+    const steel = S.delivery.kind === 'steel'; if (steel && c.stack.length >= (c.cart ? CART_COILS : 1)) { c.state = 'idle'; return; }
     const m = steel ? coilMesh() : plankMesh(.6), b = goodsInArr.at(-1); world.add(m); m.position.copy(b ? b.position : new THREE.Vector3(P.goodsIn[0], .3, P.goodsIn[1]));
     c.carryType = steel ? 'coil' : 'timber'; if (steel) c.coilDest = 'bay'; c.stack.push(m); fly(m, c.o, carriedPos(c.carryType, c.stack.length - 1, c.stack.length, !!c.cart, !!c.hd), .25, () => layoutCarry(c));
     S.delivery.left--; syncGoodsIn(); c.wait = .28; sfxAt('pick', c.o.position.x, c.o.position.z, .5); return; }
@@ -5643,6 +5652,8 @@ function clearOfRoute(c, route, veh){
 const pastBody = (m, x0, z0, x1, z1) => { for (let k = 2; k <= 10; k++) { const t = k / 10; if (inFoot(m, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, 1.4, 1.6, .7)) return true; } return false; };
 const vehAt = (x, z) => [M.truck, M.truck2, M.flat, M.car].some(m => m && m.visible && inFoot(m, x, z, 3.6, 3.6, 1.4)) || (typeof fork8 !== 'undefined' && fork8.o && Math.hypot(fork8.o.position.x - x, fork8.o.position.z - z) < 1.6);
 function giveWayTo(c, at, route, line, veh){
+  if (c.askFree > T) return false; if (T - (c.askT ?? -99) > 15) c.askN = 0; c.askT = T;   // build 0.59: asked aside three times running and still not clear, he goes on with his own way for 12 s (never held by a vehicle for good)
+  if ((c.askN = (c.askN || 0) + 1) > 3) { c.askN = 0; c.askFree = T + 12; if (c.aside) { const a = c.aside; c.aside = null; c.path = a.goal ? findPath(c.o.position.x, c.o.position.z, a.goal[0], a.goal[1]) : null; c.wd = null; } return false; }
   let e = clearOfRoute(c, route, veh) || stepAside(c, line); if (e && veh && pastBody(veh, c.o.position.x, c.o.position.z, e[0], e[1])) e = null; if (!e) return false; e.hold = 0;   // never a step through the vehicle itself
   if (c.aside) { Object.assign(c.aside, { e, ph:'go', t:0, from:at }); c.path = [e]; }   // asked again (still in its way where he ended up): a new spot, the same job to go back to
   else if (staffObj.has(c.st && c.st.id)) { c.aside = { e, back:c.path && c.path.length ? null : [c.o.position.x, c.o.position.z], goal:c.path && c.path.length ? (c.goal || c.path[c.path.length - 1]) : null, path0:c.path, ph:'go', t:0, from:at }; c.path = [e]; }
@@ -5661,7 +5672,7 @@ function asideStep(c, dt){ const a = c.aside; a.t += dt;
 function forkYield(ux, uz, reach = 2.6){
   const o = fork.o.position, drv = forkDriver(), people = [...staffObj.values(), ...folk.values(), owner, ...(walker ? [walker.c] : []), ...(bolt.on && bolt.o && bolt.o.visible && !(bolt.ignore > T) ? [bolt] : [])];
   for (const c of people) { if (!c || c === drv || !c.o.visible || c.gone || c.seated) continue; const px = c.o.position.x - o.x, pz = c.o.position.z - o.z, ahead = px * ux + pz * uz, t = clamp(ahead, .4, Math.min(2.6, reach));
-    if (Math.hypot(px - ux * t, pz - uz * t) < .8 && ahead > .3 && ahead < Math.min(2.6, reach) + .8) { if (!fork.honk || T - fork.honk > 4) { fork.honk = T; sfxAt('horn', o.x, o.z, .18); } fork.waitT = (fork.waitT || 0) + 1; fork.blockBy = c; return true; } }
+    if (Math.hypot(px - ux * t, pz - uz * t) < .8 && ahead > .3 && ahead < Math.min(2.6, reach) + .8 && !wallCrossKey(o.x, o.z, c.o.position.x, c.o.position.z)) { if (!fork.honk || T - fork.honk > 4) { fork.honk = T; sfxAt('horn', o.x, o.z, .18); } fork.waitT = (fork.waitT || 0) + 1; fork.blockBy = c; return true; } }
   fork.blockBy = null;
   return false;
 }
@@ -7428,7 +7439,7 @@ function updateFork8(dt){
     else if (fork8.i < 0) { fork8.i = 0; fork8.state = 'load'; fork8.t = 1.2; }   // forks under the beams at the cooling bed
     return; }
   const rev = (fork8.state === 'go' && fork8.i === 1) || (fork8.state === 'fetch' && fork8.i === last - 1); fork8.rev = rev;   // backing out of the bed with its load, out of the store empty
-  const ux = dx / d, uz = dz / d, inLine = o => { const rx = o.o.position.x - p.x, rz = o.o.position.z - p.z, f = rx * ux + rz * uz, side = Math.abs(rx * uz - rz * ux); return f > .4 && f < 2.4 && side < .95; };
+  const ux = dx / d, uz = dz / d, inLine = o => { const rx = o.o.position.x - p.x, rz = o.o.position.z - p.z, f = rx * ux + rz * uz, side = Math.abs(rx * uz - rz * ux); return f > .4 && f < 2.4 && side < .95 && !wallCrossKey(p.x, p.z, o.o.position.x, o.o.position.z); };   // build 0.59: nobody behind a fence or a wall is in its way. Turning by the alley fence it saw whoever was in the WC lane on the other side, stopped, and asked them aside again and again: they could not get clear, so it and the whole queue waited for good (the Level 9 run)
   const blocker = [owner, ...staffObj.values()].find(o => o && !o.seated8 && o.o.visible && inLine(o));
   if (blocker) { fork8.blockBy = blocker; fork8.v = 0; fork8.hold = (fork8.hold || 0) + dt; if (fork8.hold > 1.2 && !fork8.tooted) { fork8.tooted = true; sfxAt('horn', p.x, p.z, .4); }   // people first: stop and toot (4.4 rules 1, 10)
     if (fork8.hold > 2 && blocker !== owner && !(blocker.aside && blocker.aside.ph === 'go' && blocker.aside.t < 2.5)) { const ahead = []; for (let i = fork8.i; i >= 0 && i <= last && ahead.length < 4; i += dir) ahead.push(route[i]); giveWayTo(blocker, p, [[p.x, p.z], ...ahead], { position:p, rotation:{ y:Math.atan2(-uz, ux) } }, fork8.o); fork8.hold = 0; fork8.tooted = false; }   // still in its way after stepping aside (he could not get clear): asked again, to a spot he can reach   /* he walks out of its way (never pushed through a fence), and back to his work once it has passed (build 0.58) */
