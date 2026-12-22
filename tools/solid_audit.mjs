@@ -40,7 +40,7 @@ await p.evaluate(() => { const v = window.__iv, S = v.S; S.coilFeed = 2; S.coils
 await p.evaluate(() => new Promise(r => setTimeout(r, 1500)));
 const D = process.env.NOAUDIT ? (await p.evaluate(() => { window.__auditCells = []; }), []) : await p.evaluate(() => { window.__iv.rebuildNav();   /* as the game's first tick does: gate leaves at rest open get their boxes */ const v = window.__iv, T = v.THREE, cols = [...v.COL.entries()].map(([k, b]) => b), RAD = .27, lim = v.siteBounds(), CELL = .05, Y0 = +(window.__auditY0 || .12), Y1 = 1.1;
   const skip = new Set(); for (const c of [...v.staffObj.values(), ...v.folkMap.values(), v.owner, v.bolt].filter(Boolean)) if (c.o) skip.add(c.o);
-  for (const x of [v.truck, v.sup, v.truckB, v.fork, v.fork8, v.CARs, v.crane].filter(Boolean)) for (const k of ['o', 'g', 'mesh']) if (x[k]) skip.add(x[k]);
+  for (const x of [v.truck, v.sup, v.truckB, v.fork, v.fork8, v.fork12, v.CARs, v.crane].filter(Boolean)) for (const k of ['o', 'g', 'mesh']) if (x[k]) skip.add(x[k]);
   const seen = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
   const dist = (x, z, b) => Math.hypot(x - Math.max(b[0], Math.min(x, b[2])), z - Math.max(b[1], Math.min(z, b[3])));
   const walkable = (x, z) => x >= lim[0] && x <= lim[1] && z >= lim[2] && z <= lim[3] && cols.every(b => dist(x, z, b) >= RAD - 1e-3);
