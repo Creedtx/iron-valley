@@ -9886,7 +9886,9 @@ function lunchAt(c, dt){
 const LUNCH_BUSY = ['arrive', 'pour', 'fill', 'cleaning', 'toJob', 'fixing', 'toService', 'service', 'follow', 'talking', 'toTraining', 'training'];
 function lunchStep(c, dt){
   if (!lunchSoon(c)) { if (c.lunch && c.lunch !== 'go' && isBench9(c)) { c.lunch = 'out'; lunchAt(c, dt); if (c.lunch) return true; c.say = { text:pick(['Right, back to it.', 'Back to work.', 'That hit the spot.']), until:T + 2 }; return false; }
-    if (c.lunch) { leaveSeat(c); c.lunch = null; c.lunchI = undefined; c.state = 'idle'; c.path = null; c.task = null; c.say = { text:pick(['Right, back to it.', 'Back to work.', 'That hit the spot.']), until:T + 2 }; } return false; }
+    if (c.lunch) { leaveSeat(c); c.lunch = null; c.lunchI = undefined; c.state = 'idle'; c.path = null; c.task = null; c.say = { text:pick(['Right, back to it.', 'Back to work.', 'That hit the spot.']), until:T + 2 }; }
+    else if (c.state === 'lunch') { c.state = 'idle'; c.path = null; c.task = null; }   // build 0.60: the hour was over before his trolley was back in its bay, so he never sat down: back to work (he stood in the yard with it until somebody spoke to him)
+    return false; }
   if (!c.lunch) { const r = c.st.role;
     // build 0.58 (the workday test: a loader loading his trolley at 11:59 took the crates across the yard to the lorry, wheeled the
     // trolley back to the bay and reached the mess at 12:30, no dinner): crates still at the pallet go back on it, there and then.

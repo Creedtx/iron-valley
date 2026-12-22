@@ -60,6 +60,8 @@ if (part('c')) {
 }
 
 if (part('d')) {
+  // build 0.60 (the Level 9 day test: Vic stood by the lorry after the dinner hour): still taking his trolley back at half past twelve, he goes straight back to work
+  await load(base); await day(2, 331); check(await ev(() => { const v = window.__iv, c = v.staffOf('loader')[0]; c.stack.length = 0; c.state = 'lunch'; c.lunch = null; c.need = null; c.path = [[0.4, 4.3]]; for (let i = 0; i < 40; i++) v.step(.05); return c.state !== 'lunch'; }), 'the dinner hour over before a loader has sat down: back to work, not left standing');
   await nightWorks(3, 40); check(/SHIFT BOARD/i.test(await office('staff')), 'the shift board is on the Staff page'); await ev(() => { const v = window.__iv; for (const k of ['c', 'p', 't', 'v']) if (v.S.l10.lines[k]) v.toggleLine(k); for (const k of ['c', 'p', 't', 'v']) v.toggleLine(k); });
   check(await ev(() => { const v = window.__iv, l = v.S.l10.lines; return l.c && l.p && l.t && !l.v; }), 'five night operators: crates, pipes and tools, and the bench has to wait'); check(await office('staff', '[data-line10="t"]') && await office('staff', '[data-line10="v"]') && await ev(() => window.__iv.S.l10.lines.v), 'a line off, another on, from the board'); await ev(() => window.__iv.openOffice('staff')); await wait(500); await shot('l10_board', -2, 25, 1); await ev(() => window.__iv.closeOffice()); await shot('l10_corridor', -2.4, 25.6, .9);
   await ev(() => { const v = window.__iv, S = v.S; S.cash = 4e6; for (const k of ['saw', 'saw2', 'pipe', 'mill2', 'tool']) { S.l6.tier[k] = 2; v.tierBadge && v.tierBadge(k); } }); await run(20); const k0 = await ev(() => window.__iv.nightOut('p'));
