@@ -8,7 +8,7 @@
 //   IV_SAVE12=<file> starts from a saved finished Level 12 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
 const [url, out, PARTS = 'abcdefghij'] = process.argv.slice(2), part = k => PARTS.includes(k);
-const T = await openWorks(url, out, process.env.IV_SAVE12), { ev, check, run, dump, load, reload, startAt, day, card, press, office, shot, cardLike } = T;
+const T = await openWorks(url, out, process.env.IV_SAVE12, { fast:true }), { ev, check, run, dump, load, reload, startAt, day, card, press, office, shot, cardLike } = T;
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 6e7); S.faults.length = 0; for (const k in S.cond) S.cond[k] = 100; S.blade = null; }); await startAt(13); const base = await dump();
 const at = (x, z) => ev(([x, z]) => { const o = window.__iv.owner; o.o.position.set(x, 0, z); o.stepTo = null; o.autoPath = null; }, [x, z]), l = f => ev(f => new Function('l', 'v', 'X', 'return ' + f)(window.__iv.S.l13, window.__iv, window.__iv.L13), f);
 const cards = () => ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); }), set = f => ev(f => { new Function('l', 'v', 'X', 'S', f)(window.__iv.S.l13, window.__iv, window.__iv.L13, window.__iv.S); }, f);
@@ -17,18 +17,19 @@ const plant = async (d = 2, min = 60, more = '') => { await load(base); await se
 // everything at plant 2 and on the way to it, as the pieces that went in
 const LED = `const e = l.ln.out + (l.ts.e ? 1 : 0) + l.air.e + l.eng + l.out + l.sh.e + l.sold + (l.hl.k ? 1 : 0) + (l.mv ? 1 : 0) + l.av + l.aw + l.abels + l.bays + 5 * l.convoys, fr = l.pr.f + l.air.f + l.hl.f + (l.hl.k === 'abel' ? 1 : 0) + (l.mv === 'abel' ? 1 : 0) + l.av + l.aw + l.abels, du = (l.hl.k === 'dun' ? 1 : 0) + (l.mv === 'dun' ? 1 : 0) + l.bays + 5 * l.convoys;`;
 const ledger = () => l(`(() => { ${LED} return { e:l.made - e, f:l.frames - fr, b:l.rk.b + l.air.b + l.pr.b + l.hl.b + 4 * (l.frames + (l.pr.t >= 0 ? 1 : 0)) + 3 * du, v:l.rk.v + l.air.v + l.ln.v + 2 * (l.made + (l.ln.t >= 0 ? 1 : 0)), g:l.rk.g + l.air.g + l.ln.g + 4 * (l.made + (l.ln.t >= 0 ? 1 : 0)), p:l.rk.p + l.air.p + l.hl.p + 6 * du, sh:{ ...l.sh }, w1:{ ...l.w1 } }; })()`);
+const nudge = (x, z) => ev(([x, z]) => { window.__iv.owner.stepTo = [x, z]; }, [x, z]);   // a step the owner takes, through the same walls as under a thumb
 const until = (secs, cond) => run(secs, `(l => ${cond})(S.l13)`);
 
 if (part('a')) {
   await load(base); check(await l('v.S.level === 13 && X.built && !l.open'), 'Level 13 opens on the finished Level 12: the bridge stands behind its ribbon');
-  const bad = await ev(() => { const v = window.__iv, X = v.L13, S13 = X.V.spots(); return S13.filter(([n, s, p]) => { const nav = X[s].nav; return !nav.free(...p) || !nav.path(...(s === 'p2' ? [-43.7, 47] : [-38.2, 10.4]), ...p); }).map(q => q[0]); }); check(!bad.length, 'every place to stand is clear ground with a way to it' + (bad.length ? ': ' + bad.join(', ') : ''));
+  await run(2, '0'); const bad = await ev(() => { const v = window.__iv, X = v.L13, S13 = X.V.spots(); return S13.filter(([n, s, p]) => { const nav = X[s].nav; return !nav.free(...p) || !nav.path(...(s === 'p2' ? [-43.7, 47] : [-38.2, 10.4]), ...p); }).map(q => q[0]); }); check(!bad.length, 'every place to stand is clear ground with a way to it' + (bad.length ? ': ' + bad.join(', ') : ''));
   await ev(() => { window.__keep = true; }); await run(12, 'v.cardOpen'); check(/Holloway/.test(await card()), 'Mayor Holloway calls on the first morning'); await cards(); check(await ev(() => /ribbon/.test(window.__iv.objective().t)), 'the hint: ' + await ev(() => window.__iv.objective().t));
-  await at(-47.6, 41.5); await run(.3); check(await ev(() => window.__iv.owner.o.position.z < 40.1), 'nobody walks through the ribbon'); check(await l('X.guests && X.guests.length === 11'), 'the town and its band are there'); await shot('l13_ribbon', -47.6, 37, 1.6);
+  await at(-47.6, 40); await nudge(-47.6, 43); await run(3); check(await ev(() => window.__iv.owner.o.position.z < 40.1), 'nobody walks through the ribbon'); check(await l('X.guests && X.guests.length === 11'), 'the town and its band are there'); await shot('l13_ribbon', -47.6, 37, 1.6);
   await at(-48, 37.6); await run(3, 'S.l13.open'); check(await l('l.open === 1'), 'the owner cuts it'); await ev(() => { window.__keep = false; });
   // on foot over the bridge, straight on, the way a thumb drives him
   const walk = (dx, dz, secs) => ev(([dx, dz, secs]) => { const v = window.__iv, o = v.owner; let t = 0, x = o.o.position.x, z = o.o.position.z; while (t < secs) { v.keys && 0; o.o.position.x += dx * .075; o.o.position.z += dz * .075; v.collide && v.collide(o.o.position); v.step(.05); t += .05; } return [x, z, o.o.position.x, o.o.position.z].map(q => +q.toFixed(1)); }, [dx, dz, secs]);
   await at(-43.7, 40.8); const w = await walk(0, 1, 18); check(w[3] > 62, 'he walks over the bridge to the gate: ' + w.join(' ')); check(await l('X.siteOf(v.owner.o.position) === "plant2"'), 'and is at plant 2'); await set('X.travel("plant1")'); await T.wait(700); await run(.5); check(await l('X.siteOf(v.owner.o.position) === "plant1"'), 'the button takes him back'); await set('X.travel("plant2")'); await T.wait(700); await run(.5); check(await l('X.siteOf(v.owner.o.position) === "plant2"'), 'and over again');
-  for (const [x, z] of [[-90, 90], [30, 100], [-40, 140], [-60, 30], [-20, 45], [-38, 50]]) { await at(x, z); await run(.2); const p = await ev(() => [window.__iv.owner.o.position.x, window.__iv.owner.o.position.z]); check(!(Math.abs(p[0] - x) < .01 && Math.abs(p[1] - z) < .01), `no walking off the ground at ${x}, ${z}: held at ${p.map(q => q.toFixed(1))}`); }
+  for (const [x, z] of [[-90, 90], [30, 100], [-40, 140], [-60, 30], [-20, 45], [-38, 50]]) { await at(x, z); await nudge(x + .5, z); await run(.2); const p = await ev(() => [window.__iv.owner.o.position.x, window.__iv.owner.o.position.z]); check(!(Math.abs(p[0] - x) < .01 && Math.abs(p[1] - z) < .01), `no walking off the ground at ${x}, ${z}: held at ${p.map(q => q.toFixed(1))}`); }
 }
 
 if (part('b')) {

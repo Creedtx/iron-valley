@@ -2,7 +2,8 @@
 // saved one, IV_SAVE9=<localStorage dump>), and the helpers that play it: run, day, card, press, reload, shot.
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs'; import path from 'node:path';
-export async function openWorks(url, out, save9 = process.env.IV_SAVE9){
+// fast: the page draws only while a picture is taken; between the runs the works stand still
+export async function openWorks(url, out, save9 = process.env.IV_SAVE9, { fast = false } = {}){
   fs.mkdirSync(out, { recursive:true });
   const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', protocolTimeout:2400000, args:['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage(); await p.setViewport({ width:900, height:1100, deviceScaleFactor:1 });
@@ -13,15 +14,15 @@ export async function openWorks(url, out, save9 = process.env.IV_SAVE9){
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await p.evaluateOnNewDocument(s => { try { if (sessionStorage.seeded) return; sessionStorage.seeded = 1; localStorage.clear(); if (s) for (const [k, q] of Object.entries(JSON.parse(s))) localStorage.setItem(k, q); } catch(e){} }, save9 ? fs.readFileSync(save9, 'utf8') : null);
   const ready = () => p.waitForFunction('window.__iv && window.__iv.owner && window.__iv.frames > 5', { timeout:300000 });
-  await p.goto(url, { waitUntil:'domcontentloaded' }); await ready();
+  await p.goto(url, { waitUntil:'domcontentloaded' }); await ready(); if (fast) await p.evaluate(() => { window.__iv.hold = true; });
   const ev = (f, a) => p.evaluate(f, a), wait = ms => new Promise(r => setTimeout(r, ms));
-  const fail = []; const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) fail.push(what); };
+  const fail = [], t0 = Date.now(); const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what + (process.env.IV_TIME ? `   [${Math.round((Date.now() - t0) / 1000)} s]` : '')); if (!ok) fail.push(what); };
   // secs of play in 20ths of a second, or until cond is true; the owner's daily chores (calls, briefings, signatures, stock) are done
-  const run = (secs, cond) => ev(([secs, cond]) => { const v = window.__iv, S = v.S, f = cond ? new Function('v', 'S', 'return ' + cond) : null; v.hold = true; let t = 0;
+  const run = (secs, cond) => ev(([secs, cond, fast]) => { const v = window.__iv, S = v.S, f = cond ? new Function('v', 'S', 'return ' + cond) : null; v.hold = true; let t = 0;
     while (t < secs) { if (v.cardOpen && S.gus.party === 3 && !S.gus.gift) v.giveGift('clock'); if (v.cardOpen && !window.__keep) v.nextCard(); if (S.call) { if (S.call.dock === 2) v.acceptCall2(S.call), S.call = null; else v.acceptCall(); v.closeOffice(); } if (S.order && !S.order.briefed) v.briefOrder(null);
       if (!window.__nosign) { if (S.order && S.order.ready && v.truck.state === 'docked' && !v.trip) v.signOrder(v.owner); if (S.order2 && S.order2.ready && v.truckB.state === 'docked') v.signOrder2(v.owner); }
       if (S.store < 12 && !S.delivery) v.orderTimber(24); if (S.coils < 3 && !S.delivery) v.orderSteel(4); window.__each && window.__each(v); v.step(.05); t += .05; if (f && f(v, S)) break; }
-    v.hold = false; return t; }, [secs, cond]);
+    v.hold = fast; return t; }, [secs, cond, fast]);
   if (!save9) await p.evaluate(async () => { const v = window.__iv, S = v.S, post = () => { v.closeOffice(); for (const st of S.staff) st.posted = true; }, cards = () => { while (v.cardOpen) v.nextCard(); }; cards();
     S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; S.cash = 3e6; S.rep = 78; S.orderSeq = 8; S.delivered = 8; S.sales.told = true; v.evNext = 1e9; v.setWx('clear');
     v.applyRestore('yard', false); v.hire('operator'); v.hire('loader'); post(); S.levelUp = true; await v.startLevel(2); v.startMillBuild(false); v.finishMill(false); v.startWhBuild(false); v.finishWh(false); v.hire('operator'); v.hire('loader'); v.hire('helper'); post(); v.applyRestore('hatch', false);

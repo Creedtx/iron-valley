@@ -2025,7 +2025,8 @@ function makeChar(model, x, z, opts = {}){
   // 0.54: an HD person's walk and carry turn at the pace they move (gaitTick), whatever the caller asks; 0.55: a walk
   // or a carry asked for in a hurry is the brisk walk (or its carry); one gait to another keeps the stride's phase,
   // so the feet do not jump
-  c.play = (n, speed = 1) => { c.held = false; if (hd && HD_GAIT[n]) { c.want = n; if (c.still) { n = n === 'carry' && c.hasHold ? 'hold' : 'idle'; speed = 1; c.held = true; } }   // stood still: standing, not stepping on the spot (gaitTick)
+  c.play = (n, speed = 1) => { c.held = false; if (n === 'hold' && !c.hasHold) n = 'idle';   // 0.64: the plain figures have no 'hold'
+    if (hd && HD_GAIT[n]) { c.want = n; if (c.still) { n = n === 'carry' && c.hasHold ? 'hold' : 'idle'; speed = 1; c.held = true; } }   // stood still: standing, not stepping on the spot (gaitTick)
     const loco = hd && !!HD_GAIT[n]; if (loco && c.fast && BRISK_OF[n] && (n === 'walk' || c.hasCarry2)) n = BRISK_OF[n];
     if (c.clip === n) { if (!loco) c.action.timeScale = speed; return; } const clip = A[model].animations.find(a => a.name === n); const a = mixer.clipAction(clip);
     a.reset(); a.setLoop(n === 'cheer' ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = true; a.timeScale = loco ? gaitRate(c, n) : speed;

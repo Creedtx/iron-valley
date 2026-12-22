@@ -79,7 +79,7 @@ export class Way {
   }
   at(d){ const S = this.s, P = this.p; d = Math.max(0, Math.min(this.len, d)); let lo = 0, hi = S.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m] <= d) lo = m; else hi = m; } const k = (d - S[lo]) / Math.max(1e-6, S[hi] - S[lo]), a = P[lo], b = P[hi]; return { x:a[0] + (b[0] - a[0]) * k, z:a[1] + (b[1] - a[1]) * k, yaw:Math.atan2(-(b[1] - a[1]), b[0] - a[0]) }; }
   // how far along the way the point nearest to (x, z) lies
-  near(x, z){ let best = 0, bd = 1e9; for (let i = 0; i < this.p.length; i++) { const d = Math.hypot(this.p[i][0] - x, this.p[i][1] - z); if (d < bd) { bd = d; best = this.s[i]; } } return best; }
+  near(x, z){ let best = 0, bd = 1e9; const P = this.p, S = this.s; for (let i = 1; i < P.length; i++) { const ax = P[i - 1][0], az = P[i - 1][1], dx = P[i][0] - ax, dz = P[i][1] - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(ax + dx * k - x, az + dz * k - z); if (d < bd - 1e-9) { bd = d; best = S[i - 1] + (S[i] - S[i - 1]) * k; } } return best; }
 }
 // a closed ring with rounded corners, clockwise seen from above (east along the north side), starting half way along the north side
 export const ringWay = (b, r) => new Way([[(b[0] + b[2]) / 2, b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]], [(b[0] + b[2]) / 2, b[1]]], r);
