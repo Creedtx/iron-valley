@@ -201,7 +201,7 @@ export function makeLevel13(G, K, V){
   // steel is short in the valley: a frame for every bulldozer on order (and one ahead), not a stack of them
   const framesWanted = () => { const l = L(); if (dunWork() && !baysFull(l.hl.k === 'dun' ? 1 : 0) && HALL.abel.count(l) + l.pr.f + l.hl.f > HALL.dun.count(l) + 3) return 0; const wait = l.av + (l.aw || 0); return Math.max(0, l.ao - wait - (l.hl.k === 'abel' || X.moving === 'abel' ? 1 : 0)) + 1 - l.pr.f - l.hl.f - inAir('f'); };
   const baysFull = more => { const l = L(); return l.bays + (X.moving === 'dun' ? 1 : 0) + more >= 5 && !X.cv; };
-  function next(){ const l = L(), full = baysFull(0) && HALL.abel.want(l), a = Object.keys(HALL).filter(k => HALL[k].want(l) && HALL[k].can(l) && !(full && k === 'dun')); if (a.length < 2) return a[0] || ''; if (a.includes(l.want)) return l.want;
+  function next(){ const l = L(), full = baysFull(0) && HALL.abel.want(l), a = Object.keys(HALL).filter(k => HALL[k].want(l) && HALL[k].can(l) && !(full && k === 'dun') && !(k === 'abel' && dunWork() && l.av + l.aw + (X.moving === 'abel' ? 1 : 0) >= 3 && X.floodK > .25)); if (a.length < 2) return a[0] || ''; if (a.includes(l.want)) return l.want; if (l.ct && l.ct.away && a.includes('dun')) return 'dun';   /* the army has been once and is waiting for the rest: its lorries go first */
     // turn and turn about, so a finished machine never waits for the one before it to clear the track; no more Dunmores while the bays are full
     const low = Math.min(...a.map(k => HALL[k].count(l))), b = a.filter(k => k !== l.hl.o && HALL[k].count(l) - low < 3); return (b.length ? b : a).sort((p, q) => HALL[p].count(l) - HALL[q].count(l))[0]; }
   const wear = (k, n) => { const c = L().cond; c[k] = Math.max(8, c[k] - n * G.wearK()); }, slow = k => L().cond[k] < 30 ? .7 : 1, helped = k => { const h = X.crew.get('har'); return h && h.act && h.act.k === 'until' && h.act.face && Math.hypot(h.act.face[0] - FACE[k][0], h.act.face[1] - FACE[k][1]) < 5 ? 1.1 : 1; };
@@ -211,7 +211,7 @@ export function makeLevel13(G, K, V){
     if (l.pr.st === 2) { const q = l.pr; if (q.t < 0 && on && np && q.b >= 4 && q.f < FR_CAP && framesWanted() > 0) { q.b -= 4; q.t = 0; } if (q.t >= 0 && on && np) { R.pr = true; const t0 = q.t; q.t += dt * slow('pr') * helped('pr') * np / 3 * (l.krane === 'on' ? 1.6 : 1); if (Math.floor(q.t / 5) > Math.floor(t0 / 5)) thump(); if (q.t >= T13.frame) { q.t = -1; q.f++; l.frames++; count('fr'); wear('pr', 4); } } }
     { const h = l.hl; if (!h.k && on && nh && l.pr.st === 2) { const k = next(); if (k) { h.k = h.o = k; h.t = 0; HALL[k].take(l); G.sfxAt('clank', -51, 117, .7); } }
       if (h.k && h.t >= 0 && h.t < T13.build && on && nh) { R.hl = true; h.t = Math.min(T13.build, h.t + dt * slow('hl') * helped('hl') * nh / 3); if (h.t >= T13.build) { wear('hl', 4); G.sfxAt('ding', -51, 117, .8); } }
-      if (h.k && h.t >= T13.build && !off() && !X.moving) HALL[h.k].roll(); } }
+      if (h.k && h.t >= T13.build && !off() && !X.moving && !X.army) HALL[h.k].roll(); } }
   function thump(){ if (!X.near) return; const o = G.owner.o.position, d = Math.hypot(o.x + 31.6, o.z - 101); G.sfxAt('thump13', -31.6, 101, 1); if (d < 14) G.shake(.12 * (1 - d / 16)); G.puff(-31.6, 101.4, '#cfc8bb'); }
 
   /* ------------------------------------------------------------- finished machines: out of the hall, round the track */
@@ -321,13 +321,15 @@ export function makeLevel13(G, K, V){
     if (l.pr.st === 0 && (d >= 2 || lt)) { if (m > 25 && !X.ll) { once('press', () => G.toast('The heavy press is on its way, on the county\'s low-loader.', 'gold')); lowLoader('press'); } }
     if (l.pr.st === 1) { X.rig = (X.rig || 0) + dt; if (X.rig > 22) { l.pr.st = 2; showPress(true); G.sfxAt('thump13', -31.6, 101, 1); G.toast('The heavy press is bolted down and live. Four beams make a frame.', 'gold'); G.save(); } }
     if (l.pr.st === 2) once('county', () => card('county13'));
-    // the low-loader has the ring to itself for a minute: it is rung for when no lap is about to begin, but no Abel waits for ever
-    if (l.av > 0 && !X.ll && !X.driving && l.pr.st === 2 && !X.cv && X.floodK < .3 && (l.drove || l.abelB > 1 || (X.wait1 = (X.wait1 || 0) + dt) > 40) && m < 570) { X.ring1 = (X.ring1 || 0) + dt; if (l.av >= 3 || X.ring1 > 90 || (!X.lock && !X.moving && !(l.hl.k && l.hl.t > 15))) { X.ring1 = 0; lowLoader('abel'); } }
+    // the army's morning: with five in the bays nothing new goes out on the ring road, so the convoy never waits behind the county's bulldozers
+    X.army = !!((d >= 5 || lt) && l.ct && l.bays >= 5 && !l.rw && !X.cv && m < 500);
+    // the low-loader has the ring to itself for a minute: it is rung for when no lap is about to begin, but two on the gravel do not wait: a flood would shut the hall behind them
+    if (l.av > 0 && !X.ll && !X.driving && l.pr.st === 2 && !X.cv && !X.army && X.floodK < .3 && (l.drove || l.abelB > 1 || (X.wait1 = (X.wait1 || 0) + dt) > 40) && m < 570) { X.ring1 = (X.ring1 || 0) + dt; if (l.av >= 2 || X.ring1 > 60 || (!X.lock && !X.moving && !(l.hl.k && l.hl.t > 15))) { X.ring1 = 0; lowLoader('abel'); } }
     // Thursday: the Major, and the river
     if ((d >= 3 || lt) && l.cl.st === 0 && m > 45 && l.cl.day !== G.dayNo()) { l.cl.st = 1; l.cl.step = 0; l.cl.slips = 0; major(); card(l.told.reece ? 'again13' : 'reece13'); l.told.reece = 1; }
     if (!l.ct && !(X.noTender && X.noTender()) && l.cl.st === 2 && l.offer && G.dayNo() >= l.offer && m > 40 && !X.offered) { X.offered = true; card('tender13'); }
     river(dt, d, m);
-    if ((d >= 5 || lt) && l.ct && l.bays >= 5 && !l.rw && !X.cv && !X.moving && !X.ll && m > 30 && m < 500) convoy();
+    if (X.army && !X.moving && !X.ll && m > 30) convoy();
     if ((d >= 5 || lt) && !l.krane && m > 200) { l.krane = 'ask'; card('krane13'); }
     if (l.cl.st === 2 && l.spot !== G.dayNo() && m > 220 && m < 480 && d !== 3 && Math.random() < dt / 700) { l.spot = G.dayNo(); X.hold = 20; G.toast('Spot check: a pass is missing at the gate. Len Barlow holds the barrier until he has found it.', 'bad'); say('len', 'Nobody moves. Whose is this?', 6); } if (X.hold > 0) { X.hold -= dt; if (X.hold <= 0) say('len', 'Found it. In his other coat.', 4); } }
   function newDay(){ if (X.bikeS !== 'ride') X.bikeS = 'home'; const l = L(); l.day = G.dayNo(); l.today = {}; X.offered = false; for (const p of X.crew.values()) { if (!p.here) p.delay = 1 + p.i * .6; } if (X.guests && l.open) { for (const p of X.guests) p.remove(); X.guests = null; } l.flood.bags = l.flood.day === l.day ? l.flood.bags : 0; }

@@ -4,7 +4,8 @@
 //   valve, part, pipe and beam counted over a morning · c the engine line and the test cell · d the press, the new hands, an
 //   Abel to the county, the owner at its levers · e the Major's walk, the tender, giving up · f a Dunmore's lap, the convoy, the
 //   pay · g the river · h reloads in the middle of everything · i a whole day: needs, dinner, home, nobody stuck · j the office,
-//   the upgrades, the accounts, Krane. Parts do not depend on each other.
+//   the upgrades, the accounts, Krane · k the whole chain from empty shelves on both sides, with no help · l a night: its spare
+//   goods on plant 2's shelves, and steel shared by need. Parts do not depend on each other.
 //   IV_SAVE12=<file> starts from a saved finished Level 12 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
 const [url, out, PARTS = 'abcdefghijkl'] = process.argv.slice(2), part = k => PARTS.includes(k);
@@ -72,6 +73,8 @@ if (part('f')) {
   // somebody planted right where the next one backs in (0.64: an army driver did, and neither ever moved again)
   await set(`l.hl.b = 6; l.hl.p = 12; l.eng = 3; l.want = 'dun'; const p = X.crew.get('sam'); p.drop(); p.put(-28.7, 67.6); p.do({ k:'until', clip:'idle', f:() => !!window.__free });`); await until(330, 'l.bays >= 2'); check(await l('l.bays >= 2'), 'somebody standing in the bay steps out of the way of the next one ' + await l('JSON.stringify([l.bays, l.hl, X.moving, X.lock, l.mv, X.veh.dun && X.veh.dun.g.position.toArray().map(Math.round), Math.round(v.dayMin())])')); await run(20); check(await l('Math.hypot(X.crew.get("sam").x + 28.7, X.crew.get("sam").z - 67.6) < 6'), 'and stays close to where they were'); await ev(() => { window.__free = true; });
   await plant(5, 34, CT + 'l.bays = 5; l.duns = 5; l.dunB = 5; l.ct.made = 5; l.ct.ok = 5; l.made = l.tested = 5; l.drove = 1;'); const e0 = await ev(() => window.__iv.S.earned); await until(20, 'v.L13.cv'); check(await l('!!X.cv'), 'Monday: five army drivers at the gate'); await run(22); await shot('l13_sign', -40, 66, 1.7); await until(260, 'l.convoys >= 1'); check(await l('l.convoys === 1 && l.bays === 0 && l.ct.away === 5'), 'the convoy takes five'); check(await ev(e => window.__iv.S.earned > e + 5e6, e0), 'and its share is paid');
+  // the same Monday with bulldozers waiting on the gravel and one more about to roll out: the army still comes first, and the rest of its order after that
+  await plant(5, 10, CT + 'l.bays = 5; l.duns = 5; l.dunB = 5; l.ct.made = 5; l.ct.ok = 5; l.made = l.tested = 20; l.drove = 1; l.abelB = 9; l.abels = 7; l.av = 2; l.ao = 3; l.hl.k = "abel"; l.hl.t = 50; l.eng = 3; l.hl.f = 2; l.hl.b = 6; l.hl.p = 12;'); await until(75, 'v.L13.cv'); check(await l('!!X.cv && v.dayMin() < 90'), 'bulldozers on the gravel do not keep the army waiting: ' + await l('Math.round(v.dayMin())')); await until(260, 'l.convoys >= 1'); await until(150, 'l.hl.k === "dun"'); check(await l('l.hl.k === "dun" && l.hl.o === "dun"'), 'then the hall goes on with the army’s other five');
   await plant(6, 34, CT + 'l.bays = 5; l.duns = 10; l.dunB = 10; l.ct.made = 10; l.ct.ok = 10; l.ct.away = 5; l.convoys = 1; l.ct.due = v.dayNo() - 1; l.made = l.tested = 10; l.drove = 1;'); const r0 = await ev(() => window.__iv.S.rep); await until(300, 'l.convoys >= 2'); check(await l('l.convoys === 2 && !l.ct && l.cts === 1'), 'the second batch ends the contract'); check(await ev(r => window.__iv.S.rep < r + .5, r0), 'late: reputation goes down, not up');
 }
 

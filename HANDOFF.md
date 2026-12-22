@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (22 Dec 2026, build 0.62: Level 12, the Export Depot)
+# Handover: where Iron Valley stands (22 Dec 2026, build 0.64: Level 13, the second plant)
 
 Read this first when continuing in a new session.
 
@@ -8,7 +8,7 @@ each with the Level 1-8 bug that taught it and the check that proves it) and **R
 (eight, in order). A bug that comes back twice becomes a new row there.
 
 **Act III (Levels 9-12): the owner approved the four maps, the extra Level 11 land and the bookable inspections on
-22 Dec 2026. Act III is complete: Levels 9 (build 0.59), 10 (0.60), 11 (0.61) and 12 (0.62) are built. Next is Act IV, Levels 13 to 16: the maps and `plans/act4_build_spec.md` were approved by the owner on 22 Dec 2026; build 0.63 (sites and the bridge) is in progress, then Level 13. Checks: `tools/plan_act4.py` (also `--prove`), `tools/plan_act4_sums.py`; redraw with `tools/plan_act4_draw.py`.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
+22 Dec 2026. Act III is complete: Levels 9 (build 0.59), 10 (0.60), 11 (0.61) and 12 (0.62) are built. Next is Act IV, Levels 13 to 16: the maps and `plans/act4_build_spec.md` were approved by the owner on 22 Dec 2026; builds 0.63 (sites and the bridge) and 0.64 (Level 13) are built; Level 14 is next (its rules, cards and model scripts are in git, not loaded by the game yet). Checks: `tools/plan_act4.py` (also `--prove`), `tools/plan_act4_sums.py`; redraw with `tools/plan_act4_draw.py`.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
 beam store zones (A, B, C) and redraw with `tools/plan_act3_draw.py`.
 
 ## First job in the new session
@@ -40,6 +40,28 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.64: Level 13, the second plant (test: `IV_SAVE12=<Level 12 save> node tools/level13.mjs <url> [outDir] [parts a-l]`; pacing `SIMSAVE=<Level 12 save> tools/sim.mjs <url> <outDir> 13 13`)
+Monday 6 to Monday 13 March 1978, $110M, 60 minutes. Spec `plans/act4_build_spec.md`, maps approved 22 Dec 2026.
+- **Files:** `game/sitekit.js` (paths, people, vehicles and stock for any extra site), `game/valley.js` (the bridge, the
+  river, plant 2's ground and buildings), `game/level13.js` (the level), `game/cards13.js` (its cards). `game.js` builds them
+  only from Level 13 on (`site13()`), so Levels 1 to 12 play as before (`same_play`, six saves).
+- **Two plants, one shuttle.** Plant 1 sends valves, parts, pipes and beams; plant 2 makes engines, presses frames and builds
+  the Abel bulldozer and the Dunmore lorry. Every piece is counted (`ledger` in the test): nothing is made or lost by a reload.
+  What to carry next is `wantOf`/`urgency`; beams are ordered by what the press and the hall each still lack (`beamWant`).
+  Plant 1 keeps some steel and parts back when plant 2 runs dry (`reserve`), and the night shift's spare goods fill plant 2's
+  shelves (`nightTo`).
+- **The ring road takes one heavy vehicle at a time** (`X.lock`), the low bay's crossing and the mouth of Bridge Road are
+  one-at-a-time patches (`ZN`, `JN`). Anything new that drives there must take them. The works bicycle only rides along.
+- **The hall** (`HALL`, `next`): turn and turn about, Dunmores first once the army has been; none while its five bays are full.
+- **The army's morning** (`X.army`): from Monday, with five in the bays, nothing new goes out until the convoy has come.
+- **Whoever stands where a vehicle must go steps aside** after twelve seconds and goes back when it is past (`sitekit.js`).
+- **For later levels:** `X.ext` (carry, fork, step, label, objective, auto, dead, day, sold) and the tables `X.HALL`, `SRC`,
+  `DST`, `NODE`, `LINK`, `JOB`, `POSTS`.
+- **Found by the tests:** the tenth lorry backing in met an army driver standing in its bay, and neither ever moved again;
+  the shuttle and the low-loader met nose to nose at Mill Road; six beams at a press with nothing to press counted as stock,
+  so no more steel came for the hall. Each has its own test now (parts f, i and l).
+@@CHECKED@@
 
 ## Build 0.62: Level 12, the Export Depot (test: `IV_SAVE11=<Level 11 save> node tools/level12.mjs <url> [outDir] [parts a-h]`; pacing `SIMSAVE=<Level 11 save> tools/sim.mjs <url> <outDir> 12 12`)
 Monday 18 to Friday 22 April 1977 (Friday 8 April was Good Friday), $45M, 55 minutes. Spec `plans/act3_build_spec.md`, map `plans/level12_plan.png`.
