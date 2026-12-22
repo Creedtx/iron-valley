@@ -68,7 +68,7 @@ Monday 8 to Friday 12 September 1975, $3.5M, 50 minutes. Spec `plans/act3_build_
   - A belt with a count on the rack but no model to pick up waited for good: it now puts the rack right (`updateBelts`).
 - **Checked:** `level9.mjs` parts a, b, c, d; pacing from a real Level 8 save 50 and 52 min; `layout_lint l9` nothing new,
   `solid_audit l9` 0; draws no more than Level 8 (324 at the most in the yard, 188 in the shed); level3-8, workday, night,
-  fixes029, 033, 039c, 042, 044, 050, 066-069, sales_trip, car_sweep. Tests that waited in real time (sales_trip) or looked
+  fixes029, 033, 039c, 042, 044, 050, 066-069, sales_trip, car_sweep, prologue (113 checks). Tests that waited in real time (sales_trip) or looked
   a moment too late (fixes029's dog) failed on a busy machine: count in the game's own seconds (`v.step`).
 
 ## Build 0.58: the 13-bug sweep, the Mill Road offices, the walk-in melt shop (tests: `node tools/fixes067.mjs`, `fixes068.mjs`, `fixes069.mjs` `<url> [outDir]`)
