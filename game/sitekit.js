@@ -157,14 +157,14 @@ export function makeKit(G){
     // one step along the way: round people, behind vehicles, and never held for good
     walk(dt){ const c = this.c, p = c.o.position, nav = this.site.nav; if (this.replan) { this.replan = false; const q = nav.path(p.x, p.z, ...this.goal); if (q) this.path = q; }
       const w = this.path; if (!w || !w.length) return true; let [tx, tz] = w[0], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
-      const last = w.length === 1; if (d < (last ? .07 : .22)) { w.shift(); return !w.length; }
+      const last = w.length === 1; if (d < .07 || (!last && d < .22 && nav.clear(p.x, p.z, w[1][0], w[1][1], 255))) { w.shift(); return !w.length; }   // a corner is cut only when the next stretch is clear from here
       const v = WALK_V * this.speed * (this.c.o.scale.x) * (this.load && this.load.cart ? .94 : 1) * (G.walkK ? G.walkK(this) : 1), st = Math.min(d, v * dt); let ux = dx / d, uz = dz / d;
       if (this.held(p.x + ux * .5, p.z + uz * .5, dt)) { c.face(ux, uz, dt); this.stand(); return false; }
       let sx = 0, sz = 0; if (!(this.ghost > 0)) for (const o of this.site._crowd || []) { if (o === c || !o.o.visible) continue; const ox = o.o.position.x - p.x, oz = o.o.position.z - p.z, r = Math.hypot(ox, oz); if (r > 1.25 || r < 1e-3) continue;
         const ah = ox * ux + oz * uz, lat = -ox * uz + oz * ux; if (ah > -.1 && Math.abs(lat) < .55 && ah < Math.min(1.25, d + .3)) { const k = (1.25 - r) * 1.5 * (lat > .02 || (Math.abs(lat) <= .02) ? 1 : -1); sx += uz * k; sz -= ux * k; } }   // to the side away from him, the right when he is dead ahead
       else this.ghost -= dt;
       let mx = ux + sx, mz = uz + sz; const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml; const x0 = p.x, z0 = p.z;
-      let nx = p.x + mx * st, nz = p.z + mz * st; if (nav.free(p.x, p.z) && !nav.free(nx, nz)) { nx = p.x + ux * st; nz = p.z + uz * st; if (!nav.free(nx, nz) && !(last && d < .7)) { if (nav.free(nx, p.z)) nz = p.z; else if (nav.free(p.x, nz)) nx = p.x; else if (!this.lost) { this.replan = true; } } }
+      let nx = p.x + mx * st, nz = p.z + mz * st; if (nav.free(p.x, p.z) && !nav.free(nx, nz)) { nx = p.x + ux * st; nz = p.z + uz * st; if (!nav.free(nx, nz) && !(last && d < .7) && !nav.free(p.x + ux * .3, p.z + uz * .3)) {   /* (a line that only grazes a blocked square's corner goes on: walls are twice as thick as that) */ if (nav.free(nx, p.z)) nz = p.z; else if (nav.free(p.x, nz)) nx = p.x; else if (!this.lost) { this.replan = true; } } }
       p.x = nx; p.z = nz; const got = ((nx - x0) * ux + (nz - z0) * uz) / Math.max(1e-6, st);
       this.stuck = got < .3 ? this.stuck + dt : Math.max(0, this.stuck - dt * 2); if (this.stuck > 1.1) { this.stuck = 0; this.ghost = 1.6; this.replan = true; }
       if (this.replan && this.lastPlan && this.site.t - this.lastPlan < .5) this.replan = false; else if (this.replan) this.lastPlan = this.site.t;
@@ -199,11 +199,13 @@ export function makeKit(G){
       if (this.also) for (const q of this.also()) chk(q[0], q[1], .5, null);
       return [free, who]; }
     step(dt){ if (!this.way) return; const left = this.way.len - this.s; if (left <= .03) { const d = this.done; this.v = 0; if (left > 0) { this.s = this.way.len; this.place(); }   /* it brakes for a point 2 cm short: that is there */ if (d) { this.done = null; d(this); } return; }
-      let lim = left; for (const h of this.stops) if (h.s > this.s - .05 && h.s - this.s < lim && h.hold()) lim = Math.max(0, h.s - this.s);
+      let lim = left; const near = this.v * this.v / (1.4 * this.brake) + 1.2;   // a line is asked about only from where it would have to brake for it: some lines give the way to whoever asks first
+      for (const h of this.stops) if (h.s > this.s - .05 && h.s - this.s < Math.min(lim, near) && h.hold()) lim = Math.max(0, h.s - this.s);
       const look = this.v * this.v / (2 * this.brake) + 1.6 + this.v * .4, [free, who] = this.room(Math.min(look, left)); this.blockBy = free < Math.min(look, lim) - .01 ? who : null; lim = Math.min(lim, free);
       const want = Math.min(this.top * (this.pace ? this.pace(this.s) : 1), Math.sqrt(Math.max(0, 2 * this.brake * .7 * Math.max(0, lim - .02)))); this.v += Math.max(-this.brake * dt * 1.4, Math.min(this.acc * dt, want - this.v)); if (this.v < .02 && lim < .06) this.v = 0;
       this.s = Math.min(this.way.len, this.s + this.v * dt); this.place(); if (this.onMove) this.onMove(this.v * dt);
       // somebody standing idle in the way for a while is asked to step aside
+      if (this.blockBy && this.blockBy === G.owner && this.v < .1 && !G.owner.stepTo) { const t = this.ownT = (this.ownT || 0) + dt, o = G.owner; if (t - dt < 2 && t >= 2) G.sfxAt('horn', this.g.position.x, this.g.position.z, .4); if (t > 5 && G.ownerStill()) { this.ownT = 2.5; const q = this.aside({ x:o.o.position.x, z:o.o.position.z }); if (q) o.stepTo = q; } } else if (!this.blockBy) this.ownT = 0;   // the owner, lost in thought in the road: a toot, then he steps aside
       if (this.blockBy && this.blockBy.person && this.v < .1) { this.blockT += dt; const p = this.blockBy.person; if (this.blockT > 2.2) { this.blockT = 0; if (p.idle || (p.act && p.act.k === 'go')) { const q = this.aside(p); if (q) { if (p.act && p.act.k === 'go') { p.path.unshift(q); p.ghost = 1; } else p.do(p.go(...q)); } } } } else this.blockT = 0; }
     aside(p){ const a = this.g.rotation.y, c = Math.cos(a), n = -Math.sin(a), nav = this.site.nav; for (const k of [1.4, 2, 2.8, 3.6]) for (const s of [1, -1]) { const q = [p.x - n * s * k, p.z + c * s * k]; if (nav.free(...q) && !inOutline(this.g.position, a, this.L, ...q, 6, 0, .4)) return q; } return null; }
   }

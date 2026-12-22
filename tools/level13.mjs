@@ -74,7 +74,7 @@ if (part('f')) {
 }
 
 if (part('g')) {
-  await plant(3, 140, 'l.cl.st = 2;'); await at(-38, 74.6); await until(60, 'v.L13.bagging'); check(await l('X.bagging'), 'Thursday: the Wend rises'); await until(20, '0'); const n0 = await l('l.flood.bags'); await at(-38, 76.4); await until(30, `l.flood.bags >= ${n0 + 8}`); check(await l(`l.flood.bags >= ${n0 + 8}`), 'the owner lays bags'); await run(25); await shot('l13_flood', -40, 79, 1.5); await until(90, 'l.flood.bags >= 24'); check(await l('l.flood.bags >= 24 && !X.bagging'), 'with the crew the wall is up'); await until(400, 'v.L13.floodK === 0'); check(await l('X.floodK === 0'), 'by evening the river is down');
+  await plant(3, 140, 'l.cl.st = 2;'); await at(-38, 74.6); await until(60, 'v.L13.bagging'); check(await l('X.bagging'), 'Thursday: the Wend rises'); await set('l.flood.bags = 0'); await at(-38, 76.4); await until(4, '0'); check(await l('l.flood.bags >= 8'), 'the owner lays bags, four at a time: ' + await l('l.flood.bags')); await run(25); await shot('l13_flood', -40, 79, 1.5); await until(90, 'l.flood.bags >= 24'); check(await l('l.flood.bags >= 24 && !X.bagging'), 'with the crew the wall is up'); await until(400, 'v.L13.floodK === 0'); check(await l('X.floodK === 0'), 'by evening the river is down');
   await plant(3, 140, 'l.cl.st = 2; S.restored.sandstore = true;'); await until(60, 'v.L13.floodK > .1'); check(await l('X.floodK > .1 && l.flood.bags >= 24 && !X.bagging'), 'with the sandbag store the wall stands ready');
 }
 
