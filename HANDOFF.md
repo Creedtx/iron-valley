@@ -66,7 +66,11 @@ Monday 6 to Monday 13 March 1978, $110M, 60 minutes. Spec `plans/act4_build_spec
 - **The layout lint has one known note:** plant 2's shuttle racks stand in Level 11's "way round the lab" zone, as on the
   approved map; there is still a way round.
 - **The ring road and the low-loader:** nobody rings for the county's low-loader while a machine has the ring road, and while it is on its way in (`llDue()`) the hall keeps its next machine. Before this it could stand across the lane at plant 2's gate for up to 50 s. `tools/level13.mjs` part i keeps the 45 s limit and prints the day's longest wait and who held the road.
-@@CHECKED@@
+- **Checked:** the level's own test, parts a to l, on the final code; the tests of Levels 3 to 12 and the older fixes on the
+  code just before the low-loader rule (which only Level 13 runs); `same_play` on six saves of Levels 8 to 12, 4000 steps
+  each, identical to 0.62; layout lint and solid audit (nothing new but the racks above); a normal load with full drawing.
+  Pacing, a simulated player who never helps: 70, 69 and 72 minutes before the low-loader rule, 72, 71 and 72 with it, against
+  a limit of 72. **There is no room left:** anything that slows plant 2 needs a new pacing run. @@FILM@@
 
 ## Build 0.62: Level 12, the Export Depot (test: `IV_SAVE11=<Level 11 save> node tools/level12.mjs <url> [outDir] [parts a-h]`; pacing `SIMSAVE=<Level 11 save> tools/sim.mjs <url> <outDir> 12 12`)
 Monday 18 to Friday 22 April 1977 (Friday 8 April was Good Friday), $45M, 55 minutes. Spec `plans/act3_build_spec.md`, map `plans/level12_plan.png`.
