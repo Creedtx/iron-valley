@@ -7,7 +7,8 @@ coordinate below is in world metres (ivlib/world.py).
 
 Inside, as drawn: the precision lathe and the test rig along the north wall, the calibration bench in the north-west
 corner, the visitors' gallery's place on the west wall, the three grade trays (A, B, reject) under the south windows. The
-crew's door and the parts' way out are in the east wall. Outside the north wall the rack the beam truck fills.
+crew's door and the parts' way out are in the east wall. Outside the north wall the rack the beam truck fills, and the hatch
+the beams go in by.
 
 Nodes the game drives: lb_south (the south wall) and lb_roof fade as the owner comes in; lb_chuck (an empty: it spins, about
 world x) with lb_part under it (the blank in the jaws); lb_slide (an empty: the carriage and its tool, travels along x);
@@ -304,6 +305,15 @@ def build(mats):
             w.box(kit, x - 0.04, z0 + 0.03, x + 0.04, z0 + 0.07, y, y + 0.09, "#c46a28", METAL, jitter=0.01)
     w.box(kit, x0 + 0.1, z1 - 0.08, x1 - 0.1, z1 - 0.03, 1.36, 1.46, "#c46a28", METAL)
     anchor("tag_beam", w.B((x0 + x1) / 2, 1.8, z0 + 0.2), r)
+    # the hatch the beams go in by, one at a time, straight onto the lathe: a steel frame round a dark mouth hung with rubber strips
+    hx0, hx1, hy0, hy1 = -35.3, -31.5, 0.5, 1.12
+    for z, d in ((Z0, -1), (ZI0 + 0.012, 1)):
+        w.box(kit, hx0, min(z, z + d * 0.012), hx1, max(z, z + d * 0.012), hy0, hy1, "#17191a", PAINT, jitter=0.0)
+        for a, b, c0, c1 in ((hx0 - 0.07, hx1 + 0.07, hy1, hy1 + 0.07), (hx0 - 0.07, hx1 + 0.07, hy0 - 0.07, hy0), (hx0 - 0.07, hx0, hy0, hy1), (hx1, hx1 + 0.07, hy0, hy1)):
+            w.box(kit, a, min(z, z + d * 0.04), b, max(z, z + d * 0.04), c0, c1, "#c46a28", METAL, jitter=0.01)
+        for k in range(12):
+            a = hx0 + 0.02 + k * (hx1 - hx0) / 12
+            w.box(kit, a, min(z + d * 0.012, z + d * 0.02), a + 0.27, max(z + d * 0.012, z + d * 0.02), hy0 + 0.1 + 0.03 * (k % 2), hy1, "#2a2d2f" if k % 2 else "#34383a", PAINT, jitter=0.02)
 
     # ================================================================================= the rest of the room: a sink, a hat stand for white coats, a clock, the fire point
     w.box(kit, -29.35, 1.12, -28.85, 1.6, 0.72, 0.9, "#f2f3ef", PAINT, bevel=0.02)                                    # a white sink in the corner by the rig
