@@ -72,10 +72,15 @@ if (part('a')) {
   await ev(() => { const v = window.__iv, L = v.S.l9; L.pr = 24; L.tr = 12; L.pal = 0; L.out = 0; L.belt[2] = 0; v.syncShed(); v.syncValves(); window.__m0 = L.made; window.__hand = 0; window.__each = v => { for (const c of v.staffObj.values()) if (/^leg/.test(c.state)) window.__hand++; }; });
   await run(150); const made = await ev(() => window.__iv.S.l9.made - window.__m0); check(made >= 7, `with the belts laid the bench keeps going (${made} valves in 150 s)`); check(await ev(() => window.__hand === 0), 'and nobody carries by hand inside the shed any more'); await ev(() => { window.__iv.owner.o.position.set(31.4, 0, 0); }); await run(2); await shot('l9_belts', 32, 2, 1.3);
   check(await never(), 'no rack, belt or pallet ever over its room or below nothing');
-  await ev(() => { const v = window.__iv, L = v.S.l9; window.__each = null; L.pr = 0; L.bp = 0; L.belt[0] = 0; v.syncShed(); }); await run(18, "v.benchReason().label.join(' ').includes('pipe')"); check(/pipe/i.test(await ev(() => window.__iv.benchReason().label.join(' '))), 'an empty rack is named: the bench says it waits for pipes');
+  await ev(() => { const L = window.__iv.S.l9; window.__each = v => { L.pr = 0; L.bp = 0; L.belt[0] = 0; L.job = null; }; }); await run(30, "v.benchReason().label.join(' ').includes('pipe')"); check(/pipe/i.test(await ev(() => window.__iv.benchReason().label.join(' '))), 'an empty rack is named: the bench says it waits for pipes');
   // customers, calls and orders come before it on that line: wait for a quiet moment, the rack kept empty meanwhile
   await ev(() => { window.__each = v => { const S = v.S, L = S.l9; L.pr = 0; L.bp = 0; L.belt[0] = 0; L.job = null; S.call = null; if (S.order) S.order.briefed = true; const o = v.objective(); if (o && /short of pipes/.test(o.t || '')) window.__hint = o.t; }; });
   await run(150, '!!window.__hint'); const hint = await ev(() => { window.__each = null; return window.__hint || (window.__iv.objective() || {}).t; }); check(/short of pipes/.test(hint || ''), `and the line at the top says so (${hint})`);
+  // the charter's full day: hours at the bench run straight through; a wait for parts sets it back to nothing
+  await ev(() => { const L = window.__iv.S.l9; L.fullDays = 0; L.ran = 300; L.dryT = 0; L.starved = false; window.__each = v => { L.pr = 0; L.bp = 0; L.belt[0] = 0; L.job = null; L.out = 0; L.pal = Math.min(L.pal, 2); }; }); await run(40, 'v.S.l9.ran < 5'); check(await ev(() => window.__iv.S.l9.ran < 5 && !window.__iv.S.l9.fullDays), 'a bench left waiting starts the full day again');
+  const line = () => ev(() => { const c = window.__iv.CHARTERS && window.__iv.CHARTERS[9]; const q = c && c.find(e => e.id === 'fed'); return q ? [q.get(window.__iv.S), q.detail(window.__iv.S)] : null; });
+  await ev(() => { const L = window.__iv.S.l9; window.__each = v => { L.pr = Math.max(L.pr, 12); L.tr = Math.max(L.tr, 6); L.pal = Math.min(L.pal, 2); }; }); await run(25); await ev(() => { window.__iv.S.l9.ran = 440; }); const mid = await line(); await run(60, 'v.S.l9.fullDays === 1'); check(await ev(() => window.__iv.S.l9.fullDays === 1), 'and kept fed for a working day it is done');
+  check(!!mid && /7 h 20 min of 7.5 h/.test(mid[1]), `the charter shows the hours so far (${mid[1]})`);
 }
 
 if (part('b')) {
