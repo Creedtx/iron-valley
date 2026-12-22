@@ -44,7 +44,7 @@ const s1 = await p.ev(() => { const v = window.__iv, M = v.M, S = v.S; v.hold = 
   const m = M.wcBlock, doors = (M.wcDoors || []).filter(Boolean);
   const plates = doors.map(d => d.children.filter(x => x.isMesh && x.geometry.type === 'PlaneGeometry').length);
   const c = [...v.staffObj.values()][0], from = [-1.2, 1.0];   // in front of the crate machine
-  const spots = [...v.WC_FRONT, v.TAP_SPOT, ...v.WC_Q[0], ...v.WC_Q[1], ...v.TAP_Q], bad = [];
+  const spots = [...v.WC_FRONT.slice(0, v.M.wcEast ? 4 : 2), /* the second block stands from Level 9 */ v.TAP_SPOT, ...v.WC_Q[0], ...v.WC_Q[1], ...v.TAP_Q], bad = [];
   for (const sp of spots) { c.o.position.set(from[0], 0, from[1]); v.goTo(c, sp[0], sp[1]); let a = from, ok = c.path && c.path.length;
     for (const q of c.path || []) { if (v.segBlocked(a[0], a[1], q[0], q[1], .05)) ok = false; a = q; }
     const end = c.path && c.path[c.path.length - 1]; if (!ok || !end || Math.hypot(end[0] - sp[0], end[1] - sp[1]) > .05) bad.push(sp.join(',')); }

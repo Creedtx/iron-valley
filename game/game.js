@@ -7663,9 +7663,9 @@ function updateBench(dt){
       checkCharter(); } }
   else if (N) { N.nut.position.y += (N.nutY - N.nut.position.y) * Math.min(1, dt * 6); N.work.visible = !!L.job; }
   if (N && N.lamp) setLamp(N.lamp, ...(!circuitOn('shed') ? LAMP_STOP : benchOn ? LAMP_RUN() : LAMP_IDLE));
-  // a bench that waits for parts more than a few seconds is a starved bench: that day does not count for the charter
+  // a bench that waits for parts more than 8 s is a starved bench: the charter's full day (FULL9 minutes at the bench) starts again
   const onPost = !!by && dayMin() > 6 && !lunchTime() && !closingTime(), dry = onPost && !L.job && L.out < BENCH_V && !benchFed();
-  if (dry) { L.dryT = (L.dryT || 0) + dt; if (L.dryT > 8) { L.ran = 0; if (!L.starved) { L.starved = true; if (!L.fullDays) toast(`The bench has stood waiting for ${L.bp < VALVE_P ? 'pipes' : 'tools'}: the charter's full day starts again from here. Keep both shed racks filled.`, 'bad'); } } } else L.dryT = Math.max(0, (L.dryT || 0) - dt * 2);
+  if (dry) { L.dryT = Math.min(9, (L.dryT || 0) + dt); if (L.dryT > 8) { L.ran = 0; if (!L.starved) { L.starved = true; if (!L.fullDays) toast(`The bench has stood waiting for ${L.bp < VALVE_P ? 'pipes' : 'tools'}: the charter's full day starts again from here. Keep both shed racks filled.`, 'bad'); } } } else L.dryT = Math.max(0, (L.dryT || 0) - dt * 2);
   if (onPost && !dry && !L.fullDays && (L.ran = (L.ran || 0) + dt) >= FULL9) { L.fullDays = 1; toast('A full day\'s work and the bench never once stood waiting for parts. Doris says so herself.', 'gold'); checkCharter(); }
   const why = benchOn ? null : benchReason(); benchStall = why && why.stall ? benchStall + dt : 0;
   if (benchStall > 6) { benchStall = 0; if (rescueOp(benchOp(), P.bop)) S.benchRescues = (S.benchRescues || 0) + 1; }
@@ -7702,7 +7702,8 @@ function updateBelts(dt){
     // the next thing onto the rollers
     const src = i === 0 ? L.pr : i === 1 ? L.tr : L.out, room = i === 0 ? L.bp + L.belt[0] < BENCH_P + 1 : i === 1 ? L.bt + L.belt[1] < BENCH_T + 1 : L.pal + L.belt[2] < valveCap(), last = it[it.length - 1];
     if (src > 0 && room && beltWait[i] <= 0 && (!last || last.d > gap)) { const arr = i === 0 ? pipesArr.shed : i === 1 ? toolsArr.shed : valvesArr.out, m = arr.pop();
-      if (m) { if (i === 0) L.pr--; else if (i === 1) L.tr--; else L.out--; L.belt[i]++; beltWait[i] = b.every; m.rotation.set(0, i === 1 ? Math.PI / 2 : i === 2 ? Math.PI / 2 : 0, 0); const e = { m, d:0 }; it.push(e); fly(m, world, new THREE.Vector3(b.pts[0][0], b.y, b.pts[0][1]), .35, () => { if (i === 2) syncValves(); else syncShed(); }, .15); } }
+      if (m) { if (i === 0) L.pr--; else if (i === 1) L.tr--; else L.out--; L.belt[i]++; beltWait[i] = b.every; m.rotation.set(0, i === 1 ? Math.PI / 2 : i === 2 ? Math.PI / 2 : 0, 0); const e = { m, d:0 }; it.push(e); fly(m, world, new THREE.Vector3(b.pts[0][0], b.y, b.pts[0][1]), .35, () => { if (i === 2) syncValves(); else syncShed(); }, .15); }
+      else if (i === 2) syncValves(); else syncShed(); }   // the count says there is one and the rack shows none: put the rack right, or the belt would wait for good
     let moving = false;
     it.forEach((e, n) => { if (e.m.userData.flying) return; const lim = n ? it[n - 1].d - gap : b.len, d = Math.min(lim, e.d + dt * .55 * conveyorK()); if (d > e.d + 1e-5) { moving = true; e.d = d; const [x, z, seg] = beltAt(b, d); e.m.position.set(x, b.y, z); if (i === 2) e.m.rotation.y = seg === 1 ? Math.PI / 2 : 0; } });
     // off the end: into the bench's next empty place, or onto the pallet

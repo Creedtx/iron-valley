@@ -50,6 +50,8 @@ Monday 8 to Friday 12 September 1975, $3.5M, 50 minutes. Spec `plans/act3_build_
   the Monday. Parts go by hand in the shed until the three conveyors are laid (`conv1..3`), then on the rollers.
 - **Charter:** $3.5M, 250 valves shipped, 3 conveyors, insurance (Mr. Quill), the storm repaired, a full day with the
   bench never starved, reputation 78%. Thursday's storm shuts the coil bay until Big Tom has mended it.
+- **The full day** counts 7.5 hours at the bench (`FULL9`, `L.ran`) run straight through, overnight too; a wait for parts
+  of more than 8 s sets it back to nothing. By calendar day it hung on luck: one late lorry at ten to four cost a day.
 - **Steel:** heavy coils from Level 9 (`coilP()` 8 pipes, `coilT()` 12 tools; before that 4 and 6), lots of 4, 8 and 12,
   a bay of 15, three coils to a trolley (`CART_COILS`). Loaders fill the shed's racks before the lorries while a rack is
   under half (`shedTopUp`); the second mill leaves a short coil for the first (`mill2Waits`, 40 s at most).
@@ -62,6 +64,7 @@ Monday 8 to Friday 12 September 1975, $3.5M, 50 minutes. Spec `plans/act3_build_
     whoever is inside something solid is put on clear ground with a way on (`roomAt`, `stepOut`, `c.outStep`).
   - A booked order never started if the player kept taking board cards (`promised`).
   - The new plot's front corner was open on the plan, and the crew cut in past the transformer: fenced across.
+  - A belt with a count on the rack but no model to pick up waited for good: it now puts the rack right (`updateBelts`).
 
 ## Build 0.58: the 13-bug sweep, the Mill Road offices, the walk-in melt shop (tests: `node tools/fixes067.mjs`, `fixes068.mjs`, `fixes069.mjs` `<url> [outDir]`)
 The user sent screenshots and videos with thirteen bugs ("fix all issues systematically and comprehensively"); options
