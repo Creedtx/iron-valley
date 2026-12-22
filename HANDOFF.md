@@ -63,7 +63,19 @@ Monday 5 to Friday 9 April 1976, $8M, 55 minutes. Spec `plans/act3_build_spec.md
   Saturday go on next Friday's account (`payNext`). Those with the longest walk down tools first for supper (`supperSoon`).
 - **The simulator** starts a level on the next morning, as the game does. Started on the same day, the ore train had
   "already come" and the melt shop stood idle.
-- **Checked:** RESULTS
+- **Older faults Level 10 brought out, all fixed here:**
+  - A loader (or the day's packer of the lorry) caught by the dinner whistle with a job half done stood by the lorry after
+    the hour: the job is now picked up again where it was left.
+  - Nobody ever serviced the assembly bench: its condition ran to 0% and it stayed about 15% slow for good. The mechanic has
+    it on the round now (`P.benchFix`, `what:'bench'`), and every new machine has to be put on that list.
+  - The floodlight beams stood in the fog like slabs with a hard edge, and shone on in a power cut: they are brightest where
+    one looks through the middle and fade to nothing at the edge (`beamMat10`), and go dark with the power.
+  - The order ticket (top right) knew nothing of valves, so a valve order read "Covered: waiting for the truck". It lists
+    them, how many are made, and what the bench waits for. A new product has to be added to the ticket too.
+- **Checked:** `level10.mjs` parts a, b, c, d; pacing from the real end of Level 9: 49 min (55 wanted, 44-66 allowed), no page
+  errors; `solid_audit l10` clean; draws 378 at the most by day, 337 by night (Level 9: 324; the four towers and the night
+  crew); level3-9, workday, night, fixes029, 033, 039c, 042, 044, 050, 066-069, sales_trip, car_sweep, prologue PRORES.
+  `sales_trip.mjs` now watches the car on every step: it drove home inside one long burst and was "never seen".
 
 ## Build 0.59: Level 9, the Assembly Plant (test: `node tools/level9.mjs <url> [outDir] [parts a,b,c,d]`; pacing `tools/sim.mjs <url> <outDir> 9 9`)
 Monday 8 to Friday 12 September 1975, $3.5M, 50 minutes. Spec `plans/act3_build_spec.md`, map `plans/act3_layout.json`.
