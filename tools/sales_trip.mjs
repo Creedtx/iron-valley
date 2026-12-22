@@ -43,8 +43,9 @@ await wait(600); await p.screenshot({ path:path.join(out, 's1_town.png') });
 await ev(() => document.querySelector('#storyBody [data-go="visit:grocer"]').click());
 check(await ev(() => !!window.__iv.trip && !window.__iv.owner.o.visible), 'the trip starts: the owner is in the car');
 // record the car's track: it may only cross the front fence line inside the lorry gateway
-await ev(() => { window.__car = { bad:[], last:null }; const t = () => { const c = window.__iv.M.car, R = window.__car; if (c.visible) { const x = c.position.x, z = c.position.z;
-  if (R.last && (R.last[1] - 12.5) * (z - 12.5) < 0 && (x < 15.3 || x > 22.3)) R.bad.push(`crossed the fence at x=${x.toFixed(1)}`); R.last = [x, z]; } requestAnimationFrame(t); }; requestAnimationFrame(t); });
+// (taken every frame, and every step of the stretch played in one go below: the car may well come home inside it)
+await ev(() => { window.__car = { bad:[], last:null, park:false }; const see = window.__carSee = () => { const c = window.__iv.M.car, R = window.__car; if (window.__iv.trip && window.__iv.trip.phase === 'park') R.park = true; if (c.visible) { const x = c.position.x, z = c.position.z;
+  if (R.last && (R.last[1] - 12.5) * (z - 12.5) < 0 && (x < 15.3 || x > 22.3)) R.bad.push(`crossed the fence at x=${x.toFixed(1)}`); R.last = [x, z]; } }; const t = () => { see(); requestAnimationFrame(t); }; requestAnimationFrame(t); });
 await until(() => window.__iv.M.car.position.x > 15 && window.__iv.M.car.position.z > 11, 60); await ev(() => { window.__iv.camLock = [15, 11]; }); await wait(500); await p.screenshot({ path:path.join(out, 's2_gateway.png') }); await ev(() => { window.__iv.camLock = null; });
 const away = await until(() => window.__iv.trip && window.__iv.trip.phase === 'away', 400); if (!away) console.log('trip:', await ev(() => { const v = window.__iv, c = v.M.car.position; return JSON.stringify({ trip:v.trip, car:[c.x.toFixed(2), c.z.toFixed(2)], truck:v.truck.state, sup:v.sup.state, t:Math.round(v.S.time) }); }));
 check(away, 'the car drives out and away to town');
@@ -58,11 +59,11 @@ await wait(500); await p.screenshot({ path:path.join(out, 's3_visit.png') });
 await ev(() => document.querySelector('#storyBody [data-pick="now"]').click());
 check(await ev(() => window.__iv.S.book.length === 1 && window.__iv.S.book[0].place === 'grocer'), 'an order is agreed with the grocer');
 // counted in the game's own seconds: on a busy machine two minutes of real time are a few seconds of play
-const served = await ev(() => { const v = window.__iv; v.hold = true; let t = 0; while (t < 150 && !(v.S.walk.served >= 1 || !v.walker)) { v.step(.05); t += .05; if (v.cardOpen) break; } v.hold = false; return { t:Math.round(t), served:v.S.walk.served, card:v.cardOpen, w:v.walker && [v.walker.def.want, v.walker.n, v.walker.got, v.walker.state], pallet:v.S.pallet }; });
+const served = await ev(() => { const v = window.__iv; v.hold = true; let t = 0; while (t < 150 && !(v.S.walk.served >= 1 || !v.walker)) { v.step(.05); window.__carSee(); t += .05; if (v.cardOpen) break; } v.hold = false; return { t:Math.round(t), served:v.S.walk.served, card:v.cardOpen, w:v.walker && [v.walker.def.want, v.walker.n, v.walker.got, v.walker.state], pallet:v.S.pallet }; });
 check(served.served >= 1, `Gus serves the gate customer (${JSON.stringify(served)})`);
 console.log('served by Gus', await ev(() => window.__iv.S.walk.served));
 // 4. home: the car comes back by the lorry gateway and reverses into its space
-check(await until(() => window.__iv.trip && window.__iv.trip.phase === 'park', 400), 'the car comes back in at the lorry gateway');
+check(await until(() => window.__car.park, 400), 'the car comes back in at the lorry gateway');
 await ev(() => { window.__iv.camLock = [16, 11.5]; }); await wait(300); await p.screenshot({ path:path.join(out, 's4_reverse.png') }); await ev(() => { window.__iv.camLock = null; });
 check(await until(() => !window.__iv.trip, 200), 'the car is parked and the trip is over');
 check(await ev(() => { const v = window.__iv, c = v.M.car.position; return v.owner.o.visible && Math.hypot(c.x - v.P.carSpot[0], c.z - v.P.carSpot[1]) < .05 && Math.abs(v.M.car.rotation.y) < .05; }), 'the car is back in its space, facing the gateway, and the owner is out');
