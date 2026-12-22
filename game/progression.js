@@ -124,6 +124,11 @@ export const UPGRADES = [
   { id:'rawstore',lv:8, group:'Site', kind:'capacity', name:'Bigger raw store', per:'each bay holds 20 t more a step', cost:[30000, 60000, 120000], growth:1.9, icon:'boxes', tiers:[[8, 3]] },
   { id:'sidingx', lv:8, group:'Site', kind:'capacity', name:'Siding extension', per:'one more wagon on every train a step (5, 6, then 7)', cost:[30000, 60000, 120000], growth:1.9, icon:'truck', tiers:[[8, 3]] },
   { id:'fixedprice', lv:8, group:'Site', kind:'bill', name:'Fixed-price supply', per:'Dolores\'s contract deepened: $4 a tonne less a step, and timber and steel 5% cheaper a step', cost:[30000, 60000, 120000], growth:1.9, icon:'coins', tiers:[[8, 3]], need:'contract' },
+  // level 9 (Bible v2.0 18.3): assembly speed, conveyor speed, intermediate racks, insurance cover
+  { id:'aspeed',  lv:9, group:'Machines', kind:'speed', name:'Assembly bench speed', per:'valves 20% faster a step', cost:[70000, 140000, 280000], growth:1.9, icon:'gear', tiers:[[9, 3]] },
+  { id:'cspeed',  lv:9, group:'Machines', kind:'speed', name:'Conveyor speed', per:'the rollers a third faster a step', cost:[70000, 140000, 280000], growth:1.9, icon:'boxes', tiers:[[9, 3]] },
+  { id:'iracks',  lv:9, group:'Site', kind:'capacity', name:'Intermediate racks', per:'the shed holds 8 more pipes, 4 more tools and 4 more valves a step', cost:[70000, 140000, 280000], growth:1.9, icon:'boxes', tiers:[[9, 3]] },
+  { id:'cover',   lv:9, group:'Site', kind:'bill', name:'Insurance cover', per:'Mr. Quill pays 75%, 90%, then all of a storm\'s bill (60% to begin with)', cost:[70000, 140000, 280000], growth:1.9, icon:'clip', tiers:[[9, 3]] },
   { id:'parts', lv:3, group:'Site',      kind:'capacity',  name:'Spare-parts shelf', per:'the parts shelf holds 3 more',        cost:[200, 450, 900], growth:1.8, icon:'boxes', tiers:[[3, 3], [6, 2], [10, 2]], need:'field' },
   { id:'wc',    lv:1, group:'Facilities',kind:'facility',  name:'Washroom stalls',   per:'one more toilet stall',               cost:[180, 420], growth:1.8, icon:'people',      tiers:[[1, 2], [3, 2], [6, 2], [9, 2], [13, 2]] },
   { id:'cooler',lv:1, group:'Facilities',kind:'facility',  name:'Bigger water bottles', per:'10 more cups a bottle',            cost:[50, 130], growth:1.8, icon:'drop',         tiers:[[1, 2], [4, 1], [8, 1], [11, 1]] },
@@ -131,7 +136,6 @@ export const UPGRADES = [
   // planned: rows from the strategy doc's "Upgrades by level" table for levels 3 to 16. Each opens with the
   // machine or building it belongs to; the builds for those levels give them their effect code.
   ...[
-    [9, 'Machines', 'speed', 'Assembly bench speed', 'valves 20% faster', 'gear'], [9, 'Power', 'power', 'Load balancer', 'no slowdown at peak', 'bolt'], [9, 'Crew', 'speed', 'Assembler skill', 'recipes 20% faster', 'hand'], [9, 'Site', 'speed', 'Conveyor', 'parts move between machines', 'boxes'],
     [10, 'Power', 'bill', 'Off-peak tariff', 'cheaper power at night', 'bolt'], [10, 'Crew', 'focus', 'Night crew stamina', 'night shift tires 20% slower', 'zzz'],
     [11, 'Machines', 'quality', 'Calibration', 'higher quality grade', 'gear'], [11, 'Power', 'quality', 'Clean power', 'steady quality', 'bolt'], [11, 'Crew', 'quality', 'Inspector\'s eye', 'fewer rejects', 'eye'], [11, 'Site', 'quality', 'Lab equipment', 'faster quality tests', 'star'],
     [12, 'Machines', 'batch', 'Bulk packers', 'bigger export batches', 'boxes'], [12, 'Power', 'power', 'Second substation', 'more machines at full speed', 'bolt'], [12, 'Crew', 'speed', 'Dispatcher', 'trains load themselves', 'people'], [12, 'Site', 'capacity', 'Longer trains', 'more per export run', 'truck'],

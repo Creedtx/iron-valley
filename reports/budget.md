@@ -7,6 +7,8 @@
 | wc_hd | 114.8 KiB | 200 KiB | 2557 | 5 | 0 | OK |
 | office_hd | 291.8 KiB | 380 KiB | 10382 | 8 | 0 | OK |
 | melt_shop_hd | 226.6 KiB | 390 KiB | 8370 | 9 | 0 | OK |
+| assembly_hd | 289.3 KiB | 390 KiB | 10496 | 25 | 0 | OK |
+| cabin9_hd | 216.4 KiB | 300 KiB | 6088 | 8 | 0 | OK |
 | truck | 96.1 KiB | 220 KiB | 6160 | 28 | 0 | OK |
 | props | 28.7 KiB | 60 KiB | 1508 | 8 | 0 | OK |
 | env | 251.8 KiB | 260 KiB | 11974 | 76 | 0 | OK |
@@ -17,9 +19,10 @@
 | level3 | 27.0 KiB | 90 KiB | 1076 | 9 | 0 | OK |
 | level4 | 96.8 KiB | 170 KiB | 6754 | 19 | 0 | OK |
 | level5 | 56.8 KiB | 160 KiB | 3732 | 8 | 0 | OK |
+| level9 | 8.7 KiB | 40 KiB | 544 | 1 | 0 | OK |
 | worker | 158.8 KiB | 200 KiB | 5820 | 12 | 10 | OK |
 | owner | 106.2 KiB | 150 KiB | 3908 | 2 | 10 | OK |
 | worker_hd | 378.0 KiB | 400 KiB | 19320 | 13 | 14 | OK |
 | owner_hd | 250.1 KiB | 400 KiB | 9178 | 2 | 14 | OK |
 
-Total: 2806.0 KiB (level 1 first download target: under 5 MiB including code)
+Total: 3320.4 KiB (level 1 first download target: under 5 MiB including code)

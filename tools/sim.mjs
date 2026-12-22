@@ -1,7 +1,7 @@
 // v2.0 23 / QA-04 pacing: an average bot plays each level from its first morning to its charter; time against the target (minutes) on the approved map: the office block and the zebra across Mill Road, Ada's corner
 // plot with the second pipe mill and dock 2, the white lorry, loaders carrying pipes up dock 2's ramp, two orders the same
 // day, Friday's pay packets from cash and the weekly accounts, Gus's farewell, snow, a loan. Game time, then pictures.
-//   node tools/sim.mjs <url> <outDir> [fromLevel] [toLevel]
+//   node tools/sim.mjs <url> <outDir> [fromLevel] [toLevel]      (build 0.59: SIMSAVE=<file> starts from a saved works, SIMDUMP=1 writes save_l<N>.json at each level's end)
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs'; import path from 'node:path';
 const [url, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive:true });
@@ -12,7 +12,7 @@ p.on('request', r => { const u = r.url(), pre = 'https://cdn.jsdelivr.net/npm/th
   if (u.startsWith(pre)) return r.respond({ status:200, contentType:'text/javascript', headers:{ 'access-control-allow-origin':'*' }, body:fs.readFileSync(path.join(import.meta.dirname, 'node_modules/three', u.slice(pre.length))) });
   if (u.includes('fonts.g') || u.endsWith('favicon.ico')) return r.abort(); r.continue(); });
 const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
-await p.evaluateOnNewDocument(() => { try { localStorage.clear(); } catch(e){} });
+await p.evaluateOnNewDocument(s => { try { if (sessionStorage.seeded) return; sessionStorage.seeded = 1; localStorage.clear(); if (s) for (const [k, q] of Object.entries(JSON.parse(s))) localStorage.setItem(k, q); } catch(e){} }, process.env.SIMSAVE ? fs.readFileSync(process.env.SIMSAVE, 'utf8') : null);   // SIMSAVE=file: a saved works (a localStorage dump, SIMDUMP=dir writes one at the end of each level) to start the first level from
 await p.goto(url, { waitUntil:'domcontentloaded' }); await p.waitForFunction('window.__iv && window.__iv.owner && window.__iv.frames > 20', { timeout:300000 });
 const ev = (f, a) => p.evaluate(f, a), wait = ms => new Promise(r => setTimeout(r, ms));
 const fail = []; const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) fail.push(what); };
@@ -24,14 +24,14 @@ const run = (secs, cond) => ev(([secs, cond]) => { const v = window.__iv, S = v.
 
 const [, , , , L0 = '1', L1 = '8'] = process.argv; const from = +L0, to = +L1;
 if (process.env.SIMSTATES) await ev(() => { window.__hist = {}; });   // SIMSTATES=1: where each role's time goes (walking or not, by state) at each level
-const TARGET = { 1:30, 2:30, 3:40, 4:40, 5:50, 6:40, 7:50, 8:50 };
+const TARGET = { 1:30, 2:30, 3:40, 4:40, 5:50, 6:40, 7:50, 8:50, 9:50 };
 await ev(() => { window.__noLL = true; }); if (process.env.NOOF) await ev(() => { window.__noOf = true; });
 // the bot: one game second at a time, a player's habits; level actions when they can be afforded
 const play = (secs, lv) => ev(([secs, lv]) => { const v = window.__iv, S = v.S; v.hold = true; let t = 0; const A = window.__bot ||= { signT:0, done:{} };
   const once = (k, f) => { if (!A.done[lv + k]) { if (f() !== false) A.done[lv + k] = true; } };
   const at = (x, z) => v.owner.o.position.set(x, 0, z);
   while (t < secs && !S.levelUp) {
-    if (v.cardOpen) { const B = document.getElementById('storyBody'), btn = B.querySelector('[data-party]') || B.querySelector('[data-gift="clock"]') || B.querySelector('[data-bye]') || B.querySelector('[data-junehire]') || B.querySelector('[data-tommy]') || B.querySelector('[data-contract]') || B.querySelector('[data-pick="now"]') || B.querySelector('[data-payacc]:not([disabled])') || B.querySelector('[data-next]') || B.querySelector('.btn.primary:not([disabled])'); if (btn) btn.click(); if (v.cardOpen) v.nextCard(); }
+    if (v.cardOpen) { const B = document.getElementById('storyBody'), btn = B.querySelector('[data-party]') || B.querySelector('[data-gift="clock"]') || B.querySelector('[data-bye]') || B.querySelector('[data-junehire]') || B.querySelector('[data-tommy]') || B.querySelector('[data-contract]') || B.querySelector('[data-doris]') || B.querySelector('[data-insure]') || B.querySelector('[data-hol9]') || B.querySelector('[data-pick="now"]') || B.querySelector('[data-payacc]:not([disabled])') || B.querySelector('[data-next]') || B.querySelector('.btn.primary:not([disabled])'); if (btn) btn.click(); if (v.cardOpen) v.nextCard(); }
     if (S.call) { const c0 = S.call, fits = c0 && c0.qty * 2 <= S.store + S.timber + S.feed + S.pallet + (S.wh ? S.wh.c : 0) + 24 && ((c0.pq || 0) * 2 / 4 + (c0.tq || 0) * 2 / 6) <= S.coils + (S.level >= 5 ? 8 : 4), bulk = v.termsOk(c0) && fits && (A.calls = (A.calls || 0) + 1) % 2 === 0; v.acceptCall(bulk ? 'bulk' : undefined); v.closeOffice(); }   // an average player takes the bulk deal on every other call
     if (S.level >= 7 && S.l7 && S.l7.board.length) { const c = S.l7.board.filter(c => (c.dock === 1 ? !S.order && v.truck.state === 'away' : !S.order2 && v.truckB.state === 'away' && S.l5.mill2 >= 2)).sort((a, b) => (b.hollis ? 1 : 0) - (a.hollis ? 1 : 0) || a.hrs - b.hrs)[0]; if (c && !S.call) v.takeCard(c.cid); }
     { const w = v.walker, o = v.owner; if (o.stack.length && o.carryType && ['crate', 'pipe', 'toolbox'].includes(o.carryType)) { if (w && w.state === 'wait' && (w.def.want === o.carryType || (w.def.want === 'tool' && o.carryType === 'toolbox'))) at(w.c.o.position.x + .7, w.c.o.position.z);
@@ -77,6 +77,9 @@ const play = (secs, lv) => ev(([secs, lv]) => { const v = window.__iv, S = v.S; 
       if (v.cyrus && S.l7.siding === 1) at(...v.SURVEY_RING); }
     if (lv === 8) { once('hd', () => { if (S.cash < 26000) return false; v.applyRestore('hd', true); }); once('furn', () => { if (!S.l8.hd) return false; v.applyRestore('furnace', true); }); once('foreman', () => { if (!S.l8.joeAsked) return false; v.hire('foreman'); v.closeOffice(); }); once('store', () => { if (!S.l8.zonesShown || S.cash < 16000) return false; v.chooseStore('A'); });
       if (v.rail && v.rail.st === 'sign') at(...v.SIGN_RING); else if (S.l8.krane.st === 1 && S.cash >= S.l8.krane.price) at(...v.DAIRY_PAD); else if (S.l8.scrap + S.l8.ore < 4 && S.cash > 5000) v.buyRaw(); }
+    if (lv === 9) { const L = S.l9, k = ['conv1', 'conv2', 'conv3'].find(k => !S.restored[k]);
+      if (L.convOpen && k) { const pd = v.PADS.find(q => q.id === k); if (S.cash >= pd.price * 1.3) { S.cash -= pd.price; v.applyRestore(k, true); } }
+      if (L.storm === 1) at(...v.S9.coil); if (v.rail && v.rail.st === 'sign') at(...v.SIGN_RING); else if (S.l8.scrap + S.l8.ore < 4 && S.cash > 5000) v.buyRaw(); }
     v.step(.05); t += .05; if (window.__hist) for (const c of v.staffObj.values()) { const k = c.st.role + ':' + (c.path && c.path.length ? 'walk/' : '') + c.state; window.__hist[k] = (window.__hist[k] || 0) + .05;
       if (c.st.energy != null && v.hasNeeds(c)) { const e = window.__en ||= {}, r = e[c.st.role] ||= { lo:100, sum:0, n:0, tired:0, wc:0, drink:0, rest:0 }; r.lo = Math.min(r.lo, c.st.energy); r.sum += c.st.energy; r.n++; if (c.st.energy < 40) r.tired++;
         if (c.need && !c.needSeen) { c.needSeen = true; r[c.need.kind]++; } if (!c.need) c.needSeen = false; if (c.state === 'break' && !c.restSeen) { c.restSeen = true; r.rest++; } if (c.state !== 'break') c.restSeen = false; } } }
@@ -84,8 +87,8 @@ const play = (secs, lv) => ev(([secs, lv]) => { const v = window.__iv, S = v.S; 
   return { t, up:S.levelUp, at:v.charter().map(c => c.id + '@' + (D[lv + c.id] ?? '-') + (c.id === 'money' ? '' : '')), lines:v.charter().filter(c => !v.lineDone(c)).map(c => c.text + ' ' + v.lineText(c) + (c.id === 'insp' && S.l6 ? ' ' + JSON.stringify(S.l6.inspRes) + ` pal ${S.pallet}/${v.palletCap()} pipes ${S.pipes}` : '')) }; }, [secs, lv]);
 const res = [];
 // the start of each level, the way the tests reach it (earlier levels' buildings done)
-await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); const S = v.S; S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; S.cash = 600; S.orderSeq = 4; S.delivered = 4; S.sales.told = true; v.evNext = 60; v.hire('operator'); v.hire('loader'); v.closeOffice(); for (const st of S.staff) st.posted = true; });
-for (let lv = 1; lv <= to; lv++) {
+if (!process.env.SIMSAVE) await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); const S = v.S; S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; S.cash = 600; S.orderSeq = 4; S.delivered = 4; S.sales.told = true; v.evNext = 60; v.hire('operator'); v.hire('loader'); v.closeOffice(); for (const st of S.staff) st.posted = true; });
+for (let lv = process.env.SIMSAVE ? from : 1; lv <= to; lv++) {
   if (lv > 1) await ev(async lv => { const v = window.__iv, S = v.S; S.levelUp = true; await v.startLevel(lv); while (v.cardOpen) v.nextCard(); v.closeOffice();
     if (lv === 2) { v.startMillBuild(false); v.finishMill(false); } if (lv === 3) { S.plots.north = { st:3 }; v.buyField(false); v.startPressBuild(false); v.finishPress(false); } if (lv === 4) { S.plots.scrap = { st:3 }; v.openScrapyard(false); v.buyForklift && v.buyForklift(false); v.startSaw2Build(false); v.finishSaw2(false); } }, lv);
   if (lv < from) { await ev(lv => { const v = window.__iv, S = v.S; S.cash += [0, 5000, 12000, 30000, 70000, 150000, 300000, 700000][lv]; S.earned += 1e9; S.rep = Math.max(S.rep, 66 + lv);
@@ -105,6 +108,7 @@ for (let lv = 1; lv <= to; lv++) {
   const mins = Math.round(total / 60); const ok = r.up && Math.abs(mins - TARGET[lv]) <= TARGET[lv] * .2;
   console.log(`L${lv}: ${r.up ? 'charter done' : 'NOT done'} in ${mins} game min (target ${TARGET[lv]} ±20%)${r.up ? '' : ' · open: ' + r.lines.join(' · ')} · lines done at min: ${r.at.join(' ')}`); res.push({ lv, mins, up:r.up, ok });
   if (!r.up) await ev(() => { window.__iv.S.levelUp = true; });
+  if (process.env.SIMDUMP) fs.writeFileSync(path.join(out, `save_l${lv}.json`), await ev(() => { window.__iv.save(); return JSON.stringify(Object.fromEntries(Object.entries(localStorage))); }));
 }
 for (const x of res) check(x.ok, `QA-04 L${x.lv} within ±20% of ${TARGET[x.lv]} min (${x.mins} min${x.up ? '' : ', not finished'})`);
 check(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

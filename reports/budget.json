@@ -307,6 +307,132 @@
       "ok": true
     },
     {
+      "bytes": 296236,
+      "kib": 289.3,
+      "triangles": 10496,
+      "vertices": 17870,
+      "draw_calls": 25,
+      "materials": 2,
+      "nodes": [
+        "as_base1",
+        "as_base2",
+        "as_base3",
+        "as_cv1",
+        "as_cv2",
+        "as_cv3",
+        "as_kit",
+        "as_lamp",
+        "as_chuck_m",
+        "as_chuck",
+        "as_nut_m",
+        "as_nut",
+        "as_roof",
+        "as_shell",
+        "as_south",
+        "as_table_m",
+        "as_work_m",
+        "as_work",
+        "as_table",
+        "c1_drive",
+        "c2_guard",
+        "c3_stops",
+        "lab_pipe",
+        "lab_tool",
+        "r1_racks",
+        "r2_racks",
+        "r3_racks",
+        "s1_balancer",
+        "s2_runner",
+        "s3_jig",
+        "sign_spot",
+        "spark_spot",
+        "tag_pipe",
+        "tag_tool",
+        "tag_valve",
+        "x_shutters",
+        "assembly_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 781.5,
+      "validator": {
+        "errors": 0,
+        "warnings": 24
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 66.9
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 43.3
+        }
+      ],
+      "name": "assembly_hd",
+      "kind": "building",
+      "budget_kib": 390,
+      "seconds": 592.1,
+      "renders": [
+        "renders/assembly_hd.png",
+        "renders/assembly_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 221624,
+      "kib": 216.4,
+      "triangles": 6088,
+      "vertices": 11044,
+      "draw_calls": 8,
+      "materials": 1,
+      "nodes": [
+        "cr_frame",
+        "cr_roof",
+        "cr_sheet_m",
+        "cr_sheet",
+        "cr_straps",
+        "cr_root",
+        "mc_kit",
+        "mc_roof",
+        "mc_shell",
+        "mc_sign",
+        "mc_sign_s",
+        "mc_south",
+        "cabin9_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 475.3,
+      "validator": {
+        "errors": 0,
+        "warnings": 8
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 64.9
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 46.8
+        }
+      ],
+      "name": "cabin9_hd",
+      "kind": "building",
+      "budget_kib": 300,
+      "seconds": 436.3,
+      "renders": [
+        "renders/cabin9_hd.png",
+        "renders/cabin9_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
       "bytes": 98432,
       "kib": 96.1,
       "triangles": 6160,
@@ -822,6 +948,35 @@
       "ok": true
     },
     {
+      "bytes": 8868,
+      "kib": 8.7,
+      "triangles": 544,
+      "vertices": 718,
+      "draw_calls": 1,
+      "materials": 1,
+      "nodes": [
+        "l9_valve_mesh",
+        "wheel_spot",
+        "l9_valve",
+        "level9"
+      ],
+      "animations": [],
+      "images": 0,
+      "raw_kib": 27.1,
+      "validator": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "name": "level9",
+      "kind": "props",
+      "budget_kib": 40,
+      "seconds": 18.2,
+      "renders": [
+        "renders/level9.png"
+      ],
+      "ok": true
+    },
+    {
       "bytes": 162580,
       "kib": 158.8,
       "triangles": 5820,
@@ -1073,5 +1228,5 @@
       "ok": true
     }
   ],
-  "total_kib": 2806.0
+  "total_kib": 3320.4
 }
