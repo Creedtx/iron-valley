@@ -9,8 +9,9 @@ and -12.9), its girders along z at x -1.7 and +1.7. Nodes: cr_gantry (the frame)
 along z), cr_hoist (an empty under it: the spreader, moves down), c1_ c2_ c3_ (container crane upgrade: the bigger hoist
 motor, the corner lamps, the driver's cab), cr_lampA, cr_lampB (the beacons), rope_a..rope_d (where the ropes leave the
 trolley) and lock_a..lock_d (where they meet the spreader).
-Container (6.1 x 2.44 x 2.59, near white: the game tints it in its line's colour): cr_box, hollow, its doors at the -x end:
-cr_doorL, cr_doorR (empties on the hinges, they turn about y). Anchors: box_num_n, box_num_s (its number on each side).
+Container (6.1 x 2.44 x 2.59, near white: the game tints it in its line's colour): cr_box (floor, frame, north side, end), cr_lid
+(the south side's sheets and the roof: they fade while it is being packed), hollow, its doors at the -x end: cr_doorL, cr_doorR
+(empties on the hinges, they turn about y). Anchors: box_num_n, box_num_s (its number on each side).
 Wagon (6.4 m over the buffers): cr_wagon, its deck at 1.02.
 """
 import math
@@ -170,7 +171,7 @@ def build(mats):
 
     # ================================================================================= the container, hollow, its doors at the -x end
     x0, x1, z0, z1 = BOXX - BL / 2, BOXX + BL / 2, -BW / 2, BW / 2
-    b = HDPart("cr_box", seed=6331)
+    b, lid = HDPart("cr_box", seed=6331), HDPart("cr_lid", seed=6332)
     w.box(b, x0 + 0.02, z0 + 0.02, x1 - 0.02, z1 - 0.02, 0.06, 0.16, GREY, PAINT)                                       # the floor frame, plywood floor
     w.box(b, x0 + 0.05, z0 + 0.06, x1 - 0.05, z1 - 0.06, 0.16, 0.175, WOOD, PAINT, jitter=0.03)
     for z in (z0, z1 - 0.08):
@@ -188,7 +189,7 @@ def build(mats):
         a, c = x0 + 0.12 + (BL - 0.24) * i / n, x0 + 0.12 + (BL - 0.24) * (i + 1) / n
         d = 0.0 if i % 2 else 0.032
         w.box(b, a, z0 + 0.012 + d, c, z0 + 0.052 + d, 0.16, BH - 0.12, WHITE, PAINT, jitter=0.0)
-        w.box(b, a, z1 - 0.052 - d, c, z1 - 0.012 - d, 0.16, BH - 0.12, WHITE, PAINT, jitter=0.0)
+        w.box(lid, a, z1 - 0.052 - d, c, z1 - 0.012 - d, 0.16, BH - 0.12, WHITE, PAINT, jitter=0.0)
     m = 8
     for i in range(m):
         a, c = z0 + 0.12 + (BW - 0.24) * i / m, z0 + 0.12 + (BW - 0.24) * (i + 1) / m
@@ -197,11 +198,12 @@ def build(mats):
     for i in range(12):                                                                                                # the roof, ribbed across
         a, c = x0 + 0.12 + (BL - 0.24) * i / 12, x0 + 0.12 + (BL - 0.24) * (i + 1) / 12
         d = 0.0 if i % 2 else 0.018
-        w.box(b, a, z0 + 0.06, c, z1 - 0.06, BH - 0.075 - d, BH - 0.03 - d, WHITE, PAINT, jitter=0.0)
+        w.box(lid, a, z0 + 0.06, c, z1 - 0.06, BH - 0.075 - d, BH - 0.03 - d, WHITE, PAINT, jitter=0.0)
     for x in (BOXX - 1.0, BOXX + 1.0):                                                                                 # forklift pockets
         for z in (z0 - 0.002, z1 - 0.004):
             w.box(b, x - 0.18, z, x + 0.18, z + 0.006, 0.03, 0.14, BLACK, PAINT, jitter=0.0)
     b.to_object(mats, parent=r)
+    lid.to_object(mats, parent=r)
     anchor("box_num_n", w.B(BOXX + 1.6, 2.1, z0), r)
     anchor("box_num_s", w.B(BOXX + 1.6, 2.1, z1), r)
     for nme, hz, s in (("cr_doorL", z0 + 0.1, 1), ("cr_doorR", z1 - 0.1, -1)):
