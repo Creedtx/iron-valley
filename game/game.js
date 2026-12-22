@@ -1179,7 +1179,10 @@ function siteBounds(){ const l5 = S.level >= 5 && M.l5Built, c5 = l5 && M.corner
 // the shut gates' bars are not part of the map: a graph built at night or on a level-up morning, before the leaves have
 // swung open, would otherwise cut the yard off from the road and the frontage until the next rebuild (the watchdog's wet
 // Level 6). Collisions still stop anybody at a shut gate.
-const rebuildNav = () => { solidProps(); const held = [...COL].filter(([k]) => k.startsWith('gateShut')); for (const [k] of held) COL.delete(k); try { buildNav(); } finally { for (const [k, b] of held) COL.set(k, b); } };
+// while the works are put together at load the graph is only marked as due and built once at the end, not after every building
+// (build 0.64: 57 places ask for it; it was a third of the loading time)
+let navHold = false, navDue = false;
+const rebuildNav = () => { solidProps(); if (navHold) { navDue = true; return; } const held = [...COL].filter(([k]) => k.startsWith('gateShut')); for (const [k] of held) COL.delete(k); try { buildNav(); } finally { for (const [k, b] of held) COL.set(k, b); } };
 // the nearest way point in sight, else the nearest. Build 0.41e: tried nearest first, stopping at the first in sight (the same
 // answer for a fraction of the sight tests: the whole crew leaving the mess at 12:30 froze a phone for half a second)
 // And one a standing forklift or lorry is not in the way of (a parked forklift is not in COL: the driver climbing down sent
@@ -7611,7 +7614,7 @@ function updateFork8(dt){
   if (fork8.state === 'park' && forkStandDown()) { drv.seated8 = false; drv.state = 'idle'; const w = fork8Seat(), a = fork8.o.rotation.y; drv.o.position.set(w.x + Math.sin(a) * .85, 0, w.z + Math.cos(a) * .85); return; }   // parked at the whistle (knocking-off or lunch): he climbs down
   { const h = /^lab(Go|Drop)$/.test(fork8.state) && fork8.load ? LIFT8 : 0; fork8.y0 ??= fork8.forks ? fork8.forks.position.y : 0; fork8.lift = (fork8.lift || 0) + (h - (fork8.lift || 0)) * Math.min(1, dt * 3); if (fork8.forks) fork8.forks.position.y = fork8.y0 + fork8.lift; }   // beams for the lab ride high, over the rail along the strip's edge
   if (/^lab/.test(fork8.state)) { fork8Lab(dt, drv); return; }
-  if (fork8.state === 'park' && !fork8Quiet()) { let w = labWants(); fork8.toShut = false; { const q = shutWants(); if (q && !(w && S.l11.beams < 3)) { w = q; fork8.toShut = true; } } fork8.toLab = w === 'bed'; if (w) { if (w === 'bed') { fork8.state = 'fetch'; fork8.i = last - 1; } else { fork8.state = 'labLoad'; fork8.t = 1; } return; } }   // Level 11: the lab's rack first, straight from the cooling bed or out of the store
+  if (fork8.state === 'park' && !fork8Quiet()) { let w = labWants(); fork8.toShut = false; { const q = shutWants(); if (L13) L13.beamsDue = false; if (q && !(w && S.l11.beams < 3 && fork8.last13 === 'shut')) { w = q; fork8.toShut = L13.beamsDue = true; } if (w) fork8.last13 = fork8.toShut ? 'shut' : 'lab'; }   /* turn about with the lab when both are short */ fork8.toLab = w === 'bed'; if (w) { if (w === 'bed') { fork8.state = 'fetch'; fork8.i = last - 1; } else { fork8.state = 'labLoad'; fork8.t = 1; } return; } }   // Level 11: the lab's rack first, straight from the cooling bed or out of the store
   if (fork8.state === 'park') { if (L.bed >= 2 && L.store < storeCap8 && !fork8Quiet()) { fork8.state = 'fetch'; fork8.i = last - 1; } return; }
   if (fork8.state === 'load') { const sq = wrapA(Math.PI / 2 - fork8.o.rotation.y); if (Math.abs(sq) > .04) { fork8.o.rotation.y = wrapA(fork8.o.rotation.y + clamp(sq, -1.6 * dt, 1.6 * dt)); return; }   // squares up to the bed, forks under the beams
     fork8.t -= dt; if (fork8.t > 0) return; fork8.load = Math.min(fork8.toLab ? fork8.toShut ? 4 : clamp(RACK11 - S.l11.beams, 2, 4) : 2, L.bed); L.bed -= fork8.load; syncBeams(); syncFork8Load(); sfx('clank', .3); if (fork8.toLab && fork8.load) { fork8.toLab = false; fork8.lp = fork8.toShut ? [...LAB_L.slice(1, -1), ...SHUT_L] : LAB_L.slice(1); fork8.li = 0; fork8.rev0 = true; fork8.state = 'labGo'; return; } fork8.state = 'go'; fork8.i = 1; return; }
@@ -8986,6 +8989,9 @@ function updateL12Events(dt){ const L = S.l12, wd = weekday(), m = dayMin(); if 
    valley.js, level13.js, cards13.js); this is what they share with the works: helpers, and the places where the two meet.
    ===================================================================== */
 let L13 = null, C13 = null, fadeEl = null;
+// the owner's saloon without whoever sits in it (a copy of a figure would take the figure's animations with it)
+function bareCar13(){ const out = [], ud = []; M.car.traverse(o => { if (o !== M.car && (o.userData.mixer || o.isSkinnedMesh || Object.values(o.userData).some(v => v && v.mixer || v instanceof THREE.AnimationMixer))) out.push(o); ud.push([o, o.userData]); }); const top = out.map(o => { while (o.parent && o.parent !== M.car && o.parent.children.some(q => q.isSkinnedMesh || q.isBone)) o = o.parent; return o; }), at = [...new Set(top)].map(o => [o, o.parent]);
+  for (const [o] of at) o.removeFromParent(); for (const [o] of ud) o.userData = {}; try { return M.car.clone(true); } finally { for (const [o, u] of ud) o.userData = u; for (const [o, q] of at) q.add(o); } }
 const forkYard = () => { const o = inst('l4_forklift'); return o; };
 function site13(){
   const G = { THREE, TX, M, A, COL, WALK_THRU, NEEDS:PG.NEEDS, ROLE, WAGES, world, addCol, makeChar, makeCart, layoutCarry, mergeGeometries, paintMat, tex, rng, blotches, std, board, textTex, hdApply, fadeGroup, wcModel, wcHinge, fmt, toast, sfx, sfxAt, buzz, near, setArc, inputDir, floatText, save, checkCharter, story, puff, spark, closingTime, nightOn, dayMin, dayNo, dayDate, isFriday, ownerStill, get S(){ return S; }, get T(){ return T; }, get owner(){ return owner; },
@@ -8997,7 +9003,7 @@ function site13(){
     earn:(n, what, by) => { S.cash += n; S.earned += n; ledger(what, n, by); sfx('coin'); }, pay:(n, what, by) => { S.cash -= n; ledger(what, -n, by); },
     confettiAt:(x, z) => { for (let i = 0; i < 60; i++) sprite(pick(['#e8ab2c', '#9bd26f', '#6fa6d6', '#d2493a', '#ece6d9']), x + rand(-1.4, 1.4), 2.4, z + rand(-1.4, 1.4), rand(-2.5, 2.5), rand(1, 4), rand(-2.5, 2.5), 2, .16, -3); }, smoke:(x, y, z, col) => sprite(col, x, y, z, rand(-.15, .15), rand(.7, 1.3), rand(-.1, .1), 1.9, .4, -.05), shake:k => { quake = Math.max(quake, k * 4); }, fanfare:() => sfx('fanfare13'),
     lookOf:id => { const q = PEOPLE[id].look; return { parts:q.parts, cols:q.cols }; }, camTo:(x, z) => { camPos.x = x; camPos.z = z; }, fade:fn => fade13(fn),
-    lorry:() => { const g = A.truck.scene.getObjectByName('truck_flatbed').clone(true); g.position.set(0, 0, 0); g.userData.dyn = true; g.add(blob(5.2, 2.4)); return g; }, staffCar:() => { const c = M.car.clone(true); c.traverse(m => { if (m.isMesh && m.material.clearcoat) { m.material = m.material.clone(); m.material.color.set('#4a5038'); } }); c.visible = true; return c; },
+    lorry:() => { const g = A.truck.scene.getObjectByName('truck_flatbed').clone(true); g.position.set(0, 0, 0); g.userData.dyn = true; g.add(blob(5.2, 2.4)); return g; }, staffCar:() => { const c = bareCar13(); c.traverse(m => { if (m.isMesh && m.material.clearcoat) { m.material = m.material.clone(); m.material.color.set('#4a5038'); } }); c.visible = true; return c; },
     forklift:() => { const g = forkYard(); g.userData.dyn = true; g.add(blob(2.2, 1.3)); return g; }, forkSeatY:c => { const s = L13.fk.g.getObjectByName('seat_spot'); return (s ? s.position.y : .5) + sitDY(c); },
     millTraffic:() => [M.truck, M.flat, M.truck2, crane && crane.g, trip ? M.car : null].filter(o => o && o.visible && o.position), plantPeople:() => [...staffObj.values()],
     partsStand:() => ({ spot:S11.stand, at:S11.standM, n:a => S.l11.sa + (a ? 0 : S.l11.sb), take:(n, a) => { const L = S.l11, x = Math.min(n, L.sa), y = a ? 0 : Math.min(n - x, L.sb); L.sa -= x; L.sb -= y; syncParts11(); return [x, y]; }, give:(x, y) => { S.l11.sa += x; S.l11.sb += y; syncParts11(); } }),
@@ -9709,6 +9715,7 @@ function warmShaders(wait){ try { while (spritePool.length < 24) { const m = new
     // build 0.39: a hidden copy of every model loaded so far (machines, scaffolds, buildings, the contractor's hard hat) is
     // compiled with the rest, before and after the snow patch, so a machine or a contractor that appears later (an unlock,
     // a purchase) draws at once instead of stalling the game for a moment while its shaders compile
+    if (window.__ivQuiet) return;   // a test that draws only for its pictures
     const rack = new THREE.Group(); rack.visible = false; rack.position.set(0, -50, 0); for (const k of Object.keys(PROTO)) { try { rack.add(inst(k)); } catch(e){} } scene.add(rack);
     renderer.compile(scene, cam); warmUploads(); snowPatch(); warmN++;   // 0.55: drawn once before the snow patch too: a new crate or person wears the plain shader until the next patch, 4 s on
     renderer.compile(scene, cam);   /* at load and behind the level-up card: compileAsync could trip on an object removed while it polled */
@@ -12988,7 +12995,7 @@ function placeCam(dt){
 /* =====================================================================
    LOOP + BOOT
    ===================================================================== */
-const clock = new THREE.Clock(); let paused = false, hold = false, T = 0, saveT = 0, chartT = 0, SPEED = 1, frames = 0;
+const clock = new THREE.Clock(); let paused = false, hold = !!window.__ivQuiet, T = 0, saveT = 0, chartT = 0, SPEED = 1, frames = 0;
 function frame(){
   // YouTube paused the game: no simulation, no rendering, no audio until onResume
   if (hold || pageHidden) { requestAnimationFrame(frame); return; }   /* hidden page: the game stands still */
@@ -13072,6 +13079,7 @@ async function boot(){
   prog(30, 'Lighting the furnace'); makeTextures(); prog(38, 'Reading the ledger'); await loadSave(); prog(46, 'Unloading the machines'); await ensureModels(S.level);
   prog(64, 'Building the works'); buildWorld(); buildCartBay(); if (adOn('sign')) putSign(); buildPlots(); buildBeacons(); rebuildNav(); buildGuide(); buildDock(); prog(80, 'Calling the crew');
   const batch = window.__ivNoBake ? { before:0, after:0 } : bakeStatic(); console.info(`[iv] static meshes ${batch.before} -> ${batch.after} draw calls`);
+  navHold = true;
   if (S.level >= 2) buildLevel2();
   if (S.level >= 3) buildLevel3();
   if (S.level >= 4) buildLevel4();
@@ -13086,6 +13094,7 @@ async function boot(){
   if (S.level >= 13) buildLevel13();
   for (const id of Object.keys(S.restored)) if (S.restored[id]) applyRestore(id, false);
   for (const id of Object.keys(PLOTS)) if (plotOwned(id)) finishPlot(id, false);
+  navHold = false; if (navDue) { navDue = false; rebuildNav(); }
   owner = makeChar('owner', S.owner[0], S.owner[1], { parts:['clipboard'] }); owner.play('idle'); owner.faceNow(Math.PI * .85); owner.st = OWNER_ST;
   placeFolk();
   if (S.gus.party > 1) S.gus.party = 1;   // a reload mid-party starts the party again

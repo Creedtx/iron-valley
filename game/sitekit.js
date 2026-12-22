@@ -14,12 +14,14 @@ export class GridNav {
     const n = this.nx * this.nz; this.w = new Uint8Array(n); this.g = new Float32Array(n); this.from = new Int32Array(n); this.seen = new Uint32Array(n); this.shut = new Uint32Array(n); this.turn = 0; this.heap = []; this.searches = 0;
   }
   // solid: boxes nobody walks through; slow: [[box, cost]] ground people keep off when there is another way (a vehicle's lane)
-  build(solid, slow = []){
+  // stood: vehicles standing still ({ g, L }): nobody walks through those either
+  build(solid, slow = [], stood = []){
     this.w.fill(1); const { box, cell, nx, nz, margin:m } = this;
     const fill = (b, k, f) => { const i0 = Math.max(0, Math.ceil((b[0] - k - box[0]) / cell - .5)), i1 = Math.min(nx - 1, Math.floor((b[2] + k - box[0]) / cell - .5)), j0 = Math.max(0, Math.ceil((b[1] - k - box[1]) / cell - .5)), j1 = Math.min(nz - 1, Math.floor((b[3] + k - box[1]) / cell - .5));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * nx + i); };
     for (const [b, cost] of slow) fill(b, 0, q => { if (this.w[q] < cost) this.w[q] = cost; });
     for (const b of solid) fill(b, m, q => { this.w[q] = 0; });
+    for (const v of stood) { const o = v.g.position, a = v.g.rotation.y, R = Math.hypot(Math.max(v.L.front, v.L.back), v.L.half); fill([o.x - R, o.z - R, o.x + R, o.z + R], m, q => { const [x, z] = this.at(q); if (inOutline(o, a, v.L, x, z, m, m, m)) this.w[q] = 0; }); }
     this.version = (this.version || 0) + 1;
   }
   cellAt(x, z){ const i = Math.floor((x - this.box[0]) / this.cell), j = Math.floor((z - this.box[1]) / this.cell); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
@@ -91,16 +93,20 @@ export function inOutline(o, yaw, L, x, z, f = 0, b = 0, s = 0){ const c = Math.
 export function makeKit(G){
   const { THREE } = G, dummy = new THREE.Object3D(), WALK_V = 1.4;
 
+  const v_sites = v => v.sites ? v.sites.length : 1;   // a vehicle two sites share is looked at twice a step
   /* ------------------------------------------------------------- a site: its ground, people and vehicles */
   class Site {
     constructor(id, { box, root, slow = [], home, gate }){ this.id = id; this.box = box; this.root = root; this.slow = slow; this.home = home; this.nav = new GridNav(box); this.people = []; this.vehicles = []; this.barriers = []; this.near = true; this.dirty = true; this.t = 0; this.gate = gate; }
     has(x, z, m = 0){ const b = this.box; return x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m; }
-    rebuild(){ this.dirty = false; const solid = [], b = this.box; for (const [k, q] of G.COL) if (!G.WALK_THRU.test(k) && q[2] > b[0] && q[0] < b[2] && q[3] > b[1] && q[1] < b[3]) solid.push(q); this.nav.build(solid, this.slow); for (const p of this.people) if (p.path) p.replan = true; }
+    rebuild(){ this.dirty = false; const solid = [], b = this.box; for (const [k, q] of G.COL) if (!G.WALK_THRU.test(k) && q[2] > b[0] && q[0] < b[2] && q[3] > b[1] && q[1] < b[3]) solid.push(q); this.nav.build(solid, this.slow, this.stood || []); for (const p of this.people) if (p.path) p.replan = true; }
     addCol(b, id){ this.dirty = true; return G.addCol(b, id); }
     dropCol(id){ if (G.COL.has(id)) { G.COL.delete(id); this.dirty = true; } }
     // everybody who can stand in somebody's way: the site's own people, the owner when here, and guests
     crowd(){ const out = this._crowd || (this._crowd = []); out.length = 0; for (const p of this.people) if (p.c.o.visible && !p.riding) out.push(p.c); if (this.others) for (const c of this.others()) if (c.o.visible && this.has(c.o.position.x, c.o.position.z)) out.push(c); const w = G.owner; if (w && w.o.visible && !w.riding && this.has(w.o.position.x, w.o.position.z)) out.push(w); return out; }
-    step(dt){ this.t += dt; if (this.dirty) this.rebuild(); this.crowd(); for (const v of [...this.vehicles]) if (v.site === this) v.step(dt); for (const p of [...this.people]) p.step(dt); }
+    // a vehicle that has stood still for a second is part of the ground: people plan their way round it, not into its side
+    parked(dt){ let key = ''; const out = []; for (const v of this.vehicles) { if (!v.g.visible) continue; const o = v.g.position, m = Math.abs((v.px || 0) - o.x) + Math.abs((v.pz || 0) - o.z) > .004; v.px = o.x; v.pz = o.z; v.still = m ? 0 : Math.min(9, (v.still ?? 9) + dt / v_sites(v)); if (v.still < 1 || !this.has(o.x, o.z, 4)) continue; out.push(v); key += `${o.x.toFixed(1)},${o.z.toFixed(1)},${v.g.rotation.y.toFixed(1)};`; }
+      if (key !== (this.stoodKey || '')) { this.stoodKey = key; this.stood = out; this.dirty = true; } }
+    step(dt){ this.t += dt; this.parked(dt); if (this.dirty) this.rebuild(); this.crowd(); for (const v of [...this.vehicles]) if (v.site === this) v.step(dt); for (const p of [...this.people]) p.step(dt); }
   }
 
   /* ------------------------------------------------------------- somebody who works or calls here */
@@ -192,7 +198,7 @@ export function makeKit(G){
         for (const v of s.vehicles) { if (v === this || !v.g.visible || (this.passes && this.passes(v))) continue; const a = v.g.rotation.y; for (const f of [v.L.front, (v.L.front - v.L.back) / 2, -v.L.back]) for (const h of [-v.L.half * .8, v.L.half * .8]) chk(v.g.position.x + Math.cos(a) * f + Math.sin(a) * h, v.g.position.z - Math.sin(a) * f + Math.cos(a) * h, .25, v); } }
       if (this.also) for (const q of this.also()) chk(q[0], q[1], .5, null);
       return [free, who]; }
-    step(dt){ if (!this.way) return; const left = this.way.len - this.s; if (left <= .005) { const d = this.done; this.v = 0; if (d) { this.done = null; d(this); } return; }
+    step(dt){ if (!this.way) return; const left = this.way.len - this.s; if (left <= .03) { const d = this.done; this.v = 0; if (left > 0) { this.s = this.way.len; this.place(); }   /* it brakes for a point 2 cm short: that is there */ if (d) { this.done = null; d(this); } return; }
       let lim = left; for (const h of this.stops) if (h.s > this.s - .05 && h.s - this.s < lim && h.hold()) lim = Math.max(0, h.s - this.s);
       const look = this.v * this.v / (2 * this.brake) + 1.6 + this.v * .4, [free, who] = this.room(Math.min(look, left)); this.blockBy = free < Math.min(look, lim) - .01 ? who : null; lim = Math.min(lim, free);
       const want = Math.min(this.top * (this.pace ? this.pace(this.s) : 1), Math.sqrt(Math.max(0, 2 * this.brake * .7 * Math.max(0, lim - .02)))); this.v += Math.max(-this.brake * dt * 1.4, Math.min(this.acc * dt, want - this.v)); if (this.v < .02 && lim < .06) this.v = 0;

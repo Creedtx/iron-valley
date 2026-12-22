@@ -2,19 +2,20 @@
 // saved one, IV_SAVE9=<localStorage dump>), and the helpers that play it: run, day, card, press, reload, shot.
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs'; import path from 'node:path';
-// fast: the page draws only while a picture is taken; between the runs the works stand still
+// fast: the page draws only while a picture is taken, and loads in a small window; between the runs the works stand still
 export async function openWorks(url, out, save9 = process.env.IV_SAVE9, { fast = false } = {}){
   fs.mkdirSync(out, { recursive:true });
   const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', protocolTimeout:2400000, args:['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await b.newPage(); await p.setViewport({ width:900, height:1100, deviceScaleFactor:1 });
+  const p = await b.newPage(); const view = big => p.setViewport(big ? { width:900, height:1100, deviceScaleFactor:1 } : { width:360, height:440, deviceScaleFactor:.5 }); await view(!fast);
   await p.setRequestInterception(true);
   p.on('request', r => { const u = r.url(), pre = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
     if (u.startsWith(pre)) return r.respond({ status:200, contentType:'text/javascript', headers:{ 'access-control-allow-origin':'*' }, body:fs.readFileSync(path.join(import.meta.dirname, 'node_modules/three', u.slice(pre.length))) });
     if (u.includes('fonts.g') || u.endsWith('favicon.ico')) return r.abort(); r.continue(); });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await p.evaluateOnNewDocument(s => { try { if (sessionStorage.seeded) return; sessionStorage.seeded = 1; localStorage.clear(); if (s) for (const [k, q] of Object.entries(JSON.parse(s))) localStorage.setItem(k, q); } catch(e){} }, save9 ? fs.readFileSync(save9, 'utf8') : null);
-  const ready = () => p.waitForFunction('window.__iv && window.__iv.owner && window.__iv.frames > 5', { timeout:300000 });
-  await p.goto(url, { waitUntil:'domcontentloaded' }); await ready(); if (fast) await p.evaluate(() => { window.__iv.hold = true; });
+  if (fast) await p.evaluateOnNewDocument(() => { window.__ivQuiet = true; });
+  const ready = () => p.waitForFunction(fast ? 'window.__iv && window.__iv.owner' : 'window.__iv && window.__iv.owner && window.__iv.frames > 5', { timeout:300000, polling:fast ? 50 : 'raf' });
+  await p.goto(url, { waitUntil:'domcontentloaded' }); await ready();
   const ev = (f, a) => p.evaluate(f, a), wait = ms => new Promise(r => setTimeout(r, ms));
   const fail = [], t0 = Date.now(); const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what + (process.env.IV_TIME ? `   [${Math.round((Date.now() - t0) / 1000)} s]` : '')); if (!ok) fail.push(what); };
   // secs of play in 20ths of a second, or until cond is true; the owner's daily chores (calls, briefings, signatures, stock) are done
@@ -47,7 +48,7 @@ export async function openWorks(url, out, save9 = process.env.IV_SAVE9, { fast =
   const keep = on => ev(on => { window.__keep = on; }, on);
   // play until a card that reads like this one is open (the day's own cards that come first are closed on the way)
   const cardLike = async (re, secs = 40) => { await keep(true); for (let i = 0; i < 12; i++) { await run(secs, 'v.cardOpen'); const c = await card(); if (re.test(c)) return true; if (!c) break; await ev(() => window.__iv.nextCard()); } console.log('  last card:', (await card()).slice(0, 80)); return false; };
-  const shot = async (name, x, z, zoom = 1.4) => { await ev(([at, zoom]) => { const v = window.__iv; v.hold = false; v.camLock = at; v.camZoom = zoom; }, [[x, z], zoom]); await wait(2600); await p.screenshot({ path:path.join(out, name + '.png') }); await ev(() => { window.__iv.camLock = null; window.__iv.camZoom = 1; window.__iv.hold = true; }); };
+  const shot = async (name, x, z, zoom = 1.4) => { if (fast) await view(true); await ev(([at, zoom]) => { const v = window.__iv; v.hold = false; v.camLock = at; v.camZoom = zoom; window.__f0 = v.frames; }, [[x, z], zoom]); await wait(fast ? 900 : 2600); await p.waitForFunction('window.__iv.frames > window.__f0 + 4', { timeout:120000 }); await p.screenshot({ path:path.join(out, name + '.png') }); await ev(() => { window.__iv.camLock = null; window.__iv.camZoom = 1; window.__iv.hold = true; }); if (fast) await view(false); };
   const done = async () => { check(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 4).join(' | ') : '')); console.log(fail.length ? `\n${fail.length} FAILED` : '\nCLEAN'); await b.close(); process.exit(fail.length ? 1 : 0); };
-  return { b, p, ev, wait, check, run, dump, load, reload, startAt, day, card, press, office, keep, cardLike, shot, done, errs };
+  return { b, p, view, ev, wait, check, run, dump, load, reload, startAt, day, card, press, office, keep, cardLike, shot, done, errs };
 }
