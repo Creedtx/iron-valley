@@ -20,9 +20,10 @@
 | level4 | 96.8 KiB | 170 KiB | 6754 | 19 | 0 | OK |
 | level5 | 56.8 KiB | 160 KiB | 3732 | 8 | 0 | OK |
 | level9 | 8.7 KiB | 40 KiB | 544 | 1 | 0 | OK |
+| night_hd | 255.2 KiB | 260 KiB | 7942 | 8 | 0 | OK |
 | worker | 158.8 KiB | 200 KiB | 5820 | 12 | 10 | OK |
 | owner | 106.2 KiB | 150 KiB | 3908 | 2 | 10 | OK |
 | worker_hd | 378.0 KiB | 400 KiB | 19320 | 13 | 14 | OK |
 | owner_hd | 250.1 KiB | 400 KiB | 9178 | 2 | 14 | OK |
 
-Total: 3320.4 KiB (level 1 first download target: under 5 MiB including code)
+Total: 3575.6 KiB (level 1 first download target: under 5 MiB including code)

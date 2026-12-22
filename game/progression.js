@@ -133,10 +133,14 @@ export const UPGRADES = [
   { id:'wc',    lv:1, group:'Facilities',kind:'facility',  name:'Washroom stalls',   per:'one more toilet stall',               cost:[180, 420], growth:1.8, icon:'people',      tiers:[[1, 2], [3, 2], [6, 2], [9, 2], [13, 2]] },
   { id:'cooler',lv:1, group:'Facilities',kind:'facility',  name:'Bigger water bottles', per:'10 more cups a bottle',            cost:[50, 130], growth:1.8, icon:'drop',         tiers:[[1, 2], [4, 1], [8, 1], [11, 1]] },
   { id:'boots', lv:1, group:'Owner',     kind:'speed',     name:'Good boots',        per:'you walk 12% faster, to a brisk walk', cost:[50, 150, 300], growth:1.8, icon:'boot',   tiers:[[1, 3], [4, 1], [8, 1], [14, 1]] },
+  // level 10 (v2.0): the night shift's four
+  { id:'floods',  lv:10, group:'Site', kind:'speed', name:'Floodlight array', per:'brighter lamps on every tower: the night crew makes 4% more a step', cost:[160000, 320000, 640000], growth:1.9, icon:'bulb', tiers:[[10, 3]] },
+  { id:'ncrew',   lv:10, group:'Crew', kind:'speed', name:'Night crew speed', per:'the night crew makes 8% more a step', cost:[160000, 320000, 640000], growth:1.9, icon:'people', tiers:[[10, 3]] },
+  { id:'overtime',lv:10, group:'Crew', kind:'speed', name:'Overtime rota', per:'a Saturday makes 10% more a step', cost:[160000, 320000, 640000], growth:1.9, icon:'clip', tiers:[[10, 3]] },
+  { id:'t3kit',   lv:10, group:'Machines', kind:'bill', name:'Tier 3 refit kits', per:'tier 3 refits cost 10% less a step', cost:[160000, 320000, 640000], growth:1.9, icon:'gear', tiers:[[10, 3]] },
   // planned: rows from the strategy doc's "Upgrades by level" table for levels 3 to 16. Each opens with the
   // machine or building it belongs to; the builds for those levels give them their effect code.
   ...[
-    [10, 'Power', 'bill', 'Off-peak tariff', 'cheaper power at night', 'bolt'], [10, 'Crew', 'focus', 'Night crew stamina', 'night shift tires 20% slower', 'zzz'],
     [11, 'Machines', 'quality', 'Calibration', 'higher quality grade', 'gear'], [11, 'Power', 'quality', 'Clean power', 'steady quality', 'bolt'], [11, 'Crew', 'quality', 'Inspector\'s eye', 'fewer rejects', 'eye'], [11, 'Site', 'quality', 'Lab equipment', 'faster quality tests', 'star'],
     [12, 'Machines', 'batch', 'Bulk packers', 'bigger export batches', 'boxes'], [12, 'Power', 'power', 'Second substation', 'more machines at full speed', 'bolt'], [12, 'Crew', 'speed', 'Dispatcher', 'trains load themselves', 'people'], [12, 'Site', 'capacity', 'Longer trains', 'more per export run', 'truck'],
     [13, 'Machines', 'speed', 'Engine line speed', 'engines 20% faster', 'gear'], [13, 'Power', 'power', 'Second-plant generator', 'the second plant runs on its own power', 'bolt'], [13, 'Crew', 'speed', 'Plant manager skill', 'the second plant runs 10% faster', 'clip'], [13, 'Site', 'speed', 'Shuttle truck', 'parts move between plants', 'truck'],

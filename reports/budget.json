@@ -977,6 +977,70 @@
       "ok": true
     },
     {
+      "bytes": 261324,
+      "kib": 255.2,
+      "triangles": 7942,
+      "vertices": 12548,
+      "draw_calls": 8,
+      "materials": 1,
+      "nodes": [
+        "nt_canteen_m",
+        "nt_steam1",
+        "nt_steam2",
+        "nt_canteen",
+        "nt_clock_m",
+        "nt_clock_sign",
+        "nt_lamp_m",
+        "nt_lamp",
+        "nt_lamp_spot",
+        "nt_clock",
+        "nt_t3_green_m",
+        "nt_t3_green",
+        "nt_t3_m",
+        "nt_t3_plate",
+        "nt_t3",
+        "nt_bank1",
+        "nt_bank2",
+        "nt_glass1",
+        "nt_lens1",
+        "nt_glass2",
+        "nt_lens2",
+        "nt_mast",
+        "nt_tower",
+        "night_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 545.4,
+      "validator": {
+        "errors": 0,
+        "warnings": 8
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 83.7
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 45.2
+        }
+      ],
+      "name": "night_hd",
+      "kind": "building",
+      "budget_kib": 260,
+      "seconds": 455.5,
+      "renders": [
+        "renders/night_hd_tower.png",
+        "renders/night_hd_clock.png",
+        "renders/night_hd_canteen.png",
+        "renders/night_hd_t3.png"
+      ],
+      "ok": true
+    },
+    {
       "bytes": 162580,
       "kib": 158.8,
       "triangles": 5820,
@@ -1228,5 +1292,5 @@
       "ok": true
     }
   ],
-  "total_kib": 3320.4
+  "total_kib": 3575.6
 }
