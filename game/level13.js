@@ -185,8 +185,9 @@ export function makeLevel13(G, K, V){
       if (w) { const [q, n] = w; p.fetchCart(); p.do(p.go(...sp[q][0]), work(.3 + n * .12, sp[q][1], () => { let m; if (q === 'g') { const [a, b] = PARTS1().take(n, l.aOnly); m = a + b; p.gb = b; if (m) l.bs += (b / m - l.bs) * .3; } else { m = Math.min(n, l.w1[q]); l.w1[q] -= m; } if (m) pick(p, q, m); }), p.go(...load), work(.3 + n * .14, [-41.6, -1], () => { const m = p.load ? p.load.n : 0; if (X.shAt === 1) lay(p, () => { sh[q] += m; }); else if (q === 'g') lay(p, () => PARTS1().give(m - (p.gb || 0), p.gb || 0)); else lay(p, () => { l.w1[q] += m; }); })); return; } }
     if (here && X.free() <= 0) p.leaveCart(); stood(p, 1, 'idle', [-41.7, 1]); }
   // what plant 2 is short of, counted wherever it is: on its racks, on the lorry, in somebody's hands
-  const beamKeep = () => { const l = L(); if (l.pr.st < 2) return KEEP.b; return Math.min(KEEP.b, Math.max(8, 4 * Math.min(4, Math.max(0, framesWanted())) + (l.ct ? 3 * Math.min(5, l.ct.n - l.ct.made) : 0))); };   // what the press and the hall will use next
-  const onHand = k => { const l = L(); return l.rk[k] + l.sh[k] + inAir(k) + (k === 'v' ? l.ln.v : k === 'g' ? l.ln.g : k === 'b' ? l.pr.b + l.hl.b : k === 'p' ? l.hl.p : 0); }, wantOf = k => Math.max(0, (k === 'b' ? beamKeep() : KEEP[k]) - onHand(k)), urgency = k => (L().first === k ? -2 : 0) + onHand(k) / KEEP[k];
+  // beams: what the press still lacks for the frames wanted, and the hall for its lorries; what lies at one of them is no use to the other. Never fewer than eight on the rack
+  const beamWant = () => { const l = L(), way = l.rk.b + l.sh.b + inAir('b'); if (l.pr.st < 2) return Math.max(0, KEEP.b - onHand('b')); const press = 4 * Math.min(4, Math.max(0, framesWanted())) - l.pr.b, hall = (dunWork() ? 3 * Math.min(5, l.ct.n - l.ct.made) : 0) - l.hl.b; return Math.max(0, Math.min(KEEP.b, Math.max(8, Math.max(0, press) + Math.max(0, hall))) - way); };
+  const onHand = k => { const l = L(); return l.rk[k] + l.sh[k] + inAir(k) + (k === 'v' ? l.ln.v : k === 'g' ? l.ln.g : k === 'b' ? l.pr.b + l.hl.b : k === 'p' ? l.hl.p : 0); }, wantOf = k => k === 'b' ? beamWant() : Math.max(0, KEEP[k] - onHand(k)), urgency = k => (L().first === k ? -2 : 0) + onHand(k) / KEEP[k];
 
   /* ------------------------------------------------------------- sandbags on the river side */
   function bag(p, l){ if (l.flood.bags + X.bagN >= BAGS) return false; X.bagN += 3; p.leaveCart(); p.do(p.go(-33.6, 76.55), work(.9, [-33.7, 77.6], () => { p.pose('carry'); }), p.go(-42.2 + rnd(0, 10), 76.7), work(1.2, [-38, 77.6], () => { X.bagN -= 3; l.flood.bags = Math.min(BAGS, l.flood.bags + 3); G.sfxAt('drop', p.x, p.z, .6); })); return true; }
@@ -402,7 +403,7 @@ export function makeLevel13(G, K, V){
   // what plant 1 keeps back for a plant 2 that is running dry: beams from the lathe's rack, parts from the lorries
   // the night shift's spare goods: plant 2's shelves first, on the last lorry before six; the trade gets what is over
   const nightTo = (k, n) => { const l = L(), q = { v:'v', p:'p', q:'g' }[k]; if (!q || !X.built || !l.open || !l.sh.runs) return 0; const got = Math.max(0, Math.min(n, wantOf(q), room(q))); if (got) { l.rk[q] += got; l.loads += got; count('loads', got); } return got; };
-  const reserve = k => { if (!X.built || !L().open || off()) return 0; const h = onHand(k), low = k === 'b' ? 14 : 12; return h >= low ? 0 : Math.min(k === 'b' ? 8 : 12, wantOf(k)); };
+  const reserve = k => { if (!X.built || !L().open || off()) return 0; const h = k === 'b' ? L().rk.b + L().sh.b + inAir('b') : onHand(k), low = k === 'b' ? 10 : 12; return h >= low ? 0 : Math.min(k === 'b' ? 8 : 12, wantOf(k)); };
   // plant 1's forklift sets out while the lorry is still on its way home, and a third of the lorry is kept for what it brings
   const lift = () => Math.min(6, Math.round(CAP() / 3));   // a third of the lorry, and never more than its bed can show
   const homeward = () => X.shAt === 0 && !!X.sh && X.sh.way === WB && !X.flying;
