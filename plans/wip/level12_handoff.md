@@ -16,3 +16,11 @@ Monday 18 to Friday 22 April 1977 (Friday 8 April was Good Friday), $45M, 55 min
   the siding for good. `node tools/crane_check.mjs game/game.js` walks every arrangement there can be; run it after any change
   to `nextLift`, `nightCrane12` or the places a box can stand.
 - **Prices** at Level 12 are 11.5 times the base (`econ`), from the simulator.
+- **Found by the tests:** signing or reloading with the crane in mid-lift could lose a container (`trainGone12`, and the train
+  waits while anything on a wagon is not sealed); the crane's beams had gaps one could walk through; reel, buffer stops and the
+  gap by the shed had no boxes; the second substation is an hour's work from the moment the men arrive, not from the order.
+- **Checked:** `level12.mjs` parts a to h; `crane_check` 165 arrangements; pacing 52 minutes from the real end of Level 11
+  (55 wanted, 44-66 allowed), money done at 48, nine trains, no page errors; `layout_lint l12` (the terminal's forklift in its own
+  lane, the crane rail over the track's edge) and `solid_audit l12` (nine slivers: the hut's step, the fence, 5 cm at the crane's
+  beam); draws 372 at the most (Level 10 on the same spots: 381); level3-8, 9 (a, b, d), 10 (a, b, d), 11 (a-g), workday, night,
+  fixes029, 033, 039c, 042, 044, 050, 066-069, sales_trip, car_sweep, prologue (113 checks).
