@@ -1,6 +1,6 @@
 # Act III build spec: Levels 9-12
 
-Status: **drawn, waiting for the owner's approval. No game code is changed until then (release check 1).**
+Status: **approved by the owner on 22 Dec 2026 (the four maps, the extra Level 11 land, the bookable inspections). Level 9 is being built.**
 
 Pictures: `act3_overview.png`, `level9_plan.png`, `level9_shed.png`, `level10_plan.png`, `level11_plan.png`, `level12_plan.png`.
 Numbers: `act3_layout.json` holds every footprint, gate, lane and work spot. The pictures are drawn from it and the game must be built from it.
@@ -51,6 +51,7 @@ gap, ask the owner before changing a charter number. Prices for L9+ in `econ()` 
 - **Recipe:** 2 pipes + 1 tool = 1 valve, 15 s, 1 power, 1 operator (Doris Kemp). Count tags on both racks. The hint names the missing part.
 - **Supply:** loaders take pipes and tools by trolley. Orders for plain pipes and tools must not starve the bench: each rack has a reserve level.
 - **Conveyors:** three, on fixed anchors, 0.5 power per 10 m. Before each is laid the helper carries by hand.
+- **Steel (added in the build, 22 Dec):** the merchant sends heavy coils from Level 9: 8 pipes or 12 tools a coil at the same price a pipe, lots of 4, 8 and 12; the bay holds 15; loaders move three at a time on a trolley. With light coils one 70-pipe order ate 18 coils and the bench stood waiting most of the day.
 - **Days:** Mon first valve. Tue first conveyor. Wed Mr. Quill's insurance. Thu storm: roof sheet off, coil bay shut about half a day, Big Tom repairs; coils already at the mill still run. Fri Hollis Reed's valve order, pay day.
 - **Choice:** insure or keep the premium. **Purchase:** storm shutters $70,000, repairs take half as long.
 - **Charter:** $3.5M; 250 valves shipped; 3 conveyors; insurance taken; storm damage repaired; a full day with the bench never starved; reputation 78%.

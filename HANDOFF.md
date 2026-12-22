@@ -7,8 +7,8 @@ Read the Bible Addendum (https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G): **B
 each with the Level 1-8 bug that taught it and the check that proves it) and **Release checks for every new level**
 (eight, in order). A bug that comes back twice becomes a new row there.
 
-**Act III (Levels 9-12) is drawn and waits for the owner's approval; no game code yet.** Read `plans/act3_build_spec.md`
-first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
+**Act III (Levels 9-12): the owner approved the four maps, the extra Level 11 land and the bookable inspections on
+22 Dec 2026. Level 9 is being built (build 0.59), then 10, 11, 12, one at a time.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
 beam store zones (A, B, C) and redraw with `tools/plan_act3_draw.py`.
 
 ## First job in the new session

@@ -1333,7 +1333,7 @@ function warmUploads(full){ const R = renderer, shown = [], culled = [], sc = ne
 const FADE_S = .35;   // seconds for a wall or roof to go see-through or come back (was 0.08 a frame: 0.8 s at 15 fps)
 function updateFade(dt = .016){
   if (!owner) return; const x = owner.o.position.x, z = owner.o.position.z;
-  for (const f of M.fade) { const [x0, z0, x1, z1b] = f.box, m = f.inside ? .45 : -.35, z1 = f === M.wsFade && lunchTime() ? z1b + 2.4 : z1b;   // enter well inside, leave well outside; at lunch the roof lifts from the door step, to look in on the mess
+  for (const f of M.fade) { const [x0, z0b, x1, z1b] = f.box, m = f.inside ? .45 : -.35, z1 = f === M.wsFade && lunchTime() ? z1b + 2.4 : z1b, z0 = f === M.cabinFade && lunchTime() ? z0b - 1.6 : z0b;   // (build 0.59: Mess No. 2's door is on its north side) enter well inside, leave well outside; at lunch the roof lifts from the door step, to look in on the mess
     f.inside = x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m;
     const want = f.inside ? 0 : 1; f.a = f.a ?? 1; if (Math.abs(f.a - want) < .001) continue;
     const da = Math.min(.25, dt / FADE_S); f.a = want > f.a ? Math.min(want, f.a + da) : Math.max(want, f.a - da);
@@ -2641,7 +2641,7 @@ function updatePipeMill(dt){
   if (!millReady()) { pipeOn = false; return; }
   const by = pipeWorker();
   // the operator threads a fresh coil onto the uncoiler when the last one runs out
-  if (by && S.coilLeft <= 0 && S.coilFeed > 0 && (pipeLeft() > 0 || stockLeftP() > 0) && S.pipes < pipeCap()) { S.coilFeed--; S.coilLeft = COIL_PIPES; syncCoilFeed(); sfx('clank', .6); floatText('New coil', P.pmill[0] - .5, 1.6, P.pmill[1], 'info'); }
+  if (by && S.coilLeft <= 0 && S.coilFeed > 0 && (pipeLeft() > 0 || stockLeftP() > 0) && S.pipes < pipeCap()) { S.coilFeed--; S.coilLeft = coilP(); syncCoilFeed(); sfx('clank', .6); floatText('New coil', P.pmill[0] - .5, 1.6, P.pmill[1], 'info'); }
   const canRun = by && S.coilLeft > 0 && S.pipes < pipeCap() && (pipeLeft() > 0 || stockLeftP() > 0);
   pipeOn = !!canRun && l6Run('pipe'); pipeBy = by;
   const N = M.millN;
@@ -2654,7 +2654,7 @@ function updatePipeMill(dt){
       if (S.order && S.order.pq) { if (!S.order.p1) S.order.p1 = Math.round(S.order.time); if (!S.order.pc && S.order.pcut >= S.order.pq) S.order.pc = Math.round(S.order.time); }
       S.cond.pipe = Math.max(0, S.cond.pipe - 2.4); syncPipes(); sfx('clank'); giveXp(by.st, 10); }
   } else N.pipe.visible = false;
-  N.coil.visible = S.coilLeft > 0; const f = .5 + .5 * S.coilLeft / COIL_PIPES; N.coil.scale.set(N.coilS.x * f, N.coilS.y * f, N.coilS.z);  // node scale also dequantizes the mesh, so scale relative to it
+  N.coil.visible = S.coilLeft > 0; const f = .5 + .5 * S.coilLeft / coilP(); N.coil.scale.set(N.coilS.x * f, N.coilS.y * f, N.coilS.z);  // node scale also dequantizes the mesh, so scale relative to it
   if (pipeBroken() && Math.random() < dt * 5) spark(P.pmill[0] + rand(-.4, .4), 1.0, P.pmill[1] + rand(-.2, .2));
   const lampState = pipeBroken() || !circuitOn('pipe') ? LAMP_STOP : pipeOn ? LAMP_RUN() : LAMP_IDLE;
   hdLamp(M.mill, N.lamp, ...lampState); setLamp(N.beacon, ...lampState);
@@ -2695,7 +2695,10 @@ const coilMesh = () => inst('l2_coil');
 const pipeMesh = () => inst('prop_pipe');
 // level 5 doubles the bay: four more coils ride in the grooves of the first row
 const coilCap = () => S.level >= 9 ? 15 : S.level >= 5 ? 10 : COIL_CAP;   // 0.59: six, five and four high under the bay's new roof
-const steelLots = () => S.level >= 9 ? [...STEEL_LOTS, [8, 500], [12, 720]] : S.level >= 5 ? [...STEEL_LOTS, [8, 500]] : STEEL_LOTS;   // Level 9 eats steel: a valve is two pipes and a tool, two thirds of a coil
+// Level 9 eats steel (a valve is two pipes and a tool): the merchant sends heavy coils, twice the strip on a coil at the same price a pipe,
+// and a lorry load of twelve. The light coils made a works of this size live from lorry to lorry (one 70-pipe order was 18 coils)
+const heavyCoils = () => S.level >= 9, coilP = () => COIL_PIPES * (heavyCoils() ? 2 : 1), coilT = () => COIL_TOOLS * (heavyCoils() ? 2 : 1);
+const steelLots = () => heavyCoils() ? [[4, 520], [8, 1000], [12, 1440]] : S.level >= 5 ? [...STEEL_LOTS, [8, 500]] : STEEL_LOTS;
 const coilBayPos = i => i < 6 ? new THREE.Vector3(P.coilBay[0], .08, P.coilBay[1] - 1.875 + i * .75) : i < 11 ? new THREE.Vector3(P.coilBay[0], .62, P.coilBay[1] - 1.5 + (i - 6) * .75) : new THREE.Vector3(P.coilBay[0], 1.16, P.coilBay[1] - 1.125 + (i - 11) * .75);
 const coilFeedPos = i => new THREE.Vector3(P.pfeed[0], 0, P.pfeed[1] + i * .42);
 // build 0.41 (a player's L2 picture: the owner standing in the coil at the pipe mill's feed): a machine's next coils stand
@@ -2726,7 +2729,7 @@ function syncPBed(){ while (pipesArr.bed.length < S.pbed) { const m = pipeMesh()
 const countPipes = () => { let n = 0; for (const o of carriers()) if (o.carryType === 'pipe' && !shedGoods(o) && truckBound(o)) n += o.stack.length; return n; };
 const coilsInHands = () => { let n = 0; for (const o of staffObj.values()) if (o.carryType === 'coil') n += o.stack.length; return n; };
 // pipes still possible from the steel on site and on order
-const steelPipes = () => S.coilLeft + (S.coilFeed + S.coils + coilsInHands() + (S.delivery && S.delivery.kind === 'steel' ? S.delivery.left : 0)) * COIL_PIPES;
+const steelPipes = () => S.coilLeft + (S.coilFeed + S.coils + coilsInHands() + (S.delivery && S.delivery.kind === 'steel' ? S.delivery.left : 0)) * coilP();
 function orderSteel(n){
   const lot = steelLots().find(l => l[0] === n); if (!lot || S.delivery || S.level < 2) return;
   if (S.coils + coilsInHands() + n > coilCap()) { toast('Not enough room in the coil bay for that much steel.', 'bad'); return; }
@@ -2837,7 +2840,7 @@ const toolCap = () => 12;
 const partsCap = () => 6 + 3 * S.up.parts;
 const sturdy = () => PG.cut(.25, S.up.sturdy);
 // tools still possible from the steel on site and on order (the press and the mill share the coil bay)
-const steelTools = () => S.tcoil + (S.tfeed + S.coils + (S.delivery && S.delivery.kind === 'steel' ? S.delivery.left : 0)) * COIL_TOOLS;
+const steelTools = () => S.tcoil + (S.tfeed + S.coils + (S.delivery && S.delivery.kind === 'steel' ? S.delivery.left : 0)) * coilT();
 const coilsFor = d => { let n = 0; for (const o of staffObj.values()) if (o.carryType === 'coil' && (o.coilDest || 'mill') === d) n += o.stack.length; return n; };
 let toolT = 0, toolOn = false, toolBy = null, toolStallT = 0;
 function pressWorker(){ if (!pressReady() || !circuitOn('tool')) return null; return handOn(pressOp(), P.top, P.tpress); }
@@ -2851,7 +2854,7 @@ function updateToolPress(dt){
   if (!pressReady()) { toolOn = false; return; }
   const by = pressWorker();
   // the operator threads a fresh coil when the strip runs out
-  if (by && S.tcoil <= 0 && S.tfeed > 0 && toolWork() && S.tools < toolCap()) { S.tfeed--; S.tcoil = COIL_TOOLS; syncTFeed(); sfx('clank', .6); floatText('New coil', P.tpress[0] - .8, 1.6, P.tpress[1], 'info'); }
+  if (by && S.tcoil <= 0 && S.tfeed > 0 && toolWork() && S.tools < toolCap()) { S.tfeed--; S.tcoil = coilT(); syncTFeed(); sfx('clank', .6); floatText('New coil', P.tpress[0] - .8, 1.6, P.tpress[1], 'info'); }
   const canRun = by && S.tcoil > 0 && S.tools < toolCap() && toolWork();
   toolOn = !!canRun && l6Run('tool'); toolBy = by;
   const N = M.pressN;
@@ -2868,7 +2871,7 @@ function updateToolPress(dt){
       if (S.order && S.order.tq) { if (!S.order.k1) S.order.k1 = Math.round(S.order.time); if (!S.order.kc && S.order.tcut >= S.order.tq) S.order.kc = Math.round(S.order.time); }
       S.cond.tool = Math.max(0, S.cond.tool - 2.2); syncTools(); giveXp(by.st, 10); }
   } else { N.ram.position.y += (N.ramY - N.ram.position.y) * Math.min(1, dt * 6); N.out.visible = false; }
-  N.coil.visible = S.tcoil > 0; const f = .5 + .5 * S.tcoil / COIL_TOOLS; N.coil.scale.set(N.coilS.x * f, N.coilS.y * f, N.coilS.z);
+  N.coil.visible = S.tcoil > 0; const f = .5 + .5 * S.tcoil / coilT(); N.coil.scale.set(N.coilS.x * f, N.coilS.y * f, N.coilS.z);
   if (N.strip) { N.strip.visible = N.coil.visible; if (N.strip.visible) pressStrip(N.strip, N.coil, f, N.stripL); }
   if (toolBroken() && Math.random() < dt * 5) spark(P.tpress[0] + rand(-.3, .3), 1.2, P.tpress[1] + rand(-.2, .2));
   const lampState = toolBroken() || !circuitOn('tool') ? LAMP_STOP : toolOn ? LAMP_RUN() : LAMP_IDLE;
@@ -3066,7 +3069,7 @@ async function startLevel(n){
   if (n === 8) { Object.assign(S.l8, { e0:S.earned, scrap:12, ore:12 }); buildLevel8(); applyUpgradeVisuals(); sfx('level', .7);
     toast('Level 8: Steel Works. The siding is laid behind the North field, the furnace house and the 11 kV plinth are up. The first train is due at eight.', 'gold'); }
   if (n === 9) { Object.assign(S.l9, { e0:S.earned, v0:S.vshipped || 0, pr:12, tr:6 }); buildLevel9(); applyUpgradeVisuals(); sfx('level', .7);
-    toast('Level 9: Assembly Plant. September. The assembly shed stands on the old dairy plot, through the new gate in the east fence. Two pipes and a tool make a valve.', 'gold'); setTimeout(() => { if (!benchOp()) story({ kind:'doris' }); }, 3500); }
+    toast('Level 9: Assembly Plant. September. The assembly shed stands on the old dairy plot, through the new gate in the east fence. Two pipes and a tool make a valve.', 'gold'); setTimeout(() => toast(`The steel merchant sends heavy coils to a works this size: ${coilP()} pipes or ${coilT()} tools from every one.`), 9000); setTimeout(() => { if (!benchOp()) story({ kind:'doris' }); }, 3500); }
   if (n === 3) { S.lv3.e0 = S.earned; S.lv3.f0 = S.fixed; buildLevel3(); applyUpgradeVisuals(); sfx('level', .7); toast(plotOwned('north') ? 'Level 3: Local Manufacturer. Install the tool press on the North field.' : 'Level 3: Local Manufacturer. Buy the North field from Abel Thorne, then install the tool press on it.', 'gold'); }
   if (n === 3) toast('Valley Timber Co. has closed the free account. From now on you buy timber in the office (Stock), and the generator burns diesel your loaders fetch from the tank.', 'gold');
   placeFolk(); warmShaders(); story({ kind:'skip', level:n, w0, w1 }); story({ kind:'courier', level:n }); setTimeout(() => { levelShot = yardShot(); }, 1500);
@@ -4082,7 +4085,7 @@ function supSend(){
   if (wh2Need() > 0 && !busy('whPipes2')) { const w = coilRunner(true); if (w) return [w, 'whPipes2']; }
   return null; }
 function steelShort(){ const pipes = Math.max(0, needPipes() - sitePipes()) + pipes2Short(), tools = Math.max(0, needTools() - siteTools());
-  const want = Math.ceil(pipes / COIL_PIPES) + Math.ceil(tools / COIL_TOOLS) - (S.coilLeft > 0 ? 1 : 0) - (S.tcoil > 0 ? 1 : 0) - S.coilFeed - S.tfeed - (S.level >= 5 ? S.l5.coil2 : 0) - coilsInHands();
+  const want = Math.ceil(pipes / coilP()) + Math.ceil(tools / coilT()) - (S.coilLeft > 0 ? 1 : 0) - (S.tcoil > 0 ? 1 : 0) - S.coilFeed - S.tfeed - (S.level >= 5 ? S.l5.coil2 : 0) - coilsInHands();
   const have = S.coils + (S.delivery && S.delivery.kind === 'steel' ? S.delivery.left : 0); return want > have ? want - have : 0; }
 // build 0.43: the supervisor hears the new order (from the owner, or Gus at the phone) and goes to brief the crew
 function supMeet(c, src){ c.state = 'meet'; c.wait = 2.6; c.path = null; c.meetWith = src.who; S.meets = (S.meets || 0) + 1;
@@ -4581,7 +4584,7 @@ function renderOffice(){
   if (tab === 'orders') {
     const o = S.order; if (boardOn()) h += boardHtml();
     if (S.call) { const c = S.call; h += `<div class="call"><div class="call-h">${icon('phone')}<div><b>Phone: ${c.client}${c.rush ? ' · RUSH' : ''}</b><small>${c.dock === 2 ? (c.rush ? 'Rush order for dock 2: from stock, short deadline, pays 50% more' : 'For dock 2: ships from stock (warehouse and the second mill\'s rack)') : 'New order on the line'}</small></div></div>
-      <div class="kv">${S.level >= 3 ? `<span>Estimated profit</span><span class="${c.pay - cardCost(c) > 0 ? 'ok' : 'badt'}">${fmt(c.pay - cardCost(c))} (estimate: materials, wages, power)</span><span>Machine hours</span><span>${cardHours(c).toFixed(1)} h</span><span>This week</span><span>${({ fits:'Fits this week', tight:'Tight', next:'Will not fit before Friday' })[cardFits(c)]}</span>` : ''}${c.qty ? `<span>Wooden crates</span><span>${c.qty}</span>` : ''}${c.pq ? `<span>Steel pipes</span><span>${c.pq}</span>` : ''}${c.tq ? `<span>Basic tools</span><span>${c.tq}</span>` : ''}<span>Pays</span><span>${fmt(c.pay)}</span><span>Deadline after you accept</span><span>${c.nodl ? 'None on the first order' : c.deadline + ' s'}</span>${c.dock === 2 ? `<span>In stock now</span><span>${S.wh.c} crates · ${S.wh.p + S.l5.rack2} pipes · ${S.wh.t} tools</span>` : c.qty && !timberFree() ? `<span>Timber needed</span><span>${c.qty} planks (you have ${S.store + S.timber + S.feed})</span>` : ''}${c.pq ? `<span>Steel needed</span><span>${Math.ceil(c.pq / COIL_PIPES)} coils (you have ${steelPipes()} pipes' worth)</span>` : ''}${c.tq ? `<span>Steel for tools</span><span>${Math.ceil(c.tq / COIL_TOOLS)} coils</span>` : ''}</div>
+      <div class="kv">${S.level >= 3 ? `<span>Estimated profit</span><span class="${c.pay - cardCost(c) > 0 ? 'ok' : 'badt'}">${fmt(c.pay - cardCost(c))} (estimate: materials, wages, power)</span><span>Machine hours</span><span>${cardHours(c).toFixed(1)} h</span><span>This week</span><span>${({ fits:'Fits this week', tight:'Tight', next:'Will not fit before Friday' })[cardFits(c)]}</span>` : ''}${c.qty ? `<span>Wooden crates</span><span>${c.qty}</span>` : ''}${c.pq ? `<span>Steel pipes</span><span>${c.pq}</span>` : ''}${c.tq ? `<span>Basic tools</span><span>${c.tq}</span>` : ''}<span>Pays</span><span>${fmt(c.pay)}</span><span>Deadline after you accept</span><span>${c.nodl ? 'None on the first order' : c.deadline + ' s'}</span>${c.dock === 2 ? `<span>In stock now</span><span>${S.wh.c} crates · ${S.wh.p + S.l5.rack2} pipes · ${S.wh.t} tools</span>` : c.qty && !timberFree() ? `<span>Timber needed</span><span>${c.qty} planks (you have ${S.store + S.timber + S.feed})</span>` : ''}${c.pq ? `<span>Steel needed</span><span>${Math.ceil(c.pq / coilP())} coils (you have ${steelPipes()} pipes' worth)</span>` : ''}${c.tq ? `<span>Steel for tools</span><span>${Math.ceil(c.tq / coilT())} coils</span>` : ''}</div>
       ${termsOk(c) ? `<div class="terms">${['regular', 'rush', 'bulk'].map(k => { const v = withTerms(c, k), what = [v.qty ? `${v.qty} crates` : '', v.pq ? `${v.pq} pipes` : ''].filter(Boolean).join(', ');
         return `<button class="btn ${k === 'regular' ? 'primary' : ''}" data-accept="${k}" type="button"><b>${k === 'regular' ? 'Regular' : k === 'rush' ? 'Rush' : 'Bulk'}</b><small>${what} · ${fmt(v.pay)} · due ${dueAt(v.deadline)}${k === 'rush' ? ' · lorry won\'t wait' : ''}</small></button>`; }).join('')}</div>
       <div class="call-b"><button class="btn" data-decline>Decline<small>reputation −2</small></button></div></div>`
@@ -4611,14 +4614,14 @@ function renderOffice(){
       h += `<div class="up"><span class="ic">${icon('box')}</span><div><b>${q} planks</b><span class="note">${fmt(price / q)} a plank</span></div><button class="btn primary" data-timber="${q}" ${d || !fits ? 'disabled' : ''}>${fmt(price)}${S.cash < price ? '<small>on account</small>' : ''}</button>
         <p>${d ? 'Wait for the current delivery.' : fits ? (S.cash >= price ? 'Paid now.' : 'Not enough cash: the supplier invoices it against your next delivery.') : `Only ${room} planks of room in the stock room.`}</p></div>`; }
     h += `</div>`; }
-    if (S.level === 2 && suppliesFree()) h += `<div class="dept"><div class="dept-h"><span class="ic">${icon('gear')}</span><div><b>Steel coils</b><small>Free on account for level 2 · ${COIL_PIPES} pipes a coil</small></div><span class="cap ok">ALWAYS STOCKED</span></div><div class="kv"><span>Coil bay</span><span>Full</span><span>Beside the pipe machine</span><span>${S.coilFeed} / 2 (loaders bring them)</span><span>You pay for steel</span><span>From level 3</span></div></div>`;
+    if (S.level === 2 && suppliesFree()) h += `<div class="dept"><div class="dept-h"><span class="ic">${icon('gear')}</span><div><b>Steel coils</b><small>Free on account for level 2 · ${coilP()} pipes a coil</small></div><span class="cap ok">ALWAYS STOCKED</span></div><div class="kv"><span>Coil bay</span><span>Full</span><span>Beside the pipe machine</span><span>${S.coilFeed} / 2 (loaders bring them)</span><span>You pay for steel</span><span>From level 3</span></div></div>`;
     if (S.level >= 2 && !suppliesFree()) { const room = coilCap() - S.coils - coilsInHands();
-      h += `<div class="dept"><div class="dept-h"><span class="ic">${icon('gear')}</span><div><b>Steel coils</b><small>Coil bay on the dock apron · ${COIL_PIPES} pipes a coil</small></div><span class="cap ${steelPipes() < 4 ? 'badt' : ''}">${steelPipes()} pipes' worth</span></div>
+      h += `<div class="dept"><div class="dept-h"><span class="ic">${icon('gear')}</span><div><b>Steel coils</b><small>Coil bay on the dock apron · ${coilP()} pipes a coil</small></div><span class="cap ${steelPipes() < 4 ? 'badt' : ''}">${steelPipes()} pipes' worth</span></div>
         <div class="kv"><span>Coil bay ${bar(S.coils / coilCap() * 100)}</span><span>${S.coils} / ${coilCap()}</span><span>Beside the mill</span><span>${S.coilFeed} / 2</span><span>On the uncoiler</span><span>${S.coilLeft} pipes left</span>
         <span>On order</span><span>${d && d.kind === 'steel' ? `${d.left} coils · ${sup.state === 'parked' ? 'unloading' : 'flatbed on its way'}` : 'Nothing'}</span>${S.order && S.order.pq ? `<span>Current order still needs</span><span>${Math.max(0, pipeLeft())} pipes</span>` : ''}</div></div>`;
       h += `<div class="dept"><div class="dept-h"><span class="ic">${icon('truck')}</span><div><b>Order steel</b><small>Dunmore Steel · same flatbed as the timber</small></div></div>`;
       for (const [q, price] of steelLots()) { const fits = q <= room;
-        h += `<div class="up"><span class="ic">${icon('gear')}</span><div><b>${q} coils</b><span class="note">${q * COIL_PIPES} pipes · ${fmt(price / (q * COIL_PIPES))} a pipe</span></div><button class="btn primary" data-steel="${q}" ${d || !fits ? 'disabled' : ''}>${fmt(price)}${S.cash < price ? '<small>on account</small>' : ''}</button>
+        h += `<div class="up"><span class="ic">${icon('gear')}</span><div><b>${q} coils</b><span class="note">${q * coilP()} pipes · ${fmt(price / (q * coilP()))} a pipe</span></div><button class="btn primary" data-steel="${q}" ${d || !fits ? 'disabled' : ''}>${fmt(price)}${S.cash < price ? '<small>on account</small>' : ''}</button>
           <p>${d ? 'The flatbed is out on a delivery. Wait for it.' : fits ? (S.cash >= price ? 'Paid now.' : 'Not enough cash: invoiced against your next delivery.') : `Only ${room} coils of room in the bay.`}</p></div>`; }
       h += `</div>`; }
     if (S.level >= 2) {
@@ -6097,7 +6100,7 @@ function finishMill2(fx){
 function updateMill2(dt){
   if (!mill2Ready()) { mill2On = false; return; }
   const by = handOn(pipe2Op(), P.pop2, P.mill2), room = S.l5.rack2 < RACK2_CAP;
-  if (by && S.l5.coilLeft2 <= 0 && S.l5.coil2 > 0 && room) { S.l5.coil2--; S.l5.coilLeft2 = COIL_PIPES; syncCoil2(); sfx('clank', .6); floatText('New coil', P.mill2[0] - .5, 1.6, P.mill2[1], 'info'); }
+  if (by && S.l5.coilLeft2 <= 0 && S.l5.coil2 > 0 && room) { S.l5.coil2--; S.l5.coilLeft2 = coilP(); syncCoil2(); sfx('clank', .6); floatText('New coil', P.mill2[0] - .5, 1.6, P.mill2[1], 'info'); }
   const canRun = by && S.l5.coilLeft2 > 0 && room && circuitOn('pipe');
   mill2On = !!canRun && l6Run('mill2'); mill2By = by;
   const N = M.mill2N;
@@ -6107,7 +6110,7 @@ function updateMill2(dt){
     if (Math.random() < dt * 3) millSpark(N, P.mill2);
     if (mill2T >= PIPE_CYCLE) { mill2T = 0; S.l5.coilLeft2--; S.l5.rack2++; S.pmade++; S.l5.made2 = (S.l5.made2 || 0) + 1; machCycle('mill2'); syncRack2(); sfx('clank'); giveXp(by.st, 10); }
   } else N.pipe.visible = false;
-  N.coil.visible = S.l5.coilLeft2 > 0; const f = .5 + .5 * S.l5.coilLeft2 / COIL_PIPES; N.coil.scale.set(N.coilS.x * f, N.coilS.y * f, N.coilS.z);
+  N.coil.visible = S.l5.coilLeft2 > 0; const f = .5 + .5 * S.l5.coilLeft2 / coilP(); N.coil.scale.set(N.coilS.x * f, N.coilS.y * f, N.coilS.z);
   const lampState = !circuitOn('pipe') ? LAMP_STOP : mill2On ? LAMP_RUN() : LAMP_IDLE; hdLamp(M.mill2, N.lamp, ...lampState); setLamp(N.beacon, ...lampState);
 }
 function mill2Reason(){
@@ -7735,13 +7738,13 @@ function buildLevel9(){
   clearPlot9();
   { const gv = TX.gravel.clone(); gv.needsUpdate = true; gv.repeat.set(5, 6.4); M.plot9 = plane(13.9, 17.8, decal(std('#ffffff', 1, 0, { map:gv }), 1), 31.0, 3.05, .006); M.plot9.userData.dyn = true; }
   openGapZ(EAST_GATE.x, ...EAST_GATE.z);
-  for (const [a, b, c, d, k] of [[24.1, -5.9, 38, -5.9, 'dairyFenceN'], [38, -5.9, 38, 12, 'dairyFenceE'], [27.6, 12, 38, 12, 'dairyFenceS']]) { fenceRun(a, b, c, d); addCol([Math.min(a, c) - .05, Math.min(b, d) - .05, Math.max(a, c) + .05, Math.max(b, d) + .05], k); }
+  for (const [a, b, c, d, k] of [[24.1, -5.9, 38, -5.9, 'dairyFenceN'], [38, -5.9, 38, 12, 'dairyFenceE'], [24.1, 12, 38, 12, 'dairyFenceS']]) {   /* right across to the works fence: with the corner left open the crew cut in from the pavement past the transformer */ fenceRun(a, b, c, d); addCol([Math.min(a, c) - .05, Math.min(b, d) - .05, Math.max(a, c) + .05, Math.max(b, d) + .05], k); }
   // the shed: the gable faces the gate; its roof and south wall fade as the owner comes in
   const m = A.assembly_hd.scene.clone(true); m.position.set(32.1, 0, 2.0); m.userData.dyn = true; world.add(m); M.shed = m; m.updateMatrixWorld(true);
   const V = new THREE.Vector3(), at = (r, n) => { const o = r.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
   const N = M.asN = { nut:m.getObjectByName('as_nut'), chuck:m.getObjectByName('as_chuck'), table:m.getObjectByName('as_table'), work:m.getObjectByName('as_work'), lamp:m.getObjectByName('as_lamp'), spark:at(m, 'spark_spot') }; N.nutY = N.nut.position.y; N.tabY = N.table.rotation.y; N.work.visible = false;
   for (let i = 1; i <= 3; i++) { const c = m.getObjectByName('as_cv' + i); if (c) c.visible = false; } { const x = m.getObjectByName('x_shutters'); if (x) x.visible = !!S.restored.shutters; }
-  const walls = { shedN:[26.8, -2.3, 37.4, -2.1], shedE:[37.2, -2.3, 37.4, 6.3], shedW1:[26.8, -2.3, 27.0, -1.2], shedW2:[26.8, 1.4, 27.0, 6.3], shedS1:[26.8, 6.1, 35.0, 6.3], shedS2:[36.2, 6.1, 37.4, 6.42], pipeRack:[28.4, -2.1, 30.6, -1.2], toolRack:[28.4, 1.2, 30.6, 2.0], bench:[33.7, -2.1, 34.9, 2.1], valvePallet:[28.4, 3.5, 29.6, 4.5], cases:[27.0, 5.23, 28.02, 6.1], lockers:[36.69, 3.0, 37.2, 4.3], washer:[36.55, -2.1, 37.2, -.7] };
+  const walls = { shedN:[26.8, -2.3, 37.4, -2.1], shedE:[37.2, -2.3, 37.4, 6.3], shedW1:[26.8, -2.3, 27.0, -1.2], shedW2:[26.8, 1.4, 27.0, 6.3], shedS1:[26.8, 6.1, 35.0, 6.3], shedS2:[36.2, 6.1, 37.4, 6.42], pipeRack:[28.4, -2.1, 30.6, -1.2], toolRack:[28.4, 1.2, 30.6, 2.0], bench:[33.7, -2.1, 34.9, 2.1], valvePallet:[28.4, 3.5, 29.6, 4.5], cases:[27.0, 5.23, 28.02, 6.1], lockers:[36.69, 3.0, 37.2, 4.3], washer:[36.55, -2.1, 37.2, -.7], stool:[35.02, -1.93, 35.38, -1.57] };
   for (const k in walls) addCol(walls[k], 'as_' + k);
   fadeGroup(m, ['as_roof', 'as_south'], SHED); M.shedFade = M.fade[M.fade.length - 1];
   const sp = at(m, 'sign_spot'); if (sp) { const b = board(textTex([['ASSEMBLY SHED', 46, 34], ['IRON VALLEY INDUSTRIES · VALVES & FITTINGS', 18, 68, 500]], 512, 88, { bg:'#1f3a4a', fg:'#ece2c6', border:'#e8ab2c', bw:6 }), 3.0, .52); b.position.copy(sp); b.position.z += .03; b.userData.dyn = true; world.add(b); M.shedSign = b; fadeAdd(M.shedFade, b); }
@@ -8689,19 +8692,19 @@ const row = (k, v, pct, cls = '') => `<div class="cr"><span>${k}</span>${pct !==
 function cardHtml(t){
   if (t.type === 'machine' && t.id === 'wc') return wcCard(row);
   if (t.type === 'machine' && t.id === 'pipe') { const r = pipeReason();
-    if (!millReady()) return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>Pipe bay</b><small>${S.lv2.mill === 1 ? 'The contractor is installing the mill' : 'Pay in at the pad to install the pipe mill'}</small></div></div>${S.lv2.mill === 1 ? row('Installed', `${Math.floor(S.lv2.buildT / MILL_BUILD * 100)}%`, S.lv2.buildT / MILL_BUILD * 100, 'xp') : row('Price', fmt(MILL_PRICE))}<p>Steel strip in, pipes out. Each coil makes ${COIL_PIPES} pipes; a pipe sells for ${fmt(PIPE_PRICE)}.</p>`;
+    if (!millReady()) return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>Pipe bay</b><small>${S.lv2.mill === 1 ? 'The contractor is installing the mill' : 'Pay in at the pad to install the pipe mill'}</small></div></div>${S.lv2.mill === 1 ? row('Installed', `${Math.floor(S.lv2.buildT / MILL_BUILD * 100)}%`, S.lv2.buildT / MILL_BUILD * 100, 'xp') : row('Price', fmt(MILL_PRICE))}<p>Steel strip in, pipes out. Each coil makes ${coilP()} pipes; a pipe sells for ${fmt(PIPE_PRICE)}.</p>`;
     const L = S.pipeLog || {}, tot = Object.values(L).reduce((a, b) => a + b, 0), use = tot ? (L.Cutting || 0) / tot * 100 : 0;
-    return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>Pipe mill</b><small>Coil in, pipes out · ${(PIPE_CYCLE / (1 + .2 * S.up.pipe)).toFixed(1)} s a pipe</small></div></div>${row('Now', `${r.label[1]}: ${r.label[2]}`)}${row('Condition', `${Math.round(S.cond.pipe)}%`, S.cond.pipe, S.cond.pipe < 40 ? 'low' : '')}${row('Coil on the mill', `${S.coilLeft} / ${COIL_PIPES} pipes left`)}${row('Spare coils by the mill', `${S.coilFeed} / 2`)}${row('Power', !circuitOn('pipe') ? 'Off' : overloaded() ? `Overloaded: ${Math.round(pf() * 100)}% speed` : 'On')}${row('Pipes made', S.pmade)}${tot > 20 ? row('Busy on orders', `${Math.round(use)}%`, use, use < 60 ? 'low' : 'xp') : ''}<p>Only its operator runs it. Big draw: with Generator Mk I it slows both machines when they run together.</p>`; }
+    return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>Pipe mill</b><small>Coil in, pipes out · ${(PIPE_CYCLE / (1 + .2 * S.up.pipe)).toFixed(1)} s a pipe</small></div></div>${row('Now', `${r.label[1]}: ${r.label[2]}`)}${row('Condition', `${Math.round(S.cond.pipe)}%`, S.cond.pipe, S.cond.pipe < 40 ? 'low' : '')}${row('Coil on the mill', `${S.coilLeft} / ${coilP()} pipes left`)}${row('Spare coils by the mill', `${S.coilFeed} / 2`)}${row('Power', !circuitOn('pipe') ? 'Off' : overloaded() ? `Overloaded: ${Math.round(pf() * 100)}% speed` : 'On')}${row('Pipes made', S.pmade)}${tot > 20 ? row('Busy on orders', `${Math.round(use)}%`, use, use < 60 ? 'low' : 'xp') : ''}<p>Only its operator runs it. Big draw: with Generator Mk I it slows both machines when they run together.</p>`; }
   if (t.type === 'machine' && t.id === 'press') { const r = toolReason();
     if (!pressReady()) return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>North field</b><small>${S.lv3.press === 1 ? 'The contractor is installing the tool press' : 'Pay in at the pad to install the tool press'}</small></div></div>`;
-    return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>Tool press</b><small>Coil in, tools out · ${(TOOL_CYCLE / (1 + .2 * S.up.press)).toFixed(1)} s a tool</small></div></div>${row('Now', `${r.label[1]}: ${r.label[2]}`)}${row('Condition', `${Math.round(S.cond.tool)}%`, S.cond.tool, S.cond.tool < 40 ? 'low' : '')}${row('Coil in the press', `${S.tcoil} / ${COIL_TOOLS} tools left`)}${row('Spare coils by the press', `${S.tfeed} / 2`)}${row('Power', !circuitOn('tool') ? 'Off' : overloaded() ? `Overloaded: ${Math.round(pf() * 100)}% speed` : 'On')}${row('Tools made', S.tmade)}<p>Only its operator runs it. It shares the coil bay with the pipe mill, so keep steel coming.</p>`; }
-  if (t.type === 'machine' && t.id === 'mill2') { const r = mill2Reason(); return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>Second pipe mill</b><small>Its pipes go out from dock 2</small></div></div>${row('Now', `${r.label[1]}: ${r.label[2]}`)}${row('Pipes on its rack', `${S.l5.rack2} / ${RACK2_CAP}`, S.l5.rack2 / RACK2_CAP * 100)}${row('Coil on the mill', `${S.l5.coilLeft2} / ${COIL_PIPES} pipes left`)}${row('Spare coils', `${S.l5.coil2} / 2`)}<p>Loaders bring its coils from the coil bay; the forklift takes its pipes to the white truck.</p>`; }
+    return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>Tool press</b><small>Coil in, tools out · ${(TOOL_CYCLE / (1 + .2 * S.up.press)).toFixed(1)} s a tool</small></div></div>${row('Now', `${r.label[1]}: ${r.label[2]}`)}${row('Condition', `${Math.round(S.cond.tool)}%`, S.cond.tool, S.cond.tool < 40 ? 'low' : '')}${row('Coil in the press', `${S.tcoil} / ${coilT()} tools left`)}${row('Spare coils by the press', `${S.tfeed} / 2`)}${row('Power', !circuitOn('tool') ? 'Off' : overloaded() ? `Overloaded: ${Math.round(pf() * 100)}% speed` : 'On')}${row('Tools made', S.tmade)}<p>Only its operator runs it. It shares the coil bay with the pipe mill, so keep steel coming.</p>`; }
+  if (t.type === 'machine' && t.id === 'mill2') { const r = mill2Reason(); return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>Second pipe mill</b><small>Its pipes go out from dock 2</small></div></div>${row('Now', `${r.label[1]}: ${r.label[2]}`)}${row('Pipes on its rack', `${S.l5.rack2} / ${RACK2_CAP}`, S.l5.rack2 / RACK2_CAP * 100)}${row('Coil on the mill', `${S.l5.coilLeft2} / ${coilP()} pipes left`)}${row('Spare coils', `${S.l5.coil2} / 2`)}<p>Loaders bring its coils from the coil bay; the forklift takes its pipes to the white truck.</p>`; }
   if (t.type === 'machine' && t.id === 'dock2') { const o = S.order2; return `<div class="ch"><span class="cic">${icon('truck', '#ece6d9')}</span><div><b>Dock 2</b><small>${o ? `${o.client}${o.rush ? ' · RUSH' : ''}` : 'No order'}</small></div><span class="cst">${truckText(truckB, o, 2)}</span></div>${o ? ['c', 'p', 't'].filter(k => want2(o, k)).map(k => row({ c:'Crates', p:'Pipes', t:'Tools' }[k], `${o.l[k]} / ${want2(o, k)}`, o.l[k] / want2(o, k) * 100, 'xp')).join('') + row('Due', o.time > o.deadline ? 'Late' : dueAt(o.deadline - o.time)) : ''}<p>${o && o.ready ? 'Ready. Stand in the ring to sign the delivery note.' : 'Ships from stock: the forklift brings it from the warehouse and the second mill\'s rack.'}</p>`; }
   if (t.type === 'machine' && t.id === 'bench') { const L = S.l9, r = benchReason(); return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>Assembly bench</b><small>${VALVE_P} pipes + ${VALVE_T} tool = 1 valve · ${(VALVE_CYCLE / assemblyK()).toFixed(1)} s</small></div></div>${row('Now', `${r.label[1]}: ${r.label[2]}`)}${row('Condition', `${Math.round(S.cond.bench)}%`, S.cond.bench, S.cond.bench < 40 ? 'low' : '')}${row('On the bench', `${L.bp} pipes · ${L.bt} tools · ${L.out} valves`)}${row('Conveyors', `${conveyorsLaid()} of 3`)}${row('Valves made', L.made)}<p>${benchOp() ? '' : 'Stand here to fit valves yourself, or hire an operator. '}The bench must never wait: keep both shed racks filled.</p>`; }
   if (t.type === 'machine' && (t.id === 'shedp' || t.id === 'shedt')) { const k = t.id === 'shedp' ? 'p' : 't', n = S.l9[RACK9[k].key], cap = RACK9[k].cap(); return `<div class="ch"><span class="cic">${icon('box', '#ece6d9')}</span><div><b>${k === 'p' ? 'Pipe rack' : 'Tool rack'} in the shed</b><small>Loaders bring them over by trolley</small></div></div>${row(k === 'p' ? 'Pipes' : 'Tools', `${n} / ${cap}`, n / cap * 100, shedLow(k) ? 'low' : '')}${row('On the way', shedWay(k))}<p>${beltLaid(k === 'p' ? 0 : 1) ? 'They roll to the bench on the conveyor.' : 'The bench\'s helper carries them across until the conveyor is laid.'}</p>`; }
   if (t.type === 'machine' && t.id === 'shedv') return `<div class="ch"><span class="cic">${icon('truck', '#ece6d9')}</span><div><b>Valve pallet</b><small>Finished valves waiting for the lorry</small></div></div>${row('Valves', `${S.l9.pal} / ${valveCap()}`, S.l9.pal / valveCap() * 100)}${row('Shipped this level', (S.vshipped || 0) - (S.l9.v0 || 0))}<p>Loaders take them to the lorry at dock 1.</p>`;
   if (t.type === 'machine' && t.id === 'parts') return `<div class="ch"><span class="cic">${icon('wrench', '#ece6d9')}</span><div><b>Spare-parts shelf</b><small>A machine repair uses one part</small></div></div>${row('On the shelf', `${S.parts} / ${partsCap()}`)}<p>With no part the mechanic makes do, about three times as slow. Buy parts in the office (Stock).</p>`;
-  if (t.type === 'machine' && t.id === 'coils') return `<div class="ch"><span class="cic">${icon('box', '#ece6d9')}</span><div><b>Steel coil bay</b><small>Steel strip from the supplier, ${COIL_PIPES} pipes a coil</small></div></div>${row('Coils', `${S.coils} / ${coilCap()}`, S.coils / coilCap() * 100)}${row('Pipes this steel makes', steelPipes())}${coilOpen() ? '' : '<p><b>Shut: the storm tore a sheet off its roof.</b> The coils are sheeted down and unharmed; they come out again when Big Tom has mended it.</p>'}<p>Order steel in the office (Stock). Loaders carry one coil at a time to the mill.</p>`;
+  if (t.type === 'machine' && t.id === 'coils') return `<div class="ch"><span class="cic">${icon('box', '#ece6d9')}</span><div><b>Steel coil bay</b><small>Steel strip from the supplier, ${coilP()} pipes a coil</small></div></div>${row('Coils', `${S.coils} / ${coilCap()}`, S.coils / coilCap() * 100)}${row('Pipes this steel makes', steelPipes())}${coilOpen() ? '' : '<p><b>Shut: the storm tore a sheet off its roof.</b> The coils are sheeted down and unharmed; they come out again when Big Tom has mended it.</p>'}<p>Order steel in the office (Stock). Loaders carry one coil at a time to the mill.</p>`;
   if (t.type === 'machine' && t.id === 'prack') return `<div class="ch"><span class="cic">${icon('truck', '#ece6d9')}</span><div><b>Pipe rack</b><small>Finished pipes waiting for the truck</small></div></div>${row('Pipes', `${S.pipes} / ${pipeCap()}`, S.pipes / pipeCap() * 100)}${row('Shipped so far', S.pshipped)}<p>Loaders carry pipes from here to the truck at the dock.</p>`;
   if (t.type === 'staff') { const c = t.c, st = c.st, R = ROLE[st.role], [i, sl] = statusOf(c);
     let h = `<div class="ch"><span class="cic" style="background:${R.col.suit}">${icon(R.icon, '#ece6d9')}</span><div><b>${st.name}</b><small>${st.id > 0 ? `${R.title}${st.mach === 'pipe' ? ' (pipe mill)' : st.role === 'operator' && S.level >= 2 ? ' (saw)' : ''} · level ${st.lv}` : `${R.title} from town`}</small></div><span class="cst ${i === 'phone' || i === 'bolt' ? 'bad' : ''}">${sl}</span></div>`;
@@ -10655,7 +10658,7 @@ function updateHud(dt){
     const hold = od.ready ? (truck.state === 'docked' ? 'Ready: sign at the dock' : 'Truck arriving')
       : !od.briefed ? (hasRole('supervisor') ? supOrderShort() : orderOp(od) ? `Brief ${orderOp(od).st.name}` : gusOnSaw() && od.qty ? 'Tell Gus' : 'Stand at the saw')
       : short > 0 ? `Short of timber: order ${short} more planks`
-      : shortP > 0 ? `Short of steel: order ${Math.ceil(shortP / COIL_PIPES)} more coils`
+      : shortP > 0 ? `Short of steel: order ${Math.ceil(shortP / coilP())} more coils`
       : od.cut < od.qty && !sawOn ? `Saw: ${sawReason().label[2].toLowerCase()}`
       : (od.pcut || 0) < (od.pq || 0) && !pipeOn ? `Mill: ${pipeReason().label[2].toLowerCase()}`
       : (od.tcut || 0) < (od.tq || 0) && !toolOn ? `Press: ${toolReason().label[2].toLowerCase()}`
