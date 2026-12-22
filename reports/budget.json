@@ -1041,6 +1041,261 @@
       "ok": true
     },
     {
+      "bytes": 374028,
+      "kib": 365.3,
+      "triangles": 14062,
+      "vertices": 24094,
+      "draw_calls": 26,
+      "materials": 2,
+      "nodes": [
+        "g1_bars",
+        "k1_blocks",
+        "k2_plate",
+        "k3_rings",
+        "lab_a",
+        "lab_b",
+        "lab_r",
+        "lb_chuck_m",
+        "lb_part_m",
+        "lb_part",
+        "lb_chuck",
+        "lb_job",
+        "lb_kit",
+        "lb_lampL",
+        "lb_lampR",
+        "lb_mark",
+        "lb_n1_m",
+        "lb_n1",
+        "lb_n2_m",
+        "lb_n2",
+        "lb_ram_m",
+        "lb_ram",
+        "lb_roof",
+        "lb_shell",
+        "lb_slide_m",
+        "lb_slide",
+        "lb_south",
+        "lb_stamp_m",
+        "lb_stamp",
+        "p1_coolant",
+        "p2_readout",
+        "p3_guard",
+        "seat_whitlow",
+        "sign_spot",
+        "swarf_spot",
+        "t1_arm",
+        "t2_stand",
+        "t3_head",
+        "tag_a",
+        "tag_b",
+        "tag_beam",
+        "tag_r",
+        "x_gallery",
+        "lab_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1050.0,
+      "validator": {
+        "errors": 0,
+        "warnings": 24
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 75.8
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 53.3
+        }
+      ],
+      "name": "lab_hd",
+      "kind": "building",
+      "budget_kib": 390,
+      "seconds": 492.1,
+      "renders": [
+        "renders/lab_hd.png",
+        "renders/lab_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 318260,
+      "kib": 310.8,
+      "triangles": 11864,
+      "vertices": 20332,
+      "draw_calls": 14,
+      "materials": 2,
+      "nodes": [
+        "board_spot",
+        "dp_base",
+        "dp_hut",
+        "dp_kit",
+        "dp_lamp",
+        "dp_ram_m",
+        "dp_ram",
+        "dp_roof",
+        "dp_sub",
+        "hum_spot",
+        "hut_sign",
+        "k1_motor",
+        "k2_head",
+        "k3_lift",
+        "r1_aerial",
+        "r2_horns",
+        "r3_set",
+        "s1_fans",
+        "sign_spot",
+        "tag_goods",
+        "tag_pack",
+        "depot_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 878.2,
+      "validator": {
+        "errors": 0,
+        "warnings": 13
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 77.5
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 45
+        }
+      ],
+      "name": "depot_hd",
+      "kind": "building",
+      "budget_kib": 390,
+      "seconds": 374.4,
+      "renders": [
+        "renders/depot_hd.png",
+        "renders/depot_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 268668,
+      "kib": 262.4,
+      "triangles": 8950,
+      "vertices": 14579,
+      "draw_calls": 13,
+      "materials": 2,
+      "nodes": [
+        "box_num_n",
+        "box_num_s",
+        "c2_lamps",
+        "c3_cab",
+        "cr_box",
+        "cr_doorL_m",
+        "cr_doorL",
+        "cr_doorR_m",
+        "cr_doorR",
+        "cr_gantry",
+        "cr_lampA",
+        "cr_lampB",
+        "cr_lid",
+        "c1_hoist_m",
+        "c1_hoist",
+        "cr_hoist_m",
+        "lock_a",
+        "lock_b",
+        "lock_c",
+        "lock_d",
+        "cr_hoist",
+        "cr_trolley_m",
+        "rope_a",
+        "rope_b",
+        "rope_c",
+        "rope_d",
+        "cr_trolley",
+        "cr_wagon",
+        "crane_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 636.0,
+      "validator": {
+        "errors": 0,
+        "warnings": 11
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 74.7
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 44.7
+        }
+      ],
+      "name": "crane_hd",
+      "kind": "building",
+      "budget_kib": 390,
+      "seconds": 345.1,
+      "renders": [
+        "renders/crane_hd.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 195160,
+      "kib": 190.6,
+      "triangles": 6920,
+      "vertices": 10390,
+      "draw_calls": 5,
+      "materials": 2,
+      "nodes": [
+        "exhaust",
+        "guard_spot",
+        "lo_body",
+        "lo_lampE",
+        "lo_lampW",
+        "lo_van",
+        "lo_vanlamp",
+        "num_n",
+        "num_s",
+        "loco_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 451.5,
+      "validator": {
+        "errors": 0,
+        "warnings": 2
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 61.7
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 35
+        }
+      ],
+      "name": "loco_hd",
+      "kind": "building",
+      "budget_kib": 390,
+      "seconds": 411.3,
+      "renders": [
+        "renders/loco_hd.png"
+      ],
+      "ok": true
+    },
+    {
       "bytes": 162580,
       "kib": 158.8,
       "triangles": 5820,
@@ -1292,5 +1547,5 @@
       "ok": true
     }
   ],
-  "total_kib": 3575.6
+  "total_kib": 4704.7
 }
