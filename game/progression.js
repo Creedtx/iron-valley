@@ -143,10 +143,13 @@ export const UPGRADES = [
   { id:'calkit',  lv:11, group:'Site', kind:'breakdown', name:'Calibration kit', per:'the rig holds true 35% longer and is set 4 s faster a step', cost:[360000, 720000, 1440000], growth:1.9, icon:'wrench', tiers:[[11, 3]] },
   { id:'gradea',  lv:11, group:'Site', kind:'batch', name:'Grade A steel contract', per:'no soft steel, and 12 more parts in a hundred grade A a step', cost:[360000, 720000, 1440000], growth:1.9, icon:'star', tiers:[[11, 3]] },
   { id:'rigspeed',lv:11, group:'Machines', kind:'speed', name:'Test rig speed', per:'tests 25% faster and trays that hold 4 more a step', cost:[360000, 720000, 1440000], growth:1.9, icon:'eye', tiers:[[11, 3]] },
+  // level 12 (v2.0): the freight terminal's three; the second substation is a purchase of its own
+  { id:'packspeed',lv:12, group:'Machines', kind:'speed', name:'Container packer speed', per:'containers fill 20% faster a step', cost:[900000, 1800000, 3600000], growth:1.9, icon:'boxes', tiers:[[12, 3]] },
+  { id:'boxcrane', lv:12, group:'Machines', kind:'speed', name:'Container crane speed', per:'lifts 25% faster a step', cost:[900000, 1800000, 3600000], growth:1.9, icon:'gear', tiers:[[12, 3]] },
+  { id:'dradio',   lv:12, group:'Crew', kind:'speed', name:'Dispatch radio', per:'trains called and signed away 25% quicker a step, and lorries turned round 10% faster', cost:[900000, 1800000, 3600000], growth:1.9, icon:'phone', tiers:[[12, 3]] },
   // planned: rows from the strategy doc's "Upgrades by level" table for levels 3 to 16. Each opens with the
   // machine or building it belongs to; the builds for those levels give them their effect code.
   ...[
-    [12, 'Machines', 'batch', 'Bulk packers', 'bigger export batches', 'boxes'], [12, 'Power', 'power', 'Second substation', 'more machines at full speed', 'bolt'], [12, 'Crew', 'speed', 'Dispatcher', 'trains load themselves', 'people'], [12, 'Site', 'capacity', 'Longer trains', 'more per export run', 'truck'],
     [13, 'Machines', 'speed', 'Engine line speed', 'engines 20% faster', 'gear'], [13, 'Power', 'power', 'Second-plant generator', 'the second plant runs on its own power', 'bolt'], [13, 'Crew', 'speed', 'Plant manager skill', 'the second plant runs 10% faster', 'clip'], [13, 'Site', 'speed', 'Shuttle truck', 'parts move between plants', 'truck'],
     [14, 'Machines', 'speed', 'Robot arm speed', 'robots 15% faster, more uptime', 'gear'], [14, 'Power', 'power', 'Battery bank', 'rides through power cuts', 'bolt'], [14, 'Crew', 'repair', 'Technicians', 'robots repair themselves', 'wrench'], [14, 'Site', 'speed', 'Conveyor network', 'the whole plant on belts', 'boxes'],
     [15, 'Machines', 'speed', 'Heavy press', 'heavy machinery 20% faster', 'gear'], [15, 'Power', 'power', 'Own power station', 'no power limit', 'bolt'], [15, 'Crew', 'speed', 'Engineers', 'research 20% faster', 'people'], [15, 'Site', 'capacity', 'Research slots', 'one more research at a time', 'star'],
@@ -169,7 +172,7 @@ export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII',
 // order size and price by level. Sizes grow with the works (more lines, docks and a reputation that wins bigger
 // accounts): v2.0 23 simulator, the average bot left the lines idle most of the day on Act I sizes at Levels 3-8.
 // From Level 5 a lorry load stops growing (timber and steel arrive one supplier lorry at a time); money grows by price
-export const econ = level => ({ qty:level <= 2 ? 1 : level === 3 ? 1.25 : Math.min(2.6, 1 + .4 * (level - 1)), price:level <= 2 ? 1 : level <= 5 ? Math.pow(1.1, level - 2) : level <= 8 ? [3.0, 3.0, 4.5][level - 6] : level === 9 ? 4.95 : 7 * Math.pow(1.1, level - 10) });   // Act II pays industrial prices: 3.0, 3.0, 4.5 at Levels 6-8; a works that runs round the clock 7.0 from Level 10 (simulator)
+export const econ = level => ({ qty:level <= 2 ? 1 : level === 3 ? 1.25 : Math.min(2.6, 1 + .4 * (level - 1)), price:level <= 2 ? 1 : level <= 5 ? Math.pow(1.1, level - 2) : level <= 8 ? [3.0, 3.0, 4.5][level - 6] : level === 9 ? 4.95 : level <= 12 ? [7, 7.7, 11.5][level - 10] : 11.5 * Math.pow(1.1, level - 12) });   // Act II pays industrial prices: 3.0, 3.0, 4.5 at Levels 6-8; a works that runs round the clock 7.0 from Level 10 (simulator)
 
 // ---------------------------------------------------------------- facilities: what the crew needs
 // welfare (0.57, decision D-31: the owner's call over Bible 12.1): clock minutes (a second of play). Full to empty: thirst

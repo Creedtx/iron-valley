@@ -211,7 +211,7 @@ button{font:inherit;color:inherit}
 #obj i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 3px rgba(232,171,44,.25)}
 #obj.tap{pointer-events:auto;cursor:pointer} #obj.tap #objT::after{content:"\00a0\203A";font-size:1.25em;line-height:0;opacity:.85}
 #obj.alert{border-color:var(--red)} #obj.alert i{background:var(--red);box-shadow:0 0 0 3px rgba(210,73,58,.3)}
-#ticket,#ticket2{position:absolute;right:max(12px,env(safe-area-inset-right,0px));pointer-events:auto;cursor:pointer;width:150px;box-sizing:border-box;
+#ticket,#ticket2,#ticket3{position:absolute;right:max(12px,env(safe-area-inset-right,0px));pointer-events:auto;cursor:pointer;width:150px;box-sizing:border-box;
   background-color:var(--paper);background-image:repeating-linear-gradient(transparent 0 19px,rgba(70,50,25,.07) 19px 20px);color:var(--paper-ink);
   font-family:var(--f-ticket);padding:8px 11px 9px;border-radius:2px;border-top:3px dotted var(--paper-edge);box-shadow:0 2px 0 var(--paper-edge),0 8px 18px rgba(0,0,0,.5);transition:transform .2s}
 /* incoming call: a card that rings in the HUD wherever the owner is, plus a pointer at the screen edge */
@@ -240,14 +240,14 @@ button{font:inherit;color:inherit}
 .road small{display:block;font-size:11px;opacity:.75;margin-top:2px}
 .road p{font-size:11px;margin:4px 0 0;opacity:.9;line-height:1.35}
 .lvtag{font:700 9px/1 var(--f-display);background:#2f5d8a;color:#fff;border-radius:3px;padding:2px 4px;margin-left:4px;vertical-align:2px}
-#ticket .h,#ticket2 .h{display:flex;justify-content:space-between;font-size:11px;opacity:.75}
-#ticket .q,#ticket2 .q{font-size:14px;margin:4px 0 1px}
-#ticket .pay,#ticket2 .pay{font-size:18px;font-variant-numeric:tabular-nums}
-#ticket .st,#ticket2 .st{font-size:11px;margin-top:3px}
-#ticket .tb,#ticket2 .tb{height:5px;background:rgba(44,38,33,.15);border-radius:2px;margin-top:5px;overflow:hidden}
-#ticket .tb i,#ticket2 .tb i{display:block;height:100%;background:#4c7a33;transition:width .3s linear}
-#ticket.late .tb i,#ticket2.late .tb i{background:var(--red)}
-#ticket.late .st,#ticket2.late .st{color:#a3271b}
+#ticket .h,#ticket2 .h,#ticket3 .h{display:flex;justify-content:space-between;font-size:11px;opacity:.75}
+#ticket .q,#ticket2 .q,#ticket3 .q{font-size:14px;margin:4px 0 1px}
+#ticket .pay,#ticket2 .pay,#ticket3 .pay{font-size:18px;font-variant-numeric:tabular-nums}
+#ticket .st,#ticket2 .st,#ticket3 .st{font-size:11px;margin-top:3px}
+#ticket .tb,#ticket2 .tb,#ticket3 .tb{height:5px;background:rgba(44,38,33,.15);border-radius:2px;margin-top:5px;overflow:hidden}
+#ticket .tb i,#ticket2 .tb i,#ticket3 .tb i{display:block;height:100%;background:#4c7a33;transition:width .3s linear}
+#ticket.late .tb i,#ticket2.late .tb i,#ticket3.late .tb i{background:var(--red)}
+#ticket.late .st,#ticket2.late .st,#ticket3.late .st{color:#a3271b}
 #prompt{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(15,17,19,.9);border:1px solid var(--yellow);border-radius:6px;padding:9px 15px;
   font-weight:600;font-size:14.5px;pointer-events:none;white-space:nowrap;max-width:calc(100% - 140px);overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
 #officeBtn{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:62px;height:62px;border-radius:50%;
@@ -381,9 +381,9 @@ button{font:inherit;color:inherit}
 #loading .low .tip{margin-top:12px;min-height:36px;font:500 13px/1.4 var(--f-body);color:#d9cfbd;transition:opacity .4s;text-align:left;background:none;padding:0;border:0;box-shadow:none;position:static;transform:none}
 #loading .tip b{color:var(--yellow);font-weight:600}
 .btn:focus-visible,.tab:focus-visible,#lvl:focus-visible,#officeBtn:focus-visible,.x:focus-visible,#ticket:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
-#ticket2{border-top-color:#9fb0c0;background-color:#e4e7e9}
-#ticket2 .q{font-size:12px;line-height:1.25}#ticket2 .pay{font-size:15px}#ticket2{padding:6px 10px 7px}
-#ticket2 .rush{background:var(--red);color:#fff;border-radius:3px;padding:0 4px}
+#ticket2,#ticket3{border-top-color:#9fb0c0;background-color:#e4e7e9}
+#ticket2 .q,#ticket3 .q{font-size:12px;line-height:1.25}#ticket2 .pay,#ticket3 .pay{font-size:15px}#ticket2,#ticket3{padding:6px 10px 7px}
+#ticket2 .rush,#ticket3 .rush{background:var(--red);color:#fff;border-radius:3px;padding:0 4px}
 @media (max-width:420px){#lvl .nm{font-size:12px}#cash{font-size:21px}#lvNext{display:none}}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}.float{transition:none}#loading .smoke,#loading .win,#loading .spark,#loading .sun,#loading .shine::after{animation:none}#loading .smoke{opacity:.3}}
 
@@ -541,12 +541,13 @@ button{font:inherit;color:inherit}
 #obj.alert{background:linear-gradient(180deg,#a8392b,var(--wb-oxide))!important;color:#f4efe0!important;box-shadow:0 2px 0 #4a160f,0 5px 10px rgba(0,0,0,.4)!important}
 #obj.alert::before{border-left-color:#f4efe0}
 /* the order sign: a cream plate hanging on two short chains */
-#ticket,#ticket2{background:linear-gradient(180deg,#f1e8cf,#ddd0aa)!important;border:2px solid #3a3320!important;border-radius:5px!important;box-shadow:0 3px 0 #7d7254,0 8px 16px rgba(0,0,0,.45)!important;font-family:var(--f-slab)!important;color:#2a2416!important;margin-top:10px;overflow:visible}
-#ticket::before,#ticket2::before,#ticket::after,#ticket2::after{content:"";position:absolute;top:-13px;width:4px;height:12px;background:repeating-linear-gradient(180deg,#8c8c8c 0 3px,#3b3b3b 3px 4px);border-radius:2px}
-#ticket::before,#ticket2::before{left:22px} #ticket::after,#ticket2::after{right:22px}
-#ticket .h,#ticket2 .h{font:700 11px/1.1 var(--f-slab)!important;letter-spacing:.06em;opacity:1!important;color:#3a3320}
-#ticket .q,#ticket2 .q{font:700 15px/1.15 var(--f-slab)!important}
-#ticket .pay,#ticket2 .pay{font:400 18px/1.1 var(--f-num)!important;color:#2f5a1c}
+#ticket,#ticket2,#ticket3{background:linear-gradient(180deg,#f1e8cf,#ddd0aa)!important;border:2px solid #3a3320!important;border-radius:5px!important;box-shadow:0 3px 0 #7d7254,0 8px 16px rgba(0,0,0,.45)!important;font-family:var(--f-slab)!important;color:#2a2416!important;margin-top:10px;overflow:visible}
+#ticket::before,#ticket2::before,#ticket3::before,#ticket::after,#ticket2::after,#ticket3::after{content:"";position:absolute;top:-13px;width:4px;height:12px;background:repeating-linear-gradient(180deg,#8c8c8c 0 3px,#3b3b3b 3px 4px);border-radius:2px}
+#ticket::before,#ticket2::before,#ticket3::before{left:22px} #ticket::after,#ticket2::after,#ticket3::after{right:22px}
+#ticket .h,#ticket2 .h,#ticket3 .h{font:700 11px/1.1 var(--f-slab)!important;letter-spacing:.06em;opacity:1!important;color:#3a3320}
+#ticket .q,#ticket2 .q,#ticket3 .q{font:700 15px/1.15 var(--f-slab)!important}
+#ticket .pay,#ticket2 .pay,#ticket3 .pay{font:400 18px/1.1 var(--f-num)!important;color:#2f5a1c}
+#ticket3 .h{gap:8px;white-space:nowrap;font-size:10.5px!important;letter-spacing:.03em!important}#ticket3 .q{display:flex;justify-content:space-between;align-items:baseline;gap:1px 6px;flex-wrap:wrap;white-space:nowrap;margin:3px 0 0!important;font-size:12.5px!important}#ticket3 .py{color:#2f5a1c;font:400 12.5px/1.1 var(--f-num)}
 /* the phone: a red-oxide disc with a light ring when it rings, and a small PHONE plate */
 #callc{background:#ece2c4 linear-gradient(180deg,#f3ead2,#ddd0aa)!important;color:#2a2416!important;border:2px solid #3a3320!important;border-radius:8px!important;opacity:1!important;box-shadow:0 3px 0 #8f7f57,0 10px 22px rgba(0,0,0,.55)!important}   /* a solid paper slip: the old background-image:none wiped the gradient and left it see-through */
 #callc .ch svg{width:22px;height:22px;padding:8px;border-radius:50%;background:var(--wb-oxide);color:#f4efe0!important;stroke:#f4efe0!important;box-sizing:content-box}
@@ -659,8 +660,8 @@ button{font:inherit;color:inherit}
 #pro .pskip{position:absolute;top:calc(env(safe-area-inset-top,0px) + max(8px,(var(--bar) - 34px) / 2));right:max(12px,env(safe-area-inset-right,0px));z-index:5;min-height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.06);color:rgba(255,255,255,.78);font:600 12px/1 var(--f-body);letter-spacing:.16em;cursor:pointer;transition:opacity .6s}
 #pro .pskip:hover{color:#fff;border-color:rgba(255,255,255,.6)}
 #pro.out .pskip{opacity:0}
-body.cine :is(#hud,#dock,#labels,#officeBtn,#toasts,#ticket,#ticket2,#callc,#callEdge,#guideEdge,#prompt,#card,#joy,#fps){opacity:0!important;pointer-events:none!important;transition:none!important}
-body.cineT :is(#hud,#dock,#labels,#officeBtn,#toasts,#ticket,#ticket2,#callc,#callEdge,#guideEdge,#prompt,#card,#joy){transition:opacity 1.3s ease .4s}
+body.cine :is(#hud,#dock,#labels,#officeBtn,#toasts,#ticket,#ticket2,#ticket3,#callc,#callEdge,#guideEdge,#prompt,#card,#joy,#fps){opacity:0!important;pointer-events:none!important;transition:none!important}
+body.cineT :is(#hud,#dock,#labels,#officeBtn,#toasts,#ticket,#ticket2,#ticket3,#callc,#callEdge,#guideEdge,#prompt,#card,#joy){transition:opacity 1.3s ease .4s}
 </style>
 </head>
 <body>
@@ -691,6 +692,7 @@ body.cineT :is(#hud,#dock,#labels,#officeBtn,#toasts,#ticket,#ticket2,#callc,#ca
   <div id="fps" aria-hidden="true"></div>
   <div id="ticket" role="button" tabindex="0" aria-label="Current order" hidden></div>
   <div id="ticket2" role="button" tabindex="0" aria-label="Dock 2 order" hidden></div>
+  <div id="ticket3" role="button" tabindex="0" aria-label="Export train order" hidden></div>
   <div id="callc" role="button" tabindex="0" aria-label="Incoming phone call: answer it" hidden></div>
   <div id="callEdge" aria-hidden="true" hidden><i></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></div>
   <div id="guideEdge" aria-hidden="true" hidden><i><svg viewBox="0 0 24 24" fill="none" stroke="#ece2c6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i></div>
@@ -777,7 +779,7 @@ body.cineT :is(#hud,#dock,#labels,#officeBtn,#toasts,#ticket,#ticket2,#callc,#ca
 })();
 </script></div>
 
-<script type="module" src="game.js?v=48f7b45b8c"></script>
+<script type="module" src="game.js?v=02ae0b966d"></script>
 
 </body>
 </html>

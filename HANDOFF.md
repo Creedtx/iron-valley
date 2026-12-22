@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (22 Dec 2026, build 0.61: Level 11, the Quality Lab)
+# Handover: where Iron Valley stands (22 Dec 2026, build 0.62: Level 12, the Export Depot)
 
 Read this first when continuing in a new session.
 
@@ -8,7 +8,7 @@ each with the Level 1-8 bug that taught it and the check that proves it) and **R
 (eight, in order). A bug that comes back twice becomes a new row there.
 
 **Act III (Levels 9-12): the owner approved the four maps, the extra Level 11 land and the bookable inspections on
-22 Dec 2026. Levels 9 (build 0.59), 10 (0.60) and 11 (0.61) are built; next 12 (0.62).** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
+22 Dec 2026. Act III is complete: Levels 9 (build 0.59), 10 (0.60), 11 (0.61) and 12 (0.62) are built. Next is Act IV, Levels 13 to 16: maps first, for the user to approve.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
 beam store zones (A, B, C) and redraw with `tools/plan_act3_draw.py`.
 
 ## First job in the new session
@@ -40,6 +40,33 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.62: Level 12, the Export Depot (test: `IV_SAVE11=<Level 11 save> node tools/level12.mjs <url> [outDir] [parts a-h]`; pacing `SIMSAVE=<Level 11 save> tools/sim.mjs <url> <outDir> 12 12`)
+Monday 18 to Friday 22 April 1977 (Friday 8 April was Good Friday), $45M, 55 minutes. Spec `plans/act3_build_spec.md`, map `plans/level12_plan.png`.
+- **The meadow** between the assembly shed and the railway, let by Lady Ashcombe at $60,000 a week (`LEASE12`, Friday's
+  accounts). Through `MEADOW_GATE`: the canopy with the goods rack and the packer, the dispatch hut with Hank Odell's hooks,
+  the gantry crane, the container stacks, the siding, the second substation and the fourth WC block (`WC_FRONT` 6, 7).
+- **A container is only ever moved, never made or lost** (`S.l12.box`, each with its place `at`): three live at the terminal,
+  and the train brings an empty for every full one it takes. A reload can never lose or double one: a lift under way starts
+  again, a train coming in is found in the siding, one that was signed has gone.
+- **The third order** (`S.order3`, `exportSpec`, `signExport`): exactly ten goods to a box. Its slim ticket is under the lorries'
+  (`#ticket3`, `trainSay`). Whichever card has the least time is first, or the one the owner puts on top (`top12`).
+- **The terminal's forklift** (`fork12`, `LANE12`) shares one lane with the yard's: each waits outside while the other is in
+  (`yardForkIn`, `fork12In`). Valves always go by hand, from the shed's pallet (`termTask`).
+- **The crane** (`updateCrane12`) stops for anybody below, for a gale (Tuesday afternoon) and for lightning.
+- **The night** packs for the train too, once the terminal's own floodlights are bought (`nightPack12`, board line `x`).
+- **The crane's rule** (`nextLift`) never leaves a box buried: an empty set down on a sealed container once kept the train in
+  the siding for good. `node tools/crane_check.mjs game/game.js` walks every arrangement there can be; run it after any change
+  to `nextLift`, `nightCrane12` or the places a box can stand.
+- **Prices** at Level 12 are 11.5 times the base (`econ`), from the simulator.
+- **Found by the tests:** signing or reloading with the crane in mid-lift could lose a container (`trainGone12`, and the train
+  waits while anything on a wagon is not sealed); the crane's beams had gaps one could walk through; reel, buffer stops and the
+  gap by the shed had no boxes; the second substation is an hour's work from the moment the men arrive, not from the order.
+- **Checked:** `level12.mjs` parts a to h; `crane_check` 165 arrangements; pacing 52 minutes from the real end of Level 11
+  (55 wanted, 44-66 allowed), money done at 48, nine trains, no page errors; `layout_lint l12` (the terminal's forklift in its own
+  lane, the crane rail over the track's edge) and `solid_audit l12` (nine slivers: the hut's step, the fence, 5 cm at the crane's
+  beam); draws 372 at the most (Level 10 on the same spots: 381); level3-8, 9 (a, b, d), 10 (a, b, d), 11 (a-g), workday, night,
+  fixes029, 033, 039c, 042, 044, 050, 066-069, sales_trip, car_sweep, prologue (113 checks).
 
 ## Build 0.61: Level 11, the Quality Lab (test: `IV_SAVE10=<Level 10 save> node tools/level11.mjs <url> [outDir] [parts a-g]`; pacing `SIMSAVE=<Level 10 save> tools/sim.mjs <url> <outDir> 11 11`)
 Monday 4 to Friday 8 October 1976, $18M, 50 minutes. Spec `plans/act3_build_spec.md`, map `plans/level11_plan.png`.
