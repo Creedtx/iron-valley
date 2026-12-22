@@ -3911,7 +3911,7 @@ function timberInHands(){ let n = 0; for (const o of staffObj.values()) { if (o.
 function countCrates(){ let n = 0; for (const o of carriers()) if (o.carryType === 'crate' && truckBound(o)) n += o.stack.length; return n; }
 // carried towards the truck (not to the warehouse), and carried to the warehouse
 // with loaders on the payroll the owner's arms do not count as on their way to the truck (the loaders bring the order)
-const truckBound = o => o.dest !== 'term' && (o !== owner || !loadersHired());   // goods for the container train are nobody's but the train's
+const truckBound = o => o.dest !== 'term' && o.dest !== 'shut' && (o !== owner || !loadersHired());   // goods for the container train are nobody's but the train's
 const truckCrates = () => { let n = 0; for (const o of carriers()) if (o.carryType === 'crate' && o.dest !== 'wh' && truckBound(o)) n += o.stack.length; return n; };
 const truckPipes = () => { let n = 0; for (const o of carriers()) if (o.carryType === 'pipe' && o.dest !== 'wh' && !shedGoods(o) && truckBound(o)) n += o.stack.length; return n; };
 const truckTools = () => { let n = 0; for (const o of carriers()) if (o.carryType === 'toolbox' && o.dest !== 'wh' && !shedGoods(o) && truckBound(o)) n += o.stack.length; return n; };
@@ -3957,10 +3957,10 @@ function updateLoader(c, dt){
     if (breakDue(c)) { startBreak(c); return; }
     if (maybeSlack(c, dt)) return;
     if (!c.stack.length) { c.dest = null; c.fromWh = false; }
-    const task = c.stack.length ? (c.dest === 'wh' ? 'deliverWh' : c.dest === 'term' ? 'term' : c.dest === 'lab' ? 'lab' : c.dest === 'bench' ? 'bench' : c.dest === 'shed' ? 'deliverShed' : c.carryType === 'plank' ? (S.feed + c.stack.length > 6 && S.timber + c.stack.length <= LINE_CAP ? 'returnPlanks' : 'deliverPlanks') : c.carryType === 'timber' ? 'deliverTimber' : c.carryType === 'coil' ? (c.coilDest === 'bay' ? 'deliverCoilBay' : c.coilDest === 'press' ? 'deliverCoilPress' : c.coilDest === 'mill2' ? 'deliverCoilMill2' : 'deliverCoilMill') : c.carryType === 'fuel' ? 'deliverFuel' : 'deliverCrates') : loaderTask(c); c.task = task;
+    const task = c.stack.length ? (c.dest === 'wh' ? 'deliverWh' : c.dest === 'term' ? 'term' : c.dest === 'shut' ? 'shut' : c.dest === 'lab' ? 'lab' : c.dest === 'bench' ? 'bench' : c.dest === 'shed' ? 'deliverShed' : c.carryType === 'plank' ? (S.feed + c.stack.length > 6 && S.timber + c.stack.length <= LINE_CAP ? 'returnPlanks' : 'deliverPlanks') : c.carryType === 'timber' ? 'deliverTimber' : c.carryType === 'coil' ? (c.coilDest === 'bay' ? 'deliverCoilBay' : c.coilDest === 'press' ? 'deliverCoilPress' : c.coilDest === 'mill2' ? 'deliverCoilMill2' : 'deliverCoilMill') : c.carryType === 'fuel' ? 'deliverFuel' : 'deliverCrates') : loaderTask(c); c.task = task;
     if (c.shovel && task !== 'shovel') dropShovel(c);   // a real job: the shovel is leant against the wall
     // a crate run of more than two: fetch a trolley from the bay first; an empty trolley goes back before any other job
-    const crateRun = (['crates', 'stockC', 'whCrates'].includes(task) && cap >= CART_FROM) || ['supP', 'supT', 'valves', 'parts', 'term'].includes(task) || (task === 'unload' && S.delivery && (S.delivery.kind !== 'steel' || S.level >= 9));   // 0.55: the supplier's planks go to the stock room on a trolley too (at a walk, by hand was four to six a trip)
+    const crateRun = (['crates', 'stockC', 'whCrates'].includes(task) && cap >= CART_FROM) || ['supP', 'supT', 'valves', 'parts', 'term', 'shut'].includes(task) || (task === 'unload' && S.delivery && (S.delivery.kind !== 'steel' || S.level >= 9));   // 0.55: the supplier's planks go to the stock room on a trolley too (at a walk, by hand was four to six a trip)
     if (!c.stack.length && !c.cart && !c.cartFor && crateRun) { const k = freeCart(); if (k) { k.by = c; c.cartFor = k; goTo(c, ...cartSpot(k.slot)); c.state = 'toCart'; return; } }
     if (!c.stack.length && c.cart && !crateRun) { cartBack(c); c.state = 'toCartBack'; return; }
     if (task === 'fuel') { goTo(c, ...P.pump); c.state = 'toPump'; }
@@ -3977,6 +3977,7 @@ function updateLoader(c, dt){
     else if (task === 'bench') startLeg(c);
     else if (task === 'lab') startLab(c);
     else if (task === 'term') startTerm(c);
+    else if (task === 'shut') startShut(c);
     else if (task === 'parts') { goTo(c, ...S11.stand); c.state = 'toParts'; }
     else if (task === 'whPipes2') { c.whType = 'pipe'; goTo(c, ...P.whSpotP); c.state = 'toWhTake2'; }
     else if (task === 'stockC') { goTo(c, P.pallet[0] + .55, P.pallet[1] + .5); c.state = 'toPalletWh'; }
@@ -4466,6 +4467,7 @@ function statusOf(c){
   if (r === 'helper' && helperOf(c) !== 'saw' && !c.trolley && !/^to(Rack|Feed|Trolley)$/.test(c.state || '')) return c.carryType === 'coil' || /Coil|PFeed|TFeed/.test(c.state || '') ? ['box', 'Moving a steel coil'] : ['wait', 'By the machine: it is fed'];   // build 0.61: only the crate machine's helper talks of planks (the mill's man was "Rack empty" all day)
   if (r === 'helper') return c.carryType === 'plank' || ['toRack', 'takeRack', 'toFeed', 'dropFeed'].includes(c.state) ? ['box', 'Feeding the crate machine'] : ['toTrolley', 'trolley'].some(k => (c.state || '').startsWith(k)) || c.trolley ? ['box', 'Restocking the line rack'] : ['wait', S.feed >= 6 ? 'In-feed full' : 'Rack empty'];
   if ((r === 'loader' || r === 'helper') && (/^term/.test(c.state || '') || c.dest === 'term')) return ['box', 'Goods to the terminal'];
+  if ((r === 'loader' || r === 'helper') && (/^shut/.test(c.state || '') || c.dest === 'shut')) return ['box', 'Goods for plant 2'];
   if (r === 'loader' && (c.carryType === 'part' || ['toParts', 'takeParts', 'returnParts'].includes(c.state))) return ['box', 'Loading graded parts'];
   if (r === 'loader' && (c.carryType === 'valve' || ['toValves', 'takeValves', 'returnValves'].includes(c.state))) return ['box', 'Loading valves'];
   if (r === 'loader') { if (['toPump', 'fill', 'toFiller', 'pour'].includes(c.state)) return ['drop', 'Fetching diesel'];

@@ -88,6 +88,13 @@ if (part('i')) {
     await run(598, 'S.day.closing'); const W = await ev(() => { window.__each = null; return window.__led; }), r = await l('({ made:l.made, tested:l.tested, sold:l.sold, frames:l.frames, abels:l.abels, av:l.av, loads:l.loads, runs:l.sh.runs })'); check(!W.bad.length, `${name}: a day with nobody stuck` + (W.bad.length ? ': ' + W.bad.slice(0, 6).join(' | ') : '')); check(W.lo[0] > 0 && W.lo[1] > 0, `${name}: nobody goes without a drink or the toilet (lowest ${W.lo.map(Math.round)})`); console.log(`  ${name}: ${JSON.stringify(r)}`); await run(80, '[...v.L13.crew.values()].every(p => !p.here)'); check(await l('[...X.crew.values()].every(p => !p.here)'), `${name}: after the whistle everybody goes home`); }
 }
 
+if (part('k')) {   // the whole chain with no help from the test: the shelves empty on both sides, and the works alone fills them
+  await plant(1, 20, 'l.d0 = v.dayNo() - 1; l.w1.v = l.w1.p = 0; l.rk = { v:0, g:0, p:0, b:0 }; l.ln.v = l.ln.g = 0; l.eng = 0;'); await at(5, 7); const got = await until(400, 'l.made >= 1');
+  const r = await l('({ w1:l.w1, rk:l.rk, sh:l.sh, made:l.made, min:Math.round(v.dayMin()) })'); check(r.made >= 1, `an engine out of what the crew of plant 1 sent over by themselves, after ${Math.round(got)} min: ` + JSON.stringify(r));
+  await until(420 - got, 'l.w1.p + l.sh.p + l.rk.p > 0 && l.rk.b > 0'); check(await l('l.w1.p + l.sh.p + l.rk.p > 0'), 'pipes are on their way too'); check(await l('l.rk.b > 0'), 'and beams');
+  check(await ev(() => ![...window.__iv.staffObj.values()].some(c => c.state === 'waiting' && c.task && !['helperWait', 'idle'].includes(c.task) && (c.waitT || 0) > 5)), 'no hand stands there with a job in mind');
+}
+
 if (part('j')) {
   await plant(3, 60, 'l.cl.st = 2; X.sign(10); l.krane = "on"; l.cond = { ln:80, ts:80, pr:80, hl:80 };'); const s = await office('sites'); check(/SHUTTLE LORRY/i.test(s) && /SAM'S LIMIT/i.test(s) && /PLANT 2 TODAY/i.test(s), 'the Sites page'); const d = await office('defence'); check(/CLEARED/.test(d) && /CONTRACT 1/i.test(d), 'the Defence page'); for (const t of ['sites', 'defence']) { await ev(t => window.__iv.openOffice(t), t); await T.wait(300); await T.p.screenshot({ path:`${out}/l13_office_${t}.png` }); await ev(() => window.__iv.closeOffice()); }
   check(await office('sites', '[data-s13="lim"][data-v="1000000"]') && await l('l.lim === 1000000'), 'Sam\'s limit is set'); check(await office('sites', '[data-s13="first"][data-v="p"]') && await l('l.first === "p" && X.urgency("p") < 0'), 'pipes first'); check(!(await office('defence', '[data-s13="krane"]')), 'the joint venture cannot be ended on another day');

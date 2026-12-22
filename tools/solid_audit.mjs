@@ -10,13 +10,13 @@ import fs from 'node:fs'; import path from 'node:path';
 const [url, mode] = process.argv.slice(2);
 const LV = /^l\d+$/.test(mode || '') ? +mode.slice(1) : 2;   // the level laid out
 const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', protocolTimeout:600000, args:['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const p = await b.newPage(); await p.setViewport({ width:390, height:844, isMobile:true, hasTouch:true });
+const p = await b.newPage(); await p.setViewport({ width:390, height:844, deviceScaleFactor:.5, isMobile:true, hasTouch:true });
 await p.setRequestInterception(true);
 p.on('request', r => { const u = r.url(), pre = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
   if (u.startsWith(pre)) return r.respond({ status:200, contentType:'text/javascript', headers:{ 'access-control-allow-origin':'*' }, body:fs.readFileSync(path.join(import.meta.dirname, 'node_modules/three', u.slice(pre.length))) });
   if (u.includes('fonts.g') || u.endsWith('favicon.ico')) return r.abort(); r.continue(); });
-await p.evaluateOnNewDocument(() => { try { localStorage.clear(); } catch(e){} window.__ivLint = []; window.__ivNoBake = true; });
-await p.goto(url, { waitUntil:'domcontentloaded' }); await p.waitForFunction('window.__iv && window.__iv.owner && window.__iv.frames > 5', { timeout:300000 });
+await p.evaluateOnNewDocument(() => { try { localStorage.clear(); } catch(e){} window.__ivLint = []; window.__ivNoBake = true; window.__ivQuiet = true; });
+await p.goto(url, { waitUntil:'domcontentloaded' }); await p.waitForFunction('window.__iv && window.__iv.owner', { timeout:300000, polling:50 });
 await p.evaluate(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); await v.previewL2Layout(); v.buildKennel(); }); if (LV >= 3) await p.evaluate(async () => { const v = window.__iv; await v.loadModels(['tool_press', 'level3']); v.S.plots.north.st = 3; v.S.level = 3; v.buyField(false); v.buildLevel3(); v.finishPress(false); });
 if (LV >= 4) await p.evaluate(async () => { const v = window.__iv; v.S.plots.scrap = { st:3 }; v.openScrapyard(false); v.buyForklift && v.buyForklift(false); v.S.levelUp = true; await v.startLevel(4); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.startSaw2Build(false); v.finishSaw2(false); });
 if (LV >= 5) await p.evaluate(async () => { const v = window.__iv; v.S.plots.road = { st:3 }; v.finishPlot('road', false); v.S.levelUp = true; await v.startLevel(5); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.S.plots.shop = { st:3 }; v.finishPlot('shop', false); v.startMill2Build(false); v.finishMill2(false); });
@@ -28,6 +28,7 @@ if (LV >= 9) await p.evaluate(async () => { const v = window.__iv; v.S.levelUp =
 if (LV >= 10) await p.evaluate(async () => { const v = window.__iv; v.S.levelUp = true; await v.startLevel(10); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.S.l10.raise = 1; v.S.l10.towers = 4; for (let i = 0; i < 4; i++) if (!v.M.flood10[i]) v.putTower(i); v.S.l10.terms = 2; v.signRosa(); v.applyRestore('ncanteen', false); for (const k of ['saw', 'saw2', 'pipe', 'mill2', 'tool']) { v.S.l6.tier[k] = 3; v.t3Cabinet(k); } });
 if (LV >= 11) await p.evaluate(async () => { const v = window.__iv; v.S.levelUp = true; await v.startLevel(11); v.closeOffice(); while (v.cardOpen) v.nextCard(); for (const k of ['lathep', 'calkit', 'gradea', 'rigspeed']) v.S.up[k] = 3; v.applyRestore('gallery', false); });
 if (LV >= 12) await p.evaluate(async () => { const v = window.__iv; v.S.levelUp = true; await v.startLevel(12); v.closeOffice(); while (v.cardOpen) v.nextCard(); for (const k of ['packspeed', 'boxcrane', 'dradio']) v.S.up[k] = 3; v.applyRestore('tflood', false); v.S.l12.sub = 2; v.showSub(1); v.applyUpgradeVisuals(); });
+if (LV >= 13) await p.evaluate(async () => { const v = window.__iv; v.S.levelUp = true; await v.startLevel(13); v.closeOffice(); while (v.cardOpen) v.nextCard(); v.S.l13.open = 1; for (const k of ['eline', 'shuttle', 'store13', 'track13']) v.S.up[k] = 3; v.applyRestore('sandstore', false); v.applyUpgradeVisuals(); for (let i = 0; i < 40; i++) v.step(.05); });   // Level 13: the bridge open, the shuttle's stand and racks at plant 1
 // v2.0: every new purchase placed, so the checker sees its posts and cases
 if (process.env.GEN2) await p.evaluate(async () => { const v = window.__iv, S = v.S; if (v.hdOn()) await v.loadModels(['generator_mk2_hd']); S.up.gen2 = 7; S.up.gen3 = 5; S.up.fuel = 3; v.applyUpgradeVisuals(); });
 await p.evaluate(() => { const v = window.__iv; for (const id of ['counter', 'urn', 'awning', 'bell', 'window', 'lamps', ...(v.S.level >= 4 ? ['canopy'] : [])]) v.applyRestore(id, false); });
