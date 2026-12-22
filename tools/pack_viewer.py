@@ -3,7 +3,7 @@ cannot serve .glb files directly. The viewer decodes them back to the exact
 bytes, so the sizes it shows are the real file sizes."""
 import base64, json, os, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-names = ["saw_bench", "saw_bench_hd", "pipe_machine", "pipe_machine_hd", "tool_press", "tool_press_hd", "generator", "generator_hd", "generator_mk2_hd", "workshop_hd", "warehouse_hd", "canopy_hd", "wc_hd", "office_hd", "melt_shop_hd", "assembly_hd", "cabin9_hd", "truck", "props", "env", "site", "yard", "facilities", "level2", "level3", "level4", "level5", "level9", "night_hd", "worker", "owner", "worker_hd", "owner_hd"]
+names = ["saw_bench", "saw_bench_hd", "pipe_machine", "pipe_machine_hd", "tool_press", "tool_press_hd", "generator", "generator_hd", "generator_mk2_hd", "workshop_hd", "warehouse_hd", "canopy_hd", "wc_hd", "office_hd", "melt_shop_hd", "assembly_hd", "cabin9_hd", "truck", "props", "env", "site", "yard", "facilities", "level2", "level3", "level4", "level5", "level9", "night_hd", "lab_hd", "worker", "owner", "worker_hd", "owner_hd"]
 data = {n: base64.b64encode(open(os.path.join(root, "models", n + ".glb"), "rb").read()).decode() for n in names}
 for out in (os.path.join(root, "viewer", "models.js"), os.path.join(root, "game", "models.js")):
     open(out, "w").write("window.IV_MODELS=" + json.dumps(data) + ";\n")
