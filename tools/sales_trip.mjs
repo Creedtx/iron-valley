@@ -57,7 +57,9 @@ check(await until(() => window.__iv.cardOpen && /Take an order now/.test(documen
 await wait(500); await p.screenshot({ path:path.join(out, 's3_visit.png') });
 await ev(() => document.querySelector('#storyBody [data-pick="now"]').click());
 check(await ev(() => window.__iv.S.book.length === 1 && window.__iv.S.book[0].place === 'grocer'), 'an order is agreed with the grocer');
-check(await until(() => window.__iv.S.walk.served >= 1 || !window.__iv.walker, 120), 'Gus serves the gate customer');
+// counted in the game's own seconds: on a busy machine two minutes of real time are a few seconds of play
+const served = await ev(() => { const v = window.__iv; v.hold = true; let t = 0; while (t < 150 && !(v.S.walk.served >= 1 || !v.walker)) { v.step(.05); t += .05; if (v.cardOpen) break; } v.hold = false; return { t:Math.round(t), served:v.S.walk.served, card:v.cardOpen, w:v.walker && [v.walker.def.want, v.walker.n, v.walker.got, v.walker.state], pallet:v.S.pallet }; });
+check(served.served >= 1, `Gus serves the gate customer (${JSON.stringify(served)})`);
 console.log('served by Gus', await ev(() => window.__iv.S.walk.served));
 // 4. home: the car comes back by the lorry gateway and reverses into its space
 check(await until(() => window.__iv.trip && window.__iv.trip.phase === 'park', 400), 'the car comes back in at the lorry gateway');
