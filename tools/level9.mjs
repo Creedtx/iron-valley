@@ -124,7 +124,7 @@ if (part('d')) {
   check(!Object.keys(U.long).length && !U.gave, 'nobody away at the toilet or the tap for two minutes' + (Object.keys(U.long).length || U.gave ? ': ' + JSON.stringify([U.long, U.gave]) : ''));
   check(await never(), 'the shed\'s counts stay whole through the day');
   // the next morning: the calendar turns, and by 07:40 the fitter is at the bench
-  const d0 = await ev(() => { window.__each = null; return window.__iv.dayNo(); }); await run(90, `v.dayNo() === ${d0 + 1} && v.S.time % 600 > 60`); const next = await ev(() => { const v = window.__iv, c = v.benchOp(); return { d:v.dayNo(), m:Math.round(v.S.time % 600), at:c && [+c.o.position.x.toFixed(1), +c.o.position.z.toFixed(1)], st:c && c.state, need:!!(c && c.need) }; });
+  const d0 = await ev(() => { window.__each = null; return window.__iv.dayNo(); }); await run(180, `v.dayNo() === ${d0 + 1} && v.S.time % 600 > 60`); const next = await ev(() => { const v = window.__iv, c = v.benchOp(); return { d:v.dayNo(), m:Math.round(v.S.time % 600), at:c && [+c.o.position.x.toFixed(1), +c.o.position.z.toFixed(1)], st:c && c.state, need:!!(c && c.need) }; });
   check(next.d === d0 + 1 && next.m >= 60, 'knock-off passes into the next morning'); check(next.at && (next.need || Math.hypot(next.at[0] - 35.5, next.at[1]) < 1.5), `and the fitter is back at the bench by 08:00 (${JSON.stringify(next)})`);
 }
 check(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));

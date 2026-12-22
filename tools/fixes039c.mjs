@@ -36,9 +36,9 @@ check(!abel.none && abel.atFence < .3, 'he comes over to the fence when the owne
 check(!abel.none && !abel.visibleAfterWhistle, 'he goes home after the whistle');
 // 3. briefing: with the warehouse making to stock (and full), a new order is not started before the operator is told
 const brief = await ev(() => { const v = window.__iv, S = v.S; v.hold = true; while (S.day && S.day.closing) { if (v.cardOpen) v.nextCard(); v.step(.1); } for (let i = 0; i < 50; i++) v.step(.1);
-  v.startMillBuild(false); v.finishMill(false); S.pshipped = 999; v.startWhBuild(false); v.finishWh(false); S.wh.make = true; S.wh.c = v.whCapC(); v.syncWh && v.syncWh(); S.pallet = 0; v.syncPallet();
+  v.startMillBuild(false); v.finishMill(false); S.pshipped = 999; v.startWhBuild(false); v.finishWh(false); S.wh.make = true; S.wh.c = v.whCapC(); v.syncWh && v.syncWh(); S.pallet = 0; v.syncPallet(); if (v.walker) v.walkerGone();   // a customer at the gate wants two crates of their own, and the saw rightly cuts them
   S.order = null; S.call = { client:'Valley Grocers', qty:20, pq:0, tq:0, pay:900, deadline:400 }; v.acceptCall(); v.closeOffice(); let ranBefore = 0;
-  for (let i = 0; i < 200; i++) { if (v.cardOpen) v.nextCard(); v.step(.1); if (v.sawOnNow()) ranBefore++; }
+  for (let i = 0; i < 200; i++) { if (v.cardOpen) v.nextCard(); if (v.walker) v.walkerGone(); v.step(.1); if (v.sawOnNow()) ranBefore++; }
   const stockBefore = v.stockLeftC(), g = v.gusChar(), gusOn = !!g, briefedBefore = S.order.briefed; if (gusOn) { v.owner.o.position.set(g.o.position.x + .3, 0, g.o.position.z + 1.2); v.owner.autoPath = null; v.owner.stepTo = null; for (let i = 0; i < 10; i++) v.step(.1); } const toldByWalk = gusOn && S.order.briefed; v.briefOrder(null); let ranAfter = 0; for (let i = 0; i < 300; i++) { if (v.cardOpen) v.nextCard(); v.step(.1); if (v.sawOnNow()) ranAfter++; }
   v.hold = false; return { ranBefore, ranAfter, stockBefore, gusOn, briefedBefore, toldByWalk, briefed:S.order && S.order.briefed }; });
 console.log('  brief', JSON.stringify(brief));
