@@ -1,0 +1,33 @@
+// The base for the Act III plans (Levels 9-12): the real works at the end of Level 8 with everything bought (the offices,
+// the dairy plot, the lit melt shop, the beam store), rendered straight down to scale (orthographic), and its collision
+// boxes, way points, forklift lanes and trees written out so a plan is measured against the yard as built.
+//   node tools/plan_base.mjs <url> <outDir> [x0 z0 x1 z1] [pxPerMetre] [store A|B|C]
+import puppeteer from 'puppeteer-core'; import fs from 'node:fs'; import path from 'node:path';
+const [url, out, X0 = '-50', Z0 = '-40', X1 = '62', Z1 = '40', PPM = '16', STORE = 'B'] = process.argv.slice(2); fs.mkdirSync(out, { recursive:true });
+const R = [+X0, +Z0, +X1, +Z1], W = Math.round((R[2] - R[0]) * +PPM), H = Math.round((R[3] - R[1]) * +PPM);
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', protocolTimeout:900000, args:['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage(); await p.setViewport({ width:900, height:900, deviceScaleFactor:1 }); await p.setRequestInterception(true);
+p.on('request', r => { const u = r.url(), pre = 'https://cdn.jsdelivr.net/npm/three@0.170.0/'; if (u.startsWith(pre)) return r.respond({ status:200, contentType:'text/javascript', headers:{ 'access-control-allow-origin':'*' }, body:fs.readFileSync(path.join(import.meta.dirname, 'node_modules/three', u.slice(pre.length))) }); if (u.includes('fonts.g') || u.endsWith('favicon.ico')) return r.abort(); r.continue(); });
+p.on('pageerror', e => console.log('ERR', e.message));
+await p.evaluateOnNewDocument(() => { try { localStorage.clear(); } catch(e){} });
+await p.goto(url, { waitUntil:'domcontentloaded' }); await p.waitForFunction('window.__iv && window.__iv.owner && window.__iv.frames > 20', { timeout:300000 });
+await p.evaluate(async store => { const v = window.__iv, S = v.S, post = () => { v.closeOffice(); for (const st of S.staff) st.posted = true; }, cards = () => { while (v.cardOpen) v.nextCard(); }; cards();
+  S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; S.cash = 3e6; S.rep = 78; S.orderSeq = 8; S.delivered = 8; S.sales.told = true; v.evNext = 1e9; v.setWx('clear');
+  v.applyRestore('yard', false); v.hire('operator'); v.hire('loader'); post(); S.levelUp = true; await v.startLevel(2); v.startMillBuild(false); v.finishMill(false); v.startWhBuild(false); v.finishWh(false); v.hire('operator'); v.hire('loader'); v.hire('helper'); post(); v.applyRestore('hatch', false);
+  S.plots.north = { st:3 }; v.buyField(false); S.levelUp = true; await v.startLevel(3); cards(); v.startPressBuild(false); v.finishPress(false); v.hire('operator'); v.hire('mechanic'); v.hire('helper'); post();
+  S.plots.scrap = { st:3 }; v.openScrapyard(false); v.buyForklift && v.buyForklift(false); S.levelUp = true; await v.startLevel(4); cards(); v.startSaw2Build(false); v.finishSaw2(false); v.hire('operator'); v.hire('loader'); post(); S.plots.road = { st:3 }; v.finishPlot('road', false);
+  S.levelUp = true; await v.startLevel(5); cards(); S.plots.shop = { st:3 }; v.finishPlot('shop', false); v.startMill2Build(false); v.finishMill2(false); v.hire('operator'); v.hire('loader'); v.hire('mechanic'); post(); S.gus.retired = true; S.perks.freeClerk = true; S.shipped = 1990;
+  v.openOfficePlot(false); v.startOfficeBuild(false); S.levelUp = true; await v.startLevel(6); cards(); v.openOffices && v.openOffices(false); v.hire('clerk'); v.hire('forklift'); post(); for (const k of ['saw', 'pipe', 'tool']) v.finishRefit(k, false); for (const id of ['canteen', 'conductor', 'changeover']) v.applyRestore(id, false);
+  S.levelUp = true; await v.startLevel(7); cards(); v.applyRestore('clock', false); v.buildDockLamps(); S.levelUp = true; await v.startLevel(8); cards();
+  S.l8.scrap = 30; S.l8.ore = 30; v.applyRestore('hd', true); v.applyRestore('furnace', true); v.hire('operator'); v.hire('operator'); v.hire('foreman'); v.hire('forklift'); post(); S.l8.zonesShown = true; v.chooseStore(store); v.applyRestore('bus', false); for (const id of ['counter', 'urn', 'awning', 'bell', 'window', 'lamps', 'canopy']) v.applyRestore(id, false);
+  if (S.l8.krane) S.l8.krane.st = 3; S.l8.plot = true; cards(); v.setWx('clear'); v.hold = true; for (let i = 0; i < 200 || (i < 4000 && !v.M.store8); i++) { cards(); v.step(.05); } if (!v.M.store8) throw new Error('the beam store was not finished'); v.rebuildNav(); }, STORE);
+const data = await p.evaluate(() => { const v = window.__iv, N = v.navGraph(), r = q => +q.toFixed(2);
+  return { col:[...v.COL.entries()].map(([k, b]) => [String(k), b.map(r)]), nav:N.map(q => [r(q.x), r(q.z)]), lane:v.LANE4, spots:Object.fromEntries(Object.entries(v.P).filter(([, q]) => Array.isArray(q) && typeof q[0] === 'number').map(([k, q]) => [k, q.slice(0, 2)])),
+    trees:(v.M.trees || []).filter(t => t.visible).map(t => [r(t.position.x), r(t.position.z)]), site:v.siteBounds(), pads:v.PADS.map(q => [q.id, q.lv, q.at]), level:v.S.level, ofBox:v.OF_BOX, plotNames:Object.keys(v.S.plots), fork8:v.fork8Route ? null : null, navout:v.NAVOUT }; });
+fs.writeFileSync(path.join(out, 'base.json'), JSON.stringify(data));
+const png = await p.evaluate(([R, W, H]) => { const v = window.__iv, T = v.THREE; v.paused = true; for (const c of [...v.staffObj.values(), v.owner]) if (c.o) c.o.visible = false;
+  const cam = new T.OrthographicCamera(-(R[2] - R[0]) / 2, (R[2] - R[0]) / 2, (R[3] - R[1]) / 2, -(R[3] - R[1]) / 2, 1, 300); cam.position.set((R[0] + R[2]) / 2, 120, (R[1] + R[3]) / 2); cam.up.set(0, 0, -1); cam.lookAt((R[0] + R[2]) / 2, 0, (R[1] + R[3]) / 2); cam.updateMatrixWorld(true);
+  const rt = new T.WebGLRenderTarget(W, H, { samples:4 }); rt.texture.colorSpace = T.SRGBColorSpace; const fog = v.scene.fog; v.scene.fog = null; const lights = []; v.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) { lights.push([o, o.castShadow]); o.castShadow = false; } });
+  const r = v.renderer, sz = r.getSize(new T.Vector2()), pr = r.getPixelRatio(); r.setPixelRatio(1); r.setSize(W, H, false); r.setRenderTarget(null); r.render(v.scene, cam); const u = r.domElement.toDataURL('image/png'); r.setPixelRatio(pr); r.setSize(sz.x, sz.y, false); v.scene.fog = fog; for (const [o, s] of lights) o.castShadow = s; return u; }, [R, W, H]);
+fs.writeFileSync(path.join(out, 'base.png'), Buffer.from(png.split(',')[1], 'base64')); fs.writeFileSync(path.join(out, 'base_rect.json'), JSON.stringify({ R, PPM:+PPM, W, H })); console.log('base', W, H, 'col', data.col.length, 'nav', data.nav.length, 'trees', data.trees.length, 'level', data.level);
+await b.close();
