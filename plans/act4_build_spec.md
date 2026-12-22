@@ -1,6 +1,6 @@
 # Act IV build spec: Levels 13-16
 
-Status: **waiting for the owner's approval. No game code for Levels 13-16 has been written.**
+Status: **approved by the owner on 22 Dec 2026** (the eight maps, the extra land and buildings, the three timing changes, Level 15 from 14 April 1980, no offline earnings). Build 0.63 is in progress.
 
 Pictures: `act4_overview.png`, `level13_bridge.png`, `level13_plan.png`, `level14_plan.png`, `level15_plan.png`, `level15_ironhill.png`,
 `level16_airfield.png`, `level16_square.png`.
@@ -89,7 +89,7 @@ Material flow only: no walking, faults or weather. The real pacing run must stil
 ## How six places run on a phone
 
 - **One world, one coordinate system.** Plant 1, plant 2, the power station, Ironhill and the airfield stand where the overview shows them. You can walk or drive over the bridge. A Sites button takes you there at once. The town square is a scene of its own, reached by car.
-- **Only the site you stand in is drawn.** The others keep working as sums: machines, stock, crew needs and vehicles on their timetables, once a second. Shared pieces (bridge, shuttle, road traffic) belong to both sides.
+- **Only the site you stand in is drawn.** The others keep working with the very same code, only without animation, labels, effects or sounds, so a site gives the same results watched or not (changed on 22 Dec 2026 from a separate set of sums: the box grid of `game/boxes.js` made one step half as dear, so the real thing can run). Shared pieces (bridge, shuttle, road traffic) belong to both sides.
 - **Same rules, same result.** A site that is not on screen must make the same goods and money as one that is. The test runs one hour both ways and allows 3% difference; stock must match to the item.
 - **Each site loads its own models and sounds,** the first time it is needed, with the gate or the car journey covering the wait. No model over 400 KiB. No site is loaded before its level.
 - **Drawing budget.** The Bible asks for under 120 draw calls a site. Plant 1 measures 372-434 today, so it already misses. New sites are built from merged walls, instanced racks and one shared set of materials: the aim is the Bible's 120, and a test fails above 200. Bringing plant 1 down is its own job, started in 0.63.

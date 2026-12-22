@@ -3,6 +3,7 @@
 // the work, each person in their own trade. Fixed camera. Models come from the
 // Blender pipeline (models.js); cables, rings and labels are built here.
 import * as PG from './progression.js';
+import { Boxes } from './boxes.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -966,7 +967,9 @@ const findNode = (o, pre) => { let r = null; o.traverse(x => { if (!r && x.name.
 /* =====================================================================
    COLLISION + NAV
    ===================================================================== */
-const COL = new Map();
+// a vehicle and the trolley spaces are not walls: they are walked round or waited for
+const WALK_THRU = /^(truck|truck2|supply|car|vehTmp|cartBay\d|fork|tarp|palletStack)$/;
+const COL = new Boxes(k => WALK_THRU.test(k));
 let colSeq = 0;
 const addCol = (r, id) => { const k = id || 'c' + (colSeq++); COL.set(k, r); return k; };
 // raised floors a person steps up onto (the generator's plinth, mill 2's base): groundY stands them on top, not sunk in it
@@ -1233,10 +1236,12 @@ const RAD = 0.27;
 // push in the gateway (or on the road at clock-in) can never snap a worker through the fence (build 0.18e)
 function collide(p, bounds = true){
   for (let pass = 0; pass < 3; pass++) { let moved = false;   /* boxes that touch (a post at a fence end, a gate leaf): pushed out of one, never left inside the next */
-  for (const [x0, z0, x1, z1] of COL.values()) {
+  let at = COL.at(p.x, p.z);   /* build 0.63: the boxes near the point; pushed into another cell, the later ones of that one */
+  for (let i = 0; i < at.length; i++) { const { b:[x0, z0, x1, z1], s:seq } = at[i];
     const cx = clamp(p.x, x0, x1), cz = clamp(p.z, z0, z1), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
     if (d < RAD - 1e-6) { moved = true; if (d > 1e-4) { p.x = cx + dx / d * RAD; p.z = cz + dz / d * RAD; }
-      else { const o = [[p.x - x0, -1, 0], [x1 - p.x, 1, 0], [p.z - z0, 0, -1], [z1 - p.z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; p.x += o[1] * (o[0] + RAD); p.z += o[2] * (o[0] + RAD); } }
+      else { const o = [[p.x - x0, -1, 0], [x1 - p.x, 1, 0], [p.z - z0, 0, -1], [z1 - p.z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; p.x += o[1] * (o[0] + RAD); p.z += o[2] * (o[0] + RAD); }
+      const now = COL.at(p.x, p.z); if (now !== at) { at = now; i = -1; while (i + 1 < at.length && at[i + 1].s <= seq) i++; } }
   }
   if (!moved) break; }
   if (!bounds) return; if (owner && p === owner.o.position && iceRoamOn()) { iceClamp(p); return; }   /* the ice-cream van across the road (Level 4) */
@@ -3583,8 +3588,6 @@ function syncFaultRings(){
 /* =====================================================================
    STAFF AI
    ===================================================================== */
-// a wall, fence or building at this point (vehicles and the trolley spaces are not walls: they are walked round or waited for)
-const WALK_THRU = /^(truck|truck2|supply|car|vehTmp|cartBay\d|fork|tarp|palletStack)$/;
 // tests only (window.__iv.trace = []): every move that puts somebody inside a wall, or across one, with the code that made it
 let TRACE = null;
 function traceMove(c, site, x0, z0){ if (!TRACE) return; const p = c.o.position, k = wallAt(p.x, p.z); if (wallAt(x0, z0)) return;
@@ -3608,9 +3611,9 @@ function forkLanes(){ if (S.level < 4 || !forkOwned() || !LDOCK.deck) return [];
   if (S.level >= 5 && M.dock2 && P.forkDock2) out.push([DK2[0] - 1.05, DK2[1] - 2.55, P.forkDock2[0] + .6, P.forkDock2[1] + 1.1, 'ES']);
   return out; }
 function wallBetween(ax, az, bx, bz){ const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / .04)); for (let i = 1; i <= n; i++) if (wallAt(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return true; return false; }
-function wallAt(x, z){ for (const [k, b] of COL) { if (WALK_THRU.test(k)) continue; if (x > b[0] + .03 && x < b[2] - .03 && z > b[1] + .03 && z < b[3] - .03) return k; } return null; }
+function wallAt(x, z){ for (const { k, b, thru } of COL.at(x, z)) { if (thru) continue; if (x > b[0] + .03 && x < b[2] - .03 && z > b[1] + .03 && z < b[3] - .03) return k; } return null; }
 // room to stand: no box within m of the spot
-const roomAt = (x, z, m) => { for (const [k, b] of COL) if (!WALK_THRU.test(k) && x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) return false; return true; };
+const roomAt = (x, z, m) => { for (const { b, thru } of COL.at(x, z)) if (!thru && x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) return false; return true; };
 function stepOut(c){ const x = c.o.position.x, z = c.o.position.z, g = c.goal || c.path[c.path.length - 1];
   for (let r = .3; r < 1.6; r += .15) for (let a = 0; a < 16; a++) { const nx = x + Math.cos(a * Math.PI / 8) * r, nz = z + Math.sin(a * Math.PI / 8) * r; if (!roomAt(nx, nz, .2)) continue;
     const np = findPath(nx, nz, g[0], g[1]); if (!np || np.cut || !np.length || wallCrossKey(nx, nz, np[0][0], np[0][1])) continue; c.o.position.set(nx, groundY(nx, nz), nz); c.path = np; c.wd = null; c.outStep = true; /* the step's safety net lets this one move stand */ return true; }
@@ -10176,7 +10179,7 @@ function closingStep(c, dt){
 // build 0.41e: the k-th place to wait along the pavement either side of a gateway at cx, sides in turn, the first `a` out
 // and then a step apart. A place with anything solid in it (a bush on the verge, a post, a sign) is passed over for the next
 // one along: nobody waits inside a bush. The walk along the pavement to the gateway steps round whatever stands between.
-const kerbFree = (x, z, r = RAD + .03) => { for (const [k, b] of COL) { if (WALK_THRU.test(k)) continue; if (x > b[0] - r && x < b[2] + r && z > b[1] - r && z < b[3] + r) return false; } return true; };
+const kerbFree = (x, z, r = RAD + .03) => { for (const { b, thru } of COL.at(x, z)) { if (thru) continue; if (x > b[0] - r && x < b[2] + r && z > b[1] - r && z < b[3] + r) return false; } return true; };
 function kerbQueue(cx, z, k, a, step){ const s = k % 2 ? 1 : -1; let n = Math.floor(k / 2);
   for (let j = 0; j < 40; j++) { const x = cx + s * (a + j * step); if (kerbFree(x, z) && !n--) return [x, 0, z]; }
   return [cx + s * (a + Math.floor(k / 2) * step), 0, z]; }
@@ -10343,7 +10346,7 @@ const nightWatch = () => boltHere() ? 'Bolt keeps watch' : 'The gates are locked
 function boltGo(x, z){ const p = bolt.o.position; bolt.path = findPath(p.x, p.z, x, z); bolt.goal = [x, z]; }
 // one step along his path; false while still going
 // a point a dog's body fits at: clear of every collider by his radius, inside the bounds unless he is still a stray outside
-function boltFree(x, z, inside = true){ for (const [k, [x0, z0, x1, z1]] of COL) { if (k === 'truck' || k === 'supply') continue; if (x > x0 - RAD && x < x1 + RAD && z > z0 - RAD && z < z1 + RAD) return false; }
+function boltFree(x, z, inside = true){ for (const { k, b:[x0, z0, x1, z1] } of COL.at(x, z)) { if (k === 'truck' || k === 'supply') continue; if (x > x0 - RAD && x < x1 + RAD && z > z0 - RAD && z < z1 + RAD) return false; }
   if (inside) { const b = siteBounds(); if (x < b[0] || x > b[1] || z < b[2] || z > b[3]) return false;
     if (z > 13.75 && !(M.cornerBuilt && x > CORNER[0] && x < CORNER[2] && z > CORNER[1] + .3)) return false; }   // build 0.58: a sniff, a dodge, never out in Mill Road or on its far verge (only Ada's old plot, once it is ours)
   return true; }

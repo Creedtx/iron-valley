@@ -1,0 +1,20 @@
+// The solid boxes of a site: name -> [x0, z0, x1, z1]. It is a Map like any other, with a grid over it, so "what is solid
+// here?" looks at the few boxes near the point and not at all of them. Before build 0.63 every such question went through
+// the whole table: at Level 12 (448 boxes) that was half the time of every step of the game.
+// A cell lists every box that reaches it or comes within NEAR of it, in the order the boxes were added (the order the Map
+// itself is read in), so the answers are the ones the whole table gives, for any question of a point and up to NEAR round it.
+const CELL = 1, NEAR = .75, cellOf = (ix, iz) => (ix + 4096) * 8192 + iz + 4096, NONE = Object.freeze([]);
+export class Boxes extends Map {
+  constructor(walkThru){ super(); this.thru = walkThru || (() => false); this.grid = new Map(); this.ent = new Map(); this.seq = 0; }
+  cells(b, fn){ const x1 = Math.floor((b[2] + NEAR) / CELL), z0 = Math.floor((b[1] - NEAR) / CELL), z1 = Math.floor((b[3] + NEAR) / CELL);
+    for (let ix = Math.floor((b[0] - NEAR) / CELL); ix <= x1; ix++) for (let iz = z0; iz <= z1; iz++) fn(cellOf(ix, iz)); }
+  unlist(e){ this.cells(e.b, c => { const l = this.grid.get(c), i = l ? l.indexOf(e) : -1; if (i >= 0) { if (l.length === 1) this.grid.delete(c); else l.splice(i, 1); } }); }
+  set(k, b){ const was = this.ent.get(k); if (was) this.unlist(was);
+    const e = { k, b:[b[0], b[1], b[2], b[3]], s:was ? was.s : ++this.seq, thru:this.thru(k) }; this.ent.set(k, e);   // a box set again keeps its place in the order, as in a Map
+    this.cells(e.b, c => { const l = this.grid.get(c); if (!l) { this.grid.set(c, [e]); return; } let i = l.length; while (i && l[i - 1].s > e.s) i--; l.splice(i, 0, e); });
+    return super.set(k, b); }
+  delete(k){ const e = this.ent.get(k); if (e) { this.unlist(e); this.ent.delete(k); } return super.delete(k); }
+  clear(){ this.grid.clear(); this.ent.clear(); super.clear(); }
+  // the boxes on or within NEAR of a point, oldest first: { k, b, s, thru }
+  at(x, z){ return this.grid.get(cellOf(Math.floor(x / CELL), Math.floor(z / CELL))) || NONE; }
+}
