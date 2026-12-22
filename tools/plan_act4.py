@@ -62,7 +62,7 @@ def check(site, lv, base):
             elif .06 < g < .54 and fam(k) != fam(k2) and k not in parks and k2 not in parks and (min(b[2], c[2]) - max(b[0], c[0]) > .3 or min(b[3], c[3]) - max(b[1], c[1]) > .3): say(f'  note: {g:.2f} m between {k} and {k2}, too narrow to walk')
         if site != 'square' and 'bridge' not in k and max(banks(b[0])[0], banks(b[2])[0]) + .2 < b[3] and min(banks(b[0])[1], banks(b[2])[1]) - .2 > b[1]: no(f'{k} stands in the river')
     P = paths(site, lv); ring = S.get('ring'); ring = ring if ring and on(ring, lv) else None; box = [min(f['box'][0] for f in S['fences']) - 3, min(f['box'][1] for f in S['fences']) - 3, max(f['box'][2] for f in S['fences']) + 3, max(f['box'][3] for f in S['fences']) + 3] if S['fences'] else [0, 0, 64, 50]
-    if site == 'west': box = [-60, -20, 30, 38]
+    if site == 'west': box = [-60, -20, 30, 39]
     G = Grid(box); spots = [q for q in S['spots'] if on(q, lv)]
     for l, pts, tight in P:   # 1, 2, 5: the ground each vehicle sweeps
         v = VEH[l['veh']]
@@ -211,6 +211,7 @@ FAULTS = [
     ('a machine too near another', 'zone', 'F', lambda: Q('plant2', 'solids', 'beams at the track shop').update(box=[-39.3, 115.2, -35.5, 116.0]), 'work side blocked|narrow gap'),
     ('the windsock put on the taxiway', 'airfield', 16, lambda: Q('airfield', 'solids', 'windsock').update(box=[196, 26, 197, 27]), 'm from windsock'),
     ('a hut on the proving course', 'ironhill', 15, lambda: Q('ironhill', 'solids', 'test hut').update(box=[-30, -48, -26, -45]), 'm from the'),
+    ('a shed on the path along the river bank', 'west', 14, lambda: SITES['west']['solids'].append(dict(id='river shed', lv=14, box=[-30, 32.6, -27, 35], k='hut')), 'Tarns home along the river bank: only'),
     ("the beam truck's gate left shut", 'west', 13, lambda: SITES['west']['fences'][0].update(gates=[]), 'only')]
 def prove(i, base):
     import copy; keep = copy.deepcopy(SITES); name, site, lv, f, want = FAULTS[i]; f(); got = [fuzz('plant2', lv, 16, 1)['drawn']] if site == 'zone' else check(site, lv, base)[1]; SITES.clear(); SITES.update(keep); return name, next((t for t in got if any(w in t for w in want.split('|'))), None), got[:2]
@@ -223,7 +224,7 @@ if __name__ == '__main__':
         print(f"\n{sum(1 for r in R if r[1])} of {len(R)} faults caught"); sys.exit(0 if all(r[1] for r in R) else 1)
     for lv in (13, 14, 15, 16):
         for k, S in SITES.items():
-            if S['lv'] <= lv and (not only or only == k) and (not olv or int(olv) == lv) and k != 'square' and not (k == 'west' and lv > 13): jobs.append(('check', k, lv, base))
+            if S['lv'] <= lv and (not only or only == k) and (not olv or int(olv) == lv) and k != 'square' and not (k == 'west' and lv > 14): jobs.append(('check', k, lv, base))
     if not olv: jobs += [('fuzz', k, z['id'], 16) for k, S in SITES.items() for z in S.get('zones', []) if not only or only == k]
     if not only:   # the sites against one another
         B = {k: S['fences'][0]['box'] for k, S in SITES.items() if S['fences'] and not S.get('own')}

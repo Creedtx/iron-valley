@@ -8,7 +8,7 @@ each with the Level 1-8 bug that taught it and the check that proves it) and **R
 (eight, in order). A bug that comes back twice becomes a new row there.
 
 **Act III (Levels 9-12): the owner approved the four maps, the extra Level 11 land and the bookable inspections on
-22 Dec 2026. Act III is complete: Levels 9 (build 0.59), 10 (0.60), 11 (0.61) and 12 (0.62) are built. Next is Act IV, Levels 13 to 16: maps first, for the user to approve.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
+22 Dec 2026. Act III is complete: Levels 9 (build 0.59), 10 (0.60), 11 (0.61) and 12 (0.62) are built. Next is Act IV, Levels 13 to 16: the maps and `plans/act4_build_spec.md` are ready and WAIT FOR THE OWNER'S APPROVAL; build nothing before it. Checks: `tools/plan_act4.py` (also `--prove`), `tools/plan_act4_sums.py`; redraw with `tools/plan_act4_draw.py`.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
 beam store zones (A, B, C) and redraw with `tools/plan_act3_draw.py`.
 
 ## First job in the new session
