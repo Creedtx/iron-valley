@@ -7,7 +7,7 @@
 //   the upgrades, the accounts, Krane. Parts do not depend on each other.
 //   IV_SAVE12=<file> starts from a saved finished Level 12 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
-const [url, out, PARTS = 'abcdefghij'] = process.argv.slice(2), part = k => PARTS.includes(k);
+const [url, out, PARTS = 'abcdefghijkl'] = process.argv.slice(2), part = k => PARTS.includes(k);
 const T = await openWorks(url, out, process.env.IV_SAVE12, { fast:true }), { ev, check, run, dump, load, reload, startAt, day, card, press, office, shot, cardLike } = T;
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 6e7); S.faults.length = 0; for (const k in S.cond) S.cond[k] = 100; S.blade = null; }); await startAt(13); const base = await dump();
 const at = (x, z) => ev(([x, z]) => { const o = window.__iv.owner; o.o.position.set(x, 0, z); o.stepTo = null; o.autoPath = null; }, [x, z]), l = f => ev(f => new Function('l', 'v', 'X', 'return ' + f)(window.__iv.S.l13, window.__iv, window.__iv.L13), f);
@@ -95,6 +95,12 @@ if (part('k')) {   // the whole chain with no help from the test: the shelves em
   check(await ev(() => ![...window.__iv.staffObj.values()].some(c => c.state === 'waiting' && c.task && !['helperWait', 'idle'].includes(c.task) && (c.waitT || 0) > 5)), 'no hand stands there with a job in mind');
 }
 
+if (part('l')) {   // a night: what the night shift makes over the warehouse's room goes to plant 2's shelves before the trade; and steel is shared by need
+  await plant(1, 590, 'l.sh.runs = 5; Object.assign(l.rk, { v:0, g:0, p:2 }); l.ln.g = l.ln.v = 0;'); const n0 = await l('v.dayNo()');
+  for (let i = 0; i < 9 && !(await l(`v.dayNo() > ${n0} && !(v.S.day && v.S.day.closing)`)); i++) { await ev(() => { const v = window.__iv, B = document.getElementById('storyBody'), b = B && (B.querySelector('[data-n10=home]') || B.querySelector('[data-next]')); if (v.cardOpen && b) b.click(); else if (v.cardOpen) v.nextCard(); }); await run(20, `(d => d.n > ${n0} && !d.closing)(S.day)`); }
+  const rk = JSON.parse(await l('JSON.stringify(l.rk)')), b = JSON.parse(await l('JSON.stringify(v.S.day.book[0].night || {})')); check(rk.g >= 20 && rk.v >= 8, `plant 2 opens with the night's goods on its shelves: ${JSON.stringify(rk)}`); check(b.over > 0 && b.kept + b.sent + b.over === b.units, `the day book adds up: ${b.units} made, ${b.kept} kept, ${b.over} over the river, ${b.sent} to the trade`); check(await l('l.rk.g <= X.RK().g && l.rk.v <= X.RK().v && l.rk.p <= X.RK().p'), 'no shelf holds more than it can');
+  await plant(3, 60, 'l.ao = 10; l.pr.f = 0; Object.assign(l.rk, { b:0 });'); check(await l('X.reserve("b") > 0'), 'plant 1 keeps steel back for a press with none'); await set('l.rk.b = 24;'); check(await l('X.reserve("b") === 0'), 'and stops when plant 2 has enough');
+}
 if (part('j')) {
   await plant(3, 60, 'l.cl.st = 2; X.sign(10); l.krane = "on"; l.cond = { ln:80, ts:80, pr:80, hl:80 };'); const s = await office('sites'); check(/SHUTTLE LORRY/i.test(s) && /SAM'S LIMIT/i.test(s) && /PLANT 2 TODAY/i.test(s), 'the Sites page'); const d = await office('defence'); check(/CLEARED/.test(d) && /CONTRACT 1/i.test(d), 'the Defence page'); for (const t of ['sites', 'defence']) { await ev(t => window.__iv.openOffice(t), t); await T.wait(300); await T.p.screenshot({ path:`${out}/l13_office_${t}.png` }); await ev(() => window.__iv.closeOffice()); }
   check(await office('sites', '[data-s13="lim"][data-v="1000000"]') && await l('l.lim === 1000000'), 'Sam\'s limit is set'); check(await office('sites', '[data-s13="first"][data-v="p"]') && await l('l.first === "p" && X.urgency("p") < 0'), 'pipes first'); check(!(await office('defence', '[data-s13="krane"]')), 'the joint venture cannot be ended on another day');

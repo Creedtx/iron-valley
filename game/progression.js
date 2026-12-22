@@ -120,7 +120,7 @@ export const UPGRADES = [
   { id:'docklamps',lv:7, group:'Site', kind:'speed',     name:'Loading lamps', per:'lamps on both docks: the lorries back in on time through the fog; steps II and III: loaders 5% and 10% faster at the docks in fog and at dusk', cost:[12000, 24000, 48000], growth:1.9, icon:'bulb', tiers:[[7, 3]] },
   { id:'reach',   lv:7, group:'Crew',  kind:'zone',      name:'Zone reach', per:'each supervisor\'s ring 1.5 m, 2.5 m, then 3.5 m wider', cost:[12000, 24000, 48000], growth:1.9, icon:'people', tiers:[[7, 3]] },
   // level 8 (Bible v2.0 18.3): furnace heat, a bigger raw store, the siding extension (the fixed-price supply is Dolores's contract)
-  { id:'heat',    lv:8, group:'Machines', kind:'speed', name:'Furnace heat', per:'beams 20% faster a step', cost:[30000, 60000, 120000], growth:1.9, icon:'gear', tiers:[[8, 3]] },
+  { id:'heat',    lv:8, group:'Machines', kind:'speed', name:'Furnace heat', per:'beams 20% faster a step', cost:[30000, 60000, 120000], growth:1.9, icon:'gear', tiers:[[8, 3], [13, 2]] },
   { id:'rawstore',lv:8, group:'Site', kind:'capacity', name:'Bigger raw store', per:'each bay holds 20 t more a step', cost:[30000, 60000, 120000], growth:1.9, icon:'boxes', tiers:[[8, 3]] },
   { id:'sidingx', lv:8, group:'Site', kind:'capacity', name:'Siding extension', per:'one more wagon on every train a step (5, 6, then 7)', cost:[30000, 60000, 120000], growth:1.9, icon:'truck', tiers:[[8, 3]] },
   { id:'fixedprice', lv:8, group:'Site', kind:'bill', name:'Fixed-price supply', per:'Dolores\'s contract deepened: $4 a tonne less a step, and timber and steel 5% cheaper a step', cost:[30000, 60000, 120000], growth:1.9, icon:'coins', tiers:[[8, 3]], need:'contract' },
