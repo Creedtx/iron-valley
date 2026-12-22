@@ -9010,7 +9010,7 @@ function site13(){
     millTraffic:() => [M.truck, M.flat, M.truck2, crane && crane.g, trip ? M.car : null].filter(o => o && o.visible && o.position), plantPeople:() => [...staffObj.values()],
     partsStand:() => ({ spot:S11.stand, at:S11.standM, n:a => S.l11.sa + (a ? 0 : S.l11.sb), take:(n, a) => { const L = S.l11, x = Math.min(n, L.sa), y = a ? 0 : Math.min(n - x, L.sb); L.sa -= x; L.sb -= y; syncParts11(); return [x, y]; }, give:(x, y) => { S.l11.sa += x; S.l11.sb += y; syncParts11(); } }),
     openWest:() => west13() };
-  const K = makeKit(G), V = makeValley(G, K); L13 = makeLevel13(G, K, V); L13.G = G; L13.spot = { v:[-35.8, 9.6], p:[-32.3, 9.6] }; L13.lorryNear = () => L13.shAt === 1;
+  const K = makeKit(G), V = makeValley(G, K); L13 = makeLevel13(G, K, V); L13.G = G; L13.spot = { v:[-35.8, 9.6], p:[-32.3, 9.6] }; L13.lorryNear = () => L13.shAt === 1 || L13.homeward();
   C13 = makeCards13(G, L13, { who:who11, ok:next12, next:() => nextCard(), icon, bar:v => `<span class="mini"><i style="width:${clamp(v, 0, 100)}%"></i></span>`, close:closeOffice, render:() => renderOffice() });
 }
 // vertices as plain floats in world space: the models' are packed, and merging wants them all alike
