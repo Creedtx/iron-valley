@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (21 Dec 2026, build 0.58: the 13-bug sweep, the Mill Road offices, the walk-in melt shop)
+# Handover: where Iron Valley stands (22 Dec 2026, build 0.59: Level 9, the Assembly Plant)
 
 Read this first when continuing in a new session.
 
@@ -40,6 +40,28 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.59: Level 9, the Assembly Plant (test: `node tools/level9.mjs <url> [outDir] [parts a,b,c,d]`; pacing `tools/sim.mjs <url> <outDir> 9 9`)
+Monday 8 to Friday 12 September 1975, $3.5M, 50 minutes. Spec `plans/act3_build_spec.md`, map `plans/act3_layout.json`.
+- **The plot:** the old dairy field east of the works, through a new gate in the east fence. The assembly shed
+  (`blender/assets/assembly_hd.py`), Mess No. 2 (`cabin9_hd.py`), a second WC block and a tin roof on the coil bay
+  (`level9.py`). The roofs lift when the owner is inside, and at dinner Mess No. 2's lifts from its door step.
+- **Valves:** two pipes and a tool, 15 s, at the bench (`benchOp`, `benchReason`, `RACK9`, `LEGS`). Doris Kemp walks in on
+  the Monday. Parts go by hand in the shed until the three conveyors are laid (`conv1..3`), then on the rollers.
+- **Charter:** $3.5M, 250 valves shipped, 3 conveyors, insurance (Mr. Quill), the storm repaired, a full day with the
+  bench never starved, reputation 78%. Thursday's storm shuts the coil bay until Big Tom has mended it.
+- **Steel:** heavy coils from Level 9 (`coilP()` 8 pipes, `coilT()` 12 tools; before that 4 and 6), lots of 4, 8 and 12,
+  a bay of 15, three coils to a trolley (`CART_COILS`). Loaders fill the shed's racks before the lorries while a rack is
+  under half (`shedTopUp`); the second mill leaves a short coil for the first (`mill2Waits`, 40 s at most).
+- **Older faults Level 9 brought out, all fixed here:**
+  - The queue at the yard WC could jam for good. The beam truck counted people *behind the alley fence* as in its way,
+    stopped, and asked them aside again and again. A vehicle now stops only for people on its own side of a wall
+    (`wallCrossKey` in `updateFork8` and `forkYield`); after three asks running he goes on his way (`askFree`); the lane by
+    the WC is one person wide, so the next man lets the last one out (`wcLaneBusy`); no leg of an errand lasts past 90 s.
+  - A worker loaded from a save could stand inside a rail for good: starting places are counted per role (`homeOf`), and
+    whoever is inside something solid is put on clear ground with a way on (`roomAt`, `stepOut`, `c.outStep`).
+  - A booked order never started if the player kept taking board cards (`promised`).
+  - The new plot's front corner was open on the plan, and the crew cut in past the transformer: fenced across.
 
 ## Build 0.58: the 13-bug sweep, the Mill Road offices, the walk-in melt shop (tests: `node tools/fixes067.mjs`, `fixes068.mjs`, `fixes069.mjs` `<url> [outDir]`)
 The user sent screenshots and videos with thirteen bugs ("fix all issues systematically and comprehensively"); options

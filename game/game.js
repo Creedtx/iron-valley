@@ -7563,6 +7563,9 @@ const shedWay = k => { let n = 0; for (const o of carriers()) if (o.dest === 'sh
 const shedWant = k => M.l9Built ? Math.max(0, RACK9[k].cap() - S.l9[RACK9[k].key] - shedWay(k)) : 0;
 const palletRoom = () => valveCap() - S.l9.pal - S.l9.belt[2] - S.l9.out;
 const shedLow = k => palletRoom() > 0 && S.l9[RACK9[k].key] + shedWay(k) < RACK9[k].low;
+// the loaders do not wait for it to run low: under half full, the shed's rack comes before the lorries (a rack let down to 8 pipes was 40 s
+// of work, and a 70-pipe order had by then taken every pipe on the works)
+const shedTopUp = k => palletRoom() > 0 && S.l9[RACK9[k].key] + shedWay(k) < RACK9[k].cap() / 2;
 // what the pipe mills and the tool press still have to make for the shed, beyond what the orders need
 function benchLeft(k){ if (!M.l9Built) return 0; const free = k === 'p' ? S.pipes + S.wh.p + countPipes() - briefedNeed(needPipes) : S.tools + S.wh.t + countTools() - briefedNeed(needTools); return Math.max(0, shedWant(k) + RACK9[k].batch - Math.max(0, free)); }
 // where the next load comes from: [place, how many may go]. Low on the shed's rack, any stock may; else only what no order wants
@@ -7575,19 +7578,19 @@ const supplyHands = c => { const a = []; for (const o of staffObj.values()) { if
 function supplyTask(hands, low){
   if (!M.l9Built || closingTime()) return null;
   for (const k of ['p', 't'].sort((a, b) => S.l9[RACK9[a].key] / RACK9[a].cap() - S.l9[RACK9[b].key] / RACK9[b].cap())) {
-    if (hands.includes(k)) continue; const is = shedLow(k); if (low && !is) continue;
+    if (hands.includes(k)) continue; const is = shedTopUp(k); if (low && !is) continue;
     const n = Math.min(shedWant(k), supSrc(k, is)[1]); if (n < (is ? 1 : RACK9[k].batch)) continue; return k === 'p' ? 'supP' : 'supT'; }
   return null;
 }
 const shSpot = (c, k) => (c.cart ? S9[k].cart : S9[k].spot);
-function startSupply(c, k){ const from = supSrc(k, shedLow(k))[0], s = from === 'wh' ? (k === 'p' ? P.whSpotP : P.whSpotT) : (k === 'p' ? P.prackSpot : P.trackSpot); c.supK = k; c.supFrom = from; goTo(c, s[0], s[1] + (c.cart && from === 'rack' ? (k === 'p' ? .4 : .3) : 0)); c.state = 'supGo'; }
+function startSupply(c, k){ const from = supSrc(k, shedTopUp(k))[0], s = from === 'wh' ? (k === 'p' ? P.whSpotP : P.whSpotT) : (k === 'p' ? P.prackSpot : P.trackSpot); c.supK = k; c.supFrom = from; goTo(c, s[0], s[1] + (c.cart && from === 'rack' ? (k === 'p' ? .4 : .3) : 0)); c.state = 'supGo'; }
 // everything the loaders and the bench's helper do in the shed (updateLoader asks this first)
 function shedStep(c, dt){
   const st = c.state;
   if (/^leg/.test(st)) return legStep(c, dt);
   if (st === 'supGo') { if (walk(c, dt)) c.state = 'supTake'; return true; }
-  if (st === 'supTake') { const k = c.supK, R9 = RACK9[k], cap = c.cart ? 12 : k === 'p' ? 4 : 3, wh = c.supFrom === 'wh', low = shedLow(k) || c.supLow;
-    c.faceTo(wh ? P.wh : k === 'p' ? P.prack : P.track, dt); c.play('idle'); if (c.wait > 0) return true; if (!c.stack.length) c.supLow = shedLow(k);
+  if (st === 'supTake') { const k = c.supK, R9 = RACK9[k], cap = c.cart ? 12 : k === 'p' ? 4 : 3, wh = c.supFrom === 'wh', low = shedTopUp(k) || c.supLow;
+    c.faceTo(wh ? P.wh : k === 'p' ? P.prack : P.track, dt); c.play('idle'); if (c.wait > 0) return true; if (!c.stack.length) c.supLow = shedTopUp(k);
     const src = supSrc(k, low), have = src[0] === c.supFrom ? src[1] : low ? (wh ? S.wh[k] : k === 'p' ? S.pipes : S.tools) : 0;
     if (c.stack.length >= cap || have <= 0 || shedWant(k) <= 0 || (c.stack.length && c.carryType !== R9.type)) { c.supLow = false; if (c.stack.length) { c.dest = 'shed'; goTo(c, ...shSpot(c, k)); c.state = 'toShed'; } else { c.state = 'idle'; c.task = null; } return true; }
     if (takeFrom(wh ? 'wh' : 'rack', c, R9.type)) { if (wh) S.wh[k]--; else if (k === 'p') { S.pipes--; syncPipes(); } else { S.tools--; syncTools(); } c.dest = 'shed'; c.wait = .25; sfxAt('pick', c.o.position.x, c.o.position.z, .4); } else { if (wh) syncWh(); else if (k === 'p') syncPipes(); else syncTools(); c.wait = .3; } return true; }
