@@ -22,7 +22,7 @@ const nudge = (x, z) => ev(([x, z]) => { window.__iv.owner.stepTo = [x, z]; }, [
 const until = (secs, cond) => run(secs, `(l => ${cond})(S.l13)`);
 
 if (part('a')) {
-  await load(base); check(await l('v.S.level === 13 && X.built && !l.open'), 'Level 13 opens on the finished Level 12: the bridge stands behind its ribbon');
+  await load(base); check(await l('v.S.level === 13 && X.built && !l.open'), 'Level 13 opens on the finished Level 12: the bridge stands behind its ribbon'); check(await l('Math.hypot(X.bikeG.position.x + 14.6, X.bikeG.position.z - 65.05) < .1'), 'and the works bicycle leans at plant 2, not in the middle of plant 1');
   await ev(() => { window.__keep = true; }); await run(2, '0'); const bad = await ev(() => { const v = window.__iv, X = v.L13, S13 = X.V.spots(); return S13.filter(([n, s, p]) => { const nav = X[s].nav; return !nav.free(...p) || !nav.path(...(s === 'p2' ? [-43.7, 47] : [-38.2, 10.4]), ...p); }).map(q => q[0]); }); check(!bad.length, 'every place to stand is clear ground with a way to it' + (bad.length ? ': ' + bad.join(', ') : ''));
   await ev(() => { window.__keep = true; }); await run(12, 'v.cardOpen'); check(/Holloway/.test(await card()), 'Mayor Holloway calls on the first morning'); await cards(); check(await ev(() => /ribbon/.test(window.__iv.objective().t)), 'the hint: ' + await ev(() => window.__iv.objective().t));
   await at(-47.6, 38.4); await nudge(-47.6, 43); await run(5); check(await ev(() => window.__iv.owner.o.position.z < 40.1), 'nobody walks through the ribbon'); check(await l('X.guests && X.guests.length === 11'), 'the town and its band are there'); await shot('l13_ribbon', -47.6, 37, 1.6);
