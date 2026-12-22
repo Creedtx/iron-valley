@@ -60,7 +60,11 @@ Monday 6 to Monday 13 March 1978, $110M, 60 minutes. Spec `plans/act4_build_spec
   `DST`, `NODE`, `LINK`, `JOB`, `POSTS`.
 - **Found by the tests:** the tenth lorry backing in met an army driver standing in its bay, and neither ever moved again;
   the shuttle and the low-loader met nose to nose at Mill Road; six beams at a press with nothing to press counted as stock,
-  so no more steel came for the hall. Each has its own test now (parts f, i and l).
+  so no more steel came for the hall. Each has its own test now (parts f, i and l). The forklift driver slid home still
+  sitting; now drivers get down first, and the day does not close until plant 2 is empty too (`L13.gone()`). The works
+  bicycle stood in plant 1's yard until plant 2 was first seen (the solid audit; part a).
+- **The layout lint has one known note:** plant 2's shuttle racks stand in Level 11's "way round the lab" zone, as on the
+  approved map; there is still a way round.
 @@CHECKED@@
 
 ## Build 0.62: Level 12, the Export Depot (test: `IV_SAVE11=<Level 11 save> node tools/level12.mjs <url> [outDir] [parts a-h]`; pacing `SIMSAVE=<Level 11 save> tools/sim.mjs <url> <outDir> 12 12`)
