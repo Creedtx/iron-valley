@@ -2,6 +2,11 @@
 
 Read this first when continuing in a new session.
 
+## Before building Levels 9-16
+Read the Bible Addendum (https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G): **Build rules for Levels 9-16** (20 rules,
+each with the Level 1-8 bug that taught it and the check that proves it) and **Release checks for every new level**
+(eight, in order). A bug that comes back twice becomes a new row there.
+
 ## First job in the new session
 1. The code is on GitHub: `Creedtx/iron-valley` (public), branch `claude/iron-valley-github-setup-yn6f5j`
    (the default branch). Work and push there.
@@ -120,7 +125,8 @@ crew's thirsty and tired has skip, I really not told in any time and also I forg
   "cleaners, electricians, washrooms, water and worker needs"; the owner wants thirst, the toilet and tiredness back.
   What stays from 12.1: workers never quit or get hurt, and there is no cleaner or electrician to hire. Water is a free
   mains tap on the lean-to, not bottles to buy. The furnacemen (a can of water at the furnace), the clerk (tea at her
-  desk), the forklift drivers and Gus have no trips. Not yet written into the Bible doc (ask before editing it).
+  desk), the forklift drivers and Gus have no trips. Written into the Bible Addendum on 22 Dec 2026 (the owner's
+  go-ahead), with the build rules for Levels 9-16 and the release checks for every new level.
 - **The lean-to** (`blender/assets/wc_hd.py`, HD, 114.8 KiB, 2,557 tris, 5 draws; the simple one is `fac_wc_leanto` in
   `facilities.py`, 23.3 KiB): grandad's brick lean-to on the workshop's west gable, in the alley by the west fence,
   x -13.0..-12.0, z -10.5..-7.92 (`WC_AT`, the model's origin). **Moved 1.8 m north of the plan** along the same gable so it
