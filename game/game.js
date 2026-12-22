@@ -30,9 +30,9 @@ let PRO = null, proTail = null; const proDark = () => !!PRO && !PRO.power;
    ===================================================================== */
 // v2.0 2.5: the company's name on the sign grows with it: Workshop (1-4), Manufacturing (5-8), Industries (9-15), Corporation (16)
 const signName = () => 'Iron Valley ' + (S.level >= 16 ? 'Corporation' : S.level >= 9 ? 'Industries' : S.level >= 5 ? 'Manufacturing' : 'Workshop');
-const LEVELS = { 1:{ name:'Inherited Workshop', next:'Reopened Factory' }, 2:{ name:'Reopened Factory', next:'Local Manufacturer' }, 3:{ name:'Local Manufacturer', next:'Growing Enterprise' }, 4:{ name:'Growing Enterprise', next:'Regional Manufacturer' }, 5:{ name:'Regional Manufacturer', next:'Industrial Company' }, 6:{ name:'Industrial Company', next:'Major Manufacturer' }, 7:{ name:'Major Manufacturer', next:'Steel Works' }, 8:{ name:'Steel Works', next:'Assembly Plant' }, 9:{ name:'Assembly Plant', next:'Night Shift' }, 10:{ name:'Night Shift', next:'Quality Lab' } };
+const LEVELS = { 1:{ name:'Inherited Workshop', next:'Reopened Factory' }, 2:{ name:'Reopened Factory', next:'Local Manufacturer' }, 3:{ name:'Local Manufacturer', next:'Growing Enterprise' }, 4:{ name:'Growing Enterprise', next:'Regional Manufacturer' }, 5:{ name:'Regional Manufacturer', next:'Industrial Company' }, 6:{ name:'Industrial Company', next:'Major Manufacturer' }, 7:{ name:'Major Manufacturer', next:'Steel Works' }, 8:{ name:'Steel Works', next:'Assembly Plant' }, 9:{ name:'Assembly Plant', next:'Night Shift' }, 10:{ name:'Night Shift', next:'Quality Lab' }, 11:{ name:'Quality Lab', next:'Export Depot' } };
 const PREVIEW = true;                                    // build 0.16 preview: the new wide level 1 only, its own save
-const MAX_LEVEL = 10;                                      // levels built so far (Bible v2.0: Act II is built one level at a time)                       // levels built so far
+const MAX_LEVEL = 11;                                      // levels built so far (Bible v2.0: Act II is built one level at a time)                       // levels built so far
 // level 2: the pipe mill (strategy doc: "Metal machine: pipes", "the generator's power limit")
 const PIPE_PRICE = 95, PIPE_CYCLE = 4,   // Bible 4.2: pipe machine 4 s a pipe
  COIL_PIPES = 4, COIL_CAP = 6, MILL_PRICE = 600, MILL_BUILD = 18;   // Level Bible: pipe machine $600
@@ -49,6 +49,8 @@ const L3_MIX = ['tool', 'mix3', 'pipe', 'tool', 'crate', 'mix3', 'tool', 'mix'];
 const L4_MIX = ['mix3', 'mix', 'mix3', 'tool', 'mix3', 'crate', 'mix3', 'pipe'];  // level 4: mixed orders are the norm
 // level 9 (Bible v2.0): the assembly bench, two pipes and a tool make a valve in 15 s; the first roller conveyors
 const VALVE_PRICE = 1400, VALVE_CYCLE = 15, VALVE_P = 2, VALVE_T = 1, FULL9 = 450,   /* minutes at the bench in a full day: 07:00 to 17:00 less dinner, the walk in and the knock-off */ CONV_PRICE = [40000, 40000, 60000];
+// level 11 (Bible v2.0): one beam makes one precision part in 20 s, the test rig proves it in 5
+const PART_PRICE = 2400, PART_T = 20, TEST_T = 5;
 const CRATE_PRICE = 55;                                  // bible: Wooden Crate $55
 const LINE_CAP = 12;                                     // line-side rack by the saw
 // the stock room bay; at level 4 the second saw needs more, so the bay is racked to twice the height
@@ -108,8 +110,8 @@ const DEPTS = [
 // upgrades and equipment are data rows in progression.js; the number of steps open grows with the level
 const GONE = ['wc', 'cooler', 'mop', 'gen', 'ppe', 'meter'];   // welfare, diesel, timber runs, focus and the electrician are not in the Bible's game
 const LATER = { surge:3, tools:3, fuel:3, supply:3 };   // fuel saver and the bigger trolley matter once timber and diesel are bought (level 3)                                              // these belong to the issues system (level 3)
-const GOAL_OF = { 1:3500, 2:10000, 3:35000, 4:55000, 5:120000, 6:250000, 7:400000, 8:1400000, 9:3500000, 10:8000000 };   // Bible v2.0 6.1 (VERIFY: L1 $4,000, L7 $600,000 and L8 $1.5M until 0.55, when the crew began to walk)
-const UPGRADES = PG.UPGRADES.filter(u => !GONE.includes(u.id)).map(u => Object.assign({}, u, LATER[u.id] ? { lv:LATER[u.id] } : {})).map(u => Object.assign(u, u.lv >= 3 && u.lv <= 10 && !u.planned ? { cost:[.02, .04, .08].slice(0, u.cost.length).map(k => Math.round(GOAL_OF[u.lv] * k / 10) * 10) } : {})).map(u => Object.assign({}, u, { desc:`Each step: ${u.per}.` }));
+const GOAL_OF = { 1:3500, 2:10000, 3:35000, 4:55000, 5:120000, 6:250000, 7:400000, 8:1400000, 9:3500000, 10:8000000, 11:18000000 };   // Bible v2.0 6.1 (VERIFY: L1 $4,000, L7 $600,000 and L8 $1.5M until 0.55, when the crew began to walk)
+const UPGRADES = PG.UPGRADES.filter(u => !GONE.includes(u.id)).map(u => Object.assign({}, u, LATER[u.id] ? { lv:LATER[u.id] } : {})).map(u => Object.assign(u, u.lv >= 3 && u.lv <= 11 && !u.planned ? { cost:[.02, .04, .08].slice(0, u.cost.length).map(k => Math.round(GOAL_OF[u.lv] * k / 10) * 10) } : {})).map(u => Object.assign({}, u, { desc:`Each step: ${u.per}.` }));
 const upSteps = u => PG.maxSteps(u, S.level);
 const upCost = u => PG.stepCost(u, S.up[u.id] || 0);
 const upgVisible = u => (u.lv || 1) <= S.level && (u.need !== 'contract' || !!(S.l8 && S.l8.contract)) && (u.need !== 'warehouse' || S.lv2.wh >= 2) && (u.need !== 'field' || !!S.lv3.field) && (u.need !== 'gen2' || S.up.gen2 >= 1);
@@ -143,6 +145,8 @@ const PADS = [
   { id:'conv3', label:'Conveyor 3: valves to the pallet', price:CONV_PRICE[2], at:[31.6, 5.2], icon:'gear', after:s => s.level >= 9 && s.l9.convOpen && s.restored.conv2, note:'Finished valves roll out to the pallet', lv:9 },
   // level 10 (v2.0 18.4): Ma Pelling's night canteen, on the servery's counter
   { id:'ncanteen', label:'Night canteen (Ma Pelling)', price:160000, at:[-11.0, -7.0], icon:'cup', after:s => s.level >= 10 && s.l10.signed && s.restored.canteen, note:'A hot supper at midnight: the night crew +5%', lv:10 },
+  // level 11 (v2.0 18.4): a rail and a window along the lab's west side where buyers can watch their parts being measured
+  { id:'gallery', label:'Visitors\' gallery', price:360000, at:[-36.6, 6.1], icon:'eye', after:s => s.level >= 11 && s.l11.built, note:'Buyers watch the testing: Mr. Whitlow\'s pass is worth 2 more', lv:11 },
   { id:'canopy',  label:'Loading-lane canopy', price:1100, at:[4.4, 8.35], icon:'brush', after:s => s.level >= 4, note:'No rain slow-down on the lane', lv:4 },
   { id:'lanes',   label:'Mark out the loading lane and bays', price:120, at:[6.0, 8.3], icon:'brush', after:s => s.level >= 2 && s.lv2.mill >= 2, note:'Lines for the lane to the dock and both lorry bays', lv:2 },
   { id:'mill',    label:'Install the pipe machine', price:MILL_PRICE, at:[4.9, 3.6], icon:'gear', after:s => s.level >= 2, note:'A contractor builds it', lv:2 },
@@ -267,15 +271,23 @@ const CHARTER10 = [
   { id:'rec24', k:'Output', text:'Set a new 24-hour output record', need:1, get:s => +!!s.l10.recBeat, detail:s => s.l10.rec ? `${s.l10.rec.n} goods to beat, seven till seven` : 'Monday sets the first mark, seven till seven' },
   { id:'rep', k:'Standing', text:'Reputation 80%', need:80, get:s => Math.round(s.rep), pct:true },
 ];
-const CHARTERS = { 1:CHARTER, 2:CHARTER2, 3:CHARTER3, 4:CHARTER4, 5:CHARTER5, 6:CHARTER6, 7:CHARTER7, 8:CHARTER8, 9:CHARTER9, 10:CHARTER10 };
+const CHARTER11 = [
+  { id:'money', k:'Money', text:'Earn $18,000,000 at this level', need:18000000, get:s => s.earned - s.l11.e0, money:true },
+  { id:'gparts', k:'Output', text:'Ship 300 graded parts', need:300, get:s => (s.gshipped || 0) - (s.l11.q0 || 0), detail:s => s.l11.tested ? `${s.l11.sa + s.l11.sb} waiting on the stand` : 'One beam makes one part: the lab on the west strip' },
+  { id:'prem', k:'Output', text:'Deliver 10 premium orders', need:10, get:s => s.l11.prem11 || 0, detail:s => s.l11.prem ? 'Grade A only, at twice the price' : 'The first are offered on Tuesday' },
+  { id:'insp11', k:'Papers', text:'Pass 3 inspections in a row', need:3, get:s => (s.l11.best11 || 0) >= 3 ? 3 : s.l11.streak11 || 0, detail:s => s.l11.whit ? 'One visit a day: ring Mr. Whitlow (office, Machines)' : 'Mr. Whitlow telephones on Tuesday' },
+  { id:'clean', k:'Output', text:'A full day with under 5% rejected', need:1, get:s => s.l11.clean || 0, detail:s => { const D = s.l11.today || { g:0, r:0 }; return `Today: ${D.g} tested, ${D.r} rejected (a full day is ${CLEAN_N} or more)`; } },
+  { id:'rep', k:'Standing', text:'Reputation 82%', need:82, get:s => Math.round(s.rep), pct:true },
+];
+const CHARTERS = { 1:CHARTER, 2:CHARTER2, 3:CHARTER3, 4:CHARTER4, 5:CHARTER5, 6:CHARTER6, 7:CHARTER7, 8:CHARTER8, 9:CHARTER9, 10:CHARTER10, 11:CHARTER11 };
 const charter = () => CHARTERS[S.level] || CHARTER;
 // a ticked line stays ticked (strategy doc), even if reputation dips later
 const lineDone = c => { const k = S.level + ':' + (c.id || c.k); if (S.ticks[k]) return true; if (c.get(S) >= c.need) { S.ticks[k] = true; return true; } return false; };
 const lineVal = c => lineDone(c) ? c.need : Math.min(c.get(S), c.need);
 // Power: generator -> switchboard -> circuits. Loads in kW. Mk I gives 10 kW, enough for one machine.
 const genKW = () => Math.round(((S.up.gen2 >= 1 ? 16 + 2 * (S.up.gen2 - 1) : 10) + 6 * (S.up.gen3 || 0)) * (typeof wx === 'undefined' ? 1 : wxGenK()) * 10) / 10;   // v2.0 17.3: a heat wave takes 10% off a diesel set   // Mk III (level 4): +6 kW a step
-const CIRCUITS = { saw:{ name:'Crate machine' }, lights:{ name:'Workshop lights' }, office:{ name:'Office and break room' }, pipe:{ name:'Pipe mill', lv:2 }, tool:{ name:'Tool press', lv:3 }, shed:{ name:'Assembly shed', lv:9 } };
-const circuitShown = k => !CIRCUITS[k].lv || (k === 'pipe' ? S.lv2.mill >= 2 : k === 'shed' ? !!M.l9Built : S.lv3.press >= 2);
+const CIRCUITS = { saw:{ name:'Crate machine' }, lights:{ name:'Workshop lights' }, office:{ name:'Office and break room' }, pipe:{ name:'Pipe mill', lv:2 }, tool:{ name:'Tool press', lv:3 }, shed:{ name:'Assembly shed', lv:9 }, lab:{ name:'Quality lab', lv:11 } };
+const circuitShown = k => !CIRCUITS[k].lv || (k === 'pipe' ? S.lv2.mill >= 2 : k === 'shed' ? !!M.l9Built : k === 'lab' ? !!M.l11Built : S.lv3.press >= 2);
 // Faults belong to a trade. Nobody else may fix them.
 // Faults belong to a trade; from level 3 the owner can also fix one by hand at half a mechanic's speed
 const FAULTS = {
@@ -356,7 +368,7 @@ const KEY = PREVIEW ? 'iron-valley-wide-preview' : 'iron-valley-save', OLD_KEYS 
 function migrate(o){
   if (!o || typeof o !== 'object' || !(o.v >= 5)) return null;
   const f = fresh(), out = Object.assign(f, o);
-  for (const k of ['cal', 'mains', 'gus', 'up', 'restored', 'cond', 'lv2', 'lv3', 'lv4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10', 'ticks', 'checked', 'padPaid', 'wh', 'plots', 'met', 'skills', 'perks', 'walk', 'sales']) out[k] = Object.assign(fresh()[k], o[k] || {});
+  for (const k of ['cal', 'mains', 'gus', 'up', 'restored', 'cond', 'lv2', 'lv3', 'lv4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10', 'l11', 'ticks', 'checked', 'padPaid', 'wh', 'plots', 'met', 'skills', 'perks', 'walk', 'sales']) out[k] = Object.assign(fresh()[k], o[k] || {});
   out.power = Object.assign(fresh().power, o.power || {}); out.power.breakers = Object.assign(fresh().power.breakers, (o.power || {}).breakers || {});
   if (out.skills && out.skills.nights) { out.skillPts = (out.skillPts || 0) + out.skills.nights; delete out.skills.nights; }   // Long nights went with the away envelope (0.30): its points come back
   out.away = null;
@@ -385,10 +397,10 @@ const num = v => typeof v === 'number' && isFinite(v);
 function repairOrders(s){
   let fixed = 0; const set = (o, k, v) => { o[k] = v; fixed++; };
   const c = s.call;
-  if (c) { if (!num(c.qty)) set(c, 'qty', 0); if (!num(c.pq)) set(c, 'pq', 0); if (!num(c.tq)) set(c, 'tq', 0); if (c.vq != null && !num(c.vq)) set(c, 'vq', 0); if (!c.qty && !c.pq && !c.tq && !c.vq) { s.call = null; fixed++; }
+  if (c) { if (!num(c.qty)) set(c, 'qty', 0); if (!num(c.pq)) set(c, 'pq', 0); if (!num(c.tq)) set(c, 'tq', 0); if (c.vq != null && !num(c.vq)) set(c, 'vq', 0); if (c.gq != null && !num(c.gq)) set(c, 'gq', 0); if (!c.qty && !c.pq && !c.tq && !c.vq && !c.gq) { s.call = null; fixed++; }
     else { if (!num(c.deadline)) set(c, 'deadline', Math.round(60 + c.qty * 9 + c.pq * 10)); if (!num(c.pay)) set(c, 'pay', Math.round((c.qty * CRATE_PRICE + c.pq * PIPE_PRICE) * (0.9 + (s.rep || 50) / 500))); if (!c.client) set(c, 'client', CLIENTS[0]); } }
   const o = s.order; if (!o) return fixed;
-  if (!num(o.qty)) set(o, 'qty', 0); if (!num(o.pq)) set(o, 'pq', 0); if (!num(o.tq)) set(o, 'tq', 0); if (o.vq != null && !num(o.vq)) set(o, 'vq', 0); if (!num(s.vbed)) set(s, 'vbed', 0); if (!num(s.tbed)) set(s, 'tbed', 0); if (!num(s.tools)) set(s, 'tools', 0);
+  if (!num(o.qty)) set(o, 'qty', 0); if (!num(o.pq)) set(o, 'pq', 0); if (!num(o.tq)) set(o, 'tq', 0); if (o.vq != null && !num(o.vq)) set(o, 'vq', 0); if (o.gq != null && !num(o.gq)) set(o, 'gq', 0); if (!num(s.gbed)) set(s, 'gbed', 0); if (!num(s.vbed)) set(s, 'vbed', 0); if (!num(s.tbed)) set(s, 'tbed', 0); if (!num(s.tools)) set(s, 'tools', 0);
   if (s.wh) { if (!num(s.wh.c)) set(s.wh, 'c', 0); if (!num(s.wh.p)) set(s.wh, 'p', 0); if (!num(s.wh.t)) set(s.wh, 't', 0); }
   if (!num(s.bed)) set(s, 'bed', 0); if (!num(s.pbed)) set(s, 'pbed', 0); if (!num(s.pallet)) set(s, 'pallet', 0); if (!num(s.pipes)) set(s, 'pipes', 0);
   // crates already made for this order: loaded on the truck plus waiting on the pallet
@@ -403,7 +415,7 @@ function repairOrders(s){
   if (!num(o.time)) set(o, 'time', 0); if (!num(o.deadline)) set(o, 'deadline', Math.round(60 + o.qty * 9 + o.pq * 10));
   if (!num(o.pay)) set(o, 'pay', Math.round((o.qty * CRATE_PRICE + o.pq * PIPE_PRICE) * (0.9 + (s.rep || 50) / 500)));
   if (!num(o.id)) set(o, 'id', (s.orderSeq || 0) + 1); if (!o.client) set(o, 'client', CLIENTS[0]);
-  if (!o.qty && !o.pq && !o.tq && !o.vq) { s.order = null; fixed++; }
+  if (!o.qty && !o.pq && !o.tq && !o.vq && !o.gq) { s.order = null; fixed++; }
   return fixed;
 }
 let healthT = 0;
@@ -416,13 +428,14 @@ function fresh(){
   return { v:8, level:1, lv2:{ e0:0, mill:0, buildT:0, seq:0, wh:0, whT:0 }, wh:{ c:0, p:0, t:0, make:true },
     lv3:{ e0:0, f0:0, field:false, press:0, pressT:0, licence:0, licT:0, seq:0, check:{}, step:0 },
     lv4:{ e0:0, saw2:0, saw2T:0, feed2:0, pallet2:0, promoted:false, post:null, mixed3:0, seq:0 },
-    l5:{ e0:0, ot0:0, t0:0, mill2:0, mill2T:0, coil2:0, coilLeft2:0, rack2:0, seq2:0, rushAt:0, bill:null, billSeq:0, nextBill:0, onTime:0, paid:0, spent:0, account:false, loan:null }, l6:{ e0:0, ot0:0, tier:{}, cyc:{}, svc:0, refits:0, refit:null, insp:0, ledger:[], book:[], tarp:0, trophy:false }, l7:{ e0:0, ot0:0, board:[], bseq:0, bDone:0, refillAt:0, hollis:{ met:false, streak:0, regular:false }, siding:0, peg:0, tommy:false, bigFri:0, repT:0 }, l10:{ e0:0, d0:0, towers:0, raise:0, raiseT:0, terms:0, signed:false, pell:0, crew:false, staff:[], lines:{ c:false, p:false, t:false, v:false }, nights:0, walked:0, ots:0, payDue:0, rec:null, recBeat:false }, l8:{ e0:0, scrap:0, ore:0, hd:0, lit:false, made:0, bed:0, store:0, shipped:0, trains:0, pad:null, padT:0, contract:false, spotFri:false, plot:false, cleanDays:0, krane:{ st:0 } }, l9:{ e0:0, v0:0, pr:0, tr:0, bp:0, bt:0, out:0, pal:0, belt:[0, 0, 0], job:0, mended:0, made:0, convOpen:false, doris:0, quill:0, insured:false, everInsured:false, premium:0, storm:0, stormT:0, repair:0, claims:0, starved:false, ran:0, fullDays:0, hollis:false }, vbed:0, vmade:0, vshipped:0, order2:null, tools:0, tbed:0, tmade:0, tshipped:0, tcoil:0, tfeed:0, parts:0, ticks:{}, cash:400, earned:0, rep:60, delivered:0, ontime:0, shipped:0, fedPlanks:0, made:0, history:[],
+    l5:{ e0:0, ot0:0, t0:0, mill2:0, mill2T:0, coil2:0, coilLeft2:0, rack2:0, seq2:0, rushAt:0, bill:null, billSeq:0, nextBill:0, onTime:0, paid:0, spent:0, account:false, loan:null }, l6:{ e0:0, ot0:0, tier:{}, cyc:{}, svc:0, refits:0, refit:null, insp:0, ledger:[], book:[], tarp:0, trophy:false }, l7:{ e0:0, ot0:0, board:[], bseq:0, bDone:0, refillAt:0, hollis:{ met:false, streak:0, regular:false }, siding:0, peg:0, tommy:false, bigFri:0, repT:0 }, l10:{ e0:0, d0:0, towers:0, raise:0, raiseT:0, terms:0, signed:false, pell:0, crew:false, staff:[], lines:{ c:false, p:false, t:false, v:false }, nights:0, walked:0, ots:0, payDue:0, rec:null, recBeat:false }, l8:{ e0:0, scrap:0, ore:0, hd:0, lit:false, made:0, bed:0, store:0, shipped:0, trains:0, pad:null, padT:0, contract:false, spotFri:false, plot:false, cleanDays:0, krane:{ st:0 } }, l9:{ e0:0, v0:0, pr:0, tr:0, bp:0, bt:0, out:0, pal:0, belt:[0, 0, 0], job:0, mended:0, made:0, convOpen:false, doris:0, quill:0, insured:false, everInsured:false, premium:0, storm:0, stormT:0, repair:0, claims:0, starved:false, ran:0, fullDays:0, hollis:false },
+    l11:{ e0:0, d0:0, q0:0, beams:0, job:0, jt:0, rw:0, wait:'', tout:'', rj:'', rt:0, a:0, b:0, r:0, sa:0, sb:0, bg:'', tool:100, cal:100, tc:0, tcAsk:false, early:false, acc:{}, rework:false, made:0, tested:0, rej:0, gradedA:0, gradedB:0, why:'', whyN:{}, today:{ g:0, r:0, a:0 }, clean:0, prem:false, whit:0, dol:0, knock:0, knockT:0, big:false, told:false, book:-1, bookAt:0, vis:-1, back:0, wst:0, wt:0, wres:{}, wi:0, visits:0, passes:0, prem11:0, standT:0, choice:'', built:false }, gbed:0, gmade:0, gshipped:0, vbed:0, vmade:0, vshipped:0, order2:null, tools:0, tbed:0, tmade:0, tshipped:0, tcoil:0, tfeed:0, parts:0, ticks:{}, cash:400, earned:0, rep:60, delivered:0, ontime:0, shipped:0, fedPlanks:0, made:0, history:[],
     coils:0, coilFeed:0, coilLeft:0, pipes:0, pbed:0, pmade:0, pshipped:0, batchAcc:0, wcUses:0, drinks:0,
     timber:8, store:16, feed:0, pallet:0, bed:0, cashPile:0, order:null, call:null, orderSeq:0, bills:0, billsPaid:0, delivery:null, timberBought:0,
     // Level Bible, level 1: the grandfather's letter, $400 and nobody on the payroll; the owner works by hand
     staff:[], nextId:1, letter:false, mains:{ st:0, t:0 }, gus:{ retired:false, told:false, party:0, gift:null, toolbox:false, cheerUntil:0, visitAt:0, shipped:0 }, plots:{ north:{ st:0 }, scrap:{ st:0 }, road:{ st:0 }, shop:{ st:0 }, office:{ st:0 } }, met:{}, skills:{}, perks:{}, freeHires:0, up:Object.fromEntries(PG.UPGRADES.map(u => [u.id, 0])),
     restored:{ lights:false, paint:false, windows:false, coffee:false, yard:false, mill:false }, padPaid:{},
-    power:{ fuel:100, breakers:{ saw:true, lights:true, office:true, pipe:true, tool:true, shed:true } }, cond:{ saw:100, engine:100, wiring:100, pipe:100, tool:100, bench:100 },
+    power:{ fuel:100, breakers:{ saw:true, lights:true, office:true, pipe:true, tool:true, shed:true, lab:true } }, cond:{ saw:100, engine:100, wiring:100, pipe:100, tool:100, bench:100, lathe:100 },
     faults:[], faultSeq:0, fixed:0, lastFault:0, mechIntro:false, tutFault:false,
     tut:0, tutDone:false, levelUp:false, officeSeen:false, checked:{}, owner:[11.0, 6.2], time:0,
     day:null, cal:{ off:0 }, nextLevel:0, walk:{ served:0, lost:0, cash:0, seq:0, last:'' }, sales:{ acc:{}, visited:{}, ads:{}, trips:0, won:0 }, book:[] };
@@ -456,9 +469,9 @@ function save(){
   // The save now puts carried things back where they came from.
   const snap = JSON.parse(JSON.stringify(S, (k, v) => k === 'by' || k === 'supBy' ? null : v));
   for (const c of carriers()) { const n = c.stack.length, t = c.carryType;
-    if (n) { if (t === 'crate') snap.pallet += n; else if (t === 'pipe') snap.pipes += n; else if (t === 'plank') snap.timber += n; else if (t === 'timber') snap.store += n; else if (t === 'coil') snap.coils += n; else if (t === 'toolbox') snap.tools += n; else if (t === 'valve') snap.l9.pal += n; else if (t === 'bottle') snap.water += n; }
+    if (n) { if (t === 'crate') snap.pallet += n; else if (t === 'pipe') snap.pipes += n; else if (t === 'plank') snap.timber += n; else if (t === 'timber') snap.store += n; else if (t === 'coil') snap.coils += n; else if (t === 'toolbox') snap.tools += n; else if (t === 'valve') snap.l9.pal += n; else if (t === 'bottle') snap.water += n; else if (t === 'part') partsHome(c.stack, snap.l11); }
     if (c.tplanks && c.tplanks.length) snap.store += c.tplanks.length; }
-  if (typeof fork !== 'undefined' && fork.stack.length) { if (fork.carryType === 'crate') snap.lv4.pallet2 += fork.stack.length; else snap.store += fork.stack.length; }
+  if (typeof fork !== 'undefined' && fork.stack.length) { if (fork.carryType === 'crate') snap.lv4.pallet2 += fork.stack.length; else if (fork.carryType === 'part') partsHome(fork.stack, snap.l11); else snap.store += fork.stack.length; }
   snap.seenAt = Date.now();
   const s = JSON.stringify(snap);
   try { if (yt) yt.game.saveData(s).catch(() => {}); else localStorage.setItem(KEY, s); } catch(e){}
@@ -616,7 +629,7 @@ const A = {}, PROTO = {};
 function b64(name){ const bin = atob(window.IV_MODELS[name]); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
 // models load by level (strategy doc: assets loaded by level). The artifact build packs them as base64 in
 // models.js; the Playables bundle ships the .glb files and fetches each one when its level needs it.
-const LEVEL_MODELS = { 1:['saw_bench', 'generator', 'workshop', 'canopy', 'truck', 'props', 'env', 'site', 'yard', 'facilities', 'worker', 'owner'], 2:['pipe_machine', 'level2', 'generator_mk2', 'warehouse'], 3:['tool_press', 'level3'], 4:['level4'], 5:['level5', 'office_hd'], 8:['melt_shop_hd'], 9:['level9', 'assembly_hd', 'cabin9_hd'], 10:['night_hd'] };
+const LEVEL_MODELS = { 1:['saw_bench', 'generator', 'workshop', 'canopy', 'truck', 'props', 'env', 'site', 'yard', 'facilities', 'worker', 'owner'], 2:['pipe_machine', 'level2', 'generator_mk2', 'warehouse'], 3:['tool_press', 'level3'], 4:['level4'], 5:['level5', 'office_hd'], 8:['melt_shop_hd'], 9:['level9', 'assembly_hd', 'cabin9_hd'], 10:['night_hd'], 11:['lab_hd'] };
 const HD_MODELS = { worker:'worker_hd', owner:'owner_hd', saw_bench:'saw_bench_hd', pipe_machine:'pipe_machine_hd', tool_press:'tool_press_hd', generator:'generator_hd', generator_mk2:'generator_mk2_hd', workshop:'workshop_hd', warehouse:'warehouse_hd', canopy:'canopy_hd', facilities:'wc_hd' };   // the HD version of a model: with HD on it loads instead
 const HD_ONLY = ['generator_mk2', 'workshop', 'warehouse', 'canopy'];   // no file of their own without HD: the simpler Mk II is level2's l2_gen_mk2, the workshop site's site_workshop, the warehouse level2's l2_warehouse, the canopy site's site_canopy
 const hdName = n => PEOPLE_HD[n] ? (hdPeopleQ() ? PEOPLE_HD[n] : n) : hdOn() && HD_MODELS[n] ? HD_MODELS[n] : n;
@@ -867,7 +880,7 @@ function hdApply(m){   // stage parts and wear for one HD machine; cheap, so it 
   for (const g of ['old', 'new']) { const mat = m.userData.hdM[g]; if (!mat) continue; const u = mat.userData.hdU, w = L[g];
     u.uWear.value = w.wear; u.uGrime.value = w.grime; u.uDust.value = w.dust; u.uLiv.value = L.liv; }
 }
-const hdMachines = () => [M.saw, M.saw2, M.sawOld, crane && crane.newSaw, crane && crane.old, M.mill, M.mill2, M.press, !M.gen2 && M.gen, M.gen2, M.workshop, M.wh, M.canopy, M.wcBlock, M.wcEast, M.office, M.melt, M.shed, M.cabin].filter((m, i, a) => isHD(m) && a.indexOf(m) === i);   // Mk I is hidden once Mk II stands in its place
+const hdMachines = () => [M.saw, M.saw2, M.sawOld, crane && crane.newSaw, crane && crane.old, M.mill, M.mill2, M.press, !M.gen2 && M.gen, M.gen2, M.workshop, M.wh, M.canopy, M.wcBlock, M.wcEast, M.office, M.melt, M.shed, M.cabin, M.lab, M.wcLab].filter((m, i, a) => isHD(m) && a.indexOf(m) === i);   // Mk I is hidden once Mk II stands in its place
 let hdT = 0; function hdTick(dt){ if ((hdT -= dt) > 0) return; hdT = .5; for (const m of hdMachines()) hdApply(m); }
 function hdLamp(m, lamp, col, k){   // the lamp, or on an HD machine from step 6 its stack light: the lens for the state lit, the others dark
   setLamp(lamp, col, k); if (!isHD(m) || hdStep(m) < 6) return;
@@ -1063,7 +1076,7 @@ function buildNav(){
   NAV.length = 0;
   // the spots people walk to, the doorways, and a point off each corner of every obstacle (build 0.16: no hand-placed graph)
   const pts = [P.timberRing, P.feedRing, P.op, [P.pallet[0] + 0.1, P.pallet[1] + 0.85], ...P.seats, P.cash, P.frontIn, P.frontOut, P.boardSpot, P.genFix, P.filler, P.pump,
-    P.jboxSpot, P.sawFix, P.mechHome, P.elecHome, ...P.patrol, P.storeSpot, P.unload, P.drop, P.deskRing, ...WC_FRONT.slice(0, M.wcEast ? 4 : 2), ...ALLEY, P.loaderWait, P.dockWait, ...P.sweep, ...P.wait,
+    P.jboxSpot, P.sawFix, P.mechHome, P.elecHome, ...P.patrol, P.storeSpot, P.unload, P.drop, P.deskRing, ...WC_FRONT.slice(0, M.wcLab ? 6 : M.wcEast ? 4 : 2), ...(M.wcLab ? [TAPS[2].spot] : []), ...ALLEY, P.loaderWait, P.dockWait, ...P.sweep, ...P.wait,
     [20.6, -2.6], [20.6, 0.4], [22.45, 3.4], [22.4, 5.2], [P.wsDoor[0], P.wsDoor[1] + 1.0], [P.wsDoor[0], P.wsDoor[1] - .9], [P.workshop[0] - 2.6, P.workshop[1] + .2], [P.dock[0] - 6.0, P.dock[1] - 1.2], [P.dock[0] - 6.8, P.dock[1] - 1.2], [P.canopy[0] - 4.2, P.canopy[1] + 3.4],
     ...SEATS.filter((s, i) => s.kind === 'smoke' || (s.kind === 'mess' && i < messChairs()) || (s.kind === 'mess9' && M.l9Built)).map(s => [s.ax, s.az])];   // build 0.41: the aisles of the mess, behind every chair there is (0.41c)
   if (M.scrapOpen) pts.push([-15.0, 5.1], [-15.0, -0.45], [-16.6, 8.2], [-20.0, 8.6], [-22.6, 6.6], [-24.4, 1.2], [-20.0, -2.4], [-16.4, -2.6]);
@@ -1075,6 +1088,7 @@ function buildNav(){
   if (S.level >= 2) pts.push(P.whSpotC, P.whSpotP, P.whSpotT, P.whBuild, P.pfeedRing, P.pfix, P.prackSpot, P.coilSpot, ...(P.pop ? [P.pop] : []));
   if (S.level >= 3 && S.lv3.field) pts.push(P.tfeedRing, P.tfix, P.trackSpot, P.pressBuild, ...(P.top ? [P.top] : []));
   if (S.level >= 8 && M.melt) pts.push(...MS_NAV);   // the melt shop's door, its walkway, the railing's gate, the pulpit's door
+  if (M.l11Built) pts.push(...NAV11);   // the lab's gate, its doors and aisles, round the back of it, the beam rack
   if (M.l9Built) pts.push(...NAV9);   // the east gate, the shed's doors and aisle, the lane, the cabin's door, its WC
   const lim = siteBounds(), pd = .42;
   for (const [k, [x0, z0, x1, z1]] of COL) { if (k === 'truck' || k === 'supply' || (x1 - x0 < .4 && z1 - z0 < .4)) continue;
@@ -1128,7 +1142,7 @@ function linkBlocked(ax, az, bx, bz, BX, cand){
 }
 // where anyone may walk: inside the fence, plus the land bought next door
 function siteBounds(){ const l5 = S.level >= 5 && M.l5Built, c5 = l5 && M.cornerBuilt;   // build 0.58: across the road only to the pavement until Ada's plot is ours
-  return [S.l8 && S.l8.pad === 'C' ? -33.2 : M.scrapOpen ? -25.6 : SITE.x0 + .35, M.l9Built ? 37.65 : l5 ? CORNER[2] - .3 : SITE.x1 - .35, S.lv3.field ? -20.6 : SITE.z0 + .35, l5 && M.ofPlot ? OF_FENCE[2] - .3 : c5 ? CORNER[3] - .3 : l5 ? CORNER[1] - .3 : SITE.z1 - .35]; }
+  return [M.l11Built ? -38.75 : S.l8 && S.l8.pad === 'C' ? -33.2 : M.scrapOpen ? -25.6 : SITE.x0 + .35, M.l9Built ? 37.65 : l5 ? CORNER[2] - .3 : SITE.x1 - .35, S.lv3.field ? -20.6 : SITE.z0 + .35, l5 && M.ofPlot ? OF_FENCE[2] - .3 : c5 ? CORNER[3] - .3 : l5 ? CORNER[1] - .3 : SITE.z1 - .35]; }
 // the shut gates' bars are not part of the map: a graph built at night or on a level-up morning, before the leaves have
 // swung open, would otherwise cut the yard off from the road and the frontage until the next rebuild (the watchdog's wet
 // Level 6). Collisions still stop anybody at a shut gate.
@@ -1716,7 +1730,7 @@ function circuitOn(c, upstream){
   return true;
 }
 const sawBroken = () => S.faults.some(f => f.where === 'saw' && !FAULTS[f.kind].svc);
-function load(){ return (M.l9Built && circuitOn('shed') ? .6 + (benchOn ? 2.4 : .3) + beltKW() : 0) + (S.level >= 5 && S.l5.mill2 >= 2 && circuitOn('pipe') ? (mill2On ? 6 : .5) : 0) + (S.lv4.saw2 >= 2 ? (saw2On ? 5.5 : .6) : 0) + (circuitOn('saw') ? (sawOn ? 5.5 : .6) : 0) + (S.lv2.mill >= 2 && circuitOn('pipe') ? (pipeOn ? 6 : .5) : 0) + (S.lv3.press >= 2 && circuitOn('tool') ? (toolOn ? 4.5 : .4) : 0) + (circuitOn('lights') ? 1.2 : 0) + (circuitOn('office') ? .9 + (S.restored.coffee ? .5 : 0) : 0); }
+function load(){ return (M.l11Built && circuitOn('lab') ? .8 + (latheOn ? 2.6 : .2) + (rigOn ? 1.2 : .1) : 0) + (M.l9Built && circuitOn('shed') ? .6 + (benchOn ? 2.4 : .3) + beltKW() : 0) + (S.level >= 5 && S.l5.mill2 >= 2 && circuitOn('pipe') ? (mill2On ? 6 : .5) : 0) + (S.lv4.saw2 >= 2 ? (saw2On ? 5.5 : .6) : 0) + (circuitOn('saw') ? (sawOn ? 5.5 : .6) : 0) + (S.lv2.mill >= 2 && circuitOn('pipe') ? (pipeOn ? 6 : .5) : 0) + (S.lv3.press >= 2 && circuitOn('tool') ? (toolOn ? 4.5 : .4) : 0) + (circuitOn('lights') ? 1.2 : 0) + (circuitOn('office') ? .9 + (S.restored.coffee ? .5 : 0) : 0); }
 // status lamps everywhere: running = blinking green, idle = steady yellow, fault or stopped = steady red
 const LAMP_IDLE = ['#ffb028', 2.6], LAMP_STOP = ['#ff2a1a', 3.2];
 const LAMP_RUN = () => ['#3dff5a', 3.0];   // steady: blinking lamps read as a rendering fault on phones
@@ -1724,7 +1738,7 @@ function updatePowerFx(){
   // switchboard lamps and breaker handles
   setLamp(M.sb.main, ...(powerOn() ? LAMP_RUN() : LAMP_STOP));
   for (const c of Object.keys(CIRCUITS)) { const on = circuitOn(c), tripped = !S.power.breakers[c];
-    setLamp(M.sb.lamp[c], ...(tripped ? LAMP_STOP : !on ? ['#101010', 0] : (c === 'saw' && !sawOn) || (c === 'pipe' && !pipeOn) || (c === 'tool' && !toolOn) || (c === 'shed' && !benchOn) ? LAMP_IDLE : LAMP_RUN()));
+    setLamp(M.sb.lamp[c], ...(tripped ? LAMP_STOP : !on ? ['#101010', 0] : (c === 'saw' && !sawOn) || (c === 'pipe' && !pipeOn) || (c === 'tool' && !toolOn) || (c === 'shed' && !benchOn) || (c === 'lab' && !latheOn && !rigOn) ? LAMP_IDLE : LAMP_RUN()));
     const h = M.sb.brk[c]; if (h) h.rotation.x = tripped ? -0.9 : 0; }
   // lamps
   const lit = circuitOn('lights'), rew = S.restored.lights;
@@ -1807,7 +1821,7 @@ function buildBeacons(){
 }
 
 // every upgrade step shows up somewhere in the workshop
-const UPG_AT = { aspeed:() => P.abench, cspeed:() => [32.1, -1.6], iracks:() => [29.5, 0], cover:() => [4.5, 24.6], press:() => P.tpress, sturdy:() => P.tpress, whcap:() => P.wh, parts:() => P.parts, changeover:() => P.gen, fixedprice:() => [-7, -18], heat:() => [FURN_DOOR[0], FURN_DOOR[1] + .55], rawstore:() => [-7, -18], sidingx:() => [-20, SIDING_Z], board4:() => BOARD_AT, salesrep:() => ofOpen() ? [4.5, 22.3] : P.deskRing, docklamps:() => P.drop, reach:() => P.desk, schedule:() => P.mechHome, ledger:() => [-5.15, 25.0], tbatch:() => P.tpress, tariff:() => P.gen, multi:() => P.drop, dock:() => typeof M !== 'undefined' && M.dock2 ? P.drop2 : P.drop, autofeed:() => P.saw, gen3:() => P.gen, fork:() => typeof fork !== 'undefined' && fork.o ? [fork.o.position.x, fork.o.position.z] : P.forkPark, ppe:() => P.op, meter:() => P.elecBench, mop:() => P.cleanerHome, truck2:() => P.drop, radio:() => P.desk, wc:() => P.wc, gen2:() => P.gen, pipe:() => P.pmill, batch:() => P.saw, back:() => P.drop, prack:() => P.prack, saw:() => P.saw, gen:() => P.gen, surge:() => [2.4, .6], fuel:() => [1.3, .9], hands:() => P.op, tools:() => P.bench, stack:() => P.pallet, supply:() => P.trolleyPark, boots:() => [owner.o.position.x, owner.o.position.z] };
+const UPG_AT = { lathep:() => S11.latheM, calkit:() => S11.calM, gradea:() => S11.rack, rigspeed:() => S11.rigM, aspeed:() => P.abench, cspeed:() => [32.1, -1.6], iracks:() => [29.5, 0], cover:() => [4.5, 24.6], press:() => P.tpress, sturdy:() => P.tpress, whcap:() => P.wh, parts:() => P.parts, changeover:() => P.gen, fixedprice:() => [-7, -18], heat:() => [FURN_DOOR[0], FURN_DOOR[1] + .55], rawstore:() => [-7, -18], sidingx:() => [-20, SIDING_Z], board4:() => BOARD_AT, salesrep:() => ofOpen() ? [4.5, 22.3] : P.deskRing, docklamps:() => P.drop, reach:() => P.desk, schedule:() => P.mechHome, ledger:() => [-5.15, 25.0], tbatch:() => P.tpress, tariff:() => P.gen, multi:() => P.drop, dock:() => typeof M !== 'undefined' && M.dock2 ? P.drop2 : P.drop, autofeed:() => P.saw, gen3:() => P.gen, fork:() => typeof fork !== 'undefined' && fork.o ? [fork.o.position.x, fork.o.position.z] : P.forkPark, ppe:() => P.op, meter:() => P.elecBench, mop:() => P.cleanerHome, truck2:() => P.drop, radio:() => P.desk, wc:() => P.wc, gen2:() => P.gen, pipe:() => P.pmill, batch:() => P.saw, back:() => P.drop, prack:() => P.prack, saw:() => P.saw, gen:() => P.gen, surge:() => [2.4, .6], fuel:() => [1.3, .9], hands:() => P.op, tools:() => P.bench, stack:() => P.pallet, supply:() => P.trolleyPark, boots:() => [owner.o.position.x, owner.o.position.z] };
 const GLOVES = ['#8a6a3e', '#e8c02a', '#e5772b', '#2f7fd0'], BOOTS = [null, '#2a2a2a', '#7a2f1f', '#1f3f6a'];
 let upgGroup = null, ownerTexBase = null;
 function upgMesh(geo, col, x, y, z, opt = {}){ const m = new THREE.Mesh(geo, std(col, opt.r ?? .6, opt.metal ?? .2, opt.emissive ? { emissive:opt.emissive, emissiveIntensity:1.5 } : {})); m.position.set(x, y, z); if (opt.rot) m.rotation.set(...opt.rot); m.castShadow = true; m.receiveShadow = true; upgGroup.add(m); return m; }
@@ -1898,7 +1912,7 @@ function applyRestore(id, fx){
     const back = new THREE.Mesh(BX(2.5, 1.6, .05), new THREE.MeshStandardMaterial({ color:'#c9dde6', transparent:true, opacity:.35, roughness:.1 })); back.position.set(0, 1.2, -.55); g.add(back); const roof = new THREE.Mesh(BX(2.7, .08, 1.2), m); roof.position.set(0, 2.25, 0); g.add(roof);
     const bench = new THREE.Mesh(BX(2.0, .08, .35), std('#8a6a44', .8)); bench.position.set(0, .5, -.3); g.add(bench); world.add(g); M.busShelter = g; addCol([.26, 12.7, 2.74, 13.18], 'busShelter'); rebuildNav(); }   // its glass back, posts and bench are solid
   if (id === 'clock') { buildClockTower(); if (fx) toast('The works clock tower is up on the offices\' roof. The whole valley sets its watch by Iron Valley now.', 'gold'); }
-  if (id === 'canteen') buildCanteen(); if (id === 'ncanteen' && M.l10Built) fitCanteen10();
+  if (id === 'canteen') buildCanteen(); if (id === 'ncanteen' && M.l10Built) fitCanteen10(); if (id === 'gallery' && M.l11Built) { fitLab11(); tags11(true); }
   if (id === 'changeover' && !M.changeover) { const g = new THREE.Group(); g.position.set(P.gen[0] + 1.82, 0, P.gen[1] - .3); g.rotation.y = Math.PI / 2; g.userData.dyn = true;   /* build 0.41: on the outside of the generator's east wall, clear of the fitter's place at the engine */ const b = new THREE.Mesh(BX(.55, .75, .22), std('#5d6b74', .5, .4)); b.position.y = 1.1; b.castShadow = true; g.add(b);
     const l = new THREE.Mesh(BX(.07, .07, .03), std('#4f9a5a', .3, 0, { emissive:'#3fd06a', emissiveIntensity:1.2 })); l.position.set(.15, 1.3, .12); g.add(l); const leg = new THREE.Mesh(BX(.06, .75, .06), std('#3a3d41')); leg.position.y = .37; g.add(leg); world.add(g); M.changeover = g; addCol([g.position.x - .14, g.position.z - .31, g.position.x + .14, g.position.z + .31], 'changeover'); rebuildNav();
     if (fx) toast('The automatic changeover is wired in: in a mains cut the generator takes the load by itself in seconds.', 'good'); }
@@ -2135,6 +2149,7 @@ function carriedPos(type, i, n = i + 1, cart = false, hd = !!peopleHD){
   if (type === 'coil' && cart) return new THREE.Vector3(0, i % 3 === 2 ? .6 : .165, i % 3 === 2 ? .66 : .47 + (i % 3) * .39);
   if (type === 'toolbox' && cart) return new THREE.Vector3(-.21 + (i % 3) * .21, .165 + Math.floor(i / 6) * .175, .44 + Math.floor((i % 6) / 3) * .42);   // two rows of three, lengthwise
   if (type === 'valve') return cart ? new THREE.Vector3(i % 2 ? .165 : -.165, .165 + Math.floor(i / 6) * .42, .42 + Math.floor((i % 6) / 2) * .23) : new THREE.Vector3(i % 2 ? .12 : i ? -.12 : 0, .5, .3);
+  if (type === 'part') return cart ? new THREE.Vector3(-.21 + (i % 3) * .21, .165 + Math.floor(i / 12) * .31, .42 + Math.floor((i % 12) / 3) * .21) : new THREE.Vector3(-.17 + (i % 3) * .17, .5 + Math.floor(i / 6) * .3, .24 + Math.floor((i % 6) / 3) * .18);   // stood up in rows of three
   if (type === 'pipe') return cart ? new THREE.Vector3(-.24 + (i % 5) * .12, .2 + Math.floor(i / 5) * .12, .65) : new THREE.Vector3(0, .52 + Math.floor(i / 2) * .12, .24 + (i % 2) * .12);
   return type === 'plank' || type === 'timber' ? new THREE.Vector3(0, .5 + i * .07, .27) : type === 'fuel' ? new THREE.Vector3(.2, .12, .05) : type === 'coil' ? new THREE.Vector3(0, .22, .42) : type === 'bottle' ? new THREE.Vector3(0, .45, .34) : type === 'toolbox' ? new THREE.Vector3(0, .55 + i * .18, .3) : new THREE.Vector3(0, .5 + i * .3, .3);
 }
@@ -2149,6 +2164,7 @@ function carriedHD(type, i){
   if (type === 'bottle') return new THREE.Vector3(0, 1.0, .36);
   if (type === 'toolbox') return new THREE.Vector3(0, 1.0 + i * .18, .36);
   if (type === 'valve') return new THREE.Vector3(i % 2 ? .13 : i ? -.13 : 0, 1.0, .34);
+  if (type === 'part') return new THREE.Vector3(-.17 + (i % 3) * .17, 1.0 + Math.floor(i / 6) * .3, .27 + Math.floor((i % 6) / 3) * .18);
   return new THREE.Vector3(0, 1.0 + i * .3, .36);
 }
 // how high the load reaches, for the name tag above the head
@@ -2268,7 +2284,7 @@ const gateLeft = type => { const w = walkWant(type); if (!w) return 0; const hel
 const briefedNeed = f => S.order && S.order.briefed ? f() : 0;
 const stockLeftC = () => Math.max(whMaking() ? Math.max(0, briefedNeed(needCrates) + whCapC() - siteCrates()) : 0, gateLeft('crate'));
 const stockLeftP = () => Math.max(whMaking() ? Math.max(0, briefedNeed(needPipes) + whCapP() - sitePipes()) : 0, gateLeft('pipe'), benchLeft('p'));
-function syncOrderCounts(){ const o = S.order; if (!o) return; o.cut = Math.min(o.qty || 0, S.bed + siteCrates()); o.pcut = Math.min(o.pq || 0, S.pbed + sitePipes()); o.tcut = Math.min(o.tq || 0, S.tbed + siteTools()); o.vcut = Math.min(o.vq || 0, S.vbed + siteValves()); }
+function syncOrderCounts(){ const o = S.order; if (!o) return; o.cut = Math.min(o.qty || 0, S.bed + siteCrates()); o.pcut = Math.min(o.pq || 0, S.pbed + sitePipes()); o.tcut = Math.min(o.tq || 0, S.tbed + siteTools()); o.vcut = Math.min(o.vq || 0, S.vbed + siteValves()); if (o.gq) o.gcut = Math.min(o.gq, (S.gbed || 0) + siteParts(o)); }
 // Who runs a machine: its operator while working, otherwise the owner standing at the operator spot. The
 // owner's hands brief the order on the spot (there is nobody to tell). A broken machine still runs at half speed.
 function handOn(oc, spot, mach){
@@ -2397,8 +2413,8 @@ const WC_AT = [-12.0, -9.21];                                // the lean-to's or
 P.wc = [-13.45, -9.21];                                      // the alley between its two doors (the upgrade marker's spot)
 // build 0.59: the second block, on the assembly shed's west wall (Level 9), is the same lean-to: door and place w = 2 x block
 // + (0 GENTS, 1 LADIES). Everybody uses the nearer of the two, or the farther one when the queue at the near one is long
-const WC_E = [26.8, 3.7];
-const WC_FRONT = [[-13.45, -8.6], [-13.45, -9.82], [25.35, 4.31], [25.35, 3.09]], WC_IN = [[-12.42, -8.6], [-12.42, -9.82], [26.38, 4.31], [26.38, 3.09]];   // GENTS, LADIES; the same by the shed
+const WC_E = [26.8, 3.7], WC_L = [-28.6, 2.9];   // build 0.61: the third, turned about, on the quality lab's east wall
+const WC_FRONT = [[-13.45, -8.6], [-13.45, -9.82], [25.35, 4.31], [25.35, 3.09], [-27.15, 2.29], [-27.15, 3.51]], WC_IN = [[-12.42, -8.6], [-12.42, -9.82], [26.38, 4.31], [26.38, 3.09], [-28.18, 2.29], [-28.18, 3.51]];   // GENTS, LADIES; the same by the shed and by the lab
 // build 0.58 (the Level 8 soak: twenty hands and the furnace crew coming down from the back gate, and people stood for
 // seconds at a time in the alley): the men's line starts clear of the mouth of the strip beside the WC and stands tight to
 // the fence, the sink's line tight to the workshop wall, the women's line off the way in from the back gate; down the
@@ -2406,19 +2422,20 @@ const WC_FRONT = [[-13.45, -8.6], [-13.45, -9.82], [25.35, 4.31], [25.35, 3.09]]
 // standing in the line, and could never get there)
 const WC_Q = [[[-13.62, -6.75], [-13.62, -6.23], [-13.62, -5.71], [-13.62, -5.19], [-13.62, -4.67]],   // the men along the fence
               [[-12.75, -11.0], [-12.2, -11.05], [-11.65, -11.05]],
-              [[24.45, 5.3], [24.45, 5.85], [24.45, 6.4], [24.45, 6.95], [24.45, 7.5]], [[24.45, 1.9], [24.45, 1.3], [24.45, .7]]];                                  // the women at the north end, along the WC's back wall
+              [[24.45, 5.3], [24.45, 5.85], [24.45, 6.4], [24.45, 6.95], [24.45, 7.5]], [[24.45, 1.9], [24.45, 1.3], [24.45, .7]],
+              [[-26.4, 2.2], [-26.4, 1.65], [-26.4, 1.1], [-26.4, .55]], [[-26.4, 3.3], [-26.4, 3.85], [-27.35, 4.4]]];                                  // the women at the north end, along the WC's back wall
 const TAP = [-12.55, -7.72], TAP_SPOT = [-12.55, -7.13], TAP_Q = [[-12.32, -6.5], [-12.32, -5.9], [-12.32, -5.3], [-12.32, -4.7]];
-const TAPS = [{ at:TAP, spot:TAP_SPOT, q:TAP_Q }, { at:[26.25, 5.19], spot:[26.25, 5.78], q:[[26.35, 6.42], [27.9, 8.0], [27.9, 8.6], [27.9, 9.2]] }];   // the second line leaves the way to the mess clear
+const TAPS = [{ at:TAP, spot:TAP_SPOT, q:TAP_Q }, { at:[26.25, 5.19], spot:[26.25, 5.78], q:[[26.35, 6.42], [27.9, 8.0], [27.9, 8.6], [27.9, 9.2]] }, { at:[-28.05, 1.41], spot:[-28.05, .82], q:[[-28.6, .3], [-29.2, .3], [-29.8, .3], [-30.4, .3]] }];   // the second line leaves the way to the mess clear
 const ALLEY = [[-13.1, -7.15], [-12.97, -6.0], [-12.97, -4.9], [-13.5, -11.0]];
 const WC_NAME = ['GENTS', 'LADIES'];
 const NEED = PG.NEEDS;
-const wcBy = [null, null, null, null];                     // who has each WC
-const tapUse = [null, null];                               // who has each sink
+const wcBy = [null, null, null, null, null, null], wcSites = () => M.wcLab ? [0, 1, 2] : M.wcEast ? [0, 1] : [0], wcSide = w => w >= 4 ? 1 : -1;                     // who has each WC
+const tapUse = [null, null, null];                               // who has each sink
 const isWoman = st => !!st && FEM.has(st.name);
 const wcOf = c => isWoman(c.st) ? 1 : 0;
 const wayLen = (c, to) => { const p0 = c.o.position; let a = [p0.x, p0.z], d = 0; for (const q of findPath(p0.x, p0.z, to[0], to[1])) { d += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; } return d; };
 // which block: the walk there, and five seconds for everybody already waiting or inside
-function wcAt(c, kind){ if (!M.wcEast) return 0; const g = wcOf(c), cost = s => kind === 'wc' ? wayLen(c, WC_FRONT[2 * s + g]) / 1.4 + 5 * (wcQueue(2 * s + g) + (wcBy[2 * s + g] ? 1 : 0)) : wayLen(c, TAPS[s].spot) / 1.4 + 2.5 * (tapQueue(s) + (tapUse[s] ? 1 : 0)); return cost(1) < cost(0) ? 1 : 0; }
+function wcAt(c, kind){ if (!M.wcEast && !M.wcLab) return 0; const g = wcOf(c), cost = s => kind === 'wc' ? wayLen(c, WC_FRONT[2 * s + g]) / 1.4 + 5 * (wcQueue(2 * s + g) + (wcBy[2 * s + g] ? 1 : 0)) : wayLen(c, TAPS[s].spot) / 1.4 + 2.5 * (tapQueue(s) + (tapUse[s] ? 1 : 0)); return wcSites().map(s => [cost(s), s]).reduce((a, b) => b[0] < a[0] ? b : a)[1]; }
 const NEED_ROLES = { operator:1, loader:1.3, helper:1.2, mechanic:1, supervisor:.6, foreman:.5 };   // and how hard the work is
 const hasNeeds = c => !!(c && c.st && c.st.id > 0 && NEED_ROLES[c.st.role] && c.st.mach !== 'furnace');
 const needK = st => .88 + (hashOf((st.id || 0) * 13 + 5) % 25) / 100;   // nobody is quite like the next
@@ -2484,7 +2501,7 @@ function startNeed(c, kind){
   if (!S.welSeen) { S.welSeen = true; toast(`${st.name} is off to the ${c.need.kind === 'drink' ? 'drinking-water tap' : 'WCs'} on the workshop's west gable. Everyone needs a drink and the toilet now and then, and tires as the day goes on.`); }
 }
 function endNeed(c, say){
-  const n = c.need; if (!n) return; if (wcBy[n.wc] === c) wcBy[n.wc] = null; for (const s of [0, 1]) if (tapUse[s] === c) tapUse[s] = null;
+  const n = c.need; if (!n) return; if (wcBy[n.wc] === c) wcBy[n.wc] = null; for (let s = 0; s < 3; s++) if (tapUse[s] === c) tapUse[s] = null;
   if (!c.o.visible) { c.o.visible = true; c.o.position.set(WC_FRONT[n.wc][0], 0, WC_FRONT[n.wc][1]); }
   c.need = null; c.state = 'idle'; c.path = null; c.needCD = 8; if (say) sayLine(c, say, 2);
 }
@@ -2526,12 +2543,12 @@ function runNeed(c, dt){
   // the WC
   const w = n.wc;
   if (n.stage === 'go' || n.stage === 'qgo') { if (!walk(c, dt)) return true; n.stage = 'qwait'; }
-  if (n.stage === 'qwait') { if (queueStep(c, dt, (!wcBy[w] || wcBy[w] === c) && !(w === 0 && wcLaneBusy(c) && (n.laneT = (n.laneT || 0) + dt) < 8), m => m.kind === 'wc' && m.wc === w, WC_Q[w], w % 2 ? WC_FRONT[w] : [WC_FRONT[w][0], WC_FRONT[w][1] - 2])) { wcBy[w] = c; n.stage = 'toDoor'; n.q = -1; goTo(c, ...WC_FRONT[w]); } return true; }
+  if (n.stage === 'qwait') { if (queueStep(c, dt, (!wcBy[w] || wcBy[w] === c) && !(w === 0 && wcLaneBusy(c) && (n.laneT = (n.laneT || 0) + dt) < 8), m => m.kind === 'wc' && m.wc === w, WC_Q[w], w % 2 || w > 3 ? WC_FRONT[w] : [WC_FRONT[w][0], WC_FRONT[w][1] - 2])) { wcBy[w] = c; n.stage = 'toDoor'; n.q = -1; goTo(c, ...WC_FRONT[w]); } return true; }
   if (n.stage === 'toDoor') { if (walk(c, dt)) { n.stage = 'open'; n.t = .5; wcDoor(w, 1); sfxAt('latch', WC_FRONT[w][0], WC_FRONT[w][1]); } return true; }
   if (n.stage === 'open') { c.faceTo(WC_IN[w], dt); c.play('idle'); n.t -= dt;
     if (n.t <= 0) { c.o.position.set(WC_IN[w][0], 0, WC_IN[w][1]); c.o.visible = false; wcDoor(w, 0); n.stage = 'inside'; n.t = NEED.wcMins * (.8 + Math.random() * .4); sfxAt('latch', WC_FRONT[w][0], WC_FRONT[w][1], .7); } return true; }
-  if (n.stage === 'inside') { n.t -= dt; if (n.t <= 0) { sfxAt('flush', WC_FRONT[w][0] + .5, WC_FRONT[w][1]); wcDoor(w, 1); n.stage = 'out'; n.t = .55; } return true; }
-  if (n.stage === 'out') { n.t -= dt; if (n.t <= 0) { c.o.visible = true; c.o.position.set(WC_FRONT[w][0], 0, WC_FRONT[w][1]); c.faceNow(-Math.PI / 2); wcDoor(w, 0); wcBy[w] = null;
+  if (n.stage === 'inside') { n.t -= dt; if (n.t <= 0) { sfxAt('flush', WC_FRONT[w][0] - .5 * wcSide(w), WC_FRONT[w][1]); wcDoor(w, 1); n.stage = 'out'; n.t = .55; } return true; }
+  if (n.stage === 'out') { n.t -= dt; if (n.t <= 0) { c.o.visible = true; c.o.position.set(WC_FRONT[w][0], 0, WC_FRONT[w][1]); c.faceNow(wcSide(w) * Math.PI / 2); wcDoor(w, 0); wcBy[w] = null;
       st.bladder = 100; S.wcUses = (S.wcUses || 0) + 1; welDay().wc++; sfxAt('latch', WC_FRONT[w][0], WC_FRONT[w][1], .7);
       // then the sink: wash (and have the drink while there); with a queue at the tap and no drink wanted, a rinse is skipped
       const then = n.then === 'drink' || st.thirst < NEED.topUp ? 'drink' : null;
@@ -2540,16 +2557,16 @@ function runNeed(c, dt){
   endNeed(c); return true;
 }
 // the doors swing out on their hinges (eased), the bulkhead lamp comes on with the yard lamps
-const wcDoorWant = [0, 0, 0, 0], wcDoorOpen = [0, 0, 0, 0];
+const wcDoorWant = [0, 0, 0, 0, 0, 0], wcDoorOpen = [0, 0, 0, 0, 0, 0];
 const wcDoor = (w, v) => { wcDoorWant[w] = v; };
 const wcEngaged = w => !!(wcBy[w] && wcBy[w].need && wcBy[w].need.kind === 'wc' && ['open', 'inside', 'out'].includes(wcBy[w].need.stage));
 function updateWelfare(dt){
   if (!M.wcBlock) return;
-  for (let i = 0; i < 4; i++) { wcDoorOpen[i] += (wcDoorWant[i] - wcDoorOpen[i]) * Math.min(1, dt * 7); const d = M.wcDoors && M.wcDoors[i]; if (d) d.rotation.y = -1.4 * wcDoorOpen[i]; }
-  { const k = M.lampK || 0; if (Math.abs(k - (M.wcLampK ?? -1)) > .02) { M.wcLampK = k; for (const l of [M.wcLamp, M.wcLampE]) if (l) setLamp(l, k > .05 ? '#ffe2a8' : '#1a1814', k * 2.6); } }
+  for (let i = 0; i < 6; i++) { wcDoorOpen[i] += (wcDoorWant[i] - wcDoorOpen[i]) * Math.min(1, dt * 7); const d = M.wcDoors && M.wcDoors[i]; if (d) d.rotation.y = -1.4 * wcDoorOpen[i]; }
+  { const k = M.lampK || 0; if (Math.abs(k - (M.wcLampK ?? -1)) > .02) { M.wcLampK = k; for (const l of [M.wcLamp, M.wcLampE, M.wcLampL]) if (l) setLamp(l, k > .05 ? '#ffe2a8' : '#1a1814', k * 2.6); } }
   const crew = new Set(staffObj.values());   // a claim outlives nobody: gone home, sacked, or on to something else
-  for (let i = 0; i < 4; i++) if (wcBy[i] && !(crew.has(wcBy[i]) && wcBy[i].need && wcBy[i].need.kind === 'wc')) { wcBy[i] = null; wcDoorWant[i] = 0; }
-  for (const s of [0, 1]) { const u = tapUse[s]; if (u && !(crew.has(u) && u.need && u.need.kind === 'drink' && (u.need.s || 0) === s)) tapUse[s] = null; }
+  for (let i = 0; i < 6; i++) if (wcBy[i] && !(crew.has(wcBy[i]) && wcBy[i].need && wcBy[i].need.kind === 'wc')) { wcBy[i] = null; wcDoorWant[i] = 0; }
+  for (let s = 0; s < 3; s++) { const u = tapUse[s]; if (u && !(crew.has(u) && u.need && u.need.kind === 'drink' && (u.need.s || 0) === s)) tapUse[s] = null; }
   wcIndicators();
 }
 // a breather: tired out, they sit on the nearest free seat within a few metres, else stand where they are and get their breath
@@ -2574,7 +2591,7 @@ const wcModel = () => hdOn() && A.wc_hd ? A.wc_hd.scene.clone(true) : inst('fac_
 const WC_HINGE = [[-1.0, .2625], [-1.0, -.9625]];   // GENTS, LADIES: x the wall face, z = -(Blender y of the north jamb)
 function wcHinge(m, i){ const d = findNode(m, 'wc_door_' + (i + 1)); if (!d) return null;
   const g = new THREE.Group(), [hx, hz] = WC_HINGE[i]; g.name = 'wc_hinge_' + i; g.position.set(hx, 0, hz); d.parent.add(g); d.position.x -= hx; d.position.z -= hz; g.add(d); return g; }
-function wcNodes(m, s = 0){ M.wcDoors ||= []; M.wcDoors[2 * s] = wcHinge(m, 0); M.wcDoors[2 * s + 1] = wcHinge(m, 1); M[s ? 'wcLampE' : 'wcLamp'] = findNode(m, 'wc_lamp'); M.wcLampK = -1; wcPlates(m, s);
+function wcNodes(m, s = 0){ M.wcDoors ||= []; M.wcDoors[2 * s] = wcHinge(m, 0); M.wcDoors[2 * s + 1] = wcHinge(m, 1); M[['wcLamp', 'wcLampE', 'wcLampL'][s]] = findNode(m, 'wc_lamp'); M.wcLampK = -1; wcPlates(m, s);
   for (let i = 2 * s; i < 2 * s + 2; i++) if (M.wcDoors[i]) M.wcDoors[i].rotation.y = -1.4 * wcDoorOpen[i]; }
 function buildFacilities(){
   if (!(A.wc_hd || PROTO.fac_wc_leanto)) return;
@@ -2587,7 +2604,7 @@ function buildWelfare9(){
   M.wcEast = put(wcModel(), ...WC_E, 0); M.wcEast.userData.dyn = true; hdApply(M.wcEast); wcNodes(M.wcEast, 1);
   addCol([25.72, 2.41, 26.8, 5.01], 'wcE'); addCol([25.94, 4.99, 26.56, 5.43], 'wcESink');
 }
-function swapWC(){ for (const [k, s] of [['wcBlock', 0], ['wcEast', 1]]) { const old = M[k]; if (!old) continue; const m = wcModel(); m.position.copy(old.position); m.rotation.copy(old.rotation); m.userData.dyn = true; old.parent.add(m); old.removeFromParent(); M[k] = m; hdApply(m); wcNodes(m, s); } }
+function swapWC(){ for (const [k, s] of [['wcBlock', 0], ['wcEast', 1], ['wcLab', 2]]) { const old = M[k]; if (!old) continue; const m = wcModel(); m.position.copy(old.position); m.rotation.copy(old.rotation); m.userData.dyn = true; old.parent.add(m); old.removeFromParent(); M[k] = m; hdApply(m); wcNodes(m, s); } }
 // the enamel plates (both models): GENTS and LADIES on the doors with their VACANT / ENGAGED bolts, DRINKING WATER over
 // the tap, W.C. up on the south end, NOW WASH YOUR HANDS PLEASE between the doors. The model's axes: x out from the
 // gable (the alley is -x), z = -Blender y, so the south end faces +z. A door node sits on its hinge line (the opening's
@@ -2605,7 +2622,7 @@ function wcPlates(m, s = 0){
   const wh = plate('wh', [['NOW WASH YOUR HANDS', 22, 36], ['PLEASE', 22, 66]], .36, .12, '#f2efe6', '#1b1408', '#1f3a6b', 300); wh.position.set(-1.006, 1.6, 0); wh.rotation.y = -Math.PI / 2; m.add(wh);
 }
 const wcIndTex = eng => WC_TEX['ind' + eng] ||= textTex([[eng ? 'ENGAGED' : 'VACANT', 34, 34]], 192, 64, { bg:eng ? '#a3261e' : '#e8e2cf', fg:eng ? '#f2efe6' : '#1b1408' });
-function wcIndicators(){ for (let i = 0; i < 4; i++) { const d = M.wcDoors && M.wcDoors[i], ind = d && d.userData.ind; if (!ind) continue; const eng = wcEngaged(i);
+function wcIndicators(){ for (let i = 0; i < 6; i++) { const d = M.wcDoors && M.wcDoors[i], ind = d && d.userData.ind; if (!ind) continue; const eng = wcEngaged(i);
   if (ind.userData.eng !== eng) { ind.userData.eng = eng; ind.material.map = wcIndTex(eng); ind.material.needsUpdate = true; } } }
 // what the HUD says: the words on a staff card, the WCs' card and label, the office's note
 const energyWord = e => e >= 70 ? 'Fresh' : e >= 40 ? 'Getting tired' : e > 0 ? 'Tired: slower' : 'Worn out';
@@ -2618,24 +2635,24 @@ const wcQueue = w => crewNow().filter(o => o.need && o.need.kind === 'wc' && o.n
 const tapQueue = (s = 0) => crewNow().filter(o => o.need && o.need.kind === 'drink' && (o.need.s || 0) === s && ['qwait', 'qgo'].includes(o.need.stage)).length;
 const welToday = () => { const D = welDay(); return `${D.wc} visit${D.wc === 1 ? '' : 's'} to the WCs, ${D.drink} drink${D.drink === 1 ? '' : 's'}${D.rest ? `, ${D.rest} breather${D.rest === 1 ? '' : 's'}` : ''}`; };
 function wcCard(row){
-  const s = M.wcEast && owner && owner.o.position.x > 20 ? 1 : 0, tired = crewNow().filter(o => hasNeeds(o) && (o.st.energy ?? 100) < 40).length, tq = tapQueue(s);
+  const s = M.wcEast && owner && owner.o.position.x > 20 ? 1 : M.wcLab && owner && owner.o.position.x < -24 ? 2 : 0, tired = crewNow().filter(o => hasNeeds(o) && (o.st.energy ?? 100) < 40).length, tq = tapQueue(s);
   const door = w => `${wcEngaged(w) ? 'Engaged' : 'Vacant'}${wcQueue(w) ? ` · ${wcQueue(w)} waiting` : ''}`;
-  return `<div class="ch"><span class="cic">${icon('wc', '#ece6d9')}</span><div><b>${s ? 'The shed WCs' : 'The works WCs'}</b><small>${s ? 'On the assembly shed\'s west wall' : 'Grandad\'s lean-to on the workshop\'s west gable'}</small></div></div>`
+  return `<div class="ch"><span class="cic">${icon('wc', '#ece6d9')}</span><div><b>${['The works WCs', 'The shed WCs', 'The lab WCs'][s]}</b><small>${['Grandad\'s lean-to on the workshop\'s west gable', 'On the assembly shed\'s west wall', 'On the quality lab\'s east wall'][s]}</small></div></div>`
     + row('Gents', door(2 * s)) + row('Ladies', door(2 * s + 1)) + row('Drinking water', tapUse[s] ? `In use${tq ? ` · ${tq} waiting` : ''}` : 'Free') + row('Today', welToday())
     + (tired ? row('Tired', `${tired} of the crew`) : '')
     + `<p>Everyone has a drink and visits the WCs about once in a morning, has a cup of tea at dinner, and seldom needs to go in the afternoon. Tired people work and walk a little slower; worn out, they sit down for a breather.</p>`;
 }
 function wcLabel(){
   if (!M.wcBlock) return;
-  for (const s of M.wcEast ? [0, 1] : [0]) { const q = wcQueue(2 * s) + wcQueue(2 * s + 1) + tapQueue(s), near = owner && dist2(owner.o, s ? [25.9, 4.2] : [-12.9, -8.4]) < 4.5;
-  if (q || near) lab(s ? 'wcE' : 'wc', `<div class="mtag ${q >= 3 ? 'warn' : ''}"><b>WCs</b>${q ? `${q} waiting` : `Gents ${wcEngaged(2 * s) ? 'engaged' : 'vacant'} · Ladies ${wcEngaged(2 * s + 1) ? 'engaged' : 'vacant'}`}</div>`, ...(s ? [26.2, 3.1, 3.7] : [-12.6, 3.1, -9.2])); }
+  for (const s of wcSites()) { const q = wcQueue(2 * s) + wcQueue(2 * s + 1) + tapQueue(s), near = owner && dist2(owner.o, [[-12.9, -8.4], [25.9, 4.2], [-27.4, 2.4]][s]) < 4.5;
+  if (q || near) lab(['wc', 'wcE', 'wcL'][s], `<div class="mtag ${q >= 3 ? 'warn' : ''}"><b>WCs</b>${q ? `${q} waiting` : `Gents ${wcEngaged(2 * s) ? 'engaged' : 'vacant'} · Ladies ${wcEngaged(2 * s + 1) ? 'engaged' : 'vacant'}`}</div>`, ...[[-12.6, 3.1, -9.2], [26.2, 3.1, 3.7], [-28.0, 3.1, 2.9]][s]); }
 }
-const welNote = () => M.wcBlock ? `<p class="note">The WCs: GENTS and LADIES in the lean-to on the workshop's west gable, with the drinking-water tap and sink at its end${M.wcEast ? '; a second block stands on the assembly shed\'s west wall' : ''}. Today: ${welToday()}. Everyone's energy, thirst and toilet show on their cards below.</p>` : '';
+const welNote = () => M.wcBlock ? `<p class="note">The WCs: GENTS and LADIES in the lean-to on the workshop's west gable, with the drinking-water tap and sink at its end${M.wcEast ? '; a second block stands on the assembly shed\'s west wall' : ''}${M.wcLab ? ', a third on the quality lab\'s east wall' : ''}. Today: ${welToday()}. Everyone's energy, thirst and toilet show on their cards below.</p>` : '';
 
 /* =====================================================================
    LEVEL 2: PIPE MILL, STEEL COILS, POWER LIMIT
    ===================================================================== */
-const sawOp = () => staffOf('operator').find(c => c.st.posted !== false && !['pipe', 'pipe2', 'tool', 'saw2', 'furnace', 'bench'].includes(c.st.mach));   // 0.59: nor the second mill's man or a furnaceman (either was taken for the crate machine's when it had none)
+const sawOp = () => staffOf('operator').find(c => c.st.posted !== false && !['pipe', 'pipe2', 'tool', 'saw2', 'furnace', 'bench', 'lathe', 'rig'].includes(c.st.mach));   // 0.59: nor the second mill's man or a furnaceman (either was taken for the crate machine's when it had none)
 const suppliesFree = () => S.level <= 2;     // owner's rule (build 0.17): timber and diesel are free on levels 1 and 2 only; from level 3 the owner buys them
 const timberFree = suppliesFree;
 const pipeOp = () => staffOf('operator').find(c => c.st.mach === 'pipe');
@@ -2751,9 +2768,9 @@ function orderSteel(n){
   S.delivery = { kind:'steel', qty:n, left:n, onLorry:n }; S.steelBought = (S.steelBought || 0) + n; sup.state = 'away'; sup.t = 0;
   sfx('buy'); toast(`Ordered ${n} steel coils. The flatbed unloads them at goods-in by bay 2.`, 'good'); save(); renderOffice();
 }
-const describe = o => [o.qty ? `${o.qty} crate${o.qty > 1 ? 's' : ''}` : '', o.pq ? `${o.pq} pipe${o.pq > 1 ? 's' : ''}` : '', o.tq ? `${o.tq} tool${o.tq > 1 ? 's' : ''}` : '', o.vq ? `${o.vq} valve${o.vq > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ');
+const describe = o => [o.qty ? `${o.qty} crate${o.qty > 1 ? 's' : ''}` : '', o.pq ? `${o.pq} pipe${o.pq > 1 ? 's' : ''}` : '', o.tq ? `${o.tq} tool${o.tq > 1 ? 's' : ''}` : '', o.vq ? `${o.vq} valve${o.vq > 1 ? 's' : ''}` : '', o.gq ? `${o.gq} ${o.prem ? 'Grade A ' : 'precision '}part${o.gq > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ');
 // the operator who should hear about an order first
-const orderOp = o => (o && o.vq && !o.qty && !o.pq && !o.tq && benchOp() ? benchOp() : o && !o.qty && !o.pq && o.tq ? pressOp() : o && !o.qty && o.pq ? pipeOp() : sawOp()) || sawOp();
+const orderOp = o => (o && o.gq && !o.qty && !o.pq && !o.tq && !o.vq && latheOp() ? latheOp() : o && o.vq && !o.qty && !o.pq && !o.tq && benchOp() ? benchOp() : o && !o.qty && !o.pq && o.tq ? pressOp() : o && !o.qty && o.pq ? pipeOp() : sawOp()) || sawOp();
 
 // the pipe bay: tarp until the owner pays in, scaffold and a contractor while it is built, then the mill
 function buildLevel2(){
@@ -3087,6 +3104,8 @@ async function startLevel(n){
     toast('Level 9: Assembly Plant. September. The assembly shed stands on the old dairy plot, through the new gate in the east fence. Two pipes and a tool make a valve.', 'gold'); setTimeout(() => toast(`The steel merchant sends heavy coils to a works this size: ${coilP()} pipes or ${coilT()} tools from every one.`), 9000); setTimeout(() => { if (!benchOp()) story({ kind:'doris' }); }, 3500); }
   if (n === 10) { Object.assign(S.l10, { e0:S.earned, d0:dayNo() }); buildLevel10(); applyUpgradeVisuals(); sfx('level', .7);
     toast('Level 10: Night Shift. April. The orders have outgrown the daylight: four floodlight towers lie ready, and Big Tom\'s men wait for your word by the timber stacks.', 'gold'); }
+  if (n === 11) { Object.assign(S.l11, { e0:S.earned, d0:dayNo(), q0:S.gshipped || 0, beams:4 }); buildLevel11(); applyUpgradeVisuals(); sfx('level', .7);
+    toast('Level 11: Quality Lab. October: steady rain, and fog on the low ground. A small brick laboratory stands on the west strip, through a new gate in the forklift yard\'s fence. One beam makes one precision part.', 'gold'); }
   if (n === 3) { S.lv3.e0 = S.earned; S.lv3.f0 = S.fixed; buildLevel3(); applyUpgradeVisuals(); sfx('level', .7); toast(plotOwned('north') ? 'Level 3: Local Manufacturer. Install the tool press on the North field.' : 'Level 3: Local Manufacturer. Buy the North field from Abel Thorne, then install the tool press on it.', 'gold'); }
   if (n === 3) toast('Valley Timber Co. has closed the free account. From now on you buy timber in the office (Stock), and the generator burns diesel your loaders fetch from the tank.', 'gold');
   placeFolk(); warmShaders(); story({ kind:'skip', level:n, w0, w1 }); story({ kind:'courier', level:n }); setTimeout(() => { levelShot = yardShot(); }, 1500);
@@ -3239,6 +3258,7 @@ function newCall(){
     S.call = { qty:q, pq:0, tq:0, l2:false, l3:false, l4:false, guided4:false, guided:false, nodl:false, pay, client:CLIENTS[(S.orderSeq + 1) % CLIENTS.length], deadline:Math.max(180, q * 4 + 60) };
     toast(`The office phone is ringing: ${S.call.client}.`, 'gold'); save(); return; }
   // reputation bands (Master Design Doc): shaky gets small orders, trusted and up get large ones, renowned pays 10% more
+  { const pt = partTurn(); if (pt) { S.call = partCall(pt === 2); toast(`The office phone is ringing: ${S.call.client}. They want ${pt === 2 ? 'Grade A parts' : 'precision parts'}.`, 'gold'); save(); return; } }
   if (valveTurn()) { S.call = valveCall(); toast(`The office phone is ringing: ${S.call.client}. They want valves.`, 'gold'); save(); return; }
   const sp = nextOrderSpec(), e = PG.econ(S.level), k = S.orderSeq === 0 ? 1 : bandSize(), sz = (n, g = e.qty) => n ? (sp.exact ? n : Math.max(2, Math.round(n * g * k))) : 0, gS = 1 + (e.qty - 1) / 2;   // steel goods grow half as fast: strip comes by the coil
   const q = sz(sp.qty), pq = sz(sp.pq, gS), tq = sz(sp.tq || 0, gS);
@@ -3247,18 +3267,18 @@ function newCall(){
 }
 // build 0.19: a caller offers the same goods three ways. Rush pays 30% more against a short deadline, and the rush lorry
 // will not wait: late and not loaded, it leaves without the goods. Bulk is twice the goods at 10% under the rate.
-const termsOk = c => c && !c.dock && !c.nodl && !c.guided && !c.guided4 && !c.place0 && !c.board;   // Bible v2.0 5.1: every phone call offers regular, rush or bulk
+const termsOk = c => c && !c.dock && !c.nodl && !c.guided && !c.guided4 && !c.place0 && !c.board && !c.prem;   // Bible v2.0 5.1: every phone call offers regular, rush or bulk
 function withTerms(c, terms){
   if (terms === 'rush') return Object.assign({}, c, { terms, pay:Math.round(c.pay * 1.3), deadline:Math.max(90, Math.round(c.deadline * .55)) });
-  if (terms === 'bulk') return Object.assign({}, c, { terms, qty:c.qty * 2, pq:(c.pq || 0) * 2, tq:(c.tq || 0) * 2, vq:(c.vq || 0) * 2, pay:Math.round(c.pay * 1.8), deadline:Math.round(c.deadline * 1.7) });
+  if (terms === 'bulk') return Object.assign({}, c, { terms, qty:c.qty * 2, pq:(c.pq || 0) * 2, tq:(c.tq || 0) * 2, vq:(c.vq || 0) * 2, gq:(c.gq || 0) * 2, pay:Math.round(c.pay * 1.8), deadline:Math.round(c.deadline * 1.7) });
   return c;
 }
 function acceptCall(terms){
   if (!S.call) return; if (terms && terms !== 'regular' && termsOk(S.call)) S.call = withTerms(S.call, terms); const c = S.call; S.call = null; if (c.dock === 2) { acceptCall2(c); return; }
-  S.order = Object.assign(c, { id:++S.orderSeq, time:0, ready:false, briefed:false, met:false, cut:0, pcut:0, tcut:0, pq:c.pq || 0, tq:c.tq || 0, vq:c.vq || 0 }); if (c.l2) S.lv2.seq++; if (c.l3) S.lv3.seq++; if (c.l4) S.lv4.seq++;
+  S.order = Object.assign(c, { id:++S.orderSeq, time:0, ready:false, briefed:false, met:false, cut:0, pcut:0, tcut:0, pq:c.pq || 0, tq:c.tq || 0, vq:c.vq || 0, gq:c.gq || 0, gcut:0 }); if (c.l2) S.lv2.seq++; if (c.l3) S.lv3.seq++; if (c.l4) S.lv4.seq++;
   if (c.guided4 && !hasRole('supervisor')) toast('A big mixed order: 40 crates, 20 pipes and 10 tools. Too much to watch alone: promote a worker to supervisor (office, Staff).', 'gold');
   truck.t = 0; sfx('buy'); owner.say = { text:`${c.client}: ${describe(c)}. Done.`, until:T + 2.4 }; if (!c.guided4) lateRoll(S.order);
-  const sup = supervisor(), op = orderOp(S.order), where = op && op.st.mach === 'pipe' ? 'pipe mill' : op && op.st.mach === 'tool' ? 'tool press' : op && op.st.mach === 'bench' ? 'assembly bench' : 'saw';
+  const sup = supervisor(), op = orderOp(S.order), where = op && op.st.mach === 'pipe' ? 'pipe mill' : op && op.st.mach === 'tool' ? 'tool press' : op && op.st.mach === 'bench' ? 'assembly bench' : op && op.st.mach === 'lathe' ? 'lathe in the lab' : 'saw';
   // nobody to brief: the owner knows the order already and works it by hand
   const gus = !sup && !op && S.order.qty && gusOnSaw();   // Gus minds the saw while there is no operator: he has to be told, like any operator
   if (!sup && !op && !gus) { briefOrder(null); toast(`Order taken${S.order.nodl ? ', no deadline on the first one' : ''}. Stand at the crate machine to make it yourself.`, 'good'); }
@@ -3271,7 +3291,7 @@ function briefOrder(by){
   const o = S.order; if (!o || o.briefed) return; o.briefed = true; o.met = true; o.tb = Math.round(o.time);
   if (by) { by.say = { text:`${describe(o)} for ${o.client}. Start now.`, until:T + 2.6 }; by.play('point'); by.lock = .9; }
   // both operators hear it: the saw for crates, the mill for pipes
-  for (const op of [o.qty ? sawOp() : null, o.pq ? pipeOp() : null, o.tq ? pressOp() : null, o.vq ? benchOp() : null]) if (op) op.say = { text:'Right away!', until:T + 2.2 };
+  for (const op of [o.qty ? sawOp() : null, o.pq ? pipeOp() : null, o.tq ? pressOp() : null, o.vq ? benchOp() : null, o.gq ? latheOp() : null]) if (op) op.say = { text:'Right away!', until:T + 2.2 };
   sfx('tap'); save();
 }
 function orderTimber(qty){
@@ -3309,9 +3329,9 @@ function updateTruck(dt){
   const Tr = M.truck, tg = findNode(Tr, 'tailgate');
   if (truck.state === 'arrive' || truck.state === 'leave') {
     const done = drive(truck, Tr, dt, ARRIVE.pts.find(q => q.rev).d, truck.state === 'arrive');
-    if (done) { if (truck.state === 'arrive') { truck.state = 'docked'; sfxAt('horn', ...P.truck); addCol([P.truck[0] - 1.15, P.truck[1] - 2.45, P.truck[0] + 1.15, P.truck[1] + 2.75], 'truck'); repathAround(); parkedLamps(Tr); } else { truck.state = 'away'; truck.t = 0; callT = 0; S.bed = 0; S.pbed = 0; S.tbed = 0; S.vbed = 0; syncBed(); syncPBed(); syncTBed(); syncVBed(); } }
+    if (done) { if (truck.state === 'arrive') { truck.state = 'docked'; sfxAt('horn', ...P.truck); addCol([P.truck[0] - 1.15, P.truck[1] - 2.45, P.truck[0] + 1.15, P.truck[1] + 2.75], 'truck'); repathAround(); parkedLamps(Tr); } else { truck.state = 'away'; truck.t = 0; callT = 0; S.bed = 0; S.pbed = 0; S.tbed = 0; S.vbed = 0; S.gbed = 0; S.l11.bg = ''; syncBed(); syncPBed(); syncTBed(); syncVBed(); syncGBed(); } }
   } else if (truck.state === 'away') { truck.t += dt; Tr.position.set(ROAD_X, 0, -45);
-    if (S.order && !closingTime() && truck.t > 9 / dockK() + (S.order.lateBy || 0) + wxLorryLate() && !(trip && M.car.visible && M.car.position.x > 12.4 && M.car.position.z > 8.4 && M.car.position.z < 18) && !['arrive', 'leave'].includes(sup.state) && !(truckB.state === 'arrive' && truckB.s < 30)) { truck.state = 'arrive'; truck.s = 0; truck.path = ARRIVE; repathAround(); S.bed = 0; S.pbed = 0; S.tbed = 0; S.vbed = 0; syncVBed(); syncTBed(); syncBed(); syncPBed(); } }
+    if (S.order && !closingTime() && truck.t > 9 / dockK() + (S.order.lateBy || 0) + wxLorryLate() && !(trip && M.car.visible && M.car.position.x > 12.4 && M.car.position.z > 8.4 && M.car.position.z < 18) && !['arrive', 'leave'].includes(sup.state) && !(truckB.state === 'arrive' && truckB.s < 30)) { truck.state = 'arrive'; truck.s = 0; truck.path = ARRIVE; repathAround(); S.bed = 0; S.pbed = 0; S.tbed = 0; S.vbed = 0; S.gbed = 0; S.l11.bg = ''; syncGBed(); syncVBed(); syncTBed(); syncBed(); syncPBed(); } }
   if (tg) tg.rotation.z = lerp(tg.rotation.z, truck.state === 'docked' ? Math.PI / 2 * .96 : 0, Math.min(1, dt * 4));
   if (S.order) S.order.time += dt;
   if (S.order && S.order.terms === 'rush' && !S.order.ready && S.order.time > S.order.deadline && truck.state !== 'arrive' && truck.state !== 'leave') {
@@ -3364,15 +3384,15 @@ function loadPipe(ch){
   S.pbed++; S.pshipped++; sfxAt('drop', ch.o.position.x, ch.o.position.z); giveXp(ch.st, 5); checkLoaded(); return true;
 }
 function checkLoaded(){
-  const o = S.order; if (!o || o.ready || S.bed < o.qty || S.pbed < (o.pq || 0) || S.tbed < (o.tq || 0) || S.vbed < (o.vq || 0)) return;
+  const o = S.order; if (!o || o.ready || S.bed < o.qty || S.pbed < (o.pq || 0) || S.tbed < (o.tq || 0) || S.vbed < (o.vq || 0) || (S.gbed || 0) < (o.gq || 0)) return;
   o.ready = true; o.tr = Math.round(o.time); toast(hasRole('supervisor') ? 'Truck loaded. Your supervisor will sign it off.' : 'Truck loaded. Sign the delivery note at the dock.', 'gold');
 }
 function signOrder(by){
   const o = S.order; if (!o || !o.ready) return; if (by === owner) { buzz([25, 60, 25]); signFlourish(o); }
   const late = !o.nodl && o.time > o.deadline, early = !o.nodl && o.time < o.deadline / 2, gross = late ? Math.round(o.pay * .5) : o.pay;
   let net = gross - S.bills, paid = S.bills; if (net < 0) { S.bills = -net; paid += net; net = 0; } else S.bills = 0; S.billsPaid += paid;
-  S.cashPile += net; S.delivered++; l5Delivered(1); l7Delivered(o, late); if (!late) S.ontime++; if (S.level >= 4 && o.qty && o.pq && o.tq) S.lv4.mixed3++; if (S.level >= 4 && [o.qty, o.pq, o.tq].filter(n => n > 0).length >= 2) S.lv4.mixed = (S.lv4.mixed || 0) + 1; repChange(late ? -3 : early ? 3 : 2);
-  S.history.unshift({ id:o.id, qty:o.qty, pq:o.pq || 0, tq:o.tq || 0, vq:o.vq || 0, net, late, dl:o.deadline, t:Math.round(o.time), tb:o.tb, t1:o.t1, tc:o.tc, tr:o.tr }); S.history = S.history.slice(0, 8);
+  S.cashPile += net; S.delivered++; l5Delivered(1); l7Delivered(o, late); l11Delivered(o, late); if (!late) S.ontime++; if (S.level >= 4 && o.qty && o.pq && o.tq) S.lv4.mixed3++; if (S.level >= 4 && [o.qty, o.pq, o.tq].filter(n => n > 0).length >= 2) S.lv4.mixed = (S.lv4.mixed || 0) + 1; repChange(late ? -3 : early ? 3 : 2);
+  S.history.unshift({ id:o.id, qty:o.qty, pq:o.pq || 0, tq:o.tq || 0, vq:o.vq || 0, gq:o.gq || 0, net, late, dl:o.deadline, t:Math.round(o.time), tb:o.tb, t1:o.t1, tc:o.tc, tr:o.tr }); S.history = S.history.slice(0, 8);
   S.order = null; truck.state = 'leave'; truck.s = 0; truck.path = LEAVE; COL.delete('truck');
   syncPile(); sfx('horn'); floatText(`+${fmt(net)}`, P.cash[0], 1.4, P.cash[1]); gusCheer();
   toast(`${by === owner ? 'You signed' : `${by.st.name} signed`} the delivery${late ? ' (late: half pay, reputation −3)' : early ? ' early: reputation +3' : ': reputation +2'}. ${fmt(net)}${paid ? ` after ${fmt(paid)} of bills` : ''}.`, late ? 'bad' : 'good');
@@ -3411,10 +3431,11 @@ const dist2 = (o, xz) => Math.hypot(o.position.x - xz[0], o.position.z - xz[1]);
 const MACHINES = [
   { id:'saw', at:() => P.saw, r:1.75 }, { id:'gen', at:() => P.gen, r:1.6 }, { id:'board', at:() => P.boardSpot, r:1.0 },
   { id:'rack', at:() => P.timber, r:1.3 }, { id:'store', at:() => P.storeSpot, r:1.3 }, { id:'tank', at:() => P.tank, r:1.7 }, { id:'jbox', at:() => P.jboxSpot, r:.8 }, { id:'dock', at:() => P.drop, r:1.1 },
-  { id:'wc', at:() => { const o = owner.o.position; return [[-12.55, -7.0], [-13.4, -8.6], [-13.4, -9.8], ...(M.wcEast ? [[26.25, 5.8], [25.3, 4.3], [25.3, 3.1]] : [])].reduce((b, p) => Math.hypot(o.x - p[0], o.z - p[1]) < Math.hypot(o.x - b[0], o.z - b[1]) ? p : b); }, r:1.1, ok:() => !!M.wcBlock },
+  { id:'wc', at:() => { const o = owner.o.position; return [[-12.55, -7.0], [-13.4, -8.6], [-13.4, -9.8], ...(M.wcEast ? [[26.25, 5.8], [25.3, 4.3], [25.3, 3.1]] : []), ...(M.wcLab ? [[-28.05, .8], [-27.1, 2.3], [-27.1, 3.5]] : [])].reduce((b, p) => Math.hypot(o.x - p[0], o.z - p[1]) < Math.hypot(o.x - b[0], o.z - b[1]) ? p : b); }, r:1.1, ok:() => !!M.wcBlock },
   { id:'pipe', at:() => P.pmill, r:1.75, ok:() => S.level >= 2 }, { id:'coils', at:() => P.coilSpot, r:1.4, ok:() => !!M.coilBay }, { id:'prack', at:() => P.prackSpot, r:1.0, ok:() => !!M.prack },
   { id:'mill2', at:() => P.mill2, r:1.75, ok:() => S.level >= 5 && !!M.mill2 }, { id:'dock2', at:() => P.drop2, r:1.1, ok:() => S.level >= 5 && !!M.dock2 },
   { id:'bench', at:() => P.abench, r:1.75, ok:() => !!M.l9Built }, { id:'shedp', at:() => S9.p.spot, r:.9, ok:() => !!M.l9Built }, { id:'shedt', at:() => S9.t.spot, r:.9, ok:() => !!M.l9Built }, { id:'shedv', at:() => S9.valve.spot, r:1.1, ok:() => !!M.l9Built },
+  { id:'lathe', at:() => S11.lathe, r:1.2, ok:() => !!M.l11Built }, { id:'rig', at:() => S11.rig, r:1.1, ok:() => !!M.l11Built }, { id:'labcal', at:() => S11.cal, r:.9, ok:() => !!M.l11Built }, { id:'labtrays', at:() => S11.trays, r:1.0, ok:() => !!M.l11Built }, { id:'labstand', at:() => S11.stand, r:1.0, ok:() => !!M.l11Built },
   { id:'press', at:() => P.tpress, r:1.75, ok:() => S.level >= 3 && S.lv3.field }, { id:'parts', at:() => [P.parts[0], P.parts[1] + .7], r:1.1, ok:() => !!M.partsShelf },
 ];
 let actT = 0, inDesk = false, signT = 0, dwell = { key:null, t:0 }, target = null;
@@ -3688,7 +3709,7 @@ function vehInWay(c, x, z){
   const fresh = V => !(V.yieldT > T - .25);
   const list = [];
   if (typeof fork !== 'undefined' && fork.o && fork.state !== 'park') { const drv = /^to/.test(fork.state) && (!fork.blockBy || (fork.blockBy !== c && !c.aside)); list.push(drv ? [fork.o, true, 1.6, 1.9, 1.0, 1.3, .6] : [fork.o, false, 1.3, 1.5, .62, 1.3, .6]); }   // moving: a margin round it; standing: its own outline
-  if (typeof fork8 !== 'undefined' && fork8.o && fork8.o.visible && c.state !== 'toFork8') { const mv = ['go', 'fetch'].includes(fork8.state) && (!fork8.blockBy || (fork8.blockBy !== c && !c.aside));   /* held up by somebody: still moving for everybody else (the 0.58 lunch whistle: one after another walked round it, into its way); its margin runs 2.7 m out the way it is going (backwards, out of the bed), past the 2.4 m it watches for people */ list.push(mv ? [fork8.o, true, fork8.rev ? 2.7 : 1.6, fork8.rev ? 1.6 : 2.7, 1.0, 1.3, .6] : [fork8.o, false, 1.3, 1.5, .62, 1.3, .6]); }   // build 0.58: the beam truck too (people walked through it)
+  if (typeof fork8 !== 'undefined' && fork8.o && fork8.o.visible && c.state !== 'toFork8') { const mv = ['go', 'fetch', 'labGo', 'labHome'].includes(fork8.state) && (!fork8.blockBy || (fork8.blockBy !== c && !c.aside));   /* held up by somebody: still moving for everybody else (the 0.58 lunch whistle: one after another walked round it, into its way); its margin runs 2.7 m out the way it is going (backwards, out of the bed), past the 2.4 m it watches for people */ list.push(mv ? [fork8.o, true, fork8.rev ? 2.7 : 1.6, fork8.rev ? 1.6 : 2.7, 1.0, 1.3, .6] : [fork8.o, false, 1.3, 1.5, .62, 1.3, .6]); }   // build 0.58: the beam truck too (people walked through it)
   list.push([M.truck, ['arrive', 'leave'].includes(truck.state) && fresh(truck), 3.5, 3.5, 1.65, 3.3, 1.2], [M.flat, ['arrive', 'leave'].includes(sup.state) && fresh(sup), 3.5, 3.5, 1.65, 3.3, 1.2],
     [M.car, !!trip && ['out', 'back', 'park'].includes(trip.phase) && !waitsOn(CAR, c) && (!onZebra(c.o.position) || fresh(CAR)), 2.2, 2.2, 1.05, 2.0, .9]);   /* a car on the move counts as moving while it pauses for somebody (walkers keep clear of it, never walk round it into its way), except for somebody at a zebra: there the walker has the right of way and the car waits */
   for (const [m, driving, back, front, half, len, wid] of list) {
@@ -3732,10 +3753,14 @@ const OPS = {
           hasWork:() => S.l5.rack2 < RACK2_CAP && (S.l5.coilLeft2 > 0 || S.l5.coil2 > 0) },
   bench:{ spot:() => P.bop, center:() => P.abench, fix:() => P.benchFix, cond:'bench', name:'Bench', face:-Math.PI / 2, running:c => benchOn && benchBy === c, on:() => benchOn, phase:() => S.l9.job ? 1 : 0,
           hasWork:() => !!S.l9.job || benchFed() },
+  lathe:{ spot:() => S11.lathe, center:() => S11.latheM, fix:() => S11.fix, cond:'lathe', name:'Lathe', running:c => latheOn && latheBy === c, on:() => latheOn, phase:() => S.l11.job ? 1 : 0,
+          hasWork:() => !!S.l11.job || (latheFed() && S.l11.wait.length < WAIT11) },
+  rig:  { spot:() => S11.rig, center:() => S11.rigM, fix:() => S11.rig, cond:'lathe', name:'Test rig', running:c => rigOn && rigBy === c, on:() => rigOn, phase:() => S.l11.rj ? 1 : 0,
+          hasWork:() => !!S.l11.rj || S.l11.wait.length > 0 },
   saw2: { spot:() => P.op2, center:() => P.saw2, fix:() => P.saw2Fix, cond:'saw', name:'Saw', running:c => saw2On && saw2By === c, on:() => saw2On, phase:() => saw2T,
           hasWork:() => (orderLeft() > 0 || stockLeftC() > 0) && S.lv4.feed2 > 0 },
 };
-const opsOf = c => OPS[c.st.mach === 'pipe' ? 'pipe' : c.st.mach === 'tool' ? 'tool' : c.st.mach === 'saw2' ? 'saw2' : c.st.mach === 'pipe2' ? 'pipe2' : c.st.mach === 'bench' && M.l9Built ? 'bench' : 'saw'];
+const opsOf = c => OPS[c.st.mach === 'pipe' ? 'pipe' : c.st.mach === 'tool' ? 'tool' : c.st.mach === 'saw2' ? 'saw2' : c.st.mach === 'pipe2' ? 'pipe2' : c.st.mach === 'bench' && M.l9Built ? 'bench' : (c.st.mach === 'lathe' || c.st.mach === 'rig') && M.l11Built ? c.st.mach : 'saw'];
 function updateOperator(c, dt){
   updateFocus(c, dt);
   if (updateBreak(c, dt)) return;
@@ -3750,6 +3775,7 @@ function updateOperator(c, dt){
   if (c.state === 'toClean') { if (walk(c, dt)) { c.state = 'cleaning'; c.wait = 5; } return; }
   if (c.state === 'cleaning') { const ctr = m.center(); c.faceTo(ctr, dt); c.play('fix'); c.wait -= dt; if (Math.random() < dt * 3) puff(ctr[0] + rand(-.4, .4), ctr[1] + .3, '#c9b48a');
     if (c.wait <= 0 || m.hasWork()) { S.cond[m.cond] = Math.min(100, S.cond[m.cond] + 20); floatText(`${m.name} cleaned`, ctr[0], 1.6, ctr[1], 'info'); giveXp(c.st, 6); c.state = 'idle'; } return; }
+  if ((m === OPS.lathe || m === OPS.rig) && labHand(c, dt)) return;   // Level 11: the tester takes the graded parts to their trays, the turner fetches a reject back
   if (m === OPS.bench && benchHand(c, dt)) return;   // nobody else and no conveyor: the fitter fetches the parts
   if (c.state !== 'work' && c.state !== 'toWork') { goTo(c, ...m.spot()); c.state = 'toWork'; }
   if (c.state === 'toWork') { if (walk(c, dt)) { c.state = 'work'; c.faceNow(m.face ?? Math.PI); } return; }
@@ -3772,6 +3798,7 @@ function loaderTask(c){
     if (mach === 'press') return S.tfeed + coilsFor('press') < 2 && coilsOut() > 0 ? 'coilsPress' : 'helperWait';
     if (mach === 'mill2') { if (!(S.l5.coil2 + coilsFor('mill2') < 2 && coilsOut() > 0) || mill2Waits()) return 'helperWait'; coil2At = T; return 'coils2'; }
     if (mach === 'bench') return benchLeg(c) ? 'bench' : supplyTask(supplyHands(c), false) || 'helperWait';   // the parts by hand until the conveyors are laid, then the trolley
+    if (mach === 'lab') return labLeg(c) ? 'lab' : 'helperWait';   // Level 11: good parts to the stand, rejects to the furnace
     if (S.feed < 6 && S.timber > 0) return 'planks'; if (S.timber <= 5 && S.store > 0 && !trolleyBy) return 'restock';
     if (S.up.autofeed >= 1 && millReady() && !coilHelper('mill') && S.coilFeed + coilsFor('mill') < 2 && coilsOut() > 0 && S.feed >= 4) return 'coils';   // auto-feed: one helper keeps two neighbouring machines fed
     return shovelTime() && freeStint(c, 9) ? 'shovel' : 'helperWait'; }   // a helper shovels the lanes near their machine between feeds
@@ -3792,6 +3819,7 @@ function loaderTask(c){
   if (lorryOrder() && S.pipes > 0 && S.pbed + truckPipes() < (S.order.pq || 0) && !others.includes('pipes')) return 'pipes';
   if (lorryOrder() && S.tools > 0 && S.tbed + truckTools() < (S.order.tq || 0) && !others.includes('tools')) return 'tools';
   if (lorryOrder() && S.l9.pal > 0 && S.vbed + truckValves() < (S.order.vq || 0) && others.filter(t => t === 'valves').length < 2) return 'valves';   // Level 9: the valves from the shed's pallet
+  if (M.l11Built && !driverOn() && partsReady() > 0 && others.filter(t => t === 'parts').length < 2) return 'parts';   // Level 11: with nobody on the yard forklift, the graded parts go by trolley
   // Level 5: dock 2's pipes go up its ramp by hand from the second mill's rack (v2.0, Ada's corner plot)
   if (S.level >= 5 && mill2Ready() && truckB.state === 'docked' && S.order2 && !S.order2.ready && need2('p') - pipes2Out() > 0 && S.l5.rack2 > 0 && others.filter(t => t === 'pipes2').length < 2) return 'pipes2';
   // dock 2 from stock: the warehouse's pipes go to the white lorry when the second mill's rack cannot cover it
@@ -3848,8 +3876,8 @@ const surplusT = () => S.tools - Math.max(0, needTools() - truckTools());
 const TRUCK_RUN = ['toTruck', 'dropTruck'];
 function lorryWants(c){
   if (!S.order || S.order.ready || truck.state === 'leave' || truck.state === 'away') return 0;
-  const t = c.carryType, need = t === 'pipe' ? needPipes() : t === 'toolbox' ? needTools() : t === 'valve' ? needValves() : needCrates(), far = o => Math.hypot(o.o.position.x - P.drop[0], o.o.position.z - P.drop[1]), mine = far(c); let ahead = 0;
-  for (const o of carriers()) if (o !== c && o.stack.length && o.carryType === t && o.dest !== 'wh' && !shedGoods(o) && truckBound(o) && (o === owner || TRUCK_RUN.includes(o.state) || (o.gs === 'toTruck' || o.gs === 'give')) && far(o) < mine) ahead += o.stack.length;
+  const t = c.carryType, need = t === 'pipe' ? needPipes() : t === 'toolbox' ? needTools() : t === 'valve' ? needValves() : t === 'part' ? needParts() : needCrates(), far = o => Math.hypot(o.o.position.x - P.drop[0], o.o.position.z - P.drop[1]), mine = far(c); let ahead = 0;
+  for (const o of carriers()) if (o !== c && o.stack.length && o.carryType === t && o.dest !== 'wh' && !shedGoods(o) && !labGoods(o) && truckBound(o) && (o === owner || TRUCK_RUN.includes(o.state) || (o.gs === 'toTruck' || o.gs === 'give')) && far(o) < mine) ahead += o.stack.length;
   return need - ahead;
 }
 function lorry2Wants(c){ const o2 = S.order2; if (!o2 || o2.ready || truckB.state === 'leave' || truckB.state === 'away') return 0;
@@ -3861,11 +3889,12 @@ function turnBack(c){
   if (c.fromWh && whReady()) { c.dest = 'wh'; c.state = 'idle'; return; }   // back into the warehouse it came out of
   if (c.carryType === 'pipe') { c.state = 'returnPipes'; goTo(c, ...P.prackSpot); }
   else if (c.carryType === 'toolbox') { c.state = 'returnTools'; goTo(c, ...P.trackSpot); }
+  else if (c.carryType === 'part') { c.state = 'returnParts'; goTo(c, ...S11.stand); }
   else if (c.carryType === 'valve') { c.state = 'returnValves'; goTo(c, ...(c.cart ? S9.valve.cart : S9.valve.spot)); }
   else { c.state = 'returnCrates'; goTo(c, P.pallet[0] + .55, P.pallet[1] + .5); }
 }
 // what will not go back on a full pallet or rack goes into the warehouse when there is one (never to and fro with the lorry)
-const keptBack = c => { if (c.stack.length && whReady() && c.carryType !== 'valve') c.dest = 'wh'; };
+const keptBack = c => { if (c.stack.length && whReady() && c.carryType !== 'valve' && c.carryType !== 'part') c.dest = 'wh'; };
 function updateLoader(c, dt){
   updateFocus(c, dt);
   if (updateBreak(c, dt)) return;
@@ -3877,10 +3906,10 @@ function updateLoader(c, dt){
     if (breakDue(c)) { startBreak(c); return; }
     if (maybeSlack(c, dt)) return;
     if (!c.stack.length) { c.dest = null; c.fromWh = false; }
-    const task = c.stack.length ? (c.dest === 'wh' ? 'deliverWh' : c.dest === 'bench' ? 'bench' : c.dest === 'shed' ? 'deliverShed' : c.carryType === 'plank' ? (S.feed + c.stack.length > 6 && S.timber + c.stack.length <= LINE_CAP ? 'returnPlanks' : 'deliverPlanks') : c.carryType === 'timber' ? 'deliverTimber' : c.carryType === 'coil' ? (c.coilDest === 'bay' ? 'deliverCoilBay' : c.coilDest === 'press' ? 'deliverCoilPress' : c.coilDest === 'mill2' ? 'deliverCoilMill2' : 'deliverCoilMill') : c.carryType === 'fuel' ? 'deliverFuel' : 'deliverCrates') : loaderTask(c); c.task = task;
+    const task = c.stack.length ? (c.dest === 'wh' ? 'deliverWh' : c.dest === 'lab' ? 'lab' : c.dest === 'bench' ? 'bench' : c.dest === 'shed' ? 'deliverShed' : c.carryType === 'plank' ? (S.feed + c.stack.length > 6 && S.timber + c.stack.length <= LINE_CAP ? 'returnPlanks' : 'deliverPlanks') : c.carryType === 'timber' ? 'deliverTimber' : c.carryType === 'coil' ? (c.coilDest === 'bay' ? 'deliverCoilBay' : c.coilDest === 'press' ? 'deliverCoilPress' : c.coilDest === 'mill2' ? 'deliverCoilMill2' : 'deliverCoilMill') : c.carryType === 'fuel' ? 'deliverFuel' : 'deliverCrates') : loaderTask(c); c.task = task;
     if (c.shovel && task !== 'shovel') dropShovel(c);   // a real job: the shovel is leant against the wall
     // a crate run of more than two: fetch a trolley from the bay first; an empty trolley goes back before any other job
-    const crateRun = (['crates', 'stockC', 'whCrates'].includes(task) && cap >= CART_FROM) || ['supP', 'supT', 'valves'].includes(task) || (task === 'unload' && S.delivery && (S.delivery.kind !== 'steel' || S.level >= 9));   // 0.55: the supplier's planks go to the stock room on a trolley too (at a walk, by hand was four to six a trip)
+    const crateRun = (['crates', 'stockC', 'whCrates'].includes(task) && cap >= CART_FROM) || ['supP', 'supT', 'valves', 'parts'].includes(task) || (task === 'unload' && S.delivery && (S.delivery.kind !== 'steel' || S.level >= 9));   // 0.55: the supplier's planks go to the stock room on a trolley too (at a walk, by hand was four to six a trip)
     if (!c.stack.length && !c.cart && !c.cartFor && crateRun) { const k = freeCart(); if (k) { k.by = c; c.cartFor = k; goTo(c, ...cartSpot(k.slot)); c.state = 'toCart'; return; } }
     if (!c.stack.length && c.cart && !crateRun) { cartBack(c); c.state = 'toCartBack'; return; }
     if (task === 'fuel') { goTo(c, ...P.pump); c.state = 'toPump'; }
@@ -3895,6 +3924,8 @@ function updateLoader(c, dt){
     else if (task === 'deliverShed') { goTo(c, ...shSpot(c, c.carryType === 'pipe' ? 'p' : 't')); c.state = 'toShed'; }
     else if (task === 'valves') { goTo(c, ...shSpot(c, 'valve')); c.state = 'toValves'; }
     else if (task === 'bench') startLeg(c);
+    else if (task === 'lab') startLab(c);
+    else if (task === 'parts') { goTo(c, ...S11.stand); c.state = 'toParts'; }
     else if (task === 'whPipes2') { c.whType = 'pipe'; goTo(c, ...P.whSpotP); c.state = 'toWhTake2'; }
     else if (task === 'stockC') { goTo(c, P.pallet[0] + .55, P.pallet[1] + .5); c.state = 'toPalletWh'; }
     else if (task === 'stockP') { goTo(c, ...P.prackSpot); c.state = 'toPRackWh'; }
@@ -3938,6 +3969,8 @@ function updateLoader(c, dt){
   if (c.state === 'dropTFeed') { c.faceTo(P.tfeed, dt); c.play('carry', 0); if (c.wait > 0) return; if (!c.stack.length) { c.state = 'idle'; c.task = null; return; }
     if (S.tfeed >= 2) { c.wait = .6; return; } if (giveTo(c, 'tfeed', world, tfeedPos, () => syncTFeed())) { S.tfeed++; giveXp(c.st, 6); c.wait = .3; c.coilDest = null; } return; }
   if (shedStep(c, dt)) return;   // level 9: the shed's racks, the bench, the valve pallet
+  if (/^lab/.test(c.state) && labStep(c, dt)) return;   // level 11: the lab's trays, the stand by the gate
+  if (partStep(c, dt)) return;
   // level 3: tool boxes from the rack by the press to the truck
   if (c.state === 'toTRack') { if (walk(c, dt)) c.state = 'takeTools'; return; }
   if (c.state === 'takeTools') { c.faceTo(P.track, dt); c.play('idle'); if (c.wait > 0) return; const need = S.order && !S.order.ready ? (S.order.tq || 0) - S.tbed - truckTools() : 0;
@@ -4037,19 +4070,20 @@ function updateLoader(c, dt){
   if (c.state === 'dropTruck') { c.play('carry', 0); if (c.wait > 0) return; if (!c.stack.length) { c.state = 'idle'; return; }
     if (truck.state !== 'docked' || !S.order || S.order.ready) { if (S.order && S.order.ready || truck.state === 'leave' || truck.state === 'away' || !S.order) turnBack(c); return; }
     if (lorryWants(c) <= 0) { turnBack(c); return; }   // the others nearer the lorry have it covered
-    if (c.carryType === 'pipe' ? loadPipe(c) : c.carryType === 'toolbox' ? loadTool(c) : c.carryType === 'valve' ? loadValve(c) : loadCrate(c)) c.wait = .3; return; }
+    if (c.carryType === 'pipe' ? loadPipe(c) : c.carryType === 'toolbox' ? loadTool(c) : c.carryType === 'valve' ? loadValve(c) : c.carryType === 'part' ? loadPart(c) : loadCrate(c)) c.wait = .3; return; }
   if (c.state === 'returnCrates') { if (!walk(c, dt)) return; while (c.stack.length && giveTo(c, 'pallet', world, palletPos, () => syncPallet())) S.pallet++; keptBack(c); c.state = 'idle'; return; }
 }
 // specialists: their own trade's faults first, then servicing, then the bench
 function serviceTarget(c){
   if (c.forcedService) { c.forcedService = false;
-    if (c.st.role === 'mechanic') { const opts = [{ spot:P.sawFix, face:P.saw, what:'saw' }, { spot:P.genFix, face:P.gen, what:'engine' }, ...(pressReady() ? [{ spot:P.tfix, face:P.tpress, what:'tool' }] : []), ...(millReady() ? [{ spot:P.pfix, face:P.pmill, what:'pipe' }] : []), ...(M.l9Built ? [{ spot:P.benchFix, face:P.abench, what:'bench' }] : []), { spot:P.boardSpot, face:[P.board[0], -1], what:'wiring' }];
+    if (c.st.role === 'mechanic') { const opts = [{ spot:P.sawFix, face:P.saw, what:'saw' }, { spot:P.genFix, face:P.gen, what:'engine' }, ...(pressReady() ? [{ spot:P.tfix, face:P.tpress, what:'tool' }] : []), ...(millReady() ? [{ spot:P.pfix, face:P.pmill, what:'pipe' }] : []), ...(M.l9Built ? [{ spot:P.benchFix, face:P.abench, what:'bench' }] : []), ...(M.l11Built ? [{ spot:S11.fix, face:S11.latheM, what:'lathe' }] : []), { spot:P.boardSpot, face:[P.board[0], -1], what:'wiring' }];
       return opts.sort((a, b) => S.cond[a.what] - S.cond[b.what])[0]; }
     return { spot:P.boardSpot, face:[P.board[0], -1], what:'wiring' }; }
   if (c.st.role === 'mechanic') {   // the most worn first (a machine only between runs); the wiring counts too, it has no electrician
     const old = S.level < 6, due = [old && S.cond.saw < 75 && !sawOn && { spot:P.sawFix, face:P.saw, what:'saw' }, S.cond.engine < 75 && { spot:P.genFix, face:P.gen, what:'engine' },
       old && millReady() && S.cond.pipe < 75 && !pipeOn && { spot:P.pfix, face:P.pmill, what:'pipe' }, old && pressReady() && S.cond.tool < 75 && !toolOn && { spot:P.tfix, face:P.tpress, what:'tool' },
       M.l9Built && S.cond.bench < (benchOn ? 45 : 70) && { spot:P.benchFix, face:P.abench, what:'bench' },   // build 0.60: the bench has no page in the service book, and nobody ever looked after it: from its ninetieth valve it ran at 0%, a seventh slower, for good
+      M.l11Built && S.cond.lathe < (latheOn ? 45 : 70) && { spot:S11.fix, face:S11.latheM, what:'lathe' },
       S.cond.wiring < 75 && { spot:P.boardSpot, face:[P.board[0], -1], what:'wiring' }].filter(Boolean);
     return due.sort((a, b) => S.cond[a.what] - S.cond[b.what])[0] || null; }
   else if (S.cond.wiring < 75) return { spot:P.boardSpot, face:[P.board[0], -1], what:'wiring' };
@@ -4215,6 +4249,13 @@ function idleJob(w, boss){
     if (L.out >= BENCH_V) return { why:palletRoom() <= 0 ? 'The pallet\'s full. We want a lorry.' : 'The bench is full of valves.', go:'Then oil the nut runner while they clear.', job:'clean' };
     if (L.bp < VALVE_P || L.bt < VALVE_T) { const k = L.bp < VALVE_P ? 'p' : 't'; return { why:`I\'m waiting on ${k === 'p' ? 'pipes' : 'tools'}, boss.`, go:'I\'ll have a loader bring some over.', job:k === 'p' ? 'supP' : 'supT' }; }
     return { why:'Just catching my breath.', go:'Then give the bench a drop of oil.', job:'clean' }; }
+  if (r === 'operator' && w.st.mach === 'lathe') { const L = S.l11;
+    if (L.wait.length >= WAIT11) return { why:'Three parts done, and the rig hasn\'t looked at one of them.', go:'Then wipe the lathe down while they test.', job:'clean' };
+    if (!latheFed()) return { why:'There isn\'t a beam left on the rack.', go:beamsAbout() > 0 ? 'The beam truck is on its way. Wipe the lathe down till it comes.' : 'The furnace is making some. Wipe the lathe down till then.', job:'clean' };
+    return { why:'Just setting up the next one, boss.', go:'Then give the slides a drop of oil.', job:'clean' }; }
+  if (r === 'operator' && w.st.mach === 'rig') { const L = S.l11;
+    if (L.cal < 92) return { why:'Nothing to test till the lathe gives me one.', go:'Then set that rig true while you wait.', job:'labcal' };
+    return { why:'Nothing to test till the lathe gives me one.', go:'Then wipe the rig down and check your needles.', job:'clean' }; }
   if (r === 'operator' && w.st.mach === 'pipe') {
     if (S.order && !S.order.briefed && boss === owner) return { why:'Nobody told me about an order.', go:`${describe(S.order)} for ${S.order.client}. Get going.`, job:'brief' };
     if (pipeLeft() > 0 && S.coilLeft <= 0 && S.coilFeed <= 0) return { why:'No steel on the uncoiler.', go:!coilOpen() ? 'The bay\'s roof is being mended. Hang on till it\'s done.' : S.coils > 0 ? 'I\'ll send a loader with a coil.' : 'I\'ll order more steel.', job:'coilfeed' };
@@ -4239,6 +4280,7 @@ function applyJob(w, j, boss){
   if (j.job === 'brief') { briefOrder(boss); return; }
   if (j.job === 'feed') { const ld = staffOf('loader').filter(l => !l.stack.length && !l.talk).sort((a, b) => dist2(a.o, P.timberRing) - dist2(b.o, P.timberRing))[0]; if (ld) { ld.forced = 'planks'; ld.say = { text:'Bringing timber!', until:T + 1.6 }; if (['waiting', 'idle'].includes(ld.state)) ld.state = 'idle'; } return; }
   if (j.job === 'clean') { if (w.lunch || w.leaving || lunchTime() || closingTime()) return; goTo(w, ...opsOf(w).fix()); w.state = 'toClean'; return; }
+  if (j.job === 'labcal') { if (w.lunch || w.leaving || lunchTime() || closingTime() || w.stack.length) return; goTo(w, ...S11.cal); w.state = 'labCal'; w.calT = -1; return; }
   if (j.job === 'supP' || j.job === 'supT') { const ld = staffOf('loader').filter(l => !l.stack.length && !l.talk)[0]; if (ld) { ld.forced = j.job; ld.say = { text:j.job === 'supP' ? 'Pipes for the bench!' : 'Tools for the bench!', until:T + 1.6 }; if (['waiting', 'idle'].includes(ld.state)) ld.state = 'idle'; } return; }
   if (j.job === 'coilpress') { const ld = staffOf('loader').filter(l => !l.stack.length && !l.talk)[0]; if (ld && coilsOut() > 0) { ld.forced = 'coilsPress'; ld.say = { text:'Bringing a coil!', until:T + 1.6 }; if (['waiting', 'idle'].includes(ld.state)) ld.state = 'idle'; } }
   if (j.job === 'coilfeed') { const ld = staffOf('loader').filter(l => !l.stack.length && !l.talk)[0]; if (ld && coilsOut() > 0) { ld.forced = 'coils'; ld.say = { text:'Bringing a coil!', until:T + 1.6 }; if (['waiting', 'idle'].includes(ld.state)) ld.state = 'idle'; } return; }
@@ -4304,7 +4346,7 @@ function updateStaff(dt){
       if (c.holdUntil) { if (T < c.holdUntil || gateSwinging()) { c.play('idle'); c.faceTo(P.frontIn, dt); continue; } c.holdUntil = 0; }   // the gate leaves are still swinging open
       if (r === 'forklift' && S.day && S.day.closing && !c.seated && !c.seated8 && closingStep(c, dt)) { c.idleT = 0; continue; }   // off the forklift after the whistle: home like everybody else
       if (r === 'forklift' && !c.seated && !c.seated8 && lunchStep(c, dt)) { c.idleT = 0; continue; }   // parked up at the lunch whistle: in to the mess with the rest
-      if (r === 'forklift' && c !== forkDriver() && S.level >= 8) { fork8Driver(c, dt); continue; }   // the second driver runs the beam forklift
+      if (r === 'forklift' && (c !== forkDriver() || (nightOn() && S.l10.lines.q && fork8.o)) && S.level >= 8) { fork8Driver(c, dt); continue; }   // the second driver runs the beam forklift
       if (r === 'forklift') { updateForkDriver(c, dt); continue; }
       if (updateNeeds(c, dt)) { c.idleT = 0; continue; }
       if (c.st.trainUntil) { if (S.time < c.st.trainUntil && !(S.day && S.day.closing)) { if (c.state !== 'training' && c.state !== 'toTraining') { releaseCart(c); goTo(c, P.wsDoor[0], P.wsDoor[1] + .2); c.state = 'toTraining'; c.task = null; }
@@ -4345,7 +4387,7 @@ function statusOf(c){
   if (c.lunch) return ['cup', c.lunch === 'go' ? (SEATS[c.lunchI] && SEATS[c.lunchI].kind === 'smoke' ? 'Out for a smoke' : 'Going in to lunch') : SEATS[c.lunchI] && SEATS[c.lunchI].kind === 'smoke' ? 'On a smoke break' : 'At lunch in the mess'];   // build 0.41c
   if (r === 'forklift') return c.seated ? ['truck', { park:'Parked', idle:'Ready', toPark:'Parking', toPallet2:'Fetching crates', loadPallet2:'Loading crates', toDrop:fork.dest === 'wh' ? 'Crates to the warehouse' : 'Crates to the truck', drop:'Unloading', toStore:'Fetching timber', loadStore:'Loading timber', toFeed2:'Timber to the saw', dropFeed2:'Feeding the saw',
     toHold:'Off the dock with its load', hold:fork.carryType === 'crate' && S.lv4.pallet2 >= PALLET2_CAP ? 'Holding crates: pallet and warehouse full' : 'Waiting with its load', toPutBack:'Taking the load back', putBack:'Setting the load back',
-    toWhLoad:'Fetching stock crates', whLoad:'Loading stock crates', toRack2:'Fetching pipes', loadRack2:'Loading pipes', toWh2:'Fetching stock', loadWh2:'Loading stock', toDock2:'To dock 2', drop2:'Loading dock 2', toWhBack:'Load back to the warehouse', whBack:'Unloading at the warehouse' }[fork.state] || 'Driving'] : ['walk', 'Walking to the forklift'];
+    toWhLoad:'Fetching stock crates', whLoad:'Loading stock crates', toRack2:'Fetching pipes', loadRack2:'Loading pipes', toWh2:'Fetching stock', loadWh2:'Loading stock', toDock2:'To dock 2', drop2:'Loading dock 2', toWhBack:'Load back to the warehouse', whBack:'Unloading at the warehouse', toPartStand:'Fetching graded parts', loadParts:'Loading graded parts', toPartDrop:'Parts to the lorry', dropParts:'Unloading the parts', toPartBack:'Taking the parts back', putPartBack:'Setting the parts back' }[fork.state] || 'Driving'] : ['walk', 'Walking to the forklift'];
   if (c.state === 'break') return ['zzz', 'Taking a breather'];
   if (c.state === 'toBreak') return ['zzz', 'Worn out: a breather'];
   if (c.state === 'slack') return ['phone', 'Slacking'];
@@ -4355,10 +4397,13 @@ function statusOf(c){
     return n.stage === 'qwait' ? ['wait', `Queueing for the ${g}`] : n.stage === 'inside' ? ['wc', `In the ${g}`] : n.stage === 'open' || n.stage === 'out' ? ['wc', `At the ${g}`] : ['wc', 'Off to the toilet']; }
   if (c.st.id < 0) return c.state === 'fixing' ? ['wrench', 'Repairing'] : ['walk', c.state === 'leave' ? 'Leaving' : 'Coming to fix it'];
   if (c.talk) return ['clip', 'Getting instructions'];
-  if (r === 'operator') return c.st.mach === 'pipe' ? pipeReason().op : c.st.mach === 'tool' ? toolReason().op : c.st.mach === 'bench' ? benchReason().op : sawReason().op;
-  if (r === 'helper') return c.carryType === 'plank' || ['toRack', 'takeRack', 'toFeed', 'dropFeed'].includes(c.state) ? ['box', 'Feeding the crate machine'] : ['toTrolley', 'trolley'].some(k => (c.state || '').startsWith(k)) || c.trolley ? ['box', 'Restocking the line rack'] : ['wait', S.feed >= 6 ? 'In-feed full' : 'Rack empty'];
+  if (r === 'operator') return c.st.mach === 'pipe' ? pipeReason().op : c.st.mach === 'tool' ? toolReason().op : c.st.mach === 'bench' ? benchReason().op : c.st.mach === 'lathe' ? latheReason().op : c.st.mach === 'rig' ? rigReason().op : c.st.mach === 'furnace' ? ['gear', 'At the furnace'] : sawReason().op;
   if ((r === 'loader' || r === 'helper') && (/^leg/.test(c.state || '') || c.state === 'helperWait' && helperOf(c) === 'bench')) return /^leg/.test(c.state) ? ['box', c.leg === 'V' ? 'Valves to the pallet' : c.leg === 'T' ? 'Tools to the bench' : 'Pipes to the bench'] : ['wait', 'At the bench, ready'];
   if ((r === 'loader' || r === 'helper') && (/^sup|^toShed$|^dropShed$/.test(c.state || ''))) return ['box', (c.supK || (c.carryType === 'pipe' ? 'p' : 't')) === 'p' ? 'Pipes to the assembly shed' : 'Tools to the assembly shed'];
+  if ((r === 'loader' || r === 'helper') && (/^lab/.test(c.state || '') || (r === 'helper' && helperOf(c) === 'lab'))) return /^lab/.test(c.state || '') ? ['box', { ts:'Parts to the stand', rt:'Parts to the trays', rf:'Rejects to the furnace', rl:'A reject back to the lathe' }[c.lk] || 'Carrying parts'] : ['wait', 'In the lab, ready'];
+  if (r === 'helper' && helperOf(c) !== 'saw' && !c.trolley && !/^to(Rack|Feed|Trolley)$/.test(c.state || '')) return c.carryType === 'coil' || /Coil|PFeed|TFeed/.test(c.state || '') ? ['box', 'Moving a steel coil'] : ['wait', 'By the machine: it is fed'];   // build 0.61: only the crate machine's helper talks of planks (the mill's man was "Rack empty" all day)
+  if (r === 'helper') return c.carryType === 'plank' || ['toRack', 'takeRack', 'toFeed', 'dropFeed'].includes(c.state) ? ['box', 'Feeding the crate machine'] : ['toTrolley', 'trolley'].some(k => (c.state || '').startsWith(k)) || c.trolley ? ['box', 'Restocking the line rack'] : ['wait', S.feed >= 6 ? 'In-feed full' : 'Rack empty'];
+  if (r === 'loader' && (c.carryType === 'part' || ['toParts', 'takeParts', 'returnParts'].includes(c.state))) return ['box', 'Loading graded parts'];
   if (r === 'loader' && (c.carryType === 'valve' || ['toValves', 'takeValves', 'returnValves'].includes(c.state))) return ['box', 'Loading valves'];
   if (r === 'loader') { if (['toPump', 'fill', 'toFiller', 'pour'].includes(c.state)) return ['drop', 'Fetching diesel'];
     if (c.carryType === 'coil' || ['toCoilBay', 'takeCoil', 'toPFeed', 'dropPFeed', 'toCoilDrop', 'dropCoil', 'toTFeed', 'dropTFeed'].includes(c.state)) return ['box', 'Moving a steel coil'];
@@ -4393,14 +4438,14 @@ const hireCost = role => { if (S.freeHires > 0) return 0; const have = S.staff.f
 // Bible v2.0 12.2: the staffing matrix sets the posts of each role at each level, and a post exists only with its machine:
 // one helper per machine (crate machine, then pipe mill, then tool press; the forklift feeds the second crate machine), and
 // the second loader and the helper come at Level 2 once the pipe machine runs (12.6)
-const helperMachines = () => ['saw', millReady() ? 'mill' : null, pressReady() ? 'press' : null, S.level >= 5 && typeof mill2Ready === 'function' && mill2Ready() ? 'mill2' : null, M.l9Built ? 'bench' : null].filter(Boolean);
+const helperMachines = () => ['saw', millReady() ? 'mill' : null, pressReady() ? 'press' : null, S.level >= 5 && typeof mill2Ready === 'function' && mill2Ready() ? 'mill2' : null, M.l9Built ? 'bench' : null, M.l11Built ? 'lab' : null].filter(Boolean);
 const capOf = role => { if (role === 'electrician' || role === 'cleaner') return 0; const m = dayCap(role);
   if (role === 'helper') return S.level === 1 || (S.level === 2 && !millReady()) ? 0 : Math.min(m, helperMachines().length);
   if (role === 'loader' && S.level === 2) return millReady() ? m : 1;
   return capOf0(role); };   // Bible 4.1: neither electricians nor cleaners are in the canonical list
-const capOf0 = role => role === 'operator' ? Math.min(dayCap('operator'), 1 + (S.level >= 2 ? 1 : 0) + (S.level >= 3 ? 1 : 0) + (S.level >= 4 && S.lv4.saw2 >= 2 ? 1 : 0) + (S.level >= 5 && S.l5.mill2 >= 2 ? 1 : 0) + (S.level >= 8 && S.l8 && S.l8.lit ? 2 : 0) + (M.l9Built ? 1 : 0)) : role === 'forklift' ? (S.level >= 8 && S.l8 && S.l8.pad ? 2 : S.level >= 4 && forkOwned() ? 1 : 0) : dayCap(role);
+const capOf0 = role => role === 'operator' ? Math.min(dayCap('operator'), 1 + (S.level >= 2 ? 1 : 0) + (S.level >= 3 ? 1 : 0) + (S.level >= 4 && S.lv4.saw2 >= 2 ? 1 : 0) + (S.level >= 5 && S.l5.mill2 >= 2 ? 1 : 0) + (S.level >= 8 && S.l8 && S.l8.lit ? 2 : 0) + (M.l9Built ? 1 : 0) + (M.l11Built ? 2 : 0)) : role === 'forklift' ? (S.level >= 8 && S.l8 && S.l8.pad ? 2 : S.level >= 4 && forkOwned() ? 1 : 0) : dayCap(role);
 const dayCap = role => PG.roleCap(role, S.level) - (S.level >= 10 ? Math.max(0, PG.roleCap(role, 10) - PG.roleCap(role, 9)) : 0);   // from Level 10 part of the Bible's roster works nights (S.l10.staff)
-const nextOpMachine = () => S.level >= 8 && S.l8 && S.l8.lit && staffOf('operator').filter(c => c.st.mach === 'furnace').length < 2 ? 'furnace' : M.l9Built && S.castNext ? 'bench' : !sawOp() ? 'saw' : !pipeOp() ? 'pipe' : S.level >= 3 && !pressOp() ? 'tool' : S.level >= 4 && saw2Ready() && !saw2Op() ? 'saw2' : S.level >= 5 && mill2Ready() && !pipe2Op() ? 'pipe2' : M.l9Built && !benchOp() ? 'bench' : 'saw';
+const nextOpMachine = () => S.level >= 8 && S.l8 && S.l8.lit && staffOf('operator').filter(c => c.st.mach === 'furnace').length < 2 ? 'furnace' : M.l9Built && S.castNext ? 'bench' : !sawOp() ? 'saw' : !pipeOp() ? 'pipe' : S.level >= 3 && !pressOp() ? 'tool' : S.level >= 4 && saw2Ready() && !saw2Op() ? 'saw2' : S.level >= 5 && mill2Ready() && !pipe2Op() ? 'pipe2' : M.l9Built && !benchOp() ? 'bench' : M.l11Built && !latheOp() ? 'lathe' : M.l11Built && !rigOp() ? 'rig' : 'saw';
 function hire(role){
   if (role === 'supervisor' && S.level >= 4) return;   // Level Bible: from level 4 the supervisor is promoted from the crew
   const cost = hireCost(role); if (cost === undefined || S.cash < cost || S.staff.filter(s => s.role === role).length >= capOf(role)) return;
@@ -4443,11 +4488,11 @@ function yardShot(){ try { renderer.render(scene, cam); return renderer.domEleme
 function showLevelUp(){ buzz(300); const now = yardShot();
   const n = S.level + 1, L = LEVELS[S.level], built = n <= MAX_LEVEL;
   $('luNum').textContent = String(n).padStart(2, '0'); $('luT').textContent = L.next;
-  $('luP').textContent = { 2:'The crew runs itself, power flows and the orders keep coming. Your factory is back in business.', 3:'Two machines, two products and a generator that keeps up. Iron Valley is a real manufacturer now.', 4:'Three products, your own field and a licence from the council. The valley knows your name now.', 5:'Four machines, a forklift yard and a supervisor on the floor. Act I is done: the works is back on its feet.', 6:'Two docks, the weekly accounts paid and Gus\'s send-off in the snow. Iron Valley Manufacturing is a regional name.', 7:'A clerk, refitted machines and a service book. An industrial company in every sense.', 8:'Orders on the board, two supervisors and a siding approved. The valley\'s biggest employer.', 9:'Steel by rail and beams from the furnace. Act II is done: steel flows again in Iron Valley.', 10:'Valves off the bench and a shed that feeds itself. The orders have outgrown the daylight.' }[n] || '';
+  $('luP').textContent = { 2:'The crew runs itself, power flows and the orders keep coming. Your factory is back in business.', 3:'Two machines, two products and a generator that keeps up. Iron Valley is a real manufacturer now.', 4:'Three products, your own field and a licence from the council. The valley knows your name now.', 5:'Four machines, a forklift yard and a supervisor on the floor. Act I is done: the works is back on its feet.', 6:'Two docks, the weekly accounts paid and Gus\'s send-off in the snow. Iron Valley Manufacturing is a regional name.', 7:'A clerk, refitted machines and a service book. An industrial company in every sense.', 8:'Orders on the board, two supervisors and a siding approved. The valley\'s biggest employer.', 9:'Steel by rail and beams from the furnace. Act II is done: steel flows again in Iron Valley.', 10:'Valves off the bench and a shed that feeds itself. The orders have outgrown the daylight.', 11:'Four towers of lamps, a crew for the dark hours and a record day. The works never sleeps now, and buyers ask for parts that are measured, not counted.' }[n] || '';
   const unl = { 2:[['gear', 'Pipe mill', 'Steel pipes'], ['bolt', 'Power limit', 'Generator Mk II'], ['people', 'Loaders', 'and the helper']], 3:[['gear', 'Tool press', 'Basic tools'], ['wrench', 'Issues', 'and repairs'], ['bolt', 'Mains power', 'Valley Electricity Board']],
     4:[['people', 'Supervisor zone', '+15% speed'], ['truck', 'Forklift', 'Marked lanes'], ['boxes', 'Mixed orders', 'Three products']], 5:[['coins', 'Pay day', 'The weekly accounts'], ['truck', 'Dock 2', 'Two orders at once'], ['gear', 'Second pipe mill', 'Ada\'s corner plot']],
     6:[['clip', 'June Finch', 'The clerk'], ['gear', 'Tier 2', 'Refits +25%'], ['wrench', 'Service book', 'Healthy or due']], 7:[['clip', 'Order board', 'Choose from three'], ['people', 'Second zone', 'Two supervisors'], ['truck', 'Siding', 'Survey with Cyrus Bell']],
-    8:[['truck', 'Rail supplies', 'Valley Belle'], ['bolt', 'Furnace', 'Steel beams'], ['people', 'Foreman', 'Joe Brennan']], 9:[['gear', 'Assembly shed', 'Valves'], ['boxes', 'Conveyors', 'Three rollers'], ['clip', 'Insurance', 'Mr. Quill']], 10:[['bulb', 'Floodlights', 'Four towers'], ['people', 'Night crew', 'The Pellings'], ['gear', 'Tier 3', 'Another 25%']] }[n] || [];
+    8:[['truck', 'Rail supplies', 'Valley Belle'], ['bolt', 'Furnace', 'Steel beams'], ['people', 'Foreman', 'Joe Brennan']], 9:[['gear', 'Assembly shed', 'Valves'], ['boxes', 'Conveyors', 'Three rollers'], ['clip', 'Insurance', 'Mr. Quill']], 10:[['bulb', 'Floodlights', 'Four towers'], ['people', 'Night crew', 'The Pellings'], ['gear', 'Tier 3', 'Another 25%']], 11:[['gear', 'Quality lab', 'Precision parts'], ['star', 'Grades', 'A, B or reject'], ['eye', 'Inspections', 'Mr. Whitlow']] }[n] || [];
   $('luUnl').innerHTML = (levelShot && now ? `<div style="grid-column:1/-1;display:flex;gap:6px"><figure style="flex:1;margin:0"><img alt="The yard when the level began" src="${levelShot}" style="width:100%;border-radius:6px"><figcaption style="font-size:12px">Before</figcaption></figure><figure style="flex:1;margin:0"><img alt="The yard now" src="${now}" style="width:100%;border-radius:6px"><figcaption style="font-size:12px">After</figcaption></figure></div>` : '') + unl.map(([i, a, b]) => `<div>${icon(i)}<b style="color:var(--chalk)">${a}</b><br>${b}</div>`).join('');
   $('luNote').textContent = built ? 'Everything you own carries over: cash, crew, machines and upgrades.' : n === 9 ? 'Act II is complete: steel flows again in Iron Valley. Act III, Run the Plant, is coming soon. The works keeps running and everything you earn carries over.' : `Level ${n} opens in the next build. Keep the orders moving: everything you earn carries over.`;
   if (!built && n === 9 && !S.actEnd2) { S.actEnd2 = true; story({ kind:'courier', level:9 }); save(); }
@@ -4531,11 +4576,11 @@ function renderOffice(){
       for (const role of roles) {
         for (const st of S.staff.filter(s => s.role === role)) { const c = staffObj.get(st.id), [, sl] = c ? statusOf(c) : ['', '']; const next = PG.xpNext(st.lv) || 1, ready = xpReady(st), cost = PG.trainCost(st.lv), col = ROLE[role].col.suit;
           h += `<div class="staff"><div class="av" style="border-color:${col};background:${col}55">${icon(ROLE[role].icon, '#ece6d9', 2)}</div>
-            <div class="nm">${st.name} <span class="role">${ROLE[role].title}${st.mach === 'pipe' ? ' · mill' : st.mach === 'tool' ? ' · press' : st.mach === 'saw2' ? ' · saw 2' : st.mach === 'pipe2' ? ' · mill 2' : S.level >= 2 && role === 'operator' ? ' · saw' : ''}</span><span class="lv">LV ${st.lv}</span></div>
+            <div class="nm">${st.name} <span class="role">${ROLE[role].title}${st.mach === 'pipe' ? ' · mill' : st.mach === 'tool' ? ' · press' : st.mach === 'saw2' ? ' · saw 2' : st.mach === 'pipe2' ? ' · mill 2' : { bench:' · valve bench', furnace:' · furnace', lathe:' · lathe', rig:' · test rig' }[st.mach] ? { bench:' · valve bench', furnace:' · furnace', lathe:' · lathe', rig:' · test rig' }[st.mach] : S.level >= 2 && role === 'operator' ? ' · saw' : ''}</span><span class="lv">LV ${st.lv}</span></div>
             ${st.lv >= maxLv() ? `<span class="note">Top level for now${S.level < PG.LAST_LEVEL ? ` (level ${S.level + 1} raises it to ${PG.workerLvCap(S.level + 1)})` : ''}</span>` : `<button class="btn ${ready ? 'go' : ''}" data-train="${st.id}" ${ready && S.cash >= cost ? '' : 'disabled'}>Train<small>${ready ? fmt(cost) : `${Math.floor(st.xp)}/${next} XP`}</small></button>`}
             <div class="meta"><span>${sl}</span><span>Rating ${ratingOf(st)}%</span><span>Skill${bar(ratingOf(st))}</span>${['operator', 'loader'].includes(role) && S.level >= 4 ? `<span>Focus${bar(st.focus ?? 100, 'focus')}</span>` : ''}${c && hasNeeds(c) ? needBars(st, bar) : ''}</div>${S.level >= 4 && staffOf('supervisor').length < Math.max(1, capOf('supervisor')) && role === 'operator' && st.lv < 5 ? '<small class="note">Supervisor from worker level 5</small>' : ''}${canPromote(st) ? `<button class="btn go promo" data-promote="${st.id}" type="button" ${S.cash >= promoteCost() ? '' : 'disabled'}>Promote to supervisor<small>${fmt(promoteCost())} raise</small></button>` : ''}${role === 'supervisor' && S.level >= 4 ? `<button class="btn promo" data-movepost="${st.id}" type="button">${st.post || (st.id === (supervisor() || { st:{} }).st.id && S.lv4.post) ? 'Move the post' : 'Lead to a post'}<small>${st.name} follows you</small></button>` : ''}</div>`; }
         const have = S.staff.filter(s => s.role === role).length, cost = hireCost(role);
-        if (have < capOf(role)) h += `<div class="hire"><p><b style="color:var(--chalk)">${role === 'operator' ? { saw:'Saw operator', pipe:'Pipe mill operator', tool:'Tool press operator', saw2:'Second saw operator', pipe2:'Second pipe mill operator' }[nextOpMachine()] : ROLE[role].title}.</b> ${role === 'operator' ? { saw:'Runs the saw so you don\'t have to: cuts every crate the orders need.', pipe:'Runs the pipe mill: threads the steel coils and forms the pipes.', tool:'Runs the tool press on the North field: threads the steel coils and stamps the tools.', saw2:'Runs the second crate machine in the forklift yard.', pipe2:'Runs the second pipe mill on the road frontage: its pipes go out from dock 2.' }[nextOpMachine()] : ROLE[role].job}${S.freeHires > 0 ? ' <b style="color:var(--cash)">No fee: one of Abel Thorne\'s nephews.</b>' : ''}</p><button class="btn primary" data-hire="${role}" ${S.cash >= cost ? '' : 'disabled'}>Hire<small>${fmt(cost)}</small></button></div>`;
+        if (have < capOf(role)) h += `<div class="hire"><p><b style="color:var(--chalk)">${role === 'operator' ? { saw:'Saw operator', pipe:'Pipe mill operator', tool:'Tool press operator', saw2:'Second saw operator', pipe2:'Second pipe mill operator', furnace:'Furnaceman', bench:'Bench fitter', lathe:'Lathe turner', rig:'Test-rig tester' }[nextOpMachine()] : ROLE[role].title}.</b> ${role === 'operator' ? { saw:'Runs the saw so you don\'t have to: cuts every crate the orders need.', pipe:'Runs the pipe mill: threads the steel coils and forms the pipes.', tool:'Runs the tool press on the North field: threads the steel coils and stamps the tools.', saw2:'Runs the second crate machine in the forklift yard.', pipe2:'Runs the second pipe mill on the road frontage: its pipes go out from dock 2.', furnace:'Charges the furnace and pours the beams: it takes two.', bench:'Puts two pipes and a tool together into a valve in the assembly shed.', lathe:'Turns a beam into a precision part in the quality lab.', rig:'Tests every part, stamps it A, B or reject, and keeps the rig true.' }[nextOpMachine()] : ROLE[role].job}${S.freeHires > 0 ? ' <b style="color:var(--cash)">No fee: one of Abel Thorne\'s nephews.</b>' : ''}</p><button class="btn primary" data-hire="${role}" ${S.cash >= cost ? '' : 'disabled'}>Hire<small>${fmt(cost)}</small></button></div>`;
         else if (role === 'supervisor' && S.level >= 4 && !have) h += `<div class="hire"><p><b style="color:var(--chalk)">Supervisor.</b> Promoted from your own crew, not hired: pick an operator or a loader above (${fmt(promoteCost())} raise), then lead them to their post. Everyone in the blue ring works 15% faster and nobody slacks.</p></div>`;
         else if (role === 'operator' && S.level < 3) h += `<div class="hire"><p>One operator per machine. ${S.level < 2 ? 'The pipe mill and its operator arrive at Level 2.' : 'The tool press and its operator arrive at Level 3.'}</p></div>`;
       }
@@ -4549,7 +4594,7 @@ function renderOffice(){
       <span>Generator load ${bar(kwL / cap * 100, kwL > cap ? 'low' : '')}</span><span>${kwL.toFixed(1)} of ${cap} kW</span></div></div>`;
     h += t3Html() + refitHtml();   // build 0.43b: Level 6's tier 2 refits and service book were written but never shown in any tab (a player's report)
     const kw = load(), run = genRunning();
-    h += mainsHtml(); if (S.level >= 8 && M.l8Built) h += l9Html() + l8Html();
+    h += mainsHtml(); if (S.level >= 8 && M.l8Built) h += l11Html() + l9Html() + l8Html();
     h += `<div class="dept"><div class="dept-h"><span class="ic">${icon('bolt')}</span><div><b>Power</b><small>${mainsUp() ? 'Mains transformer' : S.up.gen2 ? 'Generator Mk II' : 'Diesel generator'} → switchboard → ${M.l9Built ? 'six' : pressReady() ? 'five' : millReady() ? 'four' : 'three'} circuits</small></div><span class="cap ${powerOn() ? 'ok' : 'badt'}">${powerOn() ? 'ON' : 'OFF'}</span></div>
       <div class="kv"><span>Generator</span><span>${mainsUp() ? 'Standby: starts by itself in a power cut' : !run ? (S.power.fuel <= 0 ? 'Out of diesel' : 'Engine stalled') : powerOn() ? (mainsLive() ? 'Running as the backup' : 'Running') : 'No output'}</span>
       ${!suppliesFree() ? `<span>Diesel ${bar(S.power.fuel, S.power.fuel < 25 ? 'low' : '')}</span><span>${Math.round(S.power.fuel)}%</span>` : ''}
@@ -4607,18 +4652,18 @@ function renderOffice(){
   if (tab === 'orders') {
     const o = S.order; if (boardOn()) h += boardHtml();
     if (S.call) { const c = S.call; h += `<div class="call"><div class="call-h">${icon('phone')}<div><b>Phone: ${c.client}${c.rush ? ' · RUSH' : ''}</b><small>${c.dock === 2 ? (c.rush ? 'Rush order for dock 2: from stock, short deadline, pays 50% more' : 'For dock 2: ships from stock (warehouse and the second mill\'s rack)') : 'New order on the line'}</small></div></div>
-      <div class="kv">${S.level >= 3 ? `<span>Estimated profit</span><span class="${c.pay - cardCost(c) > 0 ? 'ok' : 'badt'}">${fmt(c.pay - cardCost(c))} (estimate: materials, wages, power)</span><span>Machine hours</span><span>${cardHours(c).toFixed(1)} h</span><span>This week</span><span>${({ fits:'Fits this week', tight:'Tight', next:'Will not fit before Friday' })[cardFits(c)]}</span>` : ''}${c.qty ? `<span>Wooden crates</span><span>${c.qty}</span>` : ''}${c.pq ? `<span>Steel pipes</span><span>${c.pq}</span>` : ''}${c.tq ? `<span>Basic tools</span><span>${c.tq}</span>` : ''}<span>Pays</span><span>${fmt(c.pay)}</span><span>Deadline after you accept</span><span>${c.nodl ? 'None on the first order' : c.deadline + ' s'}</span>${c.dock === 2 ? `<span>In stock now</span><span>${S.wh.c} crates · ${S.wh.p + S.l5.rack2} pipes · ${S.wh.t} tools</span>` : c.qty && !timberFree() ? `<span>Timber needed</span><span>${c.qty} planks (you have ${S.store + S.timber + S.feed})</span>` : ''}${c.pq ? `<span>Steel needed</span><span>${Math.ceil(c.pq / coilP())} coils (you have ${steelPipes()} pipes' worth)</span>` : ''}${c.tq ? `<span>Steel for tools</span><span>${Math.ceil(c.tq / coilT())} coils</span>` : ''}</div>
-      ${termsOk(c) ? `<div class="terms">${['regular', 'rush', 'bulk'].map(k => { const v = withTerms(c, k), what = [v.qty ? `${v.qty} crates` : '', v.pq ? `${v.pq} pipes` : ''].filter(Boolean).join(', ');
+      <div class="kv">${S.level >= 3 ? `<span>Estimated profit</span><span class="${c.pay - cardCost(c) > 0 ? 'ok' : 'badt'}">${fmt(c.pay - cardCost(c))} (estimate: materials, wages, power)</span><span>Machine hours</span><span>${cardHours(c).toFixed(1)} h</span><span>This week</span><span>${({ fits:'Fits this week', tight:'Tight', next:'Will not fit before Friday' })[cardFits(c)]}</span>` : ''}${c.qty ? `<span>Wooden crates</span><span>${c.qty}</span>` : ''}${c.pq ? `<span>Steel pipes</span><span>${c.pq}</span>` : ''}${c.tq ? `<span>Basic tools</span><span>${c.tq}</span>` : ''}${c.vq ? `<span>Valves</span><span>${c.vq} (${siteValves()} ready)</span>` : ''}${c.gq ? `<span>${c.prem ? 'Grade A parts, no others' : 'Precision parts, A or B'}</span><span>${c.gq} (${siteParts(c)} ready)</span>` : ''}<span>Pays</span><span>${fmt(c.pay)}</span><span>Deadline after you accept</span><span>${c.nodl ? 'None on the first order' : c.deadline + ' s'}</span>${c.dock === 2 ? `<span>In stock now</span><span>${S.wh.c} crates · ${S.wh.p + S.l5.rack2} pipes · ${S.wh.t} tools</span>` : c.qty && !timberFree() ? `<span>Timber needed</span><span>${c.qty} planks (you have ${S.store + S.timber + S.feed})</span>` : ''}${c.pq ? `<span>Steel needed</span><span>${Math.ceil(c.pq / coilP())} coils (you have ${steelPipes()} pipes' worth)</span>` : ''}${c.tq ? `<span>Steel for tools</span><span>${Math.ceil(c.tq / coilT())} coils</span>` : ''}</div>
+      ${termsOk(c) ? `<div class="terms">${['regular', 'rush', 'bulk'].map(k => { const v = withTerms(c, k), what = describe(v);
         return `<button class="btn ${k === 'regular' ? 'primary' : ''}" data-accept="${k}" type="button"><b>${k === 'regular' ? 'Regular' : k === 'rush' ? 'Rush' : 'Bulk'}</b><small>${what} · ${fmt(v.pay)} · due ${dueAt(v.deadline)}${k === 'rush' ? ' · lorry won\'t wait' : ''}</small></button>`; }).join('')}</div>
       <div class="call-b"><button class="btn" data-decline>Decline<small>reputation −2</small></button></div></div>`
       : `<div class="call-b"><button class="btn primary" data-accept>Accept the order</button><button class="btn" data-decline>Decline<small>reputation −2</small></button></div></div>`}`; }
     h += `<div class="dept"><div class="dept-h"><span class="ic">${icon('clip')}</span><div><b>Current order</b><small>${o ? o.client : S.call ? 'Take the call above' : 'No order right now'}</small></div></div>`;
-    h += o ? `<div class="kv">${o.qty ? `<span>Crates loaded</span><span>${S.bed} / ${o.qty}</span><span>Cut so far</span><span>${o.cut} / ${o.qty}</span>` : ''}${o.pq ? `<span>Pipes loaded</span><span>${S.pbed} / ${o.pq}</span><span>Formed so far</span><span>${o.pcut || 0} / ${o.pq}</span>` : ''}${o.tq ? `<span>Tools loaded</span><span>${S.tbed} / ${o.tq}</span><span>Stamped so far</span><span>${o.tcut || 0} / ${o.tq}</span>` : ''}<span>Crew briefed</span><span>${o.briefed ? 'Yes' : hasRole('supervisor') ? 'Supervisor on the way' : `No: brief ${(orderOp(o) || { st:{ name:'the operator' } }).st.name}`}</span><span>Payment</span><span>${fmt(o.pay)}</span><span>Bills due</span><span>-${fmt(S.bills)}</span><span>Time left</span><span>${o.nodl ? 'No deadline' : o.time > o.deadline ? 'Late: half pay' : Math.ceil(o.deadline - o.time) + ' s'}</span><span>Delivery note</span><span>${o.ready ? 'Ready to sign' : 'Loading'}</span>${S.level >= 5 ? `<span>Truck</span><span>${truckText(truck, o, 1)}</span>` : ''}</div>${haulierBtn(o, 1)}${o.ready ? '' : `<div class="call-b">${armedBtn('giveup', 'Give up this order<small>reputation −6</small>', 'Tap again to give up<small>reputation −6</small>')}</div>`}` : (S.call ? '' : `<div class="kv"><span>Waiting for the phone to ring.</span><span></span></div>`);
+    h += o ? `<div class="kv">${o.qty ? `<span>Crates loaded</span><span>${S.bed} / ${o.qty}</span><span>Cut so far</span><span>${o.cut} / ${o.qty}</span>` : ''}${o.pq ? `<span>Pipes loaded</span><span>${S.pbed} / ${o.pq}</span><span>Formed so far</span><span>${o.pcut || 0} / ${o.pq}</span>` : ''}${o.tq ? `<span>Tools loaded</span><span>${S.tbed} / ${o.tq}</span><span>Stamped so far</span><span>${o.tcut || 0} / ${o.tq}</span>` : ''}${o.vq ? `<span>Valves loaded</span><span>${S.vbed || 0} / ${o.vq}</span><span>Made so far</span><span>${o.vcut || 0} / ${o.vq}</span>` : ''}${o.gq ? `<span>${o.prem ? 'Grade A parts' : 'Parts'} loaded</span><span>${S.gbed || 0} / ${o.gq}</span><span>Graded so far</span><span>${o.gcut || 0} / ${o.gq}</span>` : ''}<span>Crew briefed</span><span>${o.briefed ? 'Yes' : hasRole('supervisor') ? 'Supervisor on the way' : `No: brief ${(orderOp(o) || { st:{ name:'the operator' } }).st.name}`}</span><span>Payment</span><span>${fmt(o.pay)}</span><span>Bills due</span><span>-${fmt(S.bills)}</span><span>Time left</span><span>${o.nodl ? 'No deadline' : o.time > o.deadline ? 'Late: half pay' : Math.ceil(o.deadline - o.time) + ' s'}</span><span>Delivery note</span><span>${o.ready ? 'Ready to sign' : 'Loading'}</span>${S.level >= 5 ? `<span>Truck</span><span>${truckText(truck, o, 1)}</span>` : ''}</div>${haulierBtn(o, 1)}${o.ready ? '' : `<div class="call-b">${armedBtn('giveup', 'Give up this order<small>reputation −6</small>', 'Tap again to give up<small>reputation −6</small>')}</div>`}` : (S.call ? '' : `<div class="kv"><span>Waiting for the phone to ring.</span><span></span></div>`);
     if (S.level >= 5 && M.l5Built) { const o2 = S.order2;
       h += `</div><div class="dept"><div class="dept-h"><span class="ic">${icon('truck')}</span><div><b>Dock 2${o2 && o2.rush ? ' · RUSH' : ''}</b><small>${o2 ? `${o2.client} · ships from stock` : 'No order: the next call may be for dock 2'}</small></div></div>`;
       if (o2) h += `<div class="kv">${o2.qty ? `<span>Crates loaded</span><span>${o2.l.c} / ${o2.qty}</span>` : ''}${o2.pq ? `<span>Pipes loaded</span><span>${o2.l.p} / ${o2.pq}</span>` : ''}${o2.tq ? `<span>Tools loaded</span><span>${o2.l.t} / ${o2.tq}</span>` : ''}<span>Payment</span><span>${fmt(o2.pay)}</span><span>Time left</span><span>${o2.time > o2.deadline ? 'Late: half pay' : Math.ceil(o2.deadline - o2.time) + ' s'}</span><span>White truck</span><span>${truckText(truckB, o2, 2)}</span>${short2() ? `<span>Short of stock</span><span>${short2()}</span>` : ''}</div>${haulierBtn(o2, 2)}`; }
     h += `</div><div class="dept"><div class="dept-h"><span class="ic">${icon('star')}</span><div><b>Reputation ${Math.round(S.rep)}% · ${repBand()[1]}</b><small>On time +2 · early +3 · late −3 · given up −6 · declined −2</small></div></div>
-      <div class="kv"><span>Delivered</span><span>${S.delivered}</span><span>On time</span><span>${S.ontime}</span><span>Crates shipped</span><span>${S.shipped}</span>${S.level >= 2 ? `<span>Pipes shipped</span><span>${S.pshipped}</span>` : ''}${S.level >= 3 ? `<span>Tools shipped</span><span>${S.tshipped}</span>` : ''}</div>
+      <div class="kv"><span>Delivered</span><span>${S.delivered}</span><span>On time</span><span>${S.ontime}</span><span>Crates shipped</span><span>${S.shipped}</span>${S.level >= 2 ? `<span>Pipes shipped</span><span>${S.pshipped}</span>` : ''}${S.level >= 3 ? `<span>Tools shipped</span><span>${S.tshipped}</span>` : ''}${S.level >= 9 ? `<span>Valves shipped</span><span>${S.vshipped || 0}</span>` : ''}${S.level >= 11 ? `<span>Graded parts shipped</span><span>${S.gshipped || 0}</span>` : ''}</div>
       ${S.history.length ? `<div class="hist">${S.history.map(x => `<i class="${x.late ? 'late' : ''}">#${x.id} ${x.late ? 'LATE' : 'ON TIME'} ${fmt(x.net)}</i>`).join('')}</div>` : ''}</div>`;
   }
   if (tab === 'lines') h += linesHtml();
@@ -4673,7 +4718,7 @@ function renderOffice(){
   B.querySelectorAll('[data-skill]').forEach(b => b.onclick = () => learnSkill(b.dataset.skill));
   B.querySelectorAll('[data-card]').forEach(b => b.onclick = () => takeCard(+b.dataset.card));
   B.querySelectorAll('[data-spot]').forEach(b => b.onclick = buyRaw);
-  wireShift(B); B.querySelectorAll('[data-tomfix]').forEach(b => b.onclick = () => callTom()); B.querySelectorAll('[data-insure9]').forEach(b => b.onclick = insure); B.querySelectorAll('[data-uninsure]').forEach(b => b.onclick = dropInsurance);
+  wireShift(B); wireLab(B); B.querySelectorAll('[data-tomfix]').forEach(b => b.onclick = () => callTom()); B.querySelectorAll('[data-insure9]').forEach(b => b.onclick = insure); B.querySelectorAll('[data-uninsure]').forEach(b => b.onclick = dropInsurance);
   B.querySelectorAll('[data-zone]').forEach(b => b.onclick = () => chooseStore(b.dataset.zone));
   B.querySelectorAll('[data-book]').forEach(b => b.onclick = () => bookService(b.dataset.book));
   B.querySelectorAll('[data-loan]').forEach(b => b.onclick = () => takeLoan(+b.dataset.loan));
@@ -4723,12 +4768,13 @@ function ownerHands(dt){
   // build 0.58: with a trolley (solid now, it stops 1 m short of a stack or the dock's edge) goods go on and off over its bed
   const bed = owner.cart ? { position:{ x:o.position.x + Math.sin(o.rotation.y) * .65, z:o.position.z + Math.cos(o.rotation.y) * .65 } } : null, reach = (sp, r) => near(o, sp, r) || (!!bed && near(bed, sp, r));
   // load the truck from the owner's arms
-  if (n && docked && reach(P.drop, .85)) { if (t === 'crate' ? loadCrate(owner) : t === 'pipe' ? loadPipe(owner) : t === 'toolbox' ? loadTool(owner) : t === 'valve' ? loadValve(owner) : false) { handT = .2; return; } }
+  if (n && docked && reach(P.drop, .85)) { if (t === 'crate' ? loadCrate(owner) : t === 'pipe' ? loadPipe(owner) : t === 'toolbox' ? loadTool(owner) : t === 'valve' ? loadValve(owner) : t === 'part' ? loadPart(owner) : false) { handT = .2; return; } }
   // build 0.43: and dock 2's white lorry the same way (the owner stood on dock 2's deck with pipes in their arms and nothing loaded:
   // only the dock crew could load it)
   if (n && t === 'pipe' && S.level >= 5 && truckB.state === 'docked' && reach(P.drop2, .85)) { const o2 = S.order2;
     if (o2 && !o2.ready && o2.l.p < (o2.pq || 0) && giveTo(owner, 'bed2', M.truck2, pipeBedPos, () => syncBed2())) { o2.l.p++; S.pshipped++; sfxAt('drop', o.position.x, o.position.z); checkLoaded2(); handT = .2; return; } }
   if (ownerShed(reach)) return;   // Level 9: parts into the shed's racks
+  if (ownerLab(reach)) return;   // Level 11: the trays, the rig, the stand
   // goods jump onto the owner's back at their stack, up to the carry limit, while the truck still needs them
   const picks = [
     ['crate', () => reach(P.pallet, 1.0), () => S.pallet, () => needCrates() - truckCrates(), () => { if (takeFrom('pallet', owner, 'crate')) { S.pallet--; syncPallet(); return true; } }, () => { if (giveTo(owner, 'pallet', world, palletPos, () => syncPallet())) { S.pallet++; return true; } }],
@@ -4736,6 +4782,7 @@ function ownerHands(dt){
     ['pipe', () => S.level >= 5 && !!M.rack2 && reach(P.rack2Spot, .8), () => S.l5.rack2, () => need2('p') - pipes2Out() - (truckBound(owner) && owner.carryType === 'pipe' ? owner.stack.length : 0), () => { if (takeFrom('rack2', owner, 'pipe')) { S.l5.rack2--; syncRack2(); return true; } }, () => { if (S.l5.rack2 < RACK2_CAP && giveTo(owner, 'rack2', world, rack2Pos, () => syncRack2())) { S.l5.rack2++; return true; } }],   // build 0.43: dock 2's rack
     ['toolbox', () => !!M.trackRack && reach(P.trackSpot, .8), () => S.tools, () => needTools() - truckTools() + ownerWant('t'), () => { if (takeFrom('rack', owner, 'toolbox')) { S.tools--; syncTools(); return true; } }, () => { if (giveTo(owner, 'rack', world, toolRackPos, () => syncTools())) { S.tools++; return true; } }],
     ['valve', () => !!M.l9Built && (reach(S9.valve.spot, .8) || reach(S9.valve.cart, .7)), () => S.l9.pal, () => needValves() - truckValves(), () => { if (takeFrom('pal', owner, 'valve')) { S.l9.pal--; syncValves(); return true; } }, () => { if (giveTo(owner, 'pal', world, valvePalPos, () => syncValves())) { S.l9.pal++; return true; } }],
+    ['part', () => !!M.l11Built && reach(S11.stand, .8), () => standFor(), () => needParts() - truckParts(), () => { const k = standKey(); if (k && lorryOrder() && takePart(k, owner)) { owner.labFrom = 'stand'; return true; } }, () => givePart(owner, topGrade(owner) === 'b' ? 'sb' : 'sa')],
     // the warehouse stock: what the racks and the pallet cannot cover (a gate customer, or the lorry) comes from here
     ...[['crate', 'c', P.whSpotC, whCratePos, () => needCrates() - truckCrates() - S.pallet, whCapC], ['pipe', 'p', P.whSpotP, whPipePos, () => needPipes() - truckPipes() - S.pipes + (S.level >= 5 ? Math.max(0, need2('p') - pipes2Out() - S.l5.rack2) : 0) + (S.pipes < 4 ? ownerWant('p') : 0), whCapP], ['toolbox', 't', P.whSpotT, whToolPos, () => needTools() - truckTools() - S.tools + (S.tools < 3 ? ownerWant('t') : 0), whCapT]]
       .map(([type, k, spot, pos, need, cap]) => [type, () => whReady() && !!spot && reach(spot, .8), () => S.wh[k], need, () => { if (takeFrom('wh', owner, type)) { S.wh[k]--; syncWh(); return true; } }, () => { if (S.wh[k] < cap() && giveTo(owner, 'wh', world, pos, () => syncWh())) { S.wh[k]++; return true; } }]),
@@ -4778,7 +4825,7 @@ function coilWants(others = []){
   return out.sort((a, b) => (a.due >= 1e9) - (b.due >= 1e9) || Math.min(a.feed, 2) - Math.min(b.feed, 2) || a.due - b.due);
 }
 const coilTask = others => { const w = coilWants(others)[0]; return w ? w.task : null; };
-function helperWaitAt(c){ const m = helperOf(c); return m === 'bench' ? S9.wait : m === 'mill2' ? [P.coil2Ring[0] + .7, P.coil2Ring[1]] : m === 'mill' ? [P.pfeedRing[0] - .2, P.pfeedRing[1] + .7] : m === 'press' ? [P.tfeedRing[0], P.tfeedRing[1] + .8] : [P.feedRing[0] + .9, P.feedRing[1] + .2]; }
+function helperWaitAt(c){ const m = helperOf(c); return m === 'lab' ? S11.wait : m === 'bench' ? S9.wait : m === 'mill2' ? [P.coil2Ring[0] + .7, P.coil2Ring[1]] : m === 'mill' ? [P.pfeedRing[0] - .2, P.pfeedRing[1] + .7] : m === 'press' ? [P.tfeedRing[0], P.tfeedRing[1] + .8] : [P.feedRing[0] + .9, P.feedRing[1] + .2]; }
 // the owner standing at the in-feed hands the operator the planks: the crate machine runs a quarter faster
 const ownerFeeds = () => !!owner && owner.o.visible && sawBy && sawBy !== owner && ownerOn(P.feedRing) && handsFree(owner);
 const feedK = () => ownerFeeds() ? 1.25 : helperOn() || loadersHired() ? 1 : .7;
@@ -4872,6 +4919,10 @@ const PEOPLE = {
            look:{ parts:['hat_cap', 'stache', 'clipboard', 'hair_short'], cols:{ suit:'#3a3d4a', hat:'#2c2f33', shirt:'#e8e2d4', skin:'#f1c9a5', hair:'#6d6a64', stache:'#6d6a64' } } },
   rosa:  { name:'Rosa Delgado', role:'Union representative, the General Workers', line:'Set the night terms: a quarter over the day rate, and a hot meal at midnight.', skin:'#c68c5f', hair:'#1a1a1a', shirt:'#8a2f2f', bg:'#c9a294',
            look:{ parts:['hair_pony', 'clipboard'], cols:{ suit:'#8a2f2f', shirt:'#efe6da', skin:'#c68c5f', hair:'#1a1a1a' } } },
+  whitlow:{ name:'Mr. Whitlow', role:'Quality inspector, the Ministry\'s approved list', line:'Measures everything twice and writes it down once.', skin:'#f1c9a5', hair:'#a8a297', hat:'#54524c', shirt:'#6b6358', stache:true, bg:'#a9b8b2',
+           look:{ parts:['hat_cap', 'stache', 'hair_short', 'clipboard'], cols:{ suit:'#6b6358', hat:'#54524c', shirt:'#efece2', skin:'#f1c9a5', hair:'#a8a297', stache:'#a8a297' } } },
+  halden:{ name:'Captain Halden', role:'Halden Aero Engines', line:'Buys Grade A and nothing else, always yesterday.', skin:'#c68c5f', hair:'#2a1f19', shirt:'#2f3f58', bg:'#9fb0c4',
+           look:{ parts:['hair_short', 'clipboard'], cols:{ suit:'#2f3f58', shirt:'#e8ecf2', skin:'#c68c5f', hair:'#2a1f19' } } },
   ma:    { name:'Ma Pelling', role:'Cook, the night canteen', line:'Nineteen years of nights at the Ashcombe bakery. Two sugars, love?', skin:'#f1c9a5', hair:'#b8b2a6', shirt:'#ece2c6', bg:'#b9a98f',
            look:{ parts:['hair_pony'], cols:{ suit:'#5a6b7a', shirt:'#f2ece0', skin:'#f1c9a5', hair:'#b8b2a6' } } },
   jack:  { name:'Jack Pelling', role:'Operator, the night crew', line:'Runs anything with a handle.', skin:'#e0ac85', hair:'#4b3424', shirt:'#2f4a5a', bg:'#8f9fae' },
@@ -5001,6 +5052,7 @@ const HEADLINES = {
   8:['Valley works hires its 20th hand', 'Orders pinned to a board, a second supervisor on the floor and a railway siding approved: Iron Valley Manufacturing is one of the valley\'s big employers again.'],
   9:['Steel flows again in Iron Valley', 'The furnace is lit, the first train has tipped its wagons and beams leave the works by the hundred. Walter Ashford always meant to make steel here.'],
   10:['Storm can\'t stop the valve men', 'Thursday\'s storm tore a sheet off the steel bay at Iron Valley Industries, and the assembly bench never missed a beat: two hundred and fifty valves went out of the gates in a week. The Water Board is re-piping the valley with them.'],
+  11:['The lights stay on at Mill Road', 'You can see Iron Valley Industries from Ashcombe hill these nights: four towers of lamps, a second crew on the clock and a hot supper at midnight. In a summer when the reservoirs ran dry, the works set a new record in twenty-four hours.'],
   5:['Valley works back on its feet', 'A forklift, a second crate line and a supervisor on the floor. Four months after the gates reopened, the works on Mill Road is back on its feet, and the valley is proud of it.'],
 };
 // what the time skip between two levels built (v2.0 3.4, the level specs' "Skip" lines)
@@ -5014,6 +5066,7 @@ const SKIP_BUILT = {
   8:'Six months: the siding was laid along the railway strip behind the works.',
   9:'Five months: the assembly shed went up on the old dairy plot, with a new gate in the east fence and a second mess, and the steel coil bay got a tin roof.',
   10:'Seven months: winter came and went, the valves sold as fast as they were made, and the order book outgrew the daylight.',
+  11:'Five months: the driest summer anybody could remember, and Big Tom\'s men built a small brick laboratory on the strip Abel Thorne let go, west of the forklift yard.',
 };
 // the wall calendar in the office: one page torn off for every week the skip covers, faster for a long skip
 function skipHtml(c){
@@ -5068,6 +5121,10 @@ function nextCard(){
   else if (c.kind === 'rosa') rosaCard(B);
   else if (c.kind === 'pelling') pellingCard(B);
   else if (c.kind === 'night10') nightCard(B);
+  else if (c.kind === 'whit11') whit11Card(B);
+  else if (c.kind === 'insp11') B.innerHTML = insp11Html(c);
+  else if (c.kind === 'steel11') steel11Card(B);
+  else if (c.kind === 'prem11') prem11Card(B, c);
   else if (c.kind === 'hollis9') hollis9Card(B, c);
   else if (c.kind === 'dolores') { B.innerHTML = `<div class="who"><img alt="" src="${portrait('dolores')}"><div><b>Dolores Marsh</b><small>Raw-material supplier</small></div></div><div class="say">"A works your size wants a fixed price. Sign my contract: every train at ${fmt(44)} a tonne, not the market's ${fmt(55)}, for as long as you take a train a day."</div>
       <button class="btn primary" data-contract type="button" style="width:100%;margin-top:10px;min-height:44px">Sign the fixed-price contract</button><button class="btn" data-next type="button" style="width:100%;margin-top:6px">Keep buying on the market (and the spot price)</button>`;
@@ -5731,6 +5788,7 @@ const forkPlanks = () => fork.carryType === 'plank' ? fork.stack.length : 0;
 function forkTask(){
   if (forkStandDown()) return null;   // knocking-off time or the lunch whistle: no new job, the forklift goes back to its bay
   const d2 = forkDock2Task(); if (d2) return d2;
+  if (M.l11Built && partsReady() > 0 && fork.o) return 'parts';   // Level 11: a dozen graded parts from the stand by the lab's gate
   const o = lorryOrder(), need = o ? Math.max(0, (o.qty || 0) - S.bed - truckCrates() - S.pallet) : 0;
   if (S.lv4.pallet2 > 0 && need > 0) return 'cratesTruck';
   if (S.lv4.pallet2 >= 6 && whReady() && S.wh.c + whBound('crate') < whCapC() - 2) return 'cratesWh';
@@ -5756,10 +5814,12 @@ function updateForklift(dt){
     if (t === 'cratesTruck' || t === 'cratesWh') { forkRoute(P.fork2, 'toPallet2'); fork.liftTo = 0; }
     else if (t === 'whTruck') { forkRoute(P.forkWh, 'toWhLoad'); fork.liftTo = 0; }
     else if (t === 'planks') { forkRoute(P.forkStore, 'toStore'); fork.liftTo = 0; }
+    else if (t === 'parts') { forkRoute(S11.fork, 'toPartStand'); fork.liftTo = 0; }
     else if (fork.state !== 'park') { forkRoute(P.forkPark, 'toPark'); fork.liftTo = 0; }
     return; }
   if (fork.state === 'toPark') { if (forkDrive(dt)) { fork.state = 'park'; fork.wait = forkStandDown() ? 0 : 1.5; } return; }
   if (updateForkDock2(dt, drv)) return;
+  if (forkParts(dt, drv)) return;
   if (fork.state === 'toPallet2') { if (!forkDrive(dt)) return; fork.state = 'loadPallet2'; return; }
   if (fork.state === 'loadPallet2') { forkFace(P.pallet2, dt);
     if (fork.stack.length < FORK_LOAD && S.lv4.pallet2 > 0) { if (forkTake(crates.pallet2, 'crate')) { S.lv4.pallet2--; fork.wait = .18; sfx('pick', .4); } return; }
@@ -7003,11 +7063,11 @@ function ledgerHtml(){
    day. Tommy Pryce joins as an operator. Autumn: leaves on the lanes (Bolt jumps in the piles), morning fog, the gale.
    ===================================================================== */
 const BOARD_AT = [-1.3, 26.27], BOARD_RING = [-1.3, 26.85];   // build 0.58: on the corridor wall of the offices (it stood out in the field)
-const HOLLIS = 'Hollis Reed Wholesale', boardN = () => 3 + (S.up.board4 ? 1 : 0), cardLife = () => (S.up.board4 >= 2 ? 1350 : 900), cardPayK = () => (S.up.board4 >= 3 ? 1.05 : 1);
+const HOLLIS = 'Hollis Reed Wholesale', boardN = () => 3 + (S.up.board4 ? 1 : 0) + (S.level >= 11 ? 1 : 0), cardLife = () => (S.up.board4 >= 2 ? 1350 : 900), cardPayK = () => (S.up.board4 >= 3 ? 1.05 : 1);
 const boardOn = () => S.level >= 7 && !!S.l7;
 // what a card's goods cost to make: materials, the crew's wages for the machine hours, the power; an estimate
 function cardCost(c){
-  const mat = (c.qty || 0) * 10 + (c.pq || 0) * 16 + (c.tq || 0) * 11 + (c.vq || 0) * (VALVE_P * 16 + VALVE_T * 11 + 8);
+  const mat = (c.qty || 0) * 10 + (c.pq || 0) * 16 + (c.tq || 0) * 11 + (c.vq || 0) * (VALVE_P * 16 + VALVE_T * 11 + 8) + (c.gq || 0) * 72;
   const hrs = cardHours(c), wages = hrs * (WAGES.operator + WAGES.loader) / 50, power = hrs * 6 * POWER_WEEK / 50 / 10;
   return Math.round(mat + wages + power);
 }
@@ -7015,7 +7075,7 @@ function cardCost(c){
 function cardHours(c){
   const crateM = (S.lv4.saw2 >= 2 ? 2 : 1), pipeM = (S.l5.mill2 >= 2 ? 2 : 1);
   const cs = (c.qty || 0) * SAW_CYCLE / ((1 + .2 * S.up.saw) * tierK('saw')) / crateM, ps = (c.pq || 0) * PIPE_CYCLE / ((1 + .2 * S.up.pipe) * tierK('pipe')) / pipeM, ts = (c.tq || 0) * TOOL_CYCLE / ((1 + .2 * S.up.press) * tierK('tool'));
-  return Math.max(cs, ps, ts, (c.vq || 0) * VALVE_CYCLE / assemblyK()) / 60;
+  return Math.max(cs, ps, ts, (c.vq || 0) * VALVE_CYCLE / assemblyK(), (c.gq || 0) * PART_T / latheK()) / 60;
 }
 // minutes of work left before Friday's whistle
 const weekLeft = () => (4 - calDay() % 5) * 600 + Math.max(0, SHIFT_MIN - dayMin());
@@ -7023,6 +7083,7 @@ function cardFits(c){ const need = cardHours(c) * 60 + 40, busy = (S.order ? car
 function makeCard(kind){
   const L = S.l7; let c;
   if (kind === 'valve') c = valveCall();
+  else if (kind === 'part' || kind === 'prem') c = partCall(kind === 'prem');
   else if (kind === 'dock2' && S.l5.mill2 >= 2) c = dock2Spec();
   else if (kind === 'rep') { const ks = Object.keys(PLACES); c = placeSpec(pick(ks)); c.rep = true; }
   else { const sp = nextOrderSpec(), e = PG.econ(S.level), k = bandSize(), big = kind === 'hollis' ? (L.bigFri === 1 ? 3 : 1.8) : 1, sz = n => n ? Math.max(2, Math.round(n * e.qty * k * big)) : 0;
@@ -7036,8 +7097,8 @@ function makeCard(kind){
 // refill: keep the board full; dock 2's pipe work and Hollis's wholesale work each keep one place once they are on
 function refillBoard(){
   const L = S.l7; if (L.board.length >= boardN()) return;
-  const has = k => L.board.some(c => k === 'dock2' ? c.dock === 2 : k === 'hollis' ? c.hollis : k === 'valve' ? c.vq > 0 : false);
-  let kind = 'std'; if (M.l9Built && benchOp() && siteValves() >= 1 && !has('valve')) kind = 'valve'; else if (S.l5.mill2 >= 2 && !has('dock2')) kind = 'dock2'; else if (L.hollis.met && !has('hollis')) kind = 'hollis'; else if (S.up.salesrep && L.repDue) { kind = 'rep'; L.repDue = false; }
+  const has = k => L.board.some(c => k === 'dock2' ? c.dock === 2 : k === 'hollis' ? c.hollis : k === 'valve' ? c.vq > 0 : k === 'part' ? c.gq > 0 && !c.prem : k === 'prem' ? !!c.prem : false);
+  let kind = 'std'; if (M.l11Built && latheOp() && S.l11.prem && siteA() >= 4 && !has('prem')) kind = 'prem'; else if (M.l11Built && latheOp() && S.l11.tested >= 1 && !has('part')) kind = 'part'; else if (M.l9Built && benchOp() && siteValves() >= 1 && !has('valve')) kind = 'valve'; else if (S.l5.mill2 >= 2 && !has('dock2')) kind = 'dock2'; else if (L.hollis.met && !has('hollis')) kind = 'hollis'; else if (S.up.salesrep && L.repDue) { kind = 'rep'; L.repDue = false; }
   const c = makeCard(kind); if (c) { L.board.push(c); pinSound(); boardTex(); }
 }
 function pinSound(){ tone(1600, .03, 'square', .02); noiseS(.04, 3000, .03, 'highpass'); }
@@ -7064,15 +7125,16 @@ function buildBoard(){
   const cork = new THREE.Mesh(BX(1.5, 1.05, .05), std('#a8784a', .95)); cork.position.y = 1.78; g.add(cork);
   const fr = std('#3a2a1c', .7); for (const [w, h, x, y] of [[1.6, .06, 0, 2.33], [1.6, .06, 0, 1.23], [.06, 1.1, -.78, 1.78], [.06, 1.1, .78, 1.78]]) { const b = new THREE.Mesh(BX(w, h, .07), fr); b.position.set(x, y, .01); g.add(b); }
   const head = board(textTex([['ORDERS', 34, 30]], 256, 44, { bg:'#2f3a22', fg:'#ece2c6', border:'#c9a24a', bw:3 }), .6, .1); head.position.set(0, 2.42, .05); g.add(head);
-  M.boardCards = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.34, .44), new THREE.MeshBasicMaterial({ color:'#ffffff' })); m.position.set(-.54 + i * .36, 1.78 + (i % 2 ? -.03 : .03), .035); m.rotation.z = (i % 2 ? .04 : -.03); g.add(m);
+  M.boardCards = []; for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.34, .44), new THREE.MeshBasicMaterial({ color:'#ffffff' })); m.rotation.z = (i % 2 ? .04 : -.03); g.add(m);
     const pin = new THREE.Mesh(new THREE.SphereGeometry(.022, 8, 6), std('#c23b2a', .4)); pin.position.set(0, .18, .02); m.add(pin); M.boardCards.push(m); }
   world.add(g); M.board7 = g; M.ring('board7', ...BOARD_RING, '#e8ab2c', .55).g.position.y = .06; boardTex();
 }
 function boardTex(){
-  if (!M.boardCards || !S.l7) return; const B = S.l7.board;
+  if (!M.boardCards || !S.l7) return; const B = S.l7.board, two = boardN() > 4;   // from five cards on (build 0.61): two rows of three
+  M.boardCards.forEach((m, i) => two ? m.position.set(-.48 + (i % 3) * .48, i < 3 ? 2.03 : 1.53, .035) : m.position.set(-.54 + i * .36, 1.78 + (i % 2 ? -.03 : .03), .035));
   M.boardCards.forEach((m, i) => { const c = B[i]; m.visible = !!c; if (!c) return; if (m.userData.cid === c.cid && m.userData.pay === c.pay) return; m.userData.cid = c.cid; m.userData.pay = c.pay;
-    const t = tex(136, 176, (g, w, h) => { g.fillStyle = c.hollis ? '#efe3c4' : c.dock === 2 ? '#dfe8ee' : '#f4efe2'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b2a24'; g.font = '700 15px Georgia'; g.fillText(c.client.slice(0, 15), 8, 26);
-      g.font = '13px Georgia'; let y = 50; for (const [n, k] of [[c.qty, 'crates'], [c.pq, 'pipes'], [c.tq, 'tools'], [c.vq, 'valves']]) if (n) { g.fillText(`${n} ${k}`, 8, y); y += 18; }
+    const t = tex(136, 176, (g, w, h) => { g.fillStyle = c.prem ? '#e6efd9' : c.hollis ? '#efe3c4' : c.dock === 2 ? '#dfe8ee' : '#f4efe2'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b2a24'; g.font = '700 15px Georgia'; g.fillText(c.client.slice(0, 15), 8, 26);
+      g.font = '13px Georgia'; let y = 50; for (const [n, k] of [[c.qty, 'crates'], [c.pq, 'pipes'], [c.tq, 'tools'], [c.vq, 'valves'], [c.gq, c.prem ? 'Grade A parts' : 'parts']]) if (n) { g.fillText(`${n} ${k}`, 8, y); y += 18; }
       g.fillStyle = '#2f5a3a'; g.font = '700 18px Georgia'; g.fillText(fmt(c.pay), 8, 140); g.fillStyle = '#6b5d47'; g.font = '12px Georgia'; g.fillText(c.dock === 2 ? 'DOCK 2' : 'DOCK 1', 8, 164); });
     m.material.map = t; m.material.needsUpdate = true; });
 }
@@ -7088,8 +7150,8 @@ function updateBoard(dt){
 function boardHtml(){
   const L = S.l7; let h = `<div class="dept"><div class="dept-h"><span class="ic">${icon('clip')}</span><div><b>The order board</b><small>Pick the work: profit is an estimate (materials, wages, power) · ${L.bDone} delivered off the board</small></div><span class="cap">${L.board.length} pinned</span></div>`;
   for (const c of L.board) { const fit = cardFits(c), free = dockFree(c);
-    h += `<div class="offer board-card${c.hollis ? ' hollis' : ''}"><b>${c.client}${c.hollis && L.hollis.regular ? ' · regular +20%' : ''}${c.big ? ' · the big one' : ''}${c.rep ? ' · rep\'s contact' : ''}${c.krane ? ` · Krane wants it: ${Math.max(0, Math.ceil(c.krane - S.time))} s` : ''}</b><button class="btn ${free ? 'primary' : ''}" data-card="${c.cid}" type="button" ${free && !S.call ? '' : 'disabled'}>${free ? 'Take' : promised(c) && !S.order ? 'Yard promised' : `Dock ${c.dock} busy`}</button>
-      <div class="kv"><span>Goods</span><span>${[c.qty ? `${c.qty} crates` : '', c.pq ? `${c.pq} pipes` : '', c.tq ? `${c.tq} tools` : '', c.vq ? `${c.vq} valves` : ''].filter(Boolean).join(', ')} · dock ${c.dock}</span><span>Pays</span><span>${fmt(c.pay)}</span><span>Deadline</span><span>${Math.round(c.deadline / 60 * 10) / 10} h after you take it</span>
+    h += `<div class="offer board-card${c.hollis ? ' hollis' : ''}"><b>${c.client}${c.hollis && L.hollis.regular ? ' · regular +20%' : ''}${c.big ? ' · the big one' : ''}${c.rep ? ' · rep\'s contact' : ''}${c.prem ? ' · premium, twice the price' : ''}${c.krane ? ` · Krane wants it: ${Math.max(0, Math.ceil(c.krane - S.time))} s` : ''}</b><button class="btn ${free ? 'primary' : ''}" data-card="${c.cid}" type="button" ${free && !S.call ? '' : 'disabled'}>${free ? 'Take' : promised(c) && !S.order ? 'Yard promised' : `Dock ${c.dock} busy`}</button>
+      <div class="kv"><span>Goods</span><span>${[c.qty ? `${c.qty} crates` : '', c.pq ? `${c.pq} pipes` : '', c.tq ? `${c.tq} tools` : '', c.vq ? `${c.vq} valves` : '', c.gq ? `${c.gq} ${c.prem ? 'Grade A parts' : 'precision parts'}` : ''].filter(Boolean).join(', ')} · dock ${c.dock}</span><span>Pays</span><span>${fmt(c.pay)}</span><span>Deadline</span><span>${Math.round(c.deadline / 60 * 10) / 10} h after you take it</span>
       <span>Estimated profit</span><span class="${c.est > 0 ? 'ok' : 'badt'}">${fmt(c.est)} (estimate)</span><span>Machine hours</span><span>${c.hrs.toFixed(1)} h</span><span>This week</span><span class="${fit === 'next' ? 'badt' : fit === 'tight' ? '' : 'ok'}">${fit === 'fits' ? 'Fits this week' : fit === 'tight' ? 'Tight: fits if the yard runs well' : 'Will not fit before Friday'}</span></div></div>`; }
   return h + '</div>';
 }
@@ -7456,7 +7518,7 @@ function fork8Driver(c, dt){
   const w = fork8Seat(); c.o.position.set(w.x, w.y + sitDY(c), w.z); c.o.rotation.y = fork8.o.rotation.y + Math.PI / 2; c.play('sit');
 }
 function syncFork8Load(){ const f = fork8.forks || fork8.o; for (const m of [...f.children]) if (m.name === 'f8beam') m.removeFromParent();
-  for (let i = 0; i < fork8.load; i++) { const m = new THREE.Mesh(BX(.22, .18, 3.6), std('#8a8f94', .45, .6)); m.name = 'f8beam'; m.position.set(.55, .12 + i * .19, 0); m.castShadow = true; f.add(m); } }
+  for (let i = 0; i < fork8.load; i++) { const m = new THREE.Mesh(BX(.22, .18, 3.6), std('#8a8f94', .45, .6)); m.name = 'f8beam'; if (fork8.load > 2) m.position.set(.42 + (i % 2) * .26, .12 + Math.floor(i / 2) * .19, 0); else m.position.set(.55, .12 + i * .19, 0); m.castShadow = true; f.add(m); } }
 const fork8Park = () => { const r = fork8Route(), e = r[r.length - 1], q = r[r.length - 2]; return { at:e, rot:Math.atan2(-(e[1] - q[1]), e[0] - q[0]) }; };
 // build 0.58 (the Level 8 soak: at the lunch whistle the furnace hands walk out through the fork gate, past the cooling bed,
 // the one way out of the compound; the beam truck, backing out of the bed with two beams, met them in that 1.9 m strip and
@@ -7467,27 +7529,34 @@ function updateFork8(dt){
   const L = S.l8, drv = staffOf('forklift').find(c => c.seated8);
   if (L.pad && M.store8 && !fork8.o) { const pk = fork8Park(); fork8.o = put(inst('l4_forklift'), ...pk.at, pk.rot); fork8.o.userData.dyn = true; fork8.forks = fork8.o.getObjectByName('forks'); fork8.state = 'park'; fork8.i = fork8Route().length - 1; clearLane(fork8Route(), .85); }
   if (!L.pad || !M.store8 || !drv) return;
-  const route = fork8Route(), last = route.length - 1, spd = 2.6 * (1 + [0, .15, .3, .5][Math.min(3, S.up.fork || 0)]);
+  const route = fork8Route(), last = route.length - 1;
   if (fork8.state === 'park' && forkStandDown()) { drv.seated8 = false; drv.state = 'idle'; const w = fork8Seat(), a = fork8.o.rotation.y; drv.o.position.set(w.x + Math.sin(a) * .85, 0, w.z + Math.cos(a) * .85); return; }   // parked at the whistle (knocking-off or lunch): he climbs down
+  { const h = /^lab(Go|Drop)$/.test(fork8.state) && fork8.load ? LIFT8 : 0; fork8.y0 ??= fork8.forks ? fork8.forks.position.y : 0; fork8.lift = (fork8.lift || 0) + (h - (fork8.lift || 0)) * Math.min(1, dt * 3); if (fork8.forks) fork8.forks.position.y = fork8.y0 + fork8.lift; }   // beams for the lab ride high, over the rail along the strip's edge
+  if (/^lab/.test(fork8.state)) { fork8Lab(dt, drv); return; }
+  if (fork8.state === 'park' && !fork8Quiet()) { const w = labWants(); fork8.toLab = w === 'bed'; if (w) { if (w === 'bed') { fork8.state = 'fetch'; fork8.i = last - 1; } else { fork8.state = 'labLoad'; fork8.t = 1; } return; } }   // Level 11: the lab's rack first, straight from the cooling bed or out of the store
   if (fork8.state === 'park') { if (L.bed >= 2 && L.store < storeCap8 && !fork8Quiet()) { fork8.state = 'fetch'; fork8.i = last - 1; } return; }
   if (fork8.state === 'load') { const sq = wrapA(Math.PI / 2 - fork8.o.rotation.y); if (Math.abs(sq) > .04) { fork8.o.rotation.y = wrapA(fork8.o.rotation.y + clamp(sq, -1.6 * dt, 1.6 * dt)); return; }   // squares up to the bed, forks under the beams
-    fork8.t -= dt; if (fork8.t > 0) return; fork8.load = Math.min(2, L.bed); L.bed -= fork8.load; syncBeams(); syncFork8Load(); sfx('clank', .3); fork8.state = 'go'; fork8.i = 1; return; }
-  const dir = fork8.state === 'go' ? 1 : -1, tgt = route[fork8.i], p = fork8.o.position, dx = tgt[0] - p.x, dz = tgt[1] - p.z, d = Math.hypot(dx, dz);
-  if (d < .05) { fork8.i += dir;
+    fork8.t -= dt; if (fork8.t > 0) return; fork8.load = Math.min(fork8.toLab ? clamp(RACK11 - S.l11.beams, 2, 4) : 2, L.bed); L.bed -= fork8.load; syncBeams(); syncFork8Load(); sfx('clank', .3); if (fork8.toLab && fork8.load) { fork8.toLab = false; fork8.lp = LAB_L.slice(1); fork8.li = 0; fork8.rev0 = true; fork8.state = 'labGo'; return; } fork8.state = 'go'; fork8.i = 1; return; }
+  const dir = fork8.state === 'go' ? 1 : -1, rev = (fork8.state === 'go' && fork8.i === 1) || (fork8.state === 'fetch' && fork8.i === last - 1), ahead = [];   // backing out of the bed with its load, out of the store empty
+  for (let i = fork8.i; i >= 0 && i <= last && ahead.length < 4; i += dir) ahead.push(route[i]);
+  if (fork8Move(dt, route[fork8.i], rev, ahead, drv)) { fork8.i += dir;
     if (fork8.i > last) { L.store += fork8.load; fork8.load = 0; syncBeams(); syncFork8Load(); fork8.state = 'park'; fork8.i = last; }   // into the store, and it waits there for the next two
     else if (fork8.i < 0) { fork8.i = 0; fork8.state = 'load'; fork8.t = 1.2; }   // forks under the beams at the cooling bed
-    return; }
-  const rev = (fork8.state === 'go' && fork8.i === 1) || (fork8.state === 'fetch' && fork8.i === last - 1); fork8.rev = rev;   // backing out of the bed with its load, out of the store empty
+  }
+}
+// one step of the way to a point, forks first or backing; true once it is there. It stops for anybody in its way
+function fork8Move(dt, tgt, rev, ahead, drv){
+  const p = fork8.o.position, dx = tgt[0] - p.x, dz = tgt[1] - p.z, d = Math.hypot(dx, dz), spd = 2.6 * (1 + [0, .15, .3, .5][Math.min(3, S.up.fork || 0)]); if (d < .05) return true; fork8.rev = rev;
   const ux = dx / d, uz = dz / d, inLine = o => { const rx = o.o.position.x - p.x, rz = o.o.position.z - p.z, f = rx * ux + rz * uz, side = Math.abs(rx * uz - rz * ux); return f > .4 && f < 2.4 && side < .95 && !wallCrossKey(p.x, p.z, o.o.position.x, o.o.position.z); };   // build 0.59: nobody behind a fence or a wall is in its way. Turning by the alley fence it saw whoever was in the WC lane on the other side, stopped, and asked them aside again and again: they could not get clear, so it and the whole queue waited for good (the Level 9 run)
   const blocker = [owner, ...staffObj.values()].find(o => o && !o.seated8 && o.o.visible && inLine(o));
   if (blocker) { fork8.blockBy = blocker; fork8.v = 0; fork8.hold = (fork8.hold || 0) + dt; if (fork8.hold > 1.2 && !fork8.tooted) { fork8.tooted = true; sfxAt('horn', p.x, p.z, .4); }   // people first: stop and toot (4.4 rules 1, 10)
-    if (fork8.hold > 2 && blocker !== owner && !(blocker.aside && blocker.aside.ph === 'go' && blocker.aside.t < 2.5)) { const ahead = []; for (let i = fork8.i; i >= 0 && i <= last && ahead.length < 4; i += dir) ahead.push(route[i]); giveWayTo(blocker, p, [[p.x, p.z], ...ahead], { position:p, rotation:{ y:Math.atan2(-uz, ux) } }, fork8.o); fork8.hold = 0; fork8.tooted = false; }   // still in its way after stepping aside (he could not get clear): asked again, to a spot he can reach   /* he walks out of its way (never pushed through a fence), and back to his work once it has passed (build 0.58) */
+    if (fork8.hold > 2 && blocker !== owner && !(blocker.aside && blocker.aside.ph === 'go' && blocker.aside.t < 2.5)) { giveWayTo(blocker, p, [[p.x, p.z], ...ahead], { position:p, rotation:{ y:Math.atan2(-uz, ux) } }, fork8.o); fork8.hold = 0; fork8.tooted = false; }   // still in its way after stepping aside (he could not get clear): asked again, to a spot he can reach   /* he walks out of its way (never pushed through a fence), and back to his work once it has passed (build 0.58) */
     if (blocker === owner && fork8.hold > 2 && !(fork8.ownerSay > T)) { fork8.ownerSay = T + 8; drv.say = { text:'Mind your back, boss! Beam truck.', until:T + 2.6 }; }
-    return; }
+    return false; }
   fork8.blockBy = null; fork8.hold = 0; fork8.tooted = false;
   const want = Math.atan2(-dz, dx) + (rev ? Math.PI : 0), a = wrapA(want - fork8.o.rotation.y); fork8.o.rotation.y = wrapA(fork8.o.rotation.y + clamp(a, -2.0 * dt, 2.0 * dt));   // a steady turning rate
   const vt = spd * (rev ? .55 : 1) * clamp(1 - Math.abs(a) / 1.1, .12, 1); fork8.v = (fork8.v || 0) + clamp(vt - (fork8.v || 0), -3.5 * dt, 1.6 * dt);
-  const st = Math.min(d, fork8.v * dt); p.x += ux * st; p.z += uz * st;
+  const st = Math.min(d, fork8.v * dt); p.x += ux * st; p.z += uz * st; return false;
 }
 // ---- Joe Brennan (foreman), Victor Krane's bid, Dolores Marsh -------------------------------------------------------
 const DAIRY = [24.6, -5.5, 38.0, 12.0], DAIRY_PAD = [22.9, 3.0], DAIRY_PRICE = 150000;
@@ -7498,8 +7567,8 @@ function updateL8Events(dt){
   // the foreman fills empty posts: anyone not yet led to a post is posted, and due services are booked
   if (hasRole('foreman') && !nightOn()) { for (const st of S.staff) if (st.posted === false) st.posted = true; for (const f of S.faults) if (FAULTS[f.kind].svc) f.booked = true;
     // an operator idle a minute at a machine with no work goes to a machine with nobody on it
-    const empty = [['saw', () => !sawOp()], ['pipe', () => millReady() && !pipeOp()], ['tool', () => pressReady() && !pressOp()], ['saw2', () => saw2Ready() && !saw2Op()], ['pipe2', () => mill2Ready() && !pipe2Op()], ['furnace', () => L.lit && furnOps().length < 2], ['bench', () => M.l9Built && !benchOp()]].find(([, f]) => f());
-    if (empty) { const idle = staffOf('operator').find(c => (c.idleT || 0) > 60 && c.st.mach !== empty[0]); if (idle) { idle.st.mach = empty[0]; idle.state = 'idle'; idle.path = null; idle.idleT = 0; const joe = staffOf('foreman')[0]; if (joe) joe.say = { text:`${idle.st.name}, over to the ${empty[0] === 'pipe2' ? 'second mill' : empty[0] === 'saw2' ? 'second saw' : empty[0] === 'bench' ? 'valve bench' : empty[0]}!`, until:T + 2.5 }; toast(`Joe Brennan sends ${idle.st.name} to an empty post.`, ''); } } }
+    const empty = [['saw', () => !sawOp()], ['pipe', () => millReady() && !pipeOp()], ['tool', () => pressReady() && !pressOp()], ['saw2', () => saw2Ready() && !saw2Op()], ['pipe2', () => mill2Ready() && !pipe2Op()], ['furnace', () => L.lit && furnOps().length < 2], ['bench', () => M.l9Built && !benchOp()], ['lathe', () => M.l11Built && !latheOp()], ['rig', () => M.l11Built && !rigOp()]].find(([, f]) => f());
+    if (empty) { const idle = staffOf('operator').find(c => (c.idleT || 0) > 60 && c.st.mach !== empty[0]); if (idle) { idle.st.mach = empty[0]; idle.state = 'idle'; idle.path = null; idle.idleT = 0; const joe = staffOf('foreman')[0]; if (joe) joe.say = { text:`${idle.st.name}, over to the ${empty[0] === 'pipe2' ? 'second mill' : empty[0] === 'saw2' ? 'second saw' : empty[0] === 'bench' ? 'valve bench' : empty[0] === 'lathe' ? 'lathe' : empty[0] === 'rig' ? 'test rig' : empty[0]}!`, until:T + 2.5 }; toast(`Joe Brennan sends ${idle.st.name} to an empty post.`, ''); } } }
   // Victor Krane bids for the old dairy plot next door (Thursday): a countdown on the sign
   const K = L.krane; if (K.st === 0 && S.level === 8 && wd >= 3 && m > 60 && !cardOpen) { K.st = 1; K.end = S.time + 300; K.price = Math.round(DAIRY_PRICE * (1 - negotiateDisc()) * 1.05 * 1.1); /* Vera Lind's 5% fee, the reputation discount, +10% to counter Krane */ story({ kind:'person', id:'krane' }); toast(`Victor Krane has bid for the old dairy plot next door. Vera Lind will take your counter-offer at +10%: ${fmt(K.price)} at the pad by the east fence. Five minutes on the clock.`, 'bad'); }
   // Krane also bids on the oldest unclaimed card on the order board: a countdown, then he takes it
@@ -7531,7 +7600,7 @@ function goLiveHD(fx){ S.l8.hd = 1; if (M.xfmr8) M.xfmr8.visible = true; if (fx)
 function lightFurnace(fx){ if (!S.l8.hd) return; S.l8.lit = true; if (fx) { sfx('level', .6); toast('The furnace is lit. Two operators run it: hire them in the office (Staff).', 'gold'); } checkCharter(); }
 // ---- hurry the clock (v2.0 3.2): hold the office clock to run the day at x2 while the foreman has everything in hand ----
 let hurry = false;
-const linesManned = () => !!sawOp() && (!millReady() || !!pipeOp()) && (!pressReady() || !!pressOp()) && (!saw2Ready() || !!saw2Op()) && (!mill2Ready() || !!pipe2Op()) && (!M.l9Built || !!benchOp()) && (!S.l8 || !S.l8.lit || furnOps().length >= 2);
+const linesManned = () => !!sawOp() && (!millReady() || !!pipeOp()) && (!pressReady() || !!pressOp()) && (!saw2Ready() || !!saw2Op()) && (!mill2Ready() || !!pipe2Op()) && (!M.l9Built || !!benchOp()) && (!M.l11Built || (!!latheOp() && !!rigOp())) && (!S.l8 || !S.l8.lit || furnOps().length >= 2);
 const hurryOk = () => S.level >= 8 && hasRole('foreman') && linesManned() && !cardOpen && !S.call && !S.faults.length && !(S.day && S.day.closing) && !(rail && ['in', 'sign'].includes(rail.st)) && !(S.order && S.order.ready) && !(S.order2 && S.order2.ready);
 function updateHurry(){ const want = hurry && hurryOk(); SPEED = want ? 2 : 1; const el = $('clockPill') || $('clock'); if (el) el.classList.toggle('hurry', want); }
 // ---- update ------------------------------------------------------------------------------------------------------
@@ -7923,8 +7992,9 @@ const LINES10 = {
   p:{ name:'Pipes',  one:'pipe',  machs:['pipe', 'pipe2'], out:240, mat:16, key:'pmade', price:() => PIPE_PRICE },
   t:{ name:'Tools',  one:'tool',  machs:['tool'], out:80, mat:10.5, key:'tmade', price:() => TOOL_PRICE },
   v:{ name:'Valves', one:'valve', machs:['bench'], out:40, mat:42, key:'vmade', price:() => VALVE_PRICE },
+  q:{ name:'Parts',  one:'part',  machs:['lathe', 'rig'], out:32, mat:72, key:'gmade', price:() => PART_PRICE * .55 },   // Level 11: a trade buyer takes parts ungraded, at little over half
 };
-const MACH10 = { saw:{ has:() => true, tier:'saw' }, saw2:{ has:() => saw2Ready(), tier:'saw2' }, pipe:{ has:() => millReady(), tier:'pipe' }, pipe2:{ has:() => mill2Ready(), tier:'mill2' }, tool:{ has:() => pressReady(), tier:'tool' }, bench:{ has:() => !!M.l9Built, tier:null } };
+const MACH10 = { saw:{ has:() => true, tier:'saw' }, saw2:{ has:() => saw2Ready(), tier:'saw2' }, pipe:{ has:() => millReady(), tier:'pipe' }, pipe2:{ has:() => mill2Ready(), tier:'mill2' }, tool:{ has:() => pressReady(), tier:'tool' }, bench:{ has:() => !!M.l9Built, tier:null }, lathe:{ has:() => !!M.l11Built, tier:null }, rig:{ has:() => !!M.l11Built, tier:null } };
 const machs10 = k => LINES10[k].machs.filter(m => MACH10[m].has()), line10 = k => machs10(k).length > 0;
 const NIGHT_OPS = PG.roleCap('operator', 10) - PG.roleCap('operator', 9);   // five: the Bible's Level 10 roster over Level 9's
 const nightLines = () => Object.keys(LINES10).filter(k => S.l10.lines[k] && line10(k)), opsUsed = (ks = nightLines()) => ks.reduce((a, k) => a + machs10(k).length, 0);
@@ -7940,12 +8010,12 @@ const nightClock = t => { const m = Math.floor(1080 + t * 480 / WALK10) % 1440; 
 const nightK = () => (1 + .08 * (S.up.ncrew || 0)) * (1 + .04 * (S.up.floods || 0)) * (S.restored.ncanteen ? 1.05 : 1);
 const tierShare = m => { const k = MACH10[m].tier; return k ? tierK(k) / 1.25 : 1; };   // a standard night is reckoned on tier 2 machines
 const lineTier = k => { const a = machs10(k); return a.length ? a.reduce((s, m) => s + tierShare(m), 0) / LINES10[k].machs.length : 0; };
-const nightOut = k => Math.round(LINES10[k].out * lineTier(k) * nightK() * (k === 'v' ? 1 + .1 * (S.up.aspeed || 0) : 1));
-const otOut = k => Math.round(LINES10[k].out * 1.25 * lineTier(k) * (1 + .1 * (S.up.overtime || 0)) * (k === 'v' ? 1 + .1 * (S.up.aspeed || 0) : 1));   // Saturday, seven till one: the day crew on every line
+const nightOut = k => Math.round(LINES10[k].out * lineTier(k) * nightK() * (k === 'v' ? 1 + .1 * (S.up.aspeed || 0) : k === 'q' ? 1 + .1 * (S.up.lathep || 0) : 1));
+const otOut = k => Math.round(LINES10[k].out * 1.25 * lineTier(k) * (1 + .1 * (S.up.overtime || 0)) * (k === 'v' ? 1 + .1 * (S.up.aspeed || 0) : k === 'q' ? 1 + .1 * (S.up.lathep || 0) : 1));   // Saturday, seven till one: the day crew on every line
 const tradeUnit = k => LINES10[k].price() * PG.econ(S.level).price * (0.9 + S.rep / 500) * bandPay() * TRUNK_K;
 // the speed a night operator works at, so that a line kept fed all night makes just what the book says
-const nightCrewK = c => { const m = c.st.mach || 'saw', k = Object.keys(LINES10).find(k => LINES10[k].machs.includes(m)), n = machs10(k).length || 1, per = nightOut(k) / n / NIGHT_S;   // goods a second from this machine
-  const own = { saw:() => (1 + .2 * S.up.saw) * tierK('saw') * autoFeedK() / SAW_CYCLE * (1 + Math.min(1, .25 * S.up.batch)), saw2:() => sawSpeedK() * tierK('saw2') * autoFeedK() / SAW_CYCLE * (1 + Math.min(1, .25 * S.up.batch)), pipe:() => (1 + .2 * S.up.pipe) * tierK('pipe') * autoFeedK() / PIPE_CYCLE, pipe2:() => (1 + .2 * S.up.pipe) * tierK('mill2') * autoFeedK() / PIPE_CYCLE, tool:() => (1 + .2 * S.up.press) * tierK('tool') * autoFeedK() / TOOL_CYCLE, bench:() => assemblyK() / VALVE_CYCLE }[m];
+const nightCrewK = c => { const m = c.st.mach || 'saw', k = Object.keys(LINES10).find(k => LINES10[k].machs.includes(m)), n = k === 'q' ? 1 : machs10(k).length || 1, per = nightOut(k) / n / NIGHT_S;   // goods a second from this machine
+  const own = { saw:() => (1 + .2 * S.up.saw) * tierK('saw') * autoFeedK() / SAW_CYCLE * (1 + Math.min(1, .25 * S.up.batch)), saw2:() => sawSpeedK() * tierK('saw2') * autoFeedK() / SAW_CYCLE * (1 + Math.min(1, .25 * S.up.batch)), pipe:() => (1 + .2 * S.up.pipe) * tierK('pipe') * autoFeedK() / PIPE_CYCLE, pipe2:() => (1 + .2 * S.up.pipe) * tierK('mill2') * autoFeedK() / PIPE_CYCLE, tool:() => (1 + .2 * S.up.press) * tierK('tool') * autoFeedK() / TOOL_CYCLE, bench:() => assemblyK() / VALVE_CYCLE, lathe:() => latheK() / PART_T, rig:() => rigK() / TEST_T * .5 }[m];
   return clamp(per / Math.max(.001, own ? own() : 1), .05, 3); };
 
 // ---- the crew: who is on tonight, and what they cost -------------------------------------------------------------------
@@ -7959,7 +8029,7 @@ function takeNightCrew(){ const L = S.l10; if (L.crew) return; L.crew = true; L.
   sfx('hire'); toast(`The Pellings are on: ${L.staff.length} for the night crew, five of them operators. Pipes and valves run tonight; change the lines on the shift board (office, Staff).`, 'gold'); ledger('Night crew taken on (the Pellings and theirs)', 0, 'You'); save(); checkCharter(); renderOffice(); }
 // tonight's rota: an operator to each machine of the lines chosen, and the hands who keep them fed
 function nightRota(){ const L = S.l10, ops = L.staff.filter(s => s.role === 'operator'), need = nightLines().flatMap(machs10); need.forEach((m, i) => { if (ops[i]) ops[i].mach = m === 'saw' ? null : m; });
-  return [...ops.slice(0, need.length), ...L.staff.filter(s => s.role !== 'operator' && (s.role !== 'forklift' || (S.l10.lines.c && fork.o)))]; }
+  return [...ops.slice(0, need.length), ...L.staff.filter(s => s.role !== 'operator' && (s.role !== 'forklift' || (S.l10.lines.c && fork.o) || (S.l10.lines.q && fork8.o)))]; }
 const dayWage = r => (WAGES[r] || 120) / 5, crewPay = (list, k) => Math.round(list.reduce((a, s) => a + dayWage(s.role), 0) * k);
 const nightPay = () => crewPay(nightRota(), NIGHT_PAY) + 2 * nightRota().length;   // and two dollars a head for the hot meal
 function toggleLine(k){ const L = S.l10; if (!L.crew || !line10(k)) return; if (L.lines[k]) L.lines[k] = false;
@@ -7968,17 +8038,17 @@ function toggleLine(k){ const L = S.l10; if (!L.crew || !line10(k)) return; if (
 
 // ---- the handover: the day crew go off shift whole, the night crew come in through the gate; back again at seven -------------
 let offShift = null;
-const STOCK10 = ['timber', 'store', 'feed', 'pallet', 'pipes', 'tools', 'coils', 'coilFeed', 'coilLeft', 'tcoil', 'tfeed', 'parts', 'batchAcc', 'made', 'pmade', 'tmade', 'vmade'];
+const STOCK10 = ['timber', 'store', 'feed', 'pallet', 'pipes', 'tools', 'coils', 'coilFeed', 'coilLeft', 'tcoil', 'tfeed', 'parts', 'batchAcc', 'made', 'pmade', 'tmade', 'vmade', 'gmade'], LAB10 = ['beams', 'job', 'jt', 'rw', 'wait', 'tout', 'rj', 'rt', 'a', 'b', 'r', 'sa', 'sb', 'tool', 'cal', 'tc', 'made', 'tested', 'rej', 'gradedA', 'gradedB', 'clean', 'toolTold'];
 function snap10(){ const o = { s:{}, wh:Object.assign({}, S.wh), l4:{ pallet2:S.lv4.pallet2, feed2:S.lv4.feed2 }, l5:{ coil2:S.l5.coil2, coilLeft2:S.l5.coilLeft2, rack2:S.l5.rack2, dieselL:S.l5.dieselL }, l9:{}, cyc:Object.assign({}, S.l6.cyc), cond:Object.assign({}, S.cond), fuel:S.power.fuel };
-  for (const k of STOCK10) o.s[k] = S[k] || 0; for (const k of ['pr', 'tr', 'bp', 'bt', 'out', 'pal', 'job', 'made', 'ran', 'fullDays', 'starved']) o.l9[k] = S.l9[k]; const b = S.l9.belt || [0, 0, 0]; o.l9.pr += b[0]; o.l9.tr += b[1]; o.l9.pal += b[2]; return o; }
+  for (const k of STOCK10) o.s[k] = S[k] || 0; for (const k of ['pr', 'tr', 'bp', 'bt', 'out', 'pal', 'job', 'made', 'ran', 'fullDays', 'starved']) o.l9[k] = S.l9[k]; const b = S.l9.belt || [0, 0, 0]; o.l9.pr += b[0]; o.l9.tr += b[1]; o.l9.pal += b[2]; if (S.l11) { o.l11 = { acc:{ ...S.l11.acc }, today:{ ...S.l11.today } }; for (const k of LAB10) o.l11[k] = S.l11[k]; o.store8 = S.l8.store; } return o; }
 function dropCrewman(c){   // off the site with nothing left behind: his place in a queue, his seat, his trolley, what is in his hands
   for (let i = 0; i < wcBy.length; i++) if (wcBy[i] === c) wcBy[i] = null; for (let i = 0; i < tapUse.length; i++) if (tapUse[i] === c) tapUse[i] = null;
   if (c.lunch) { leaveSeat(c); c.lunch = null; c.lunchI = undefined; } releaseCart(c); if (c.cart) parkCart(c, parkSlotNear(c)); if (trolleyBy === c.st.id) trolleyBy = null; if (c.trolley && M.trolley) { for (const m of c.tplanks || []) m.removeFromParent(); c.tplanks = []; world.add(M.trolley); M.trolley.position.set(P.trolleyPark[0], 0, P.trolleyPark[1]); M.trolley.rotation.set(0, Math.PI, 0); c.trolley = null; }
-  while (c.stack.length) c.stack.pop().removeFromParent(); c.carryType = null; c.seated = false; c.seated8 = false; for (const f of S.faults) if (f.by === c.st.id) f.by = null; }
+  if (c.carryType === 'part' && c.stack.length) { partsHome(c.stack); syncParts11(); } while (c.stack.length) c.stack.pop().removeFromParent(); c.carryType = null; c.seated = false; c.seated8 = false; for (const f of S.faults) if (f.by === c.st.id) f.by = null; }
 function handOver(fx){ const n = ns10(); if (offShift || !n) return; returnHeld();
   offShift = new Map(staffObj); for (const c of offShift.values()) { dropCrewman(c); c.gone = true; c.leaving = false; c.o.visible = false; c.path = null; c.task = null; c.say = null; } staffObj.clear();
   if (fork.o && fork.stack.length) { while (fork.stack.length) fork.stack.pop().removeFromParent(); fork.carryType = null; } parkForkliftsNow(); fork.liftTo = 0; fork.task = null;
-  if (!n.snap) { n.snap = snap10(); Object.assign(S, { timber:Math.max(S.timber, LINE_CAP), store:Math.max(S.store, storeCap()), coils:coilCap(), coilFeed:Math.max(S.coilFeed, 1), tcoil:S.tcoil || 0 }); S.l5.coil2 = Math.max(S.l5.coil2 || 0, 1); syncStock10(); }   // the night's own timber and steel, brought in at the whistle (the book charges for them)
+  if (!n.snap) { n.snap = snap10(); Object.assign(S, { timber:Math.max(S.timber, LINE_CAP), store:Math.max(S.store, storeCap()), coils:coilCap(), coilFeed:Math.max(S.coilFeed, 1), tcoil:S.tcoil || 0 }); S.l5.coil2 = Math.max(S.l5.coil2 || 0, 1); if (M.l11Built && S.l10.lines.q) { S.l11.beams = RACK11; S.l8.store = Math.max(S.l8.store, 40); } syncStock10(); }   // the night's own timber and steel, brought in at the whistle (the book charges for them)
   const nth = {};
   nightRota().forEach((st, k) => { st.thirst = 85; st.bladder = 90; st.energy = 100; st.needDay = dayNo(); st.worn = false; const i = nth[st.role] = (nth[st.role] ?? -1) + 1;
     if (fx) { const w = wayIn(k), c = spawnStaff(st, w.q[0], w.q[2]); c.path = w.path; c.goal = w.goal; c.state = 'arrive'; c.holdUntil = T + .6 + k * .5; c.punch = k < 2; }
@@ -7991,7 +8061,7 @@ function handBack(){ if (!offShift) return; for (const c of staffObj.values()) {
 // ---- the evening from Level 10: the choice at the whistle, the night itself, and its page in the book ------------------------
 let asked10 = -1;
 function knockOff10(){ if (S.level < 10 || !M.l10Built) return; const C = S.day.closing, L = S.l10; if (!nightReady() && !(isFriday() && L.signed && towersUp())) return;
-  C.ns = { st:'ask', mode:null, t:0, lit:0, over:{ c:0, p:0, t:0, v:0 } }; }
+  C.ns = { st:'ask', mode:null, t:0, lit:0, over:{ c:0, p:0, t:0, v:0, q:0 } }; }
 function choose10(mode){ const n = ns10(); if (!n || n.st !== 'ask') return; if ((mode === 'walk' || mode === 'home') && !nightReady()) mode = 'off'; if (mode === 'ot' && !isFriday()) mode = 'off';
   n.mode = mode; n.st = mode === 'walk' || mode === 'home' ? 'wait' : 'none'; S.day.closing.t = Math.min(S.day.closing.t, 12); sfx('tap');
   toast({ walk:'You stay on. The day crew clock off, and the Pellings and their crew clock on.', home:'The night crew has it in hand: the figures will be in the day book.', off:'No night shift tonight: the machines stand till seven.', ot:'Saturday overtime is booked: the day crew work seven till one, at time and a half.' }[mode], 'gold'); save(); }
@@ -8039,18 +8109,18 @@ function fill10(){ const F = { planks:0, coils:0, cost:0 }; if (S.l10.fill === f
 function shiftBook(){ const C = S.day.closing, n = C && C.ns; if (!n || n.done || !(n.mode === 'walk' || n.mode === 'home' || n.mode === 'ot')) return null; if (n.mode !== 'ot' && !['on', 'end'].includes(n.st)) return null; n.done = true; const L = S.l10, ot = n.mode === 'ot', N = { ot, walked:n.mode === 'walk', lines:{}, units:0, kept:0, sent:0, sale:0 };
   const made = N.walkMade = {}; if (!ot && n.snap) { returnHeld(); for (const c of staffObj.values()) dropCrewman(c); for (const k in LINES10) made[k] = Math.max(0, (S[LINES10[k].key] || 0) - (n.snap.s[LINES10[k].key] || 0)); restore10(n.snap); }
   const ks = ot ? Object.keys(LINES10).filter(line10) : nightLines(); let mat = 0;
-  for (const k in LINES10) { const D = LINES10[k], q = Math.max(ks.includes(k) ? (ot ? otOut(k) : nightOut(k)) : 0, made[k] || 0); if (!q) continue; N.lines[k] = q; N.units += q; S[D.key] = (S[D.key] || 0) + q; if (k === 'v') S.l9.made += q; mat += q * D.mat;
-    const room = Math.max(0, k === 'c' ? whCapC() - S.wh.c : k === 'p' ? whCapP() - S.wh.p : k === 't' ? whCapT() - S.wh.t : valveCap() - S.l9.pal), keep = Math.min(q, room); if (k === 'v') S.l9.pal += keep; else S.wh[k] += keep; N.kept += keep; N.sent += q - keep; N.sale += (q - keep) * tradeUnit(k);
+  for (const k in LINES10) { const D = LINES10[k], q = Math.max(ks.includes(k) ? (ot ? otOut(k) : nightOut(k)) : 0, made[k] || 0); if (!q) continue; N.lines[k] = q; N.units += q; S[D.key] = (S[D.key] || 0) + q; if (k === 'v') S.l9.made += q; if (k === 'q') S.l11.made += q; mat += q * D.mat;
+    const room = Math.max(0, k === 'c' ? whCapC() - S.wh.c : k === 'p' ? whCapP() - S.wh.p : k === 't' ? whCapT() - S.wh.t : k === 'q' ? STAND_A + STAND_B - S.l11.sa - S.l11.sb : valveCap() - S.l9.pal), keep = Math.min(q, room); if (k === 'v') S.l9.pal += keep; else if (k === 'q') { standIn(keep); S.l11.soldN = (S.l11.soldN || 0) + q - keep; } else S.wh[k] += keep; N.kept += keep; N.sent += q - keep; N.sale += (q - keep) * tradeUnit(k);
     for (const m of machs10(k)) { const t = MACH10[m].tier; if (t && S.l6.cyc) S.l6.cyc[t] = (S.l6.cyc[t] || 0) + Math.round(q / machs10(k).length / 4); } }   // the machines' service books: an easy night, a quarter of the wear
   N.sale = Math.round(N.sale); N.mat = Math.round(mat); N.pay = ot ? crewPay(S.staff.filter(s => s.posted !== false && s.role !== 'clerk'), OT_PAY / 2) : nightPay(); N.hands = ot ? S.staff.length : nightRota().length;
   if (S.cash + N.sale >= N.mat) S.cash += N.sale - N.mat; else { S.bills += N.mat; S.cash += N.sale; } S.earned += N.sale; L[isFriday(S.day.n) ? 'payNext' : 'payDue'] = (L[isFriday(S.day.n) ? 'payNext' : 'payDue'] || 0) + N.pay;   /* Friday's account is made up at Friday's whistle: that night and the Saturday go on the next */ if (ot) L.ots = (L.ots || 0) + 1; else { L.nights = (L.nights || 0) + 1; if (n.mode === 'walk') L.walked = (L.walked || 0) + 1; }
   { const F = fill10(); if (F.cost) { S.cash -= F.cost; S.store += F.planks; S.coils += F.coils; S.timberBought = (S.timberBought || 0) + F.planks; S.steelBought = (S.steelBought || 0) + F.coils; N.fill = F; ledger(`Stores filled for the morning: ${F.planks} planks, ${F.coils} coils`, -F.cost, clerkOn() ? 'June Finch' : 'You'); } }
   if (N.sale) ledger(ot ? 'Saturday\'s goods by the trunk lorry' : 'Night trunk lorry: goods at the trade price', N.sale, clerkOn() ? 'June Finch' : 'You'); ledger(ot ? 'Timber and steel for Saturday' : 'Timber and steel for the night', -N.mat, clerkOn() ? 'June Finch' : 'You');
   syncStock10(); L.last = N; return N; }
-function restore10(o){ for (const k of STOCK10) S[k] = o.s[k]; Object.assign(S.wh, { c:o.wh.c, p:o.wh.p, t:o.wh.t }); Object.assign(S.lv4, o.l4); Object.assign(S.l5, o.l5); Object.assign(S.l9, o.l9); S.l9.belt = [0, 0, 0]; if (S.l6.cyc) Object.assign(S.l6.cyc, o.cyc); Object.assign(S.cond, o.cond); S.power.fuel = o.fuel; }
-function syncStock10(){ for (const f of [syncRack, syncStore, syncFeed, syncPallet, syncPipes, syncTools, syncCoilBay, syncCoilFeed, syncTFeed, syncParts, syncWh, syncPallet2, syncFeed2, syncRack2, syncCoil2, syncShed, syncValves]) try { f(); } catch(e) { console.warn('[iv] stock', f.name, e.message); } }
+function restore10(o){ for (const k of STOCK10) S[k] = o.s[k]; Object.assign(S.wh, { c:o.wh.c, p:o.wh.p, t:o.wh.t }); Object.assign(S.lv4, o.l4); Object.assign(S.l5, o.l5); Object.assign(S.l9, o.l9); S.l9.belt = [0, 0, 0]; if (o.l11 && S.l11) { Object.assign(S.l11, o.l11); S.l8.store = o.store8; } if (S.l6.cyc) Object.assign(S.l6.cyc, o.cyc); Object.assign(S.cond, o.cond); S.power.fuel = o.fuel; }
+function syncStock10(){ for (const f of [syncRack, syncStore, syncFeed, syncPallet, syncPipes, syncTools, syncCoilBay, syncCoilFeed, syncTFeed, syncParts, syncWh, syncPallet2, syncFeed2, syncRack2, syncCoil2, syncShed, syncValves, syncParts11, syncBeams11, syncBeams]) try { f(); } catch(e) { console.warn('[iv] stock', f.name, e.message); } }
 // the 24-hour record: seven in the morning to seven the next, everything the works made
-function record10(d){ if (S.level < 10) return; const L = S.l10, n = d.made + d.pmade + d.tmade + (d.vmade || 0); d.day24 = n; if (!L.rec) { L.rec = { n, date:d.date }; d.mark = true; } else if (n > L.rec.n) { d.beat = L.rec.n; L.rec = { n, date:d.date }; L.recBeat = true; } else d.rec24 = L.rec.n; }
+function record10(d){ if (S.level < 10) return; const L = S.l10, n = d.made + d.pmade + d.tmade + (d.vmade || 0) + (d.gmade || 0); d.day24 = n; if (!L.rec) { L.rec = { n, date:d.date }; d.mark = true; } else if (n > L.rec.n) { d.beat = L.rec.n; L.rec = { n, date:d.date }; L.recBeat = true; } else d.rec24 = L.rec.n; }
 function nightPageHtml(d){ const N = d.night; if (!N && d.day24 === undefined) return ''; const row = (k, v, c = '') => `<span>${k}</span><span class="${c}">${v}</span>`; let h = '';
   if (N) h += `<div class="db-week"><div class="db-h"><span>${N.ot ? 'Saturday overtime' : 'Night shift'}</span><span>${N.ot ? '7 till 1' : N.walked ? '6 till 6 · you walked it' : '6 till 6'}</span></div><div class="kv db">${Object.entries(N.lines).map(([k, q]) => row(`${LINES10[k].name} made`, q)).join('')}${row('Into the warehouse', N.kept)}${row('By the trunk lorry, at the trade price', N.sent ? `${N.sent} · ${fmt(N.sale)}` : 'none')}${row('Timber and steel', `-${fmt(N.mat)}`)}${N.fill ? row(`Stores filled: ${N.fill.planks} planks, ${N.fill.coils} coils`, `-${fmt(N.fill.cost)}`) : ''}${row(`${N.ot ? 'Overtime pay' : `Night pay, ${N.hands} hands`} (${d.fri ? 'next ' : ''}Friday)`, fmt(N.pay))}</div>
     <div class="db-s">${N.ot ? 'Each line\'s Saturday output: a standard shift, its refits and the overtime rota.' : 'Each line\'s output for the night: a standard shift, its refits, the night crew, the lamps and the canteen. The same whether you walk it or go home.'}</div></div>`;
@@ -8183,6 +8253,371 @@ function updateLevel10(dt){ if (S.level < 10 || !M.l10Built) return; updateTower
 function nightLine10(){ const n = ns10(); if (!n || S.day.closing.shut) return null; if (n.st === 'ask') return { t:'17:00: the whistle. Who has the works tonight?', at:null }; if (n.st === 'wait' && n.mode === 'walk') return { t:'The day crew are clocking off. The night crew clock on when the yard is clear', at:null }; if (n.st !== 'on') return null;
   if (n.trip && !n.trip.ok) return { t:`A bank of lamps is out at the ${TOWER_AT[n.trip.i]}: stand at its box to reset it`, at:S10.stand[n.trip.i], alert:true }; if (mealNow()) return { t:'Midnight: the night crew are at supper in the mess. Ma Pelling has a mug for you', at:S10.maAt };
   return { t:`The night shift: walk the works till two, or clock off by the gate and leave it to them`, at:null }; }
+
+/* =====================================================================
+   LEVEL 11: QUALITY LAB (build 0.61, plans/act3_build_spec.md; the map: plans/level11_plan.png approved 22 Dec 2026)
+   October 1976, steady rain and fog. A small brick laboratory stands on a strip of Abel Thorne's field, through a new gate in
+   the forklift yard's west fence. The beam truck fills the rack on its north wall; the lathe turns a beam into a precision
+   part in twenty seconds, the test rig proves it in five and the stamp says A, B or reject. Nothing about a grade is luck:
+   the steel, the tool, the rig's calibration and the hands decide it, and a reject's tag names the one to blame. The lab's
+   helper carries the good parts to the stand by the gate, and the yard forklift takes them to the lorry. Tuesday the
+   premium orders (Grade A only, twice the price) and Dolores Marsh's offer; Wednesday a knock to the rig; Thursday
+   Mr. Whitlow's inspection; Friday a premium order against the clock.
+   ===================================================================== */
+const LAB11 = [-37.6, .9, -28.6, 8.1], LAB_GATE = { x:-26, z:[4.6, 7.2] };
+const S11 = { lathe:[-33.6, 3.65], latheM:[-33.6, 2.55], rig:[-30.3, 3.35], rigM:[-30.3, 2.4], trays:[-32.1, 6.7], traysM:[-32.1, 7.5], cal:[-36.1, 2.6], calM:[-37, 2.5], round:[-35.4, 5.9], stand:[-25.35, 7.0], standM:[-25.35, 8.1], fork:[-23.7, 8.1], wait:[-29.6, 6.7], fix:[-34.45, 3.75], rack:[-33.4, -2.15], melt:[-16.6, -7.7], rail:[-27.4, -3.05, -4.05] };
+const NAV11 = [S11.lathe, S11.rig, S11.trays, S11.cal, S11.round, S11.stand, S11.wait, S11.fix, [-32.1, 5.2], [-30.3, 4.6], [-34.6, 4.9], [-36.0, 3.9], [-29.6, 5.7], [-28.7, 5.7], [-27.9, 5.7], [-26.9, 5.9], [-26, 5.9], [-24.9, 5.9], [-24.1, 6.5], [-24.6, 9.6], [-27.0, 3.6], [-26.9, 1.4], [-27.2, .1], [-29.6, 0], [-28.2, 7.2], [-28.1, 9.6], [-32.0, 10.4], [-36.4, 10.4], [-38.3, 8.6], [-38.3, 3.6], [-38.3, -.8], [-36.3, -.9], [-25.2, -.9], [-24.9, 3.4]];
+const RACK11 = 12, WAIT11 = 3, OUT11 = 4, STAND_A = 24, STAND_B = 12, CAL_S = 15, TOOL_COST = 12000, TOOL_S = 6, KNOCK_CAL = 30, CLEAN_N = 12;
+const WHY11 = { tool:'Worn tool', cal:'Rig out of true', steel:'Soft steel', hand:'New hand' };
+const trayCap = () => 12 + 4 * Math.min(3, S.up.rigspeed || 0), latheK = () => 1 + .2 * (S.up.lathep || 0), rigK = () => 1 + .25 * (S.up.rigspeed || 0), calS = () => Math.max(3, CAL_S - 4 * (S.up.calkit || 0));
+const latheOp = () => M.l11Built ? staffOf('operator').find(c => c.st.posted !== false && c.st.mach === 'lathe') : undefined, rigOp = () => M.l11Built ? staffOf('operator').find(c => c.st.posted !== false && c.st.mach === 'rig') : undefined;
+const labHelperOn = () => staffOf('helper').some(c => c.st.posted !== false && c.state !== 'arrive' && !c.lunch && !['break', 'toBreak'].includes(c.state) && helperOf(c) === 'lab');
+
+// ---- the parts: a small turned shaft with the grade's band round it. What stands about is drawn in one go for each grade
+// (instances laid out from the counts); one on the move is a thing of its own
+const BAND11 = { n:'#c3c8ca', a:'#5f9a3a', b:'#e0a92a', r:'#c23b2a' };
+const partGeo = {}; let partMat = null, beamMat = null;
+function partGeom(g){ if (partGeo[g]) return partGeo[g];
+  const prof = [[0, 0], [.085, 0], [.085, .045], [.05, .055], [.05, .13], [.058, .135], [.058, .2], [.05, .205], [.05, .24], [.034, .25], [.034, .3], [0, .3]], G = new THREE.LatheGeometry(prof.map(q => new THREE.Vector2(...q)), 12), p = G.attributes.position, c = new Float32Array(p.count * 3), st = new THREE.Color('#c3c8ca'), bd = new THREE.Color(BAND11[g]);
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y > .132 && y < .203 ? bd : st; c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; } G.setAttribute('color', new THREE.BufferAttribute(c, 3)); return partGeo[g] = G; }
+const partMatl = () => partMat ||= new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.42, metalness:.35 });
+const gradeMesh = (g = 'n') => { const m = new THREE.Mesh(partGeom(g), partMatl()); m.castShadow = true; m.userData.grade = g; return m; };
+const V11 = (x, y, z) => new THREE.Vector3(x, y, z), TRAY_X = { a:-33.23, b:-32.1, r:-30.97 };
+const trayPos = (g, i) => V11(TRAY_X[g] - .375 + (i % 4) * .25, .632 + Math.floor(i / 12) * .3, 7.325 + Math.floor((i % 12) / 4) * .2);
+const waitPos11 = i => V11(-30.86, .845, [2.14, 2.36, 2.62][i % 3]), outPos11 = i => V11(-30.3 + (i % 4) * .2, .845 + Math.floor(i / 4) * .3, 2.68);
+const standPos = i => V11(S11.standM[0] - .24 + (i % 3) * .24, .31 + Math.floor(i / 12) * .47, S11.standM[1] - .42 + Math.floor((i % 12) / 3) * .28);
+const standPosA = i => standPos(i), standPosB = i => standPos(STAND_A + i);
+const partBedPos = i => { const k = i % 40; return V11(-2.0 + (k % 8) * .4, 1.0 + Math.floor(i / 40) * .3, -.62 + Math.floor(k / 8) * .3); };
+const PLACE11 = { a:i => trayPos('a', i), b:i => trayPos('b', i), r:i => trayPos('r', i), sa:standPosA, sb:standPosB, wait:waitPos11, out:outPos11, bed:partBedPos };
+const inFlight11 = k => { let n = 0; for (const f of flights) if (f.obj.userData.to11 === k) n++; return n; };
+const _m11 = new THREE.Matrix4();
+function lay11(key, geo, mat, n, parent = world){ const I = M.i11 ||= {}; let q = I[key]; if (!q || q.instanceMatrix.count < n) { const old = q; q = I[key] = new THREE.InstancedMesh(geo, mat, Math.max(16, n * 2)); q.castShadow = q.receiveShadow = true; q.userData.dyn = true; q.name = 'l11_' + key; parent.add(q); if (old) { old.removeFromParent(); old.dispose(); } } return q; }
+function fill11(key, geo, mat, pts, parent){ const q = lay11(key, geo, mat, Math.max(1, pts.length), parent); q.count = pts.length; q.visible = pts.length > 0; pts.forEach((p, i) => q.setMatrixAt(i, _m11.makeTranslation(p.x, p.y, p.z))); q.instanceMatrix.needsUpdate = true; if (pts.length) q.computeBoundingSphere(); }
+function syncParts11(){ if (!M.l11Built) return; const L = S.l11, P11 = { n:[], a:[], b:[], r:[] }, put = (g, key, n) => { for (let i = 0, k = n - inFlight11(key); i < k; i++) P11[g].push(PLACE11[key](i)); };
+  for (const g of ['a', 'b', 'r']) put(g, g, L[g]); put('a', 'sa', L.sa); put('b', 'sb', L.sb); put('n', 'wait', L.wait.length); for (let i = 0, k = L.tout.length - inFlight11('out'); i < k; i++) P11[L.tout[i]].push(outPos11(i));
+  for (const g in P11) fill11('p' + g, partGeom(g), partMatl(), P11[g]); syncGBed(); }
+function syncGBed(){ if (!M.truck || !(S.gbed > 0 || (M.i11 && M.i11.beda))) return; const L = S.l11, Q = { a:[], b:[] }, n = (S.gbed || 0) - inFlight11('bed'); for (let i = 0; i < n; i++) Q[L.bg[i] === 'b' ? 'b' : 'a'].push(partBedPos(i)); for (const g in Q) fill11('bed' + g, partGeom(g), partMatl(), Q[g], M.truck); }
+const beamPos11 = i => V11(-33.4, [.36, .86][Math.floor(i / 6) % 2] + .095 + Math.floor((i % 6) / 3) * .19, .07 + (i % 3) * .235), beamGeo11 = new THREE.BoxGeometry(3.6, .18, .2);
+const beamMatl = () => beamMat ||= new THREE.MeshStandardMaterial({ color:'#8a8f94', roughness:.45, metalness:.6 });
+function syncBeams11(){ if (!M.l11Built) return; fill11('beam', beamGeo11, beamMatl(), Array.from({ length:Math.max(0, S.l11.beams) }, (_, i) => beamPos11(i))); }
+// one out of a place into somebody's hands (or onto the forklift), and the other way about
+const countOf11 = k => k === 'out' ? S.l11.tout.length : k === 'wait' ? S.l11.wait.length : k === 'bed' ? S.gbed || 0 : S.l11[k];
+function takePart(k, ch){ const L = S.l11, n = countOf11(k); if (n <= 0) return false; let g = k === 'sa' ? 'a' : k === 'sb' ? 'b' : k; if (k === 'out') { g = L.tout[n - 1]; L.tout = L.tout.slice(0, -1); } else L[k]--;
+  const m = gradeMesh(g), forkl = ch === fork; m.position.copy(PLACE11[k](n - 1)); world.add(m); ch.carryType = 'part'; ch.stack.push(m); const i = ch.stack.length - 1;
+  if (forkl) fly(m, fork.forks, forkPartPos(i), .25); else fly(m, ch.o, carriedPos('part', i, i + 1, !!ch.cart, !!ch.hd), .22, () => layoutCarry(ch));
+  syncParts11(); return true; }
+function givePart(ch, k){ const m = ch.stack[ch.stack.length - 1]; if (!m || m.userData.flying) return false; const L = S.l11, g = m.userData.grade || 'a'; ch.stack.pop(); if (!ch.stack.length) ch.carryType = null;
+  if (k === 'bed') { S.gbed = (S.gbed || 0) + 1; L.bg = L.bg.slice(0, S.gbed - 1) + g; } else L[k]++; m.userData.to11 = k; fly(m, k === 'bed' ? M.truck : world, PLACE11[k](countOf11(k) - 1), .24, () => { m.userData.to11 = null; m.removeFromParent(); syncParts11(); }); return true; }
+const forkPartPos = i => V11(.42 + Math.floor((i % 12) / 4) * .24, .03 + Math.floor(i / 12) * .3, -.36 + (i % 4) * .24);
+const topGrade = ch => { const m = ch.stack[ch.stack.length - 1]; return m ? m.userData.grade || 'a' : null; };
+
+// what somebody has in their arms (or the forklift on its forks) put back in the lab's books: at the whistle, on a save, a crewman gone home
+// a night's parts onto the stand, in the shares the lathe makes them
+function standIn(n){ const L = S.l11, a = Math.min(STAND_A - L.sa, Math.max(Math.round(n * shareA(null)), n - (STAND_B - L.sb))); L.sa += a; L.sb += Math.min(STAND_B - L.sb, n - a); }
+function partsHome(list, L = S.l11){ for (const m of list) { const g = m.userData.grade; if (g === 'a') L.sa < STAND_A ? L.sa++ : L.a++; else if (g === 'b') L.sb < STAND_B ? L.sb++ : L.b++; else if (g === 'r') L.r++; else L.wait += 'n'; } }
+// ---- how many there are, and what the lorry still needs ------------------------------------------------------------------
+const needParts = () => S.order && !S.order.ready && !nightOn() ? Math.max(0, (S.order.gq || 0) - (S.gbed || 0)) : 0;
+const labGoods = o => o.dest === 'lab';
+const truckParts = () => { let n = fork.carryType === 'part' ? fork.stack.length : 0; for (const o of carriers()) if (o.carryType === 'part' && !labGoods(o) && truckBound(o)) n += o.stack.length; return n; };
+const heldGrade = g => { let n = 0; for (const o of [...carriers(), fork]) if (o.carryType === 'part') for (const m of o.stack) if (m.userData.grade === g) n++; return n; };
+const siteA = () => S.l11 ? S.l11.a + S.l11.sa + heldGrade('a') + [...S.l11.tout].filter(g => g === 'a').length : 0, siteB = () => S.l11 ? S.l11.b + S.l11.sb + heldGrade('b') + [...S.l11.tout].filter(g => g === 'b').length : 0;
+const siteParts = (o = S.order) => o && o.prem ? siteA() : siteA() + siteB();
+// an ordinary order takes the B parts first; a premium one takes Grade A and nothing else
+const standFor = (o = S.order) => { const L = S.l11; return !L ? 0 : o && o.prem ? L.sa : L.sa + L.sb; };
+const standKey = (o = S.order) => { const L = S.l11; return o && o.prem ? (L.sa > 0 ? 'sa' : null) : L.sb > 0 ? 'sb' : L.sa > 0 ? 'sa' : null; };
+function loadPart(ch){ if (truck.state !== 'docked' || !S.order || S.order.ready || ch.carryType !== 'part' || (S.gbed || 0) >= (S.order.gq || 0)) return false; const g = topGrade(ch); if (g === 'r' || (S.order.prem && g !== 'a')) return false;
+  if (!givePart(ch, 'bed')) return false; S.gshipped = (S.gshipped || 0) + 1; const at = (ch === fork ? fork.o : ch.o).position; sfxAt('drop', at.x, at.z, .6); if (ch.st) giveXp(ch.st, 5); checkLoaded(); return true; }
+
+// ---- the grade: what the steel, the tool, the rig and the hands make of it ------------------------------------------------
+const shareA = op => Math.min(.97, .5 + .12 * Math.min(3, S.up.gradea || 0) + .05 * Math.min(3, S.up.lathep || 0) + Math.min(.1, .02 * Math.max(0, ((op && op.st.lv) || 1) - 1)));
+function badShare(op){ const L = S.l11; return { tool:L.tool < 70 ? (70 - L.tool) / 70 * .35 : 0, cal:L.cal < 60 ? (60 - L.cal) / 60 * .5 : 0, steel:S.up.gradea ? 0 : .02, hand:op && op !== owner ? Math.max(0, 4 - op.st.lv) * .015 : .02 }; }
+// each cause adds up test by test, and a part fails when one of them has made a whole reject: no dice
+function gradeNext(k, op){ const L = S.l11, A = L.acc; if (!L.tested) return ['a', null]; if (k === 'w') return ['b', null];
+  const r = badShare(op); let w = null; for (const q in r) { A[q] = (A[q] || 0) + r[q]; if (A[q] >= 1 && (!w || A[q] > A[w])) w = q; } if (w) { A[w] -= 1; return ['r', w]; }
+  A.a = (A.a ?? .5) + shareA(op); if (A.a >= 1) { A.a -= 1; return ['a', null]; } return ['b', null]; }
+const rejectShare = () => { const D = S.l11.today; return D && D.g ? D.r / D.g : 0; };
+
+// ---- the lathe ------------------------------------------------------------------------------------------------------------
+let latheOn = false, latheBy = null, rigOn = false, rigBy = null, latheStall = 0, rigStall = 0, swarfT = 0, needle11 = [0, 0], needleV = [0, 0], stamp11 = 0, slideX = 0;
+const latheFed = () => S.l11.rw > 0 || S.l11.beams > 0;
+function updateLathe(dt){ const L = S.l11, N = M.lbN, by = circuitOn('lab') ? handOn(latheOp(), S11.lathe, S11.latheM) : null; latheBy = by;
+  if (by && !L.job && L.tc <= 0) { const early = L.early && L.tool < 72; if (L.tcAsk || early || L.tool < 40) { L.tcAsk = false; if (S.cash >= TOOL_COST) S.cash -= TOOL_COST; else S.bills += TOOL_COST; L.tc = TOOL_S; L.tcN = (L.tcN || 0) + 1; ledger('A fresh tool for the lathe', -TOOL_COST, by === owner ? 'You' : by.st.name); sfxAt('ratchet', ...S11.latheM, .7); } }
+  if (L.tc > 0) { if (by) { L.tc -= dt; if (L.tc <= 0) { L.tc = 0; L.tool = 100; L.acc.tool = 0; L.toolTold = false; floatText('Fresh tool', ...[S11.latheM[0], 1.7, S11.latheM[1]], 'info'); sfxAt('clank', ...S11.latheM, .4); } } }
+  else if (by && !L.job && L.wait.length < WAIT11 && latheFed()) { L.job = L.rw > 0 ? 2 : 1; L.jt = 0; if (L.job === 2) L.rw--; else { L.beams--; beamIn(); syncBeams11(); } sfxAt('clank', ...S11.latheM, .4); }
+  latheOn = !!(by && L.job && L.tc <= 0);
+  if (latheOn) { L.jt += dt * latheK() * crewSpeed(by) * pf() * (S.cond.lathe < 35 ? .85 : 1) / PART_T; const k = Math.min(1, L.jt), cut = k > .1 && k < .92;
+    if (N.chuck) { N.chuck.rotation.x += dt * (cut ? 26 : 9); N.part.visible = k > .06; const s = cut ? 1 - .28 * (k - .1) / .82 : k <= .1 ? 1 : .72; N.part.scale.set(1, s, s); }
+    slideX = cut ? .62 - ((k - .1) / .82 * 3 % 1) * 1.05 : .62;   // three passes along the work
+    swarfT -= dt; if (cut && swarfT <= 0 && (REDUCED ? Math.random() < .3 : true)) { swarfT = .09; const p = N.swarf; sprite(L.tool < 70 ? '#b98a5a' : '#dfe5e8', p.x - .62 + slideX + rand(-.03, .03), p.y, p.z + .04, rand(-.12, .12), rand(.5, 1.0), rand(.3, .7), .55, rand(.03, .055), -3.2); if (Math.random() < .25) spark(p.x - .62 + slideX, p.y, p.z); }
+    if (cut && (L.hum = (L.hum || 0) - dt) <= 0) { L.hum = .5; sfxAt('lathe', ...S11.latheM, .5); }
+    if (L.jt >= 1) { const rw = L.job === 2; L.job = 0; L.jt = 0; L.wait += rw ? 'w' : 'n'; if (!rw) { L.made++; S.gmade = (S.gmade || 0) + 1; } L.tool = Math.max(5, L.tool - 1.6 / (1 + .2 * (S.up.lathep || 0))); S.cond.lathe = Math.max(0, S.cond.lathe - .7); machCycle('lathe'); if (by.st) giveXp(by.st, 15); partAcross(); syncOrderCounts(); if (N.part) N.part.visible = false;
+      if (L.tool < 70 && !L.toolTold) { L.toolTold = true; toast(`The lathe's tool is wearing: from here on it will spoil a part now and then ("${WHY11.tool}" on the tag). ${L.early ? 'A fresh one goes in now.' : `A fresh one is ${fmt(TOOL_COST)} (office, Machines), or it is changed late, when it is nearly done.`}`, L.early ? '' : 'bad'); } } }
+  else if (N.part && !L.job) N.part.visible = false;
+  if (N.slide) N.slide.position.x += (N.slide0 + slideX - .3 - N.slide.position.x) * Math.min(1, dt * 7);
+  if (N.lampL) setLamp(N.lampL, ...(!circuitOn('lab') ? LAMP_STOP : latheOn ? LAMP_RUN() : LAMP_IDLE));
+  const why = latheOn ? null : latheReason(); latheStall = why && why.stall ? latheStall + dt : 0; if (latheStall > 6) { latheStall = 0; if (rescueOp(latheOp(), S11.lathe)) L.rescues = (L.rescues || 0) + 1; } }
+// the beam slides off the rack through the hatch to the back of the lathe, which saws its blank off it
+function beamIn(){ const m = new THREE.Mesh(beamGeo11, beamMatl()), n = Math.max(0, S.l11.beams); m.castShadow = true; world.add(m); m.position.copy(beamPos11(n)); fly(m, world, V11(-33.4, .84, .5), .35, () => fly(m, world, V11(-33.4, .84, 1.62), .8, () => m.removeFromParent(), 0), .06); }
+// the finished part comes off along the bed to the tail end, and from there it is a hand's reach to the rig
+function partAcross(){ const m = gradeMesh('n'), i = S.l11.wait.length - 1; world.add(m); m.userData.to11 = 'wait'; m.position.set(-34.0, 1.0, 2.5); fly(m, world, V11(-32.1, 1.0, 2.55), .75, () => { fly(m, world, waitPos11(i), .4, () => { m.userData.to11 = null; m.removeFromParent(); syncParts11(); }, .28); }, 0); syncParts11(); }
+
+// ---- the test rig: the head comes down, two needles swing and settle, and the stamp says what it is ------------------------
+function updateRig(dt){ const L = S.l11, N = M.lbN, by = circuitOn('lab') ? handOn(rigOp(), S11.rig, S11.rigM) : null; rigBy = by;
+  if (by && !L.rj && L.wait.length && L.tout.length < OUT11 && !inFlight11('wait')) { L.rj = L.wait[0]; L.wait = L.wait.slice(1); L.rt = 0; syncParts11(); sfxAt('tick', ...S11.rigM, .6); }
+  rigOn = !!(by && L.rj); let press = 0;
+  if (rigOn) { L.rt += dt * rigK() * crewSpeed(by) * pf() / TEST_T; const k = Math.min(1, L.rt); press = k < .18 ? k / .18 : k > .86 ? (1 - k) / .14 : 1; if (N.job) N.job.visible = true;
+    if (k > .2 && !L.swung) { L.swung = true; const off = L.cal < 60 ? 1 : 0; needleV[0] += 7 + off * 5; needleV[1] += 9 + off * 6; sfxAt('tick', ...S11.rigM, .7); }
+    if (L.rt >= 1) { const [g, why] = gradeNext(L.rj, by); L.rj = ''; L.rt = 0; L.swung = false; L.tested++; L.cal = Math.max(5, L.cal - 1.2 / (1 + .35 * (S.up.calkit || 0))); const D = L.today ||= { g:0, r:0, a:0 }; D.g++; stamp11 = 1; L.tout += g; if (by.st) giveXp(by.st, 6);
+      const m = gradeMesh(g), i = L.tout.length - 1; world.add(m); m.userData.to11 = 'out'; m.position.set(-30.55, .89, 2.45); fly(m, world, outPos11(i), .35, () => { m.userData.to11 = null; m.removeFromParent(); syncParts11(); }, .12); syncParts11(); sfxAt('stamp', ...S11.rigM, 1); const at = [S11.rigM[0], 1.95, S11.rigM[1]];
+      if (g === 'r') { D.r++; L.rej++; L.why = why; (L.whyN ||= {})[why] = ((L.whyN ||= {})[why] || 0) + 1; floatText(`REJECT: ${WHY11[why].toLowerCase()}`, ...at, 'warn'); if (!L.rejTold) { L.rejTold = true; toast(`The first reject. Its tag says "${WHY11[why]}": every tag names what to put right.`, 'bad'); } }
+      else { if (g === 'a') { D.a++; L.gradedA++; } else L.gradedB++; floatText(g === 'a' ? 'GRADE A' : 'GRADE B', ...at, g === 'a' ? 'info' : ''); if (L.tested === 1) { L.first = true; buzz(30); sfx('level', .5); toast('The needles swing, settle and stand on the line, and the stamp comes down: A. The first precision part the works has made.', 'gold'); } }
+      tags11(); syncOrderCounts(); checkCharter(); save(); } }
+  else if (N.job) N.job.visible = !!L.rj;
+  if (N.ram) N.ram.position.y = N.ram0 - .15 * press;
+  for (const i of [0, 1]) { const tgt = rigOn && press > .5 ? 1.15 - i * .25 : 0, off = L.cal < 60 ? .22 * Math.sin(T * (5 + i * 2)) * (rigOn ? 1 : 0) : 0; needleV[i] += ((tgt - needle11[i]) * 60 - needleV[i] * 5.5) * Math.min(.05, dt); needle11[i] += needleV[i] * Math.min(.05, dt); const o = N.n[i]; if (o) o.rotation.z = -clamp(needle11[i] + off, -2.2, 2.2); }
+  if (stamp11 > 0) { stamp11 = Math.max(0, stamp11 - dt / .45); if (N.stamp) N.stamp.position.y = N.stamp0 - .13 * Math.sin(Math.min(1, (1 - stamp11) * 1.35) * Math.PI); } else if (N.stamp) N.stamp.position.y = N.stamp0;
+  if (N.lampR) setLamp(N.lampR, ...(!circuitOn('lab') ? LAMP_STOP : L.cal < 60 ? ['#ff4a2a', 2] : rigOn ? LAMP_RUN() : LAMP_IDLE));
+  const why = rigOn ? null : rigReason(); rigStall = why && why.stall ? rigStall + dt : 0; if (rigStall > 6) { rigStall = 0; if (rescueOp(rigOp(), S11.rig)) L.rescues = (L.rescues || 0) + 1; } }
+function calDone(who){ const L = S.l11; L.cal = 100; L.acc.cal = 0; L.calO = 0; L.calN = (L.calN || 0) + 1; if (L.knock === 1) L.knock = 2; sfxAt('clank', ...S11.calM, .4); floatText('Rig back in true', S11.calM[0] + .6, 1.7, S11.calM[1], 'info'); toast(`${who} ${who === 'You' ? 'have' : 'has'} set the rig true against the master rings.`, 'good'); checkCharter(); save(); }
+// the owner at the calibration bench
+function updateCal(dt){ const L = S.l11, on = near(owner.o, S11.cal, .6) && ownerStill() && L.cal < 92 && !cardOpen && handsFree(owner) && circuitOn('lab'); if (!M.rings.cal11) M.ring('cal11', ...S11.cal, '#e8ab2c', .55); const r = M.rings.cal11; r.g.visible = L.cal < 70 && L.tested > 0; L.calO = on ? (L.calO || 0) + dt : Math.max(0, (L.calO || 0) - dt * 2);
+  if (on) { owner.play('fix'); owner.working = T; } if (r.prog) { r.prog.visible = on || L.calO > 0; setArc(r, L.calO / calS()); } if (L.calO >= calS()) calDone('You'); }
+const calLate = () => { const L = S.l11; return L.knock === 1 ? L.knockT > 95 : L.cal < 45; };
+
+// ---- why a machine stands, for its label, its operator and the tags (the missing thing by name) ----------------------------
+const R11 = (cls, title, sub, icon, text, stall = false) => ({ label:[cls, title, sub], op:[icon, text], stall });
+function labWhy(oc, who){ const st = oc ? oc.state : null; if (!powerOn()) return R11('bad', 'No power', 'Generator is off', 'bolt', 'No power'); if (!circuitOn('lab')) return R11('bad', 'No power', 'Check the switchboard: Quality lab', 'bolt', 'No power in the lab');
+  if (!oc && dayOnly('q')) return R11('warn', 'Shut down', 'Day shift only: not on the night board', 'wait', 'Day shift only'); if (!oc) return R11('warn', 'Stopped', 'No operator: run it yourself or hire one', 'wait', 'No operator');
+  if (oc.talk) return R11('warn', 'Paused', `${oc.st.name} getting instructions`, 'clip', 'Getting instructions'); if (oc.need) return R11('warn', 'Paused', oc.need.kind === 'drink' ? `${who} getting water` : `${who} at the toilet`, ...statusOf(oc));
+  if (st === 'break' || st === 'toBreak') return R11('warn', 'Stopped', `${who} on break`, st === 'break' ? 'zzz' : 'cup', st === 'break' ? 'On break' : 'Going on break'); if (st === 'toClean' || st === 'cleaning') return R11('warn', 'Paused', `${who} wiping it down`, 'wrench', 'Wiping the machine down');
+  if (st === 'labCal') return R11('warn', 'Paused', 'Setting the rig true', 'gear', 'Setting the rig true'); if (/^lab/.test(st || '')) return R11('warn', 'Paused', { rt:'Parts to the trays', ts:'Parts to the stand', rl:'Fetching a reject to turn again', rf:'Rejects to the furnace' }[oc.lk] || 'Carrying parts', 'box', { rt:'Parts to the trays', ts:'Parts to the stand', rl:'A reject back to the lathe', rf:'Rejects to the furnace' }[oc.lk] || 'Carrying parts');
+  if (st === 'arrive' || st === 'toWork' || st === 'idle') return R11('warn', 'Starting', `${who} walking over`, 'walk', 'Walking to the machine'); return null; }
+function latheReason(){ const L = S.l11, oc = latheOp(); if (latheOn) return R11('', overloaded() ? 'Running slow' : L.job === 2 ? 'Turning a reject again' : 'Cutting a part', L.tool < 70 ? `The tool is worn: ${Math.round(L.tool)}%` : `${Math.round(L.jt * 100)}% · ${L.beams} beams on the rack`, 'gear', 'Turning a part');
+  if (L.tc > 0 && latheBy) return R11('warn', 'Paused', 'A fresh tool going in', 'wrench', 'Changing the tool'); const w = labWhy(oc, 'Turner'); if (w) return w;
+  if (L.wait.length >= WAIT11) return R11('warn', 'Rig queue full', 'Three parts waiting to be tested', 'wait', 'Rig queue full'); if (!latheFed()) return R11('warn', 'Needs beams', beamsAbout() > 0 ? 'The beam truck is bringing some' : 'The furnace must make some first', 'wait', 'Waiting for beams'); return R11('warn', 'Starting', 'Next part', 'gear', 'Setting up the next part', true); }
+function rigReason(){ const L = S.l11, oc = rigOp(); if (rigOn) return R11(L.cal < 60 ? 'warn' : '', 'Testing', L.cal < 60 ? `Out of true: ${Math.round(L.cal)}%` : `Reject range ${rejRange()}`, 'eye', 'Testing a part'); const w = labWhy(oc, 'Tester'); if (w) return w;
+  if (L.tout.length >= OUT11) return R11('warn', 'Bench full', 'Tested parts waiting to go to the trays', 'wait', 'Bench full of parts'); if (!L.wait.length) return R11('', 'Ready', latheOn ? 'The next part is on the lathe' : 'Nothing to test', 'wait', 'Waiting for the lathe'); return R11('warn', 'Starting', 'Next test', 'eye', 'Starting the next test', true); }
+const rejRange = () => { const r = badShare(rigOp()), s = Object.values(r).reduce((a, b) => a + b, 0) * 100; return `${Math.max(0, Math.floor(s - 1))}–${Math.ceil(s + 1)}%`; };
+const beamsAbout = () => (S.l8.bed || 0) + (S.l8.store || 0) + (fork8.load || 0);
+
+// ---- carrying in the lab: rig to trays (rt), trays to the stand by the gate (ts), a reject back to the lathe (rl), rejects to
+// the furnace door (rf). The rig's tester does the first, the lab's helper the second and the last; without a helper, the tester
+const LEGS11 = { rt:{ max:4, get:() => S11.rig, gf:S11.rigM, put:() => S11.trays, pf:S11.traysM }, ts:{ max:6, get:() => S11.trays, gf:S11.traysM, put:() => S11.stand, pf:S11.standM }, rl:{ max:1, get:() => S11.trays, gf:S11.traysM, put:() => S11.lathe, pf:S11.latheM }, rf:{ max:6, get:() => S11.trays, gf:S11.traysM, put:() => S11.melt, pf:FURN_DOOR } };
+const legBy = (k, c) => [...staffObj.values()].some(o => o !== c && o.lk === k && /^lab/.test(o.state || ''));
+const standRoom = g => g === 'a' ? STAND_A - S.l11.sa - inHands11('a') : STAND_B - S.l11.sb - inHands11('b');
+const inHands11 = g => { let n = 0; for (const o of carriers()) if (o.lk === 'ts' && o.carryType === 'part') for (const m of o.stack) if (m.userData.grade === g) n++; return n; };
+const movable11 = () => Math.min(S.l11.a, Math.max(0, standRoom('a'))) + Math.min(S.l11.b, Math.max(0, standRoom('b')));
+function labLeg(c){ const L = S.l11; if (!M.l11Built || !c.st) return null; const rig = c.st.mach === 'rig' && c.st.role === 'operator', turner = c.st.mach === 'lathe' && c.st.role === 'operator', help = !rig && !turner;
+  if (turner) return L.rework && !nightOn() && L.r > 0 && !L.rw && !legBy('rl', c) ? 'rl' : null;
+  if (rig && L.tout.length && (L.tout.length >= 3 || (!L.wait.length && !L.rj && (!L.job || (L.jt < .45 && needParts() > truckParts() + standFor()))))) return 'rt';
+  if (help || !labHelperOn()) { if (rig && (L.wait.length || L.tout.length)) return null;
+    const n = movable11(), want = needParts() > truckParts() + standFor(); if (n > 0 && !legBy('ts', c) && (n >= 4 || want || (c.labIdle || 0) > 14)) return 'ts';
+    if (!L.rework && L.r > 0 && !legBy('rf', c) && !(closingTime() && !nightOn()) && !nightOn() && (L.r >= 5 || (help && dayMin() > 520 && dayMin() < 570))) return 'rf'; }
+  return null; }
+function startLab(c, k){ if (c.stack.length) { c.lk = c.lk || 'ts'; if (topGrade(c) === 'r' && c.lk === 'ts') c.lk = 'rt'; c.dest = 'lab'; goTo(c, ...LEGS11[c.lk].put()); c.state = 'labBring'; return; }
+  k = k || labLeg(c); if (!k) { c.state = 'idle'; return; } c.lk = k; c.labIdle = 0; goTo(c, ...LEGS11[k].get()); c.state = 'labGo'; }
+function labTakeKey(k){ const L = S.l11; if (k === 'rt') return L.tout.length ? 'out' : null; if (k === 'rl' || k === 'rf') return L.r > 0 ? 'r' : null; const a = L.a > 0 && standRoom('a') > 0, b = L.b > 0 && standRoom('b') > 0, prem = S.order && S.order.prem && needParts() > 0; return prem && a ? 'a' : b && !(a && L.a > L.b + 4) ? 'b' : a ? 'a' : null; }
+function labStep(c, dt){ const L = S.l11; if (c.state === 'labCal') { if (c.calT < 0) { if (walk(c, dt)) c.calT = 0; return true; } c.faceTo(S11.calM, dt); c.play('fix'); c.calT += dt * (c.st.lv ? lvSpeed(c.st) : 1); if (c.calT >= calS()) { calDone(c.st.name); giveXp(c.st, 8); c.state = 'idle'; } return true; }
+  const k = c.lk, G = LEGS11[k]; if (!G) { c.state = 'idle'; return true; } if (c.st.role === 'operator') c.wait = Math.max(0, (c.wait || 0) - dt);   // the helpers' own clock runs in updateLoader
+  if (c.state === 'labGo') { if (walk(c, dt)) { c.state = 'labTake'; c.wait = .15; } return true; }
+  if (c.state === 'labTake') { c.faceTo(G.gf, dt); c.play(c.stack.length ? 'carry' : 'idle', c.stack.length ? 0 : 1); if (c.wait > 0) return true; const from = labTakeKey(k), bad = c.stack.length && c.carryType !== 'part';
+    if (!from || bad || c.stack.length >= G.max) { if (c.stack.length) { goTo(c, ...G.put()); c.state = 'labBring'; } else { c.state = 'idle'; c.lk = null; } return true; }
+    c.dest = 'lab'; if (takePart(from, c)) { c.wait = .22; sfxAt('pick', c.o.position.x, c.o.position.z, .4); } else c.wait = .3; tags11(); return true; }
+  if (c.state === 'labBring') { if (walk(c, dt)) { c.state = 'labGive'; c.lw = 0; } return true; }
+  c.faceTo(G.pf, dt); c.play(c.stack.length ? 'carry' : 'idle', c.stack.length ? 0 : 1); if (c.wait > 0) return true;
+  if (!c.stack.length) { c.dest = null; c.lk = null; c.state = 'idle'; c.task = null; giveXp(c.st, 4); return true; }
+  const g = topGrade(c); if (c.stack[c.stack.length - 1].userData.flying) return true;
+  if (k === 'rl') { c.stack.pop().removeFromParent(); if (!c.stack.length) c.carryType = null; L.rw++; L.reworked = (L.reworked || 0) + 1; c.wait = .3; sfxAt('drop', c.o.position.x, c.o.position.z, .5); return true; }
+  if (k === 'rf') { c.stack.pop().removeFromParent(); if (!c.stack.length) c.carryType = null; L.melted = (L.melted || 0) + 1; S.l8.scrap = Math.min(rawCap(), Math.round((S.l8.scrap + .5) * 10) / 10); syncHeaps(); c.wait = .25; sfxAt('clank', ...FURN_DOOR, .4); return true; }
+  const to = k === 'rt' ? g : g === 'b' ? 'sb' : 'sa', cap = k === 'rt' ? trayCap() : g === 'b' ? STAND_B : STAND_A;
+  if (L[to] >= cap) { c.lw = (c.lw || 0) + dt; if (k === 'ts' && c.lw > 3) { c.lk = 'rt'; goTo(c, ...S11.trays); c.state = 'labBring'; } else if (c.lw < 12) c.wait = .4; else if (givePart(c, to)) c.lw = 6; return true; }   // no room: the stand's go back to the trays; a full tray takes one on top after a while, never a tester standing for good
+  if (givePart(c, to)) { c.wait = .2; c.lw = 0; sfxAt('drop', c.o.position.x, c.o.position.z, .4); tags11(); } return true; }
+// the turner and the tester between their machines' cycles (true while away)
+function labHand(c, dt){ const L = S.l11; if (/^lab/.test(c.state)) return labStep(c, dt); if (c.stack.length) { startLab(c); return true; }
+  if (c.st.mach === 'rig') { if (L.rj) return false; if (circuitOn('lab') && calLate() && !closingTime()) { goTo(c, ...S11.cal); c.state = 'labCal'; c.calT = -1; c.say = { text:L.knock === 1 ? 'Rig\'s been knocked. Setting it true.' : 'Time that rig was set true.', until:T + 2.4 }; return true; } }
+  else if (L.job || L.tc > 0) return false;
+  const k = labLeg(c); if (!k) return false; startLab(c, k); return true; }
+
+// ---- parts to the lorry: the yard forklift takes them from the stand, twelve at a time; the loaders do when nobody drives it -----
+const partsDue = () => { const o = lorryOrder(); return M.l11Built && o && (o.gq || 0) > 0 ? Math.min(standFor(o), needParts() - truckParts()) : 0; };
+const partsReady = () => { const n = partsDue(); return n > 0 && (n >= Math.min(6, needParts()) || (S.l11.standT || 0) > 12) ? n : 0; };
+const driverOn = () => { const d = typeof forkDriver === 'function' && fork.o ? forkDriver() : null; return !!(d && d.seated && S.lv4.forkIn !== 0); };
+function partStep(c, dt){ const st = c.state;
+  if (st === 'toParts') { if (walk(c, dt)) c.state = 'takeParts'; return true; }
+  if (st === 'takeParts') { c.faceTo(S11.standM, dt); c.play(c.stack.length ? 'carry' : 'idle', c.stack.length ? 0 : 1); if (c.wait > 0) return true; const o = lorryOrder(), k = o && standKey(o);
+    if (!k || needParts() - truckParts() <= 0 || c.stack.length >= (c.cart ? 12 : 4) || (c.stack.length && c.carryType !== 'part')) { c.state = 'idle'; return true; } if (takePart(k, c)) { c.wait = .22; sfxAt('pick', c.o.position.x, c.o.position.z, .5); } else c.wait = .3; return true; }
+  if (st === 'returnParts') { if (!walk(c, dt)) return true; while (c.stack.length && c.carryType === 'part' && givePart(c, topGrade(c) === 'b' ? 'sb' : 'sa')); if (!c.stack.length) c.state = 'idle'; return true; }
+  return false; }
+function forkParts(dt, drv){ const st = fork.state; if (!/Part/.test(st)) return false; const L = S.l11;
+  if (st === 'toPartStand') { if (forkDrive(dt)) { fork.state = 'loadParts'; fork.wait = .3; } return true; }
+  if (st === 'loadParts') { forkFace(S11.standM, dt); const o = lorryOrder(), k = o && standKey(o), short = o ? (o.gq || 0) - (S.gbed || 0) - truckParts() : 0; if (k && short > 0 && fork.stack.length < 12) { if (takePart(k, fork)) { fork.wait = .16; sfxAt('pick', ...S11.standM, .5); } return true; }
+    if (!fork.stack.length) { fork.state = 'idle'; fork.liftTo = 0; return true; } fork.liftTo = .35; forkRoute(P.forkDock, 'toPartDrop'); return true; }
+  if (st === 'toPartDrop') { const o = lorryOrder(); if (!o || needParts() <= 0) { S.turnBacks = (S.turnBacks || 0) + 1; forkRoute(S11.fork, 'toPartBack'); return true; } if (forkDrive(dt)) { fork.state = 'dropParts'; fork.liftTo = .1; } return true; }
+  if (st === 'dropParts') { if (!fork.stack.length) { fork.state = 'idle'; fork.liftTo = 0; S.lv4.trips = (S.lv4.trips || 0) + 1; if (drv) giveXp(drv.st, 8); return true; } if (fork.stack[fork.stack.length - 1].userData.flying) return true; if (loadPart(fork)) { S.lv4.forkMoved = (S.lv4.forkMoved || 0) + 1; fork.wait = .18; } else { fork.liftTo = .35; forkRoute(S11.fork, 'toPartBack'); } return true; }
+  if (st === 'toPartBack') { if (forkDrive(dt)) { fork.state = 'putPartBack'; fork.liftTo = .1; } return true; }
+  if (st === 'putPartBack') { forkFace(S11.standM, dt); if (!fork.stack.length) { fork.state = 'idle'; fork.liftTo = 0; fork.task = null; return true; } if (givePart(fork, topGrade(fork) === 'b' ? 'sb' : 'sa')) { fork.wait = .16; L.fback = (L.fback || 0) + 1; } return true; }
+  return false; }
+
+// ---- the beam truck's second round: a load of beams to the rack on the lab's north wall ------------------------------------
+// through the middle of the gap in the fence: a beam is 3.6 m long and rides crosswise, high enough to clear the rail along the north edge
+const LAB_L = [[-20.2, -5.05], [-20.2, -2.6], [-24.4, -2.45], [-26.2, -2.05], [-28.6, -2.05], S11.rack], LIFT8 = .62;
+const labWants = () => { const L = S.l11, B = S.l8; if (!M.l11Built || dayOnly('q')) return null; if (L.beams > RACK11 - 4) return null; if (B.bed >= 2 && !nightOn()) return 'bed'; return B.store >= 2 ? 'store' : null; };
+function labRoute8(){ const r = fork8Route(), last = r.length - 1, B = S.l8.pad === 'B'; return { out:B ? [r[last - 1], ...LAB_L.slice(3)] : [...r.slice(0, last).reverse(), ...LAB_L.slice(1)], back:B ? [...LAB_L.slice(3, -1).reverse(), ...r.slice(2)] : [...LAB_L.slice(1, -1).reverse(), ...r] }; }
+function fork8Lab(dt, drv){ const L = S.l11, B = S.l8, st = fork8.state;
+  if (st === 'labLoad') { fork8.t -= dt; if (fork8.t > 0) return; const n = Math.min(4, B.store, RACK11 - L.beams); if (n < 1) { fork8.state = 'park'; return; } fork8.load = n; B.store -= n; syncBeams(); syncFork8Load(); sfxAt('clank', fork8.o.position.x, fork8.o.position.z, .5); fork8.lp = labRoute8().out; fork8.li = 0; fork8.rev0 = true; fork8.state = 'labGo'; return; }
+  if (st === 'labGo' || st === 'labHome') { const p = fork8.lp, i = fork8.li; if (!fork8Move(dt, p[i], i === 0 && fork8.rev0, p.slice(i, i + 4), drv)) return; fork8.li++; fork8.rev0 = false; if (fork8.li < p.length) return; if (st === 'labGo') { fork8.state = 'labDrop'; fork8.t = 1.3; } else { fork8.state = 'park'; fork8.i = fork8Route().length - 1; } return; }
+  if (st === 'labDrop') { const sq = wrapA(-Math.PI / 2 - fork8.o.rotation.y); if (Math.abs(sq) > .04) { fork8.o.rotation.y = wrapA(fork8.o.rotation.y + clamp(sq, -1.6 * dt, 1.6 * dt)); return; } fork8.t -= dt; if (fork8.t > 0) return; L.beams += fork8.load; S.l8.toLab = (S.l8.toLab || 0) + fork8.load; fork8.load = 0; syncFork8Load(); syncBeams11(); tags11(); sfxAt('clank', ...S11.rack, .8); fork8.lp = labRoute8().back; fork8.li = 0; fork8.rev0 = false; fork8.state = 'labHome'; if (drv) giveXp(drv.st, 8); } }
+
+// ---- orders for parts: ordinary ones take any good part, premium ones Grade A only, at twice the price ------------------------
+const L11_CLIENTS = ['Ashcombe Engines', 'Dale & Marsh Pumps', 'Severn Textile Machines', 'Borough Tramways', 'Colliery Hoists Ltd', 'Haines Tractors'], PREM_CLIENTS = ['Halden Aero Engines', 'Royal Dockyard, Ashmouth', 'Wessex Turbines', 'County Hospital Instruments'];
+const partPay = (n, k = 1) => Math.round(n * PART_PRICE * PG.econ(S.level).price * k * (0.9 + S.rep / 500) * bandPay()), partTime = (n, have) => Math.round(110 + Math.max(0, n - have) * PART_T * 1.45 / latheK() + n * 3);
+const firstPart = () => !((S.gshipped || 0) > (S.l11.q0 || 0));
+const partSpec = prem => prem ? clamp(siteA() + 1 + Math.floor(Math.random() * 3), 8, 12) : firstPart() ? 4 : clamp(siteA() + siteB() + 1 + Math.floor(Math.random() * 3), 5, 24);
+function partCall(prem){ const n = partSpec(prem); return { qty:0, pq:0, tq:0, vq:0, gq:n, prem:!!prem, l2:false, l3:false, l4:false, guided4:false, guided:false, nodl:!prem && firstPart(), pay:partPay(n, prem ? 2 : 1), client:pick(prem ? PREM_CLIENTS : L11_CLIENTS), deadline:partTime(n, prem ? siteA() * .8 : siteA() + siteB()) + (prem ? 120 : 90) }; }
+const partTurn = () => { if (!M.l11Built || !latheOp() || !(S.l11.tested >= 1)) return 0; const L = S.l11; if (L.prem && siteA() >= 7 && S.orderSeq % 2 === 0) return 2; return firstPart() || siteParts(null) >= 6 || (S.orderSeq % 3 === 1 && siteParts(null) >= 3) ? 1 : 0; };
+function growPartCard(){ if (!boardOn()) return; for (const c of S.l7.board) { if (!(c.gq > 0) || c.big11 || firstPart()) continue; const n = c.prem ? Math.min(12, siteA() + 1) : Math.min(24, siteA() + siteB() + 1); if (n < c.gq + 3) continue; c.gq = n; c.pay = Math.round(partPay(n, c.prem ? 2 : 1) * cardPayK()); c.deadline = partTime(n, c.prem ? siteA() * .8 : siteParts(null)) + 100; c.est = c.pay - cardCost(c); c.hrs = cardHours(c); boardTex(); } }
+function prem11Card(B, c){ const o = c.order; B.innerHTML = `<div class="who"><img alt="" src="${portrait('halden')}"><div><b>Captain Halden</b><small>Halden Aero Engines · on the telephone, and in a hurry</small></div></div>
+    <div class="say">"Twenty shafts, every one stamped A, and they fly out of Ashmouth tonight. I am told there is one works in the county I can ask."</div>
+    <div class="kv"><span>Order</span><span>${o.gq} parts, Grade A only</span><span>Pays</span><span>${fmt(o.pay)}</span><span>Deadline</span><span>${Math.round(o.deadline / 60 * 10) / 10} h from when it starts</span><span>Grade A ready now</span><span>${siteA()}</span></div>
+    <button class="btn primary" data-prem11 type="button" style="width:100%;margin-top:10px;min-height:44px">Tell the Captain yes: it starts when the yard is free</button><button class="btn" data-next type="button" style="width:100%;margin-top:6px">Not in that time</button>`;
+  const b = B.querySelector('[data-prem11]'); if (b) b.onclick = () => { (S.book ||= []).push(o); toast('Halden Aero Engines: twenty Grade A parts against the clock. It starts as soon as the yard is free.', 'gold'); nextCard(); save(); }; }
+// a premium order gone out: the charter counts them
+function l11Delivered(o, late){ if (!S.l11 || !o || !o.gq) return; if (o.prem) { S.l11.prem11 = (S.l11.prem11 || 0) + 1; if (!late) repChange(1); } S.l11.bg = ''; checkCharter(); }
+
+// ---- Mr. Whitlow, the quality inspector: booked by telephone from Tuesday, one visit a day; a visit of his own on Thursday, and
+// twice a week after that. A minute's warning, the switchboard, the machines, the lab; passed +4, failed -4 and back next day -------
+const INSPECT11 = [
+  { id:'power', text:'Power sound: the board and the wiring', fix:'Clear any power fault; wiring 50% or better', at:() => [P.boardSpot[0] + .5, P.boardSpot[1] + .4], ok:() => powerOn() && S.power.breakers.lab && S.cond.wiring >= 50 && !S.faults.some(f => realFault(f) && FAULTS[f.kind].trade === 'electrician') },
+  { id:'issues', text:'No machine left broken', fix:'Mend every open jam and worn part first', at:() => [P.sawFix[0] - .3, P.sawFix[1] + .4], ok:() => !S.faults.some(f => realFault(f) && FAULTS[f.kind].trade !== 'electrician') },
+  { id:'rig', text:'The test rig in true', fix:'Set the rig true: 60% or better on the day', at:() => S11.round, ok:() => S.l11.cal >= 60 },
+  { id:'bills', text:'The accounts paid up', fix:'Pay the week\'s accounts (office, Finance)', at:() => S11.round, ok:() => !(S.l5.acc && !S.l5.acc.paid && S.l5.acc.wk < Math.floor(calDay() / 5)) },
+];
+let whit11 = null;
+const whitOpen = () => S.level > 11 || (S.level === 11 && M.l11Built && (S.l11.whit || 0) >= 1);
+const nextVisit = () => { const L = S.l11, d = dayNo(); if (L.vis !== d && L.back === d) return 0; if (L.book >= d && !(L.book === d && L.vis === d)) return L.book - d; return null; };
+function bookWhitlow(){ const L = S.l11, d = dayNo(); if (!whitOpen() || nextVisit() !== null || (L.back || 0) > d) return; const today = L.vis !== d && dayMin() < 330 && !closingTime(); L.book = today ? d : d + 1; L.bookAt = today ? Math.max(dayMin() + 25, 60) : 120; sfx('phone10'); toast(today ? 'Mr. Whitlow has an hour free today. A minute\'s warning when the car turns in: rig true, nothing broken, bills paid.' : 'Mr. Whitlow is in the book for tomorrow morning.', 'gold'); save(); renderOffice(); }
+const ownVisit11 = () => { const wd = weekday(); return S.level === 11 ? wd === 3 : S.level > 11 && (wd === 1 || wd === 3); };
+function updateWhitlow(dt){ const L = S.l11, d = dayNo(), m = dayMin(); if (whit11 && whit11.state === 'leave') { if (walk(whit11, dt)) dropWhit(); else whit11.play('walk'); }
+  if (!L.wst) { if (whit11 || cardOpen || closingTime() || L.vis === d || (S.level === 11 && !L.whit)) return; const due = L.back === d ? 60 : L.book === d ? L.bookAt || 120 : ownVisit11() && m < 400 ? 150 : null; if (due === null || m < due || m > 480 || (m > 275 && m < 336)) return;
+    L.wst = 1; L.wt = 60; L.vis = d; L.back = 0; L.wres = {}; L.wi = 0; sfx('hire'); toast(`Mr. Whitlow's car is at the end of Mill Road: at the gate in a minute. ${INSPECT11.filter(k => !k.ok()).map(k => k.fix).join('. ') || 'Everything he looks at is in order'}.`, INSPECT11.every(k => k.ok()) ? 'gold' : 'bad'); save(); return; }
+  if (L.wst === 1) { L.wt -= dt; if (L.wt > 0) return; L.wst = 2; L.wi = 0; }
+  if (!whit11) { whit11 = makeChar('worker', ...P.frontOut, { parts:PEOPLE.whitlow.look.parts, cols:PEOPLE.whitlow.look.cols }); whit11.st = { id:-2200, name:'Mr. Whitlow', role:'inspector', lv:1, energy:100, focus:100 }; whit11.state = 'walk'; goTo(whit11, ...INSPECT11[L.wi].at()); }
+  const c = whit11, chk = INSPECT11[L.wi]; if (c.state === 'walk') { c.play('walk'); if (walk(c, dt)) { c.state = 'look'; c.wait = chk.id === 'rig' ? 3.6 : 2.6; } return; }
+  if (c.state !== 'look') return; c.play('inspect'); if (chk.id === 'rig') c.faceTo(S11.rigM, dt); c.wait -= dt; if (c.wait > 0) return; const ok = chk.ok(); L.wres[chk.id] = ok; floatText(ok ? `✓ ${chk.text}` : `✗ ${chk.text}`, c.o.position.x, 2.1, c.o.position.z, ok ? 'info' : 'warn'); sfx(ok ? 'tick' : 'tap');
+  if (++L.wi < INSPECT11.length) { const at = INSPECT11[L.wi].at(); if (dist2(c.o, at) < .5) { c.state = 'look'; c.wait = 2.4; } else { c.state = 'walk'; goTo(c, ...at); } return; }
+  const pass = INSPECT11.every(k => L.wres[k.id]), rep = pass ? 4 + (S.restored.gallery ? 2 : 0) : -4; L.wst = 0; L.visits = (L.visits || 0) + 1; repChange(rep, pass ? null : 'Mr. Whitlow\'s report'); if (pass) { L.passes = (L.passes || 0) + 1; L.streak11 = (L.streak11 || 0) + 1; L.best11 = Math.max(L.best11 || 0, L.streak11); } else { L.back = d + 1; L.streak11 = 0; }
+  c.state = 'leave'; goTo(c, ...P.frontOut); story({ kind:'insp11', pass, rep, res:{ ...L.wres }, n:L.passes || 0 }); save(); checkCharter(); }
+function dropWhit(){ if (!whit11) return; whit11.o.removeFromParent(); const i = mixers.indexOf(whit11.mixer); if (i >= 0) mixers.splice(i, 1); whit11 = null; }
+const who11 = (id, sub) => `<div class="who"><img alt="" src="${portrait(id)}"><div><b>${PEOPLE[id].name}</b><small>${sub}</small></div></div>`;
+function insp11Html(c){ return `${who11('whitlow', 'Quality inspector, the Ministry\'s approved list')}
+  <div class="say">${c.pass ? pick(['"I measured the same shaft three times and got the same answer three times. That is all I ask of anybody."', '"A clean lab, a true rig and the bills paid. Good. Next."', '"I have been to works with five times the floor and half the care."']) : '"No. I do not write \'nearly\' on a certificate. I shall be back in the morning."'}</div>
+  <div class="kv">${INSPECT11.map(k => `<span>${k.text}</span><span class="${c.res[k.id] ? 'ok' : 'badt'}">${c.res[k.id] ? 'Passed' : k.fix}</span>`).join('')}</div>
+  ${c.pass ? `<div class="stamp">Passed · reputation +${c.rep}</div>` : '<div class="db-s">Reputation -4. Another visit tomorrow morning.</div>'}<button class="btn primary" data-next type="button" style="width:100%;margin-top:10px;min-height:44px">${c.pass ? 'Thank you, Mr. Whitlow' : 'We will have it right'}</button>`; }
+function whit11Card(B){ S.met.whitlow = true; B.innerHTML = `${who11('whitlow', 'Quality inspector, the Ministry\'s approved list')}
+    <div class="say">"A new laboratory. I am told it is very clean. I shall not take anybody's word for that."</div><div class="say" style="animation-delay:.45s">"I come on Thursday whether you like it or not. If you would sooner get it over with, telephone and I will come when I can: one visit a day, no more."</div>
+    <div class="kv"><span>He looks at</span><span>Power, broken machines, the test rig, the bills</span><span>Passed</span><span>Reputation +4${S.restored.gallery ? ', and +2 for the gallery' : ' (+6 with a visitors\' gallery)'}</span><span>Failed</span><span>Reputation -4, and back the next day</span><span>Warning</span><span>One minute</span></div>
+    <button class="btn primary" data-book11 type="button" style="width:100%;margin-top:10px;min-height:44px">Book a visit now</button><button class="btn" data-next type="button" style="width:100%;margin-top:6px">Later (office, Machines)</button>`;
+  B.querySelector('[data-book11]').onclick = () => { nextCard(); bookWhitlow(); }; }
+// ---- Tuesday: Dolores Marsh's offer, one of two (the other stays in the catalogue at its price) -----------------------------
+const OFFER11 = 120000;
+function steel11Card(B){ const buy = (id, name) => { if (S.cash < OFFER11) return; S.cash -= OFFER11; S.up[id] = Math.max(1, S.up[id] || 0); S.l11.choice = id; ledger(`${name} (Dolores Marsh)`, -OFFER11, 'You'); fitLab11(); sfx('buy'); toast(id === 'gradea' ? 'Signed: every beam of the works\' own steel is alloyed to Grade A from today. No more soft steel.' : 'The kit is on the calibration bench: the rig holds true a third longer, and is set in less time.', 'gold'); save(); nextCard(); renderOffice(); };
+  const A = S.up.gradea > 0, K = S.up.calkit > 0;
+  B.innerHTML = `${who11('dolores', 'Raw-material supplier')}
+    <div class="say">"You make things that are measured now. So: the alloys to turn your own steel into Grade A, or the calibration kit the Dockyard uses. One of them at a third of the price. I am not a charity."</div>
+    <div class="offer"><b>Grade A steel contract</b><button class="btn ${S.cash >= OFFER11 && !A ? 'primary' : ''}" data-s11="gradea" type="button" ${S.cash >= OFFER11 && !A ? '' : 'disabled'}>${A ? 'Have it' : fmt(OFFER11)}</button><p>12 more parts in every hundred come out Grade A, and none is ever rejected for soft steel. (List price ${fmt(360000)}.)</p></div>
+    <div class="offer"><b>Calibration kit</b><button class="btn ${S.cash >= OFFER11 && !K ? 'primary' : ''}" data-s11="calkit" type="button" ${S.cash >= OFFER11 && !K ? '' : 'disabled'}>${K ? 'Have it' : fmt(OFFER11)}</button><p>The rig holds true 35% longer and takes ${CAL_S - 4} s to set, not ${CAL_S}. (List price ${fmt(360000)}.)</p></div>
+    <button class="btn" data-next type="button" style="width:100%;margin-top:6px">Neither, thank you</button>`;
+  B.querySelectorAll('[data-s11]').forEach(b => b.onclick = () => buy(b.dataset.s11, b.dataset.s11 === 'gradea' ? 'Grade A steel contract' : 'Calibration kit')); }
+
+// ---- the strip and the lab ------------------------------------------------------------------------------------------------
+function clearStrip11(){ const bb = new THREE.Box3(), rects = [[-39.1, -4.2, -26.1, 13.0], [-26.2, LAB_GATE.z[0] - .1, -24.6, LAB_GATE.z[1] + .1], [-26.2, -4.1, -24.6, 0]];
+  for (const o of [...world.children]) { const n = o.name || ''; if (!/tree|bush|nettle|weed|grass|tuft|hay|bale|sale_sign|rock|stone|flower|crop|furrow|sheep|scare/.test(n) || !o.visible) continue; const p = o.position; if (!rects.some(r => p.x > r[0] - 2 && p.x < r[2] + 2 && p.z > r[1] - 2 && p.z < r[3] + 2)) continue;
+    unbake(o); bb.setFromObject(o); if (rects.some(r => bb.max.x > r[0] && bb.min.x < r[2] && bb.max.z > r[1] && bb.min.z < r[3])) o.visible = false; }
+  for (const [k, b] of [...COL]) if (b[2] - b[0] < 3 && b[3] - b[1] < 3 && b[0] > -39 && b[2] < -26.4 && b[1] > -3.2 && b[3] < 12.8) COL.delete(k);   // the solids of what stood there (a tree)
+  bakeWatch(); solidProps(); }
+// a fence along the forklift yard's west side opened for a gateway (as openGapZ), without posts where the beam truck goes through
+function buildLevel11(){
+  if (M.l11Built || !A.lab_hd) return; M.l11Built = true; const L = S.l11; L.beams = Math.max(0, L.beams || 0);
+  clearStrip11(); { const gv = TX.gravel.clone(); gv.needsUpdate = true; gv.repeat.set(5, 6); M.plot11 = plane(13, 16.9, decal(std('#ffffff', 1, 0, { map:gv }), 1), -32.5, 4.5, .006); M.plot11.userData.dyn = true; }
+  openGapZ(LAB_GATE.x, ...LAB_GATE.z); openGapZ(-26, -4.1, 0); if (COL.has('c80L')) COL.delete('c80L');
+  for (const [a, b, c, d, k] of [[-39, -3.05, -39, 12.9, 'labFenceW'], [-39, 12.9, -26.1, 12.9, 'labFenceS']]) { fenceRun(a, b, c, d); addCol([Math.min(a, c) - .05, Math.min(b, d) - .05, Math.max(a, c) + .05, Math.max(b, d) + .05], k); }
+  { // the north edge: a knee-high timber rail, clear of the beam truck's turn (nobody walks off into Abel Thorne's stubble)
+    const [x0, z0, z1] = S11.rail, wd = std('#8a6a45', .9), g = new THREE.Group(); g.userData.dyn = true; const rail = (a, b, c, d) => { const len = Math.hypot(c - a, d - b), m = new THREE.Mesh(BX(len, .07, .05), wd); m.position.set((a + c) / 2, .42, (b + d) / 2); m.rotation.y = Math.atan2(-(d - b), c - a); m.castShadow = true; g.add(m); for (let i = 0, n = Math.max(1, Math.round(len / 2.2)); i <= n; i++) { const q = new THREE.Mesh(BX(.09, .5, .09), wd); q.position.set(a + (c - a) * i / n, .25, b + (d - b) * i / n); q.castShadow = true; g.add(q); } };
+    rail(-39, z0, x0, z0); rail(x0, z0, x0, z1); rail(x0, z1, -26.1, z1); world.add(g); M.rail11 = g; addCol([-39.05, z0 - .05, x0 + .05, z0 + .05], 'labRailN'); addCol([x0 - .05, z1, x0 + .05, z0], 'labRailE'); addCol([x0, z1 - .05, -26.05, z1 + .05], 'labRailG'); }
+  const m = A.lab_hd.scene.clone(true); m.position.set(-33.1, 0, 4.5); m.userData.dyn = true; world.add(m); M.lab = m; m.updateMatrixWorld(true);
+  const at = n => { const o = m.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; }, N = M.lbN = { chuck:m.getObjectByName('lb_chuck'), part:m.getObjectByName('lb_part'), slide:m.getObjectByName('lb_slide'), ram:m.getObjectByName('lb_ram'), n:[m.getObjectByName('lb_n1'), m.getObjectByName('lb_n2')], job:m.getObjectByName('lb_job'), lampL:m.getObjectByName('lb_lampL'), lampR:m.getObjectByName('lb_lampR'), stamp:m.getObjectByName('lb_stamp'), swarf:at('swarf_spot') || V11(-33.87, 1.12, 2.58) };
+  N.slide0 = N.slide ? N.slide.position.x : 0; N.ram0 = N.ram ? N.ram.position.y : 0; N.stamp0 = N.stamp ? N.stamp.position.y : 0; if (N.part) N.part.visible = false; if (N.job) N.job.visible = false;
+  const walls = { labN:[-37.6, .9, -28.6, 1.1], labW:[-37.6, .9, -37.4, 8.1], labS:[-37.6, 7.9, -28.6, 8.1], labE1:[-28.8, .9, -28.6, 5.0], labE2:[-28.8, 6.4, -28.6, 8.1], beamRack:[-35.4, -.1, -31.4, .75], lathe:[-35.3, 2.0, -31.9, 3.1], testRig:[-31.1, 2.0, -29.5, 2.8], gradeTrays:[-33.8, 7.2, -30.4, 7.85], calibration:[-37.35, 1.6, -36.6, 3.4], swarfBin:[-35.25, 3.1, -34.84, 3.62], sink:[-29.36, 1.1, -28.8, 1.62], cabinets:[-30.06, 7.3, -28.8, 7.9], partsStand:[-25.75, 7.5, -24.95, 8.7] };
+  for (const k in walls) addCol(walls[k], 'lb_' + k);
+  fadeGroup(m, ['lb_roof', 'lb_south'], LAB11); M.labFade = M.fade[M.fade.length - 1];
+  const sp = at('sign_spot'); if (sp) { const b = board(textTex([['QUALITY LAB', 46, 34], ['IRON VALLEY INDUSTRIES · TESTED, GRADED AND STAMPED', 18, 68, 500]], 512, 88, { bg:'#eceee9', fg:'#23455c', border:'#23455c', bw:6 }), 2.8, .48); b.position.copy(sp); b.position.z += .03; b.userData.dyn = true; world.add(b); fadeAdd(M.labFade, b); }
+  M.tags11 = {}; for (const k of ['a', 'b', 'r', 'beam']) { const q = at('tag_' + k), b = board(textTex([['', 10, 10]], 32, 32), k === 'beam' ? .9 : .78, .3); b.position.copy(q || V11(0, 1, 0)); b.position.z += .02; if (k === 'beam') b.rotation.y = 0; b.userData.dyn = true; world.add(b); M.tags11[k] = { b, v:'' }; }
+  for (const [n, t, c] of [['lab_a', 'GRADE A', '#3f6a2a'], ['lab_b', 'GRADE B', '#8a6410'], ['lab_r', 'REJECT', '#8f2a1c']]) { const q = at(n); if (!q) continue; const b = board(textTex([[t, 34, 26]], 192, 44, { bg:c, fg:'#f4efe2' }), .5, .11); b.position.copy(q); b.rotation.y = Math.PI; b.position.z -= .006; b.userData.dyn = true; world.add(b); }
+  buildStand11(); fitLab11(); hdApply(m); buildWelfare11();
+  L.rj = L.rj || ''; if (LANE4.pts.length < 11) { LANE4.pts.push([-16.6, 7.0], [-20.2, 7.6], S11.fork); LANE4.links.push([0, 10], [10, 11], [11, 12]); }   // the yard forklift's way to the parts stand
+  syncParts11(); syncBeams11(); tags11(true); clearLane([...LAB_L], .7); rebuildNav(); repathAround(); L.built = true; }
+// the parts stand by the gate, on the yard's side: three shelves, Grade A on the lower two, B on top
+function buildStand11(){ const g = new THREE.Group(), st = std('#4f6b78', .6), [x, z] = S11.standM; g.position.set(x, 0, z); g.userData.dyn = true; for (const dx of [-.38, .38]) for (const dz of [-.58, .58]) { const p = new THREE.Mesh(BX(.05, 1.72, .05), st); p.position.set(dx, .86, dz); p.castShadow = true; g.add(p); }
+  for (const y of [.29, .76, 1.23]) { const s = new THREE.Mesh(BX(.8, .03, 1.2), std('#8a6a45', .9)); s.position.y = y; s.castShadow = s.receiveShadow = true; g.add(s); } world.add(g); M.stand11 = g;
+  const b = board(textTex([['PARTS OUT', 40, 30]], 256, 56, { bg:'#23455c', fg:'#ece2c6', border:'#d9c9a0', bw:4 }), .78, .17); b.position.set(0, 1.63, -.62); b.rotation.y = Math.PI; g.add(b); const b2 = board(b.material.map, .78, .17); b2.position.set(0, 1.63, .62); g.add(b2);
+  const t = board(textTex([['', 10, 10]], 32, 32), .78, .24); t.position.set(0, 1.92, 0); g.add(t); M.standTag = { b:t, v:'' }; }
+// the third WC block, on the lab's east wall: the same lean-to turned about, its doors to the gate
+function buildWelfare11(){ if (M.wcLab || !(A.wc_hd || PROTO.fac_wc_leanto)) return;
+  M.wcLab = put(wcModel(), ...WC_L, Math.PI); M.wcLab.userData.dyn = true; hdApply(M.wcLab); wcNodes(M.wcLab, 2); addCol([-28.6, 1.59, -27.52, 4.19], 'wcL'); addCol([-28.36, 1.17, -27.74, 1.61], 'wcLSink'); }
+// what the upgrades and the gallery put in the lab
+function fitLab11(){ if (!M.lab) return; const on = (n, v) => { const o = M.lab.getObjectByName(n); if (o) o.visible = v; }, U = S.up; ['p1_coolant', 'p2_readout', 'p3_guard'].forEach((n, i) => on(n, (U.lathep || 0) > i)); ['k1_blocks', 'k2_plate', 'k3_rings'].forEach((n, i) => on(n, (U.calkit || 0) > i)); ['t1_arm', 't2_stand', 't3_head'].forEach((n, i) => on(n, (U.rigspeed || 0) > i)); on('g1_bars', (U.gradea || 0) > 0);
+  const G = !!S.restored.gallery; on('x_gallery', G); on('lb_mark', !G); if (G && !COL.has('lb_gallery')) { addCol([-37.35, 4.1, -36.02, 7.85], 'lb_gallery'); if (owner) solidAppeared(COL.get('lb_gallery')); rebuildNav(); } hdApply(M.lab); }
+function tagTex11(t, v, lines, o){ if (t.v === v) return; t.v = v; const old = t.b.material.map; t.b.material.map = textTex(lines, 256, 92, o); t.b.material.needsUpdate = true; if (old) old.dispose(); }
+function tags11(force){ if (!M.tags11) return; const L = S.l11, cap = trayCap(); if (force) for (const k in M.tags11) M.tags11[k].v = ''; const row = (k, n, c, w, bad, why) => tagTex11(M.tags11[k], `${n}/${c}${bad}${why || ''}`, [[`${n} / ${c}`, 44, 34], [why || w, why && why.length > 12 ? 20 : 22, 74, 600]], { bg:bad ? '#7a1f16' : '#2b2f33', fg:'#ece2c6', border:bad ? '#e8ab2c' : '#8d9396', bw:5 });
+  row('a', L.a, cap, 'GRADE A', false); row('b', L.b, cap, 'GRADE B', false); row('r', L.r, cap, 'REJECT', L.r > 0, L.r > 0 && L.why ? WHY11[L.why].toUpperCase() : ''); row('beam', L.beams, RACK11, L.beams < 2 ? 'BEAMS LOW' : 'BEAMS', L.beams < 2);
+  if (M.standTag) tagTex11(M.standTag, `${L.sa}/${L.sb}`, [[`A ${L.sa}  ·  B ${L.sb}`, 40, 34], ['FOR THE LORRY', 20, 74, 600]], { bg:'#2b2f33', fg:'#ece2c6', border:'#8d9396', bw:5 }); }
+
+// ---- the week, the day's end, the frame -----------------------------------------------------------------------------------------
+function updateL11Events(dt){ const L = S.l11, wd = weekday(), m = dayMin(); if (S.level < 11 || cardOpen || closingTime() || lunchTime()) return; const late = S.level > 11 || dayNo() - (L.d0 || 0) > 4;
+  if (!L.told && m > 2) { L.told = true; toast('The lab is open. It wants a turner for the lathe and a tester for the rig (office, Staff); until then you can run either yourself. The beam truck fills the rack on the north wall.', 'gold'); save(); return; }
+  if (!L.prem && (wd >= 1 || late) && m > 25) { L.prem = true; if (S.l7) S.l7.refillAt = 0; toast('The word is out that the lab is stamping A. Premium orders from now on: Grade A parts only, at twice the price.', 'gold'); save(); return; }
+  if (!L.whit && (wd >= 1 || late) && m > 70) { L.whit = 1; story({ kind:'whit11' }); save(); return; }
+  if (!L.dol && (wd >= 1 || late) && m > 130) { L.dol = 1; story({ kind:'steel11' }); save(); return; }
+  if (!L.knock && (wd >= 2 || late) && m > 45 && L.tested >= 8 && !lunchTime()) { L.knock = 1; L.knockT = 0; L.cal = Math.min(L.cal, KNOCK_CAL); L.acc.cal = .9; sfxAt('clank', ...S11.rigM, 1); needleV[0] += 14; needleV[1] -= 11; toast('A beam came in crooked and caught the test rig: its needles will not come back to the line. Parts it condemns are marked "Rig out of true". Set it true at the calibration bench (fifteen seconds), or wait for the tester to see it.', 'bad'); save(); return; }
+  if (!L.big && S.level === 11 && wd >= 4 && m > 40 && !S.call && L.gradedA >= 6) { L.big = true; const n = 20; story({ kind:'prem11', order:{ qty:0, pq:0, tq:0, vq:0, gq:n, prem:true, big11:true, l2:false, l3:false, l4:false, guided4:false, guided:false, nodl:false, pay:partPay(n, 2.4), client:'Halden Aero Engines', deadline:Math.round(150 + Math.max(0, n - siteA()) * PART_T * 1.9 / latheK()) } }); save(); } }
+function l11DayEnd(){ if (!M.l11Built) return; const L = S.l11, D = L.today; if (D && D.g) { D.pc = D.r / D.g * 100; L.last = { ...D }; if (D.g >= CLEAN_N && D.pc < 5 && !L.clean) { L.clean = 1; toast(`${D.g} parts tested today and ${D.r ? 'only ' + D.r : 'not one'} rejected: under one in twenty, all day. The chart goes up on the lab wall.`, 'gold'); checkCharter(); } } L.today = { g:0, r:0, a:0 }; }
+let tag11T = 0;
+function updateLevel11(dt){ if (S.level < 11 || !M.l11Built) return; const L = S.l11; updateLathe(dt); updateRig(dt); updateCal(dt); updateWhitlow(dt); updateL11Events(dt); if (L.knock === 1) L.knockT = (L.knockT || 0) + dt; L.standT = partsDue() > 0 ? (L.standT || 0) + dt : 0;
+  for (const c of staffOf('helper')) if (c.state === 'waiting' && helperOf(c) === 'lab') c.labIdle = (c.labIdle || 0) + dt; tag11T += dt; if (tag11T > .5) { tag11T = 0; tags11(); growPartCard(); if (nightOn() && S.l10.lines.q && L.beams <= 1 && !staffOf('forklift').some(c => c.seated8)) { L.beams = 6; syncBeams11(); } } }
+function objective11(){ const L = S.l11; if (S.level < 11 || !M.l11Built) return null;
+  if (L.wst === 1) return { t:`Mr. Whitlow is at the gate in ${Math.ceil(L.wt)} s${INSPECT11.every(k => k.ok()) ? ': all in order' : ': ' + INSPECT11.find(k => !k.ok()).fix.toLowerCase()}`, at:L.cal < 60 ? S11.cal : null, alert:true };
+  for (const [op, w, at] of [[latheOp(), 'a turner for the lathe', S11.lathe], [rigOp(), 'a tester for the test rig', S11.rig]]) if (!op) return staffOf('operator').length < capOf('operator') ? { t:`Hire ${w} (Staff)`, at:P.deskRing, alert:S.cash >= hireCost('operator') } : { t:`The lab wants ${w}: free an operator, or run it yourself`, at };
+  if (L.knock === 1 || L.cal < 50) return { t:'The test rig is out of true and spoils good parts: set it at the calibration bench in the lab', at:S11.cal, alert:true };
+  if (!L.beams && !L.job && beamsAbout() < 1) return { t:'No beams for the lathe: keep the furnace fed (scrap and ore by the train)', at:P.deskRing, alert:true };
+  if (S.level === 11 && L.whit && (L.best11 || 0) < 3 && nextVisit() === null && L.vis !== dayNo() && !((L.back || 0) > dayNo()) && INSPECT11.every(k => k.ok()) && dayMin() < 330) return { t:'The works is in good order: ring Mr. Whitlow for a visit (office, Machines)', at:P.deskRing };
+  return null; }
+
+// ---- the owner's hands in the lab -----------------------------------------------------------------------------------------------
+function ownerLab(reach){ if (!M.l11Built) return false; const L = S.l11, n = owner.stack.length, t = owner.carryType, o = owner.o; if (owner.labPut && !near(o, S11.trays, 1.2)) owner.labPut = false; if (owner.labFrom && !near(o, { trays:S11.trays, rig:S11.rig, stand:S11.stand }[owner.labFrom], 1.2)) owner.labFrom = null; if (n && t !== 'part') return false; const g = topGrade(owner), max = owner.cart ? 12 : 6;
+  if (reach(S11.trays, .8)) { if (n && owner.labFrom !== 'trays' && L[g] < trayCap() + 4 && givePart(owner, g)) { owner.labPut = true; handT = .16; sfx('drop', .5); tags11(); return true; }
+    if ((!n || owner.labFrom === 'trays') && n < max && !owner.labPut && !labHelperOn()) { const k = L.a > 0 && standRoom('a') > n ? 'a' : L.b > 0 && standRoom('b') > n ? 'b' : null; if (k && takePart(k, owner)) { owner.labFrom = 'trays'; handT = .18; sfx('pick', .5); return true; } } }
+  if (near(o, S11.rig, .6) && !rigOp() && !L.rj && L.tout.length && (L.tout.length >= OUT11 || !L.wait.length) && (!n || owner.labFrom === 'rig') && n < 4 && takePart('out', owner)) { owner.labFrom = 'rig'; handT = .18; sfx('pick', .5); return true; }
+  if (n && reach(S11.stand, .8) && owner.labFrom !== 'stand' && g !== 'r' && L['s' + g] < (g === 'a' ? STAND_A : STAND_B) && !(truckParts() > 0 && lorryOrder() && !loadersHired()) && givePart(owner, 's' + g)) { handT = .16; sfx('drop', .5); return true; }
+  return false; }
+// ---- the office page --------------------------------------------------------------------------------------------------------------
+function l11Html(){ if (!M.l11Built) return ''; const L = S.l11, D = L.today || { g:0, r:0, a:0 }, nv = nextVisit(), pc = D.g ? (D.r / D.g * 100).toFixed(1) : null, lr = latheReason().label, rr = rigReason().label;
+  let h = `<div class="dept"><div class="dept-h"><span class="ic">${icon('eye')}</span><div><b>Quality lab</b><small>One beam, one part · lathe ${(PART_T / latheK()).toFixed(0)} s, test ${(TEST_T / rigK()).toFixed(1)} s · ${Math.round(shareA(rigOp()) * 100)} in 100 come out Grade A</small></div></div>
+    <div class="kv"><span>Lathe</span><span>${lr[1]}: ${lr[2]}</span><span>Test rig</span><span>${rr[1]}: ${rr[2]}</span><span>Tool ${bar(L.tool, L.tool < 70 ? 'low' : '')}</span><span>${Math.round(L.tool)}%</span><span>Rig in true ${bar(L.cal, L.cal < 60 ? 'low' : '')}</span><span>${Math.round(L.cal)}%</span>
+    <span>Beams on the lab's rack</span><span>${L.beams} / ${RACK11}</span><span>On the stand</span><span>${L.sa} Grade A · ${L.sb} Grade B</span><span>In the trays</span><span>${L.a} A · ${L.b} B · ${L.r} rejects</span><span>Tested today</span><span>${D.g}${pc !== null ? ` · ${pc}% rejected` : ''}${D.g && D.g < CLEAN_N ? ` (a full day is ${CLEAN_N} or more)` : ''}</span><span>Shipped this level</span><span>${(S.gshipped || 0) - (L.q0 || 0)}</span>${L.whyN ? `<span>Rejects so far</span><span>${Object.entries(L.whyN).map(([k, n]) => `${WHY11[k]} ${n}`).join(' · ')}</span>` : ''}</div>
+    <div class="up"><span class="ic">${icon('wrench')}</span><div><b>Fresh lathe tool</b><span class="note">${fmt(TOOL_COST)} · a worn one (under 70%) spoils parts</span></div><button class="btn${L.tool < 70 ? ' primary' : ''}" data-l11="tool" type="button" ${L.tcAsk || L.tc > 0 || L.tool > 92 ? 'disabled' : ''}>${L.tcAsk || L.tc > 0 ? 'Ordered' : 'Change it'}</button></div>
+    <div class="up"><span class="ic">${icon('clip')}</span><div><b>Standing rule: change tools early</b><span class="note">At 72%, before they spoil anything: about twice as many tools</span></div><button class="btn${L.early ? ' go' : ''}" data-l11="early" type="button" aria-pressed="${!!L.early}">${L.early ? 'On' : 'Off'}</button></div>
+    <div class="up"><span class="ic">${icon('gear')}</span><div><b>Rejects: ${L.rework ? 'turn them again' : 'back to the furnace'}</b><span class="note">${L.rework ? 'Each costs the lathe another cycle, and comes out Grade B' : 'Each is half a tonne of scrap for the next heat'}</span></div><button class="btn" data-l11="rework" type="button">${L.rework ? 'Send to the furnace' : 'Turn them again'}</button></div></div>`;
+  if (whitOpen()) h += `<div class="dept${/Whitlow/.test((objective().t || '')) ? ' need' : ''}"><div class="dept-h"><span class="ic">${icon('eye')}</span><div><b>Mr. Whitlow, quality inspector</b><small>${L.wst ? 'On site now' : nv === 0 ? 'Coming today' : nv ? 'In the book for tomorrow' : (L.back || 0) > dayNo() ? 'Back tomorrow morning' : `${S.level === 11 ? 'Comes on Thursday by himself' : 'Comes on Tuesdays and Thursdays by himself'} · or ring: one visit a day`}</small></div><span class="cap">${L.passes || 0} passed</span></div>
+    <div class="kv">${INSPECT11.map(k => { const ok = k.ok(); return `<span>${k.text}</span><span class="${ok ? 'ok' : 'badt'}">${ok ? 'In order' : k.fix}</span>`; }).join('')}</div><div class="call-b" style="padding:0 11px 11px"><button class="btn primary" data-l11="book" type="button" ${nv === null && !L.wst && !((L.back || 0) > dayNo()) ? '' : 'disabled'}>Ring Mr. Whitlow: ${L.vis === dayNo() || dayMin() >= 330 ? 'tomorrow' : 'today'}</button></div></div>`;
+  return h; }
+function wireLab(B){ B.querySelectorAll('[data-l11]').forEach(b => b.onclick = () => { const L = S.l11, k = b.dataset.l11; if (k === 'book') return bookWhitlow(); if (k === 'tool') { L.tcAsk = true; toast(latheOp() ? 'The turner fits it after this part.' : 'It goes in the next time somebody is at the lathe.', ''); } else if (k === 'early') L.early = !L.early; else if (k === 'rework') { L.rework = !L.rework; } sfx('tap'); save(); renderOffice(); }); }
+// ---- the cards over the machines ------------------------------------------------------------------------------------------------------
+function labCard(id, row){ const L = S.l11, head = (t, s) => `<div class="ch"><span class="cic">${icon(id === 'rig' ? 'eye' : id === 'labstand' ? 'truck' : 'gear', '#ece6d9')}</span><div><b>${t}</b><small>${s}</small></div></div>`;
+  if (id === 'lathe') { const r = latheReason(); return `${head('Precision lathe', `One beam makes one part · ${(PART_T / latheK()).toFixed(0)} s`)}${row('Now', `${r.label[1]}: ${r.label[2]}`)}${row('Tool', `${Math.round(L.tool)}%`, L.tool, L.tool < 70 ? 'low' : '')}${row('Condition', `${Math.round(S.cond.lathe)}%`, S.cond.lathe, S.cond.lathe < 40 ? 'low' : '')}${row('Beams on the rack', `${L.beams} / ${RACK11}`, L.beams / RACK11 * 100, L.beams < 2 ? 'low' : '')}${row('Parts made', L.made)}<p>${latheOp() ? '' : 'Stand here to turn parts yourself, or hire an operator. '}A tool under 70% spoils parts: order a fresh one in the office (Machines).</p>`; }
+  if (id === 'rig') { const r = rigReason(); return `${head('Test rig', `${(TEST_T / rigK()).toFixed(1)} s a part · A, B or reject`)}${row('Now', `${r.label[1]}: ${r.label[2]}`)}${row('In true', `${Math.round(L.cal)}%`, L.cal, L.cal < 60 ? 'low' : '')}${row('Reject range', rejRange())}${row('Grade A so far', L.gradedA)}${row('Rejects so far', L.rej)}<p>${rigOp() ? '' : 'Stand here to test parts yourself, or hire an operator. '}Under 60% it condemns good parts: set it true at the calibration bench.</p>`; }
+  if (id === 'labcal') return `${head('Calibration bench', `Sets the test rig true in ${calS()} s`)}${row('Rig in true', `${Math.round(L.cal)}%`, L.cal, L.cal < 60 ? 'low' : '')}<p>${L.cal < 92 ? 'Stand still here to set it. The tester does it too, but late.' : 'The rig is true: nothing to do here.'}</p>`;
+  if (id === 'labtrays') return `${head('Grade trays', 'What the stamp said')}${row('Grade A', `${L.a} / ${trayCap()}`)}${row('Grade B', `${L.b} / ${trayCap()}`)}${row('Reject', `${L.r} / ${trayCap()}`)}${L.why && L.rej ? row('Last tag', WHY11[L.why]) : ''}<p>${L.rework ? 'Rejects go back on the lathe for another turn.' : 'Rejects go back to the furnace as scrap.'} The lab's helper takes the good ones to the stand.</p>`;
+  return `${head('Parts stand', 'Good parts waiting for the lorry')}${row('Grade A', `${L.sa} / ${STAND_A}`, L.sa / STAND_A * 100)}${row('Grade B', `${L.sb} / ${STAND_B}`, L.sb / STAND_B * 100)}${row('Shipped this level', (S.gshipped || 0) - (L.q0 || 0))}<p>The yard forklift takes them to dock 1. Ordinary orders take B first; premium ones only A.</p>`; }
 
 /* =====================================================================
    BIBLE v2.0 GAP AUDIT (plans/gap_audit_v2.md): what the yard shows and the small joys the level chapters leave to the
@@ -8453,7 +8888,7 @@ function stockLedger(){
 function stateWord(k, r){ const t = (r[1] || '').toLowerCase(), sub = (r[2] || '').toLowerCase(); if (k && S.faults.some(f => f.where === k && !FAULTS[f.kind].svc)) return 'Broken';
   if (/no power|overload|half speed/.test(t + sub) && !/fault|jam|worn/.test(sub)) return 'Under-powered'; if (/jam|worn|broken|fault/.test(t + ' ' + sub)) return 'Broken';   /* 'Stopped: no operator' is Idle, not Broken */
   if (/needs|no coil|no plank|starved|feed|empty/.test(t + ' ' + sub)) return 'Starved'; if (/full/.test(t + ' ' + sub) && (k === 'bench' || !/order/.test(sub))) return 'Blocked';
-  if (/cutting|forming|stamping|running|making|producing|assembling/.test(t)) return k && svcDue(k) ? 'Service due' : 'Producing'; return 'Idle'; }
+  if (/cutting|forming|stamping|running|making|producing|assembling|turning|testing/.test(t)) return k && svcDue(k) ? 'Service due' : 'Producing'; return 'Idle'; }
 const mtag = (k, r) => `<div class="mtag ${r[0]}"><b>${stateWord(k, r)}</b>${r[1]}${r[2] ? ' · ' + r[2] : ''}</div>`;
 // ---- haptics (v2.0 19.2), off unless switched on in the settings ------------------------------------------------------
 function buzz(p){ try { if (S.haptics && navigator.vibrate) navigator.vibrate(p); } catch(e){} }
@@ -8574,6 +9009,7 @@ function objective(){
   const ih = iceHint(); if (ih) return ih;
   if (S.levelUp) return S.level < MAX_LEVEL ? { t:`Charter complete! Tap the level card to open level ${S.level + 1}`, at:null, alert:true } : { t:`Level ${S.level + 1} opens in the next build. Keep the orders moving.`, at:null };
   // level 5 beats (Bible v2.0 8): Ada's corner plot, the second pipe mill, dock 2 and the white lorry, the Friday accounts
+  { const o = objective11(); if (o) return o; }
   { const o = objective10(); if (o) return o; }
   if (M.l9Built && S.level >= 9) { const L = S.l9;
     if (L.storm === 1) return { t:`The storm has torn a sheet off the coil bay's roof: stand at the bay to send for Big Tom (${fmt(STORM_BILL)})`, at:S9.coil, alert:true };
@@ -8818,6 +9254,7 @@ function sfx(n, vol = 1){ if (!AC || paused) return; ({ pick:() => { tone(520, .
   latch:() => { noiseS(.03, 3000, .08 * vol, 'highpass'); tone(250, .05, 'square', .028 * vol); tone(170, .05, 'square', .022 * vol, .07); },
   flush:() => { tone(120, .12, 'square', .03 * vol); noiseS(1.9, 900, .07 * vol, 'bandpass'); tone(190, 1.1, 'sine', .022 * vol, .5, 95); tone(150, .5, 'sine', .016 * vol, 1.3, 70); },
   water:() => noiseS(1.4, 2400, .035 * vol, 'bandpass'),
+  lathe:() => { noiseS(.5, 1500, .03 * vol, 'bandpass'); tone(196, .5, 'sawtooth', .008 * vol, 0, 208); }, stamp:() => { noiseS(.05, 700, .16 * vol); tone(92, .12, 'square', .07 * vol); tone(1400, .03, 'square', .012 * vol, .05); },   // the cutting tool's hiss, the grade stamp
   ratchet:() => { for (let i = 0; i < 7; i++) tone(980 + i * 26, .02, 'square', .012 * vol, i * .034); noiseS(.26, 2600, .035 * vol, 'bandpass'); tone(210, .26, 'sawtooth', .016 * vol, 0, 340); },   // the nut runner: a whirr up to speed, then the clutch clicks
   roller:() => { noiseS(.16, 1300, .028 * vol, 'bandpass'); tone(420 + Math.random() * 120, .025, 'square', .008 * vol); tone(380 + Math.random() * 90, .025, 'square', .007 * vol, .07); },   // steel rollers under a pipe
   hum10:() => { tone(100, .9, 'sawtooth', .02 * vol); tone(50, 1.1, 'sine', .05 * vol); }, spark:() => { noiseS(.12, 6000, .1 * vol, 'highpass'); noiseS(.05, 3000, .1 * vol, 'bandpass'); },
@@ -8965,6 +9402,8 @@ function updateLabels(){
     lab('saw', mtag('saw', sawState), P.saw[0], 1.75, P.saw[1]);
     if (S.level >= 2) { if (millReady()) { const pr = pipeReason().label; lab('pipe', mtag('pipe', pr), P.pmill[0], 1.85, P.pmill[1]); }
       else if (S.lv2.mill === 1) lab('pipe', `<div class="mtag"><b>Installing the pipe mill</b>${Math.floor(S.lv2.buildT / MILL_BUILD * 100)}%</div>`, P.pmill[0], 2.5, P.pmill[1]);
+      if (M.l11Built) { lab('lathe11', mtag('lathe', latheReason().label), S11.latheM[0], 2.15, S11.latheM[1]); lab('rig11', mtag('rig', rigReason().label), S11.rigM[0], 3.5, S11.rigM[1]);
+        if (whit11 && whit11.o.visible) lab('whit11', `<div class="mtag"><b>Mr. Whitlow</b>${S.l11.wst === 2 ? INSPECT11[Math.min(S.l11.wi, INSPECT11.length - 1)].text : 'Leaving'}</div>`, whit11.o.position.x, 2.1, whit11.o.position.z); }
       if (M.l9Built) { const L9 = S.l9, br = benchReason().label; lab('bench9', mtag('bench', br), P.abench[0], 2.5, P.abench[1]);
         if (L9.storm === 1 || L9.storm === 2) lab('storm9', L9.storm === 1 ? `<div class="fault ring">${icon('wrench', '#fff', 2.4)}<span><b>Roof sheet torn off</b>Stand here: send for Big Tom</span></div>` : `<div class="mtag warn"><b>Coil bay shut</b>Big Tom on the roof · ${Math.round(Math.min(1, L9.stormT / stormFixT()) * 100)}%</div>`, S9.coil[0], L9.storm === 1 ? .6 : 2.2, S9.coil[1]); }
       if (M.coilBay) lab('coils', `<div class="mtag ${S.coils === 0 && steelPipes() < pipeLeft() ? 'warn' : ''}"><b>Steel coils ${Math.min(S.coils, coilCap())}/${coilCap()}${S.coils > coilCap() ? ` +${S.coils - coilCap()} in the aisle` : ''}</b>${S.delivery && S.delivery.kind === 'steel' ? `${S.delivery.left} on the way` : 'Order steel in the office'}${coilOpen() ? '' : ' · Bay shut: storm damage'}</div>`, P.coilBay[0], 1.0, P.coilBay[1]);
@@ -9027,6 +9466,7 @@ function cardHtml(t){
   if (t.type === 'machine' && t.id === 'mill2') { const r = mill2Reason(); return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>Second pipe mill</b><small>Its pipes go out from dock 2</small></div></div>${row('Now', `${r.label[1]}: ${r.label[2]}`)}${row('Pipes on its rack', `${S.l5.rack2} / ${RACK2_CAP}`, S.l5.rack2 / RACK2_CAP * 100)}${row('Coil on the mill', `${S.l5.coilLeft2} / ${coilP()} pipes left`)}${row('Spare coils', `${S.l5.coil2} / 2`)}<p>Loaders bring its coils from the coil bay; the forklift takes its pipes to the white truck.</p>`; }
   if (t.type === 'machine' && t.id === 'dock2') { const o = S.order2; return `<div class="ch"><span class="cic">${icon('truck', '#ece6d9')}</span><div><b>Dock 2</b><small>${o ? `${o.client}${o.rush ? ' · RUSH' : ''}` : 'No order'}</small></div><span class="cst">${truckText(truckB, o, 2)}</span></div>${o ? ['c', 'p', 't'].filter(k => want2(o, k)).map(k => row({ c:'Crates', p:'Pipes', t:'Tools' }[k], `${o.l[k]} / ${want2(o, k)}`, o.l[k] / want2(o, k) * 100, 'xp')).join('') + row('Due', o.time > o.deadline ? 'Late' : dueAt(o.deadline - o.time)) : ''}<p>${o && o.ready ? 'Ready. Stand in the ring to sign the delivery note.' : 'Ships from stock: the forklift brings it from the warehouse and the second mill\'s rack.'}</p>`; }
   if (t.type === 'machine' && t.id === 'bench') { const L = S.l9, r = benchReason(); return `<div class="ch"><span class="cic">${icon('gear', '#ece6d9')}</span><div><b>Assembly bench</b><small>${VALVE_P} pipes + ${VALVE_T} tool = 1 valve · ${(VALVE_CYCLE / assemblyK()).toFixed(1)} s</small></div></div>${row('Now', `${r.label[1]}: ${r.label[2]}`)}${row('Condition', `${Math.round(S.cond.bench)}%`, S.cond.bench, S.cond.bench < 40 ? 'low' : '')}${row('On the bench', `${L.bp} pipes · ${L.bt} tools · ${L.out} valves`)}${row('Conveyors', `${conveyorsLaid()} of 3`)}${row('Valves made', L.made)}<p>${benchOp() ? '' : 'Stand here to fit valves yourself, or hire an operator. '}The bench must never wait: keep both shed racks filled.</p>`; }
+  if (t.type === 'machine' && ['lathe', 'rig', 'labcal', 'labtrays', 'labstand'].includes(t.id)) return labCard(t.id, row);
   if (t.type === 'machine' && (t.id === 'shedp' || t.id === 'shedt')) { const k = t.id === 'shedp' ? 'p' : 't', n = S.l9[RACK9[k].key], cap = RACK9[k].cap(); return `<div class="ch"><span class="cic">${icon('box', '#ece6d9')}</span><div><b>${k === 'p' ? 'Pipe rack' : 'Tool rack'} in the shed</b><small>Loaders bring them over by trolley</small></div></div>${row(k === 'p' ? 'Pipes' : 'Tools', `${n} / ${cap}`, n / cap * 100, shedLow(k) ? 'low' : '')}${row('On the way', shedWay(k))}<p>${beltLaid(k === 'p' ? 0 : 1) ? 'They roll to the bench on the conveyor.' : 'The bench\'s helper carries them across until the conveyor is laid.'}</p>`; }
   if (t.type === 'machine' && t.id === 'shedv') return `<div class="ch"><span class="cic">${icon('truck', '#ece6d9')}</span><div><b>Valve pallet</b><small>Finished valves waiting for the lorry</small></div></div>${row('Valves', `${S.l9.pal} / ${valveCap()}`, S.l9.pal / valveCap() * 100)}${row('Shipped this level', (S.vshipped || 0) - (S.l9.v0 || 0))}<p>Loaders take them to the lorry at dock 1.</p>`;
   if (t.type === 'machine' && t.id === 'parts') return `<div class="ch"><span class="cic">${icon('wrench', '#ece6d9')}</span><div><b>Spare-parts shelf</b><small>A machine repair uses one part</small></div></div>${row('On the shelf', `${S.parts} / ${partsCap()}`)}<p>With no part the mechanic makes do, about three times as slow. Buy parts in the office (Stock).</p>`;
@@ -9046,7 +9486,7 @@ function cardHtml(t){
   const id = t.id;
   if (id === 'saw') return `<div class="ch"><span class="cic">${icon('saw', '#ece6d9')}</span><div><b>Crate machine</b><small>Planks in, crates out · ${SAW_CYCLE / (1 + .2 * S.up.saw)} s a crate</small></div></div>${row('Condition', `${Math.round(S.cond.saw)}%`, S.cond.saw, S.cond.saw < 40 ? 'low' : '')}${row('Power', circuitOn('saw') ? 'On' : 'Off')}${row('Now', `${sawReason().label[1]}: ${sawReason().label[2]}`)}${row('In-feed', `${S.feed} / 6`)}${row('Crates made', S.made)}${sawUse()}<p>${hasRole('operator') ? 'Your operator runs it. When nobody is on it, stand at the saw and run it yourself.' : 'Nobody on the payroll yet: stand at the saw and it cuts. An operator takes it off your hands.'}</p>`;
   if (id === 'gen') return `<div class="ch"><span class="cic">${icon('bolt', '#ece6d9')}</span><div><b>Diesel generator</b><small>Powers the whole site through the switchboard</small></div><span class="cst ${powerOn() ? '' : 'bad'}">${powerOn() ? 'Running' : 'Stopped'}</span></div>${row('Diesel', `${Math.round(S.power.fuel)}%`, S.power.fuel, S.power.fuel < 25 ? 'low' : '')}${row('Load', `${load().toFixed(1)} / ${genKW()} kW`, load() / genKW() * 100, 'xp')}${row('Engine', `${Math.round(S.cond.engine)}%`, S.cond.engine)}<p>Loaders refill it from the diesel tank outside the side door. Engine: mechanic. Alternator: electrician.</p>`;
-  if (id === 'board') return `<div class="ch"><span class="cic">${icon('bolt', '#ece6d9')}</span><div><b>Switchboard</b><small>Generator in, three circuits out</small></div></div>${Object.entries(CIRCUITS).map(([k, c]) => row(c.name, !S.power.breakers[k] ? 'Tripped' : circuitOn(k) ? 'On' : 'Off')).join('')}${row('Wiring', `${Math.round(S.cond.wiring)}%`, S.cond.wiring, S.cond.wiring < 40 ? 'low' : '')}<p>Follow the glowing cables: up the wall, along the tray, down to the saw, the lamps and the office.</p>`;
+  if (id === 'board') return `<div class="ch"><span class="cic">${icon('bolt', '#ece6d9')}</span><div><b>Switchboard</b><small>Generator in, ${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][Object.keys(CIRCUITS).filter(circuitShown).length]} circuits out</small></div></div>${Object.entries(CIRCUITS).filter(([k]) => circuitShown(k)).map(([k, c]) => row(c.name, !S.power.breakers[k] ? 'Tripped' : circuitOn(k) ? 'On' : 'Off')).join('')}${row('Wiring', `${Math.round(S.cond.wiring)}%`, S.cond.wiring, S.cond.wiring < 40 ? 'low' : '')}<p>Follow the glowing cables: up the wall, along the tray, down to the saw, the lamps and the office.</p>`;
   if (id === 'rack') return `<div class="ch"><span class="cic">${icon('box', '#ece6d9')}</span><div><b>Line rack</b><small>Timber waiting beside the saw</small></div></div>${row('Planks', `${S.timber} / ${LINE_CAP}`, S.timber / LINE_CAP * 100)}${row('Stock room', `${S.store} / ${storeCap()}`)}<p>Loaders refill it from the stock room on the trolley, then feed the saw from here.</p>`;
   if (id === 'store') return `<div class="ch"><span class="cic">${icon('box', '#ece6d9')}</span><div><b>Stock room</b><small>Where the timber lorry delivers</small></div></div>${row('Planks', `${S.store} / ${storeCap()}`, S.store / storeCap() * 100, timberLow() ? 'low' : '')}${row('On order', S.delivery ? `${S.delivery.left}` : 'None')}<p>You order timber in the office (Stock tab). Loaders unload the lorry here.</p>`;
   if (id === 'tank') return `<div class="ch"><span class="cic">${icon('drop', '#ece6d9')}</span><div><b>Diesel tank</b><small>${fmt(DIESEL_CAN())} a can, paid from the next delivery</small></div></div>${row('Generator diesel', `${Math.round(S.power.fuel)}%`, S.power.fuel, S.power.fuel < 25 ? 'low' : '')}<p>When the generator drops below 40%, a loader fills a can here and pours it in.</p>`;
@@ -9082,7 +9522,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 // the calendar's working day, so the date never runs backwards and a long level simply carries on into the next week.
 const CAL0 = Date.UTC(1973, 3, 2);
 const wdOf = (y, m, d) => { const k = Math.round((Date.UTC(y, m, d) - CAL0) / 864e5); return Math.floor(k / 7) * 5 + Math.min(4, k % 7); };
-const LV_START = { 1:wdOf(1973, 3, 2), 2:wdOf(1973, 3, 18), 3:wdOf(1973, 5, 5), 4:wdOf(1973, 7, 7), 5:wdOf(1974, 0, 14), 6:wdOf(1974, 3, 16), 7:wdOf(1974, 9, 7), 8:wdOf(1975, 3, 7), 9:wdOf(1975, 8, 8), 10:wdOf(1976, 3, 5) };
+const LV_START = { 1:wdOf(1973, 3, 2), 2:wdOf(1973, 3, 18), 3:wdOf(1973, 5, 5), 4:wdOf(1973, 7, 7), 5:wdOf(1974, 0, 14), 6:wdOf(1974, 3, 16), 7:wdOf(1974, 9, 7), 8:wdOf(1975, 3, 7), 9:wdOf(1975, 8, 8), 10:wdOf(1976, 3, 5), 11:wdOf(1976, 9, 4) };
 const calDay = (i = dayNo()) => i + ((S.cal && S.cal.off) || 0);
 const calDate = w => new Date(CAL0 + (Math.floor(w / 5) * 7 + w % 5) * 864e5);   // working day -> real date
 const weekday = (i = dayNo()) => calDay(i) % 5;          // 0 Monday .. 4 Friday
@@ -9098,7 +9538,7 @@ function dueAt(secsLeft){ let m = dayMin() + Math.max(0, secsLeft) * SHIFT_MIN /
 const hrsOf = sec => { const m = Math.round(sec * SHIFT_MIN / DAY_S), h = Math.floor(m / 60); return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
 function dayClock(){ const w = calDay(), dt0 = calDate(w), more = nightOn() || (S.day && S.day.closing) || lunchTime() || payTime(), slim = more && innerWidth < 480, wd = WEEKDAYS[weekday()].slice(0, 3) + (slim ? '' : ` ${dt0.getUTCDate()} ${MONTHS[dt0.getUTCMonth()].slice(0, 3)}`);   // on a phone, no date beside a word: the row ran off the edge
   return nightOn() ? `${wd} · ${nightClock(ns10().t)} · ${slim ? 'NIGHT' : 'NIGHT SHIFT'}` : S.day && S.day.closing ? `${wd} · 17:00 · CLOSING` : `${wd} · ${hhmm(dayMin())}${lunchTime() ? ' · LUNCH' : payTime() ? ' · PAY DAY' : ''}`; }
-function daySnap(){ return { won:(S.sales && S.sales.won) || 0, made:S.made, pmade:S.pmade, tmade:S.tmade, shipped:S.shipped, pshipped:S.pshipped, tshipped:S.tshipped, vmade:S.vmade || 0, vshipped:S.vshipped || 0, fixed:S.fixed, fork:S.lv4.forkMoved || 0, mixed:S.lv4.mixed || 0, delivered:S.delivered, ontime:S.ontime, earned:S.earned, rep:S.rep, ws:S.walk.served, wl:S.walk.lost, wc:S.walk.cash }; }
+function daySnap(){ return { won:(S.sales && S.sales.won) || 0, made:S.made, pmade:S.pmade, tmade:S.tmade, shipped:S.shipped, pshipped:S.pshipped, tshipped:S.tshipped, vmade:S.vmade || 0, vshipped:S.vshipped || 0, gmade:S.gmade || 0, gshipped:S.gshipped || 0, fixed:S.fixed, fork:S.lv4.forkMoved || 0, mixed:S.lv4.mixed || 0, delivered:S.delivered, ontime:S.ontime, earned:S.earned, rep:S.rep, ws:S.walk.served, wl:S.walk.lost, wc:S.walk.cash }; }
 // a factory whistle: a steam chord that rises as the valve opens, held, then dies away
 // a factory steam whistle: three pipes in a chord. The valve opens (the pitch rises into tune), the note is held
 // for 'len' seconds over a steam hiss, then the valve shuts and the note sags as the pressure drops.
@@ -9156,9 +9596,10 @@ function updateDay(dt){
 // 17:00: the day book. Everything counted since the morning whistle, against the best day so far.
 function endOfDay(i){
   const a = S.day.at || daySnap(), d = {
-    i, made:S.made - a.made, pmade:S.pmade - a.pmade, tmade:S.tmade - (a.tmade ?? S.tmade), shipped:S.shipped - a.shipped, pshipped:S.pshipped - a.pshipped, tshipped:S.tshipped - (a.tshipped ?? S.tshipped), vmade:(S.vmade || 0) - (a.vmade ?? (S.vmade || 0)), vshipped:(S.vshipped || 0) - (a.vshipped ?? (S.vshipped || 0)),
+    i, made:S.made - a.made, pmade:S.pmade - a.pmade, tmade:S.tmade - (a.tmade ?? S.tmade), shipped:S.shipped - a.shipped, pshipped:S.pshipped - a.pshipped, tshipped:S.tshipped - (a.tshipped ?? S.tshipped), vmade:(S.vmade || 0) - (a.vmade ?? (S.vmade || 0)), vshipped:(S.vshipped || 0) - (a.vshipped ?? (S.vshipped || 0)), gmade:(S.gmade || 0) - (a.gmade ?? (S.gmade || 0)), gshipped:(S.gshipped || 0) - (a.gshipped ?? (S.gshipped || 0)),
     lorries:S.delivered - a.delivered, late:(S.delivered - a.delivered) - (S.ontime - a.ontime), takings:Math.round(S.earned - a.earned),
     ws:S.walk.served - (a.ws || 0), wl:S.walk.lost - (a.wl || 0), wc:Math.round(S.walk.cash - (a.wc || 0)), rep0:Math.round(a.rep), rep1:Math.round(S.rep) };
+  if (S.l11 && S.l11.last) { d.lab = S.l11.last; S.l11.last = null; }
   d.night = shiftBook(); if (d.night) { for (const k in LINES10) { const f = LINES10[k].key; d['day_' + f] = Math.max(0, (d[f] || 0) - (d.night.walkMade[k] || 0)); d[f] = d['day_' + f] + (d.night.lines[k] || 0); } d.takings = Math.round(S.earned - a.earned); }
   d.date = dayDate(i); record10(d); if (d.night) checkCharter(); d.wd = calDay(i); d.fri = isFriday(i); if (accountsOn()) S.l5.daysThisWeek = (S.l5.daysThisWeek || 0) + 1; if (d.fri && accountsOn()) { d.acc = !!closeWeek(); if (S.level >= 6) juneSettle(S.l5.acc); } const pd = payDay(); if (pd) d.pay = { n:Object.keys(pd.paid).length, sum:pd.sum, estate:pd.est, gate:pd.gate || 0 }; if (d.fri) d.week = weekTotals(d);
   const best = S.day.best; d.first = !best; d.record = !!(best && d.takings > best.takings); d.prev = best ? Object.assign({}, best) : null;
@@ -9172,7 +9613,7 @@ function endOfDay(i){
 // Friday's page closes the week (v2.0 3.1, the Saturday card): the week's totals from this week's pages of the book
 function weekTotals(d){ const wk = Math.floor(d.wd / 5), pages = [d, ...((S.day && S.day.book) || []).filter(b => b.wd !== undefined && Math.floor(b.wd / 5) === wk && b.wd !== d.wd)];
   const sum = k => pages.reduce((a, b) => a + (b[k] || 0), 0);
-  return { days:pages.length, goods:sum('made') + sum('pmade') + sum('tmade') + sum('vmade'), loaded:sum('shipped') + sum('pshipped') + sum('vshipped'), lorries:sum('lorries'), late:sum('late'), gate:sum('ws'), takings:sum('takings'), pay:d.pay || null, from:dateOf(wk * 5).split(' ').slice(1, 3).join(' '), to:dateOf(wk * 5 + 4).split(' ').slice(1).join(' ') }; }
+  return { days:pages.length, goods:sum('made') + sum('pmade') + sum('tmade') + sum('vmade') + sum('gmade'), loaded:sum('shipped') + sum('pshipped') + sum('vshipped') + sum('gshipped'), lorries:sum('lorries'), late:sum('late'), gate:sum('ws'), takings:sum('takings'), pay:d.pay || null, from:dateOf(wk * 5).split(' ').slice(1, 3).join(' '), to:dateOf(wk * 5 + 4).split(' ').slice(1).join(' ') }; }
 function weekHtml(w){ const row = (k, v, cls = '') => `<span>${k}</span><span class="${cls}">${v}</span>`;
   return `<div class="db-week"><div class="db-h"><span>Saturday</span><span>The week, ${w.from} to ${w.to}</span></div><div class="kv db">
     ${row('Days worked', w.days)}${row('Goods made', w.goods)}${row('Lorries signed off', `${w.lorries}${w.late ? ` (${w.late} late)` : ''}`, w.late ? 'badt' : '')}${row('Gate customers', w.gate)}
@@ -9187,7 +9628,7 @@ function dayCardHtml(d){
   return `<div class="db-h"><span>Iron Valley Works</span><span>Day book</span></div>
     <h3>${d.date || dayDate(d.i)}</h3><div class="db-s">Knocking-off whistle, 17:00 · day ${d.i + 1}</div>
     <div class="kv db">
-      ${row('Crates made', d.day_made ?? d.made)}${S.level >= 2 || d.pmade ? row('Pipes made', d.day_pmade ?? d.pmade) : ''}${S.level >= 3 || d.tmade ? row('Tools made', d.day_tmade ?? (d.tmade || 0)) : ''}${S.level >= 9 || d.vmade ? row('Valves made', d.day_vmade ?? (d.vmade || 0)) : ''}
+      ${row('Crates made', d.day_made ?? d.made)}${S.level >= 2 || d.pmade ? row('Pipes made', d.day_pmade ?? d.pmade) : ''}${S.level >= 3 || d.tmade ? row('Tools made', d.day_tmade ?? (d.tmade || 0)) : ''}${S.level >= 9 || d.vmade ? row('Valves made', d.day_vmade ?? (d.vmade || 0)) : ''}${S.level >= 11 || d.gmade ? row('Precision parts made', d.day_gmade ?? (d.gmade || 0)) : ''}${d.lab ? row('Tested in the lab', `${d.lab.g} · ${d.lab.pc.toFixed(1)}% rejected`, d.lab.pc < 5 ? 'ok' : '') : ''}
       ${row('Lorries signed off', d.lorries ? `${d.lorries}${d.late ? ` (${d.late} late)` : ''}` : 'none', d.late ? 'badt' : '')}
       ${row('Gate trade', d.ws || d.wl ? `${d.ws} served${d.wl ? `, ${d.wl} walked off` : ''} · ${fmt(d.wc)}` : 'nobody called', d.wl > d.ws ? 'badt' : d.ws ? 'ok' : '')}
       ${row('Reputation', `${d.rep0}% → ${d.rep1}%`, d.rep1 > d.rep0 ? 'ok' : d.rep1 < d.rep0 ? 'badt' : '')}
@@ -9203,7 +9644,7 @@ function dayCardHtml(d){
 // 17:00: the knocking-off whistle. Everyone finishes what is in their hands, says goodnight and walks out of the main gate.
 const GOODNIGHT = ['Night, boss.', 'See you tomorrow.', 'That\'s me done. Night!', 'Same time tomorrow, boss.', 'Off home for my tea.'];
 function knockOff(n){
-  if (typeof l8DayEnd === 'function') l8DayEnd(); l9DayEnd();
+  if (typeof l8DayEnd === 'function') l8DayEnd(); l9DayEnd(); l11DayEnd();
   S.day.closing = { at:n * DAY_S - .01, t:0, card:false }; S.time = S.day.closing.at; payAtGate(); knockOff10();
   if (trip && trip.phase === 'wait') { endTrip(); toast('Too late to go out now: the car stays parked.', ''); }   // still waiting at the spot for a lorry: the owner gets out
   whistle(2.2); toast('17:00, the knocking-off whistle. The crew finishes up and goes home.', 'gold');
@@ -9211,7 +9652,7 @@ function knockOff(n){
 const nightTrip = () => !!(trip && trip.kind === 'night');
 const ownerOff = () => !(S.day && S.day.closing && S.tutDone) || ['asleep', 'gone'].includes((S.day.closing.night || {}).st) || (nightTrip() && trip.phase === 'away');   // gone home or asleep in the office
 // the fail-safe shut: a forklift still out goes straight into its bay (nothing moves once the gates are shut)
-function parkForkliftsNow(){ if (fork.o && fork.state !== 'park' && P.forkPark) { fork.o.position.set(P.forkPark[0], 0, P.forkPark[1]); fork.state = 'park'; fork.path = null; fork.task = null; fork.liftTo = 0; fork.wait = 0; }
+function parkForkliftsNow(){ if (fork.o && fork.carryType === 'part' && fork.stack.length) { partsHome(fork.stack); while (fork.stack.length) fork.stack.pop().removeFromParent(); fork.carryType = null; syncParts11(); } if (fork.o && fork.state !== 'park' && P.forkPark) { fork.o.position.set(P.forkPark[0], 0, P.forkPark[1]); fork.state = 'park'; fork.path = null; fork.task = null; fork.liftTo = 0; fork.wait = 0; }
   if (fork8.o && fork8.state !== 'park') { const pk = fork8Park(), L8 = S.l8; if (fork8.load) { L8.store += fork8.load; fork8.load = 0; syncBeams(); syncFork8Load(); } fork8.o.position.set(pk.at[0], 0, pk.at[1]); fork8.o.rotation.y = pk.rot; fork8.state = 'park'; fork8.i = fork8Route().length - 1; fork8.v = 0; } }
 // build 0.41e: Gus retired and still on site (walking out after his farewell, or dropped by): the gates wait for him
 // build 0.41i: and Abel crossing his field to his own gate (in snow, with the owner bedding down in the office, the gates
@@ -9247,8 +9688,8 @@ function nightRoutine(dt){
     if (idle && !owner.stepTo && !(owner.autoPath && owner.autoPath.length)) ownerRoute(to); }
 }
 // goods still in the owner's hands at the end of the evening go back where they came from (the pallet, the racks)
-function returnHeld(){ const t = owner.carryType, n = owner.stack.length; if (!n) return; while (owner.stack.length) owner.stack.pop().removeFromParent(); owner.carryType = null;
-  if (t === 'crate') { S.pallet += n; syncPallet(); } else if (t === 'pipe') { S.pipes += n; syncPipes(); } else if (t === 'valve') { S.l9.pal += n; syncValves(); } else if (t === 'toolbox') { S.tools = (S.tools || 0) + n; if (typeof syncTools === 'function') syncTools(); }
+function returnHeld(){ const t = owner.carryType, n = owner.stack.length, held = [...owner.stack]; if (!n) return; while (owner.stack.length) owner.stack.pop().removeFromParent(); owner.carryType = null;
+  if (t === 'crate') { S.pallet += n; syncPallet(); } else if (t === 'pipe') { S.pipes += n; syncPipes(); } else if (t === 'valve') { S.l9.pal += n; syncValves(); } else if (t === 'part') { partsHome(held); syncParts11(); } else if (t === 'toolbox') { S.tools = (S.tools || 0) + n; if (typeof syncTools === 'function') syncTools(); }
   if (owner.cart) layoutCarry(owner); toast(`You put the ${n} ${t === 'toolbox' ? 'tool' : t}${n === 1 ? '' : 's'} back on the stack for the morning.`, ''); }
 // the two-minute fail-safe: the owner is off for the night at once (into the office, or the car gone up the road)
 function nightNow(){ const C = S.day.closing, N = C.night ||= { st:'work' }; if (['asleep', 'gone'].includes(N.st)) return; returnHeld(); if (owner.cart) parkCart(owner, parkSlotNear(owner)); owner.autoPath = null; owner.stepTo = null;
@@ -9337,7 +9778,7 @@ function loginHtml(){ const L = S.login; let cells = ''; for (let i = 1; i <= 7;
     <p style="text-align:center">${fmt(L.pay)} in the cash box for coming in today${L.day === 7 ? ', and the valley notices: reputation +2' : ''}. A missed day only pauses the calendar.</p>
     <button class="btn primary" data-next type="button" style="width:100%;margin-top:6px;min-height:44px">Open the gates</button>`; }
 // v2.0 6.2: each level's one strategic choice, named at the start and in the charter
-const CHOICE = { 1:'The tea urn (the crew 5% faster) or the trade counter (better gate trade) first?', 2:'Generator Mk II or the warehouse first?', 3:'Mains now ($500), or stay on Old Faithful with the fuel saver?', 4:'Where do you place the supervisor\'s ring?', 9:'Insure the works with Mr. Quill, or keep the premium and take the weather as it comes?', 10:'On Friday, the night shift or Saturday overtime? And which lines have the night crew?' };
+const CHOICE = { 1:'The tea urn (the crew 5% faster) or the trade counter (better gate trade) first?', 2:'Generator Mk II or the warehouse first?', 3:'Mains now ($500), or stay on Old Faithful with the fuel saver?', 4:'Where do you place the supervisor\'s ring?', 9:'Insure the works with Mr. Quill, or keep the premium and take the weather as it comes?', 10:'On Friday, the night shift or Saturday overtime? And which lines have the night crew?', 11:'Dolores Marsh offers one of two at a third of the price: the Grade A steel contract, or the calibration kit. And the rejects: back to the furnace, or turned again?' };
 
 // v2.0 18.6 (D-04): from Level 3 the foreman's chalkboard replaces the daily target: three jobs a day, drawn only from
 // systems the works already has. Each job chalked off pays a bonus; all three in a day add 2 reputation.
@@ -9346,6 +9787,7 @@ const CHALK = {
   pipes: { ok:() => millReady(),         txt:n => `Ship ${n} pipes`, got:a => S.pshipped - a.pshipped, need:() => 20 + 5 * Math.floor(Math.random() * 3) },
   tools: { ok:() => pressReady(),        txt:n => `Ship ${n} tools`, got:a => S.tshipped - (a.tshipped ?? S.tshipped), need:() => 10 + 5 * Math.floor(Math.random() * 2) },
   valves:{ ok:() => !!M.l9Built,         txt:n => `Ship ${n} valves`, got:a => (S.vshipped || 0) - (a.vshipped ?? (S.vshipped || 0)), need:() => 20 + 5 * Math.floor(Math.random() * 3) },
+  gparts:{ ok:() => !!M.l11Built,        txt:n => `Ship ${n} graded parts`, got:a => (S.gshipped || 0) - (a.gshipped ?? (S.gshipped || 0)), need:() => 20 + 5 * Math.floor(Math.random() * 3) },
   fix:   { ok:() => S.level >= 3,        txt:n => `Fix ${n} issues`, got:a => S.fixed - (a.fixed ?? S.fixed), need:() => 2 },
   gate:  { ok:() => true,                txt:n => `Serve ${n} customers at the gate`, got:a => S.walk.served - (a.ws || 0), need:() => 3 + Math.floor(Math.random() * 2) },
   ontime:{ ok:() => true,                txt:n => `Send ${n} lorries out on time`, got:a => S.ontime - a.ontime, need:() => 2 },
@@ -10647,6 +11089,7 @@ function wxPlan(wd = calDay()){
     4:[[[0, 'clear']], [[0, 'clear'], [300, 'overcast']], [[0, 'heat', 'icecream']], [[0, 'heat'], [360, 'storm'], [405, 'overcast']]],
     9:[[[0, 'clear']], [[0, 'fog'], [130, 'clear']], [[0, 'overcast'], [270, 'drizzle'], [330, 'overcast']], [[0, 'overcast'], [140, 'storm'], [300, 'shower'], [360, 'overcast']], [[0, 'clear', 'rainbow']]],   // Thursday's storm (Bible 7, Level 9)
     10:[[[0, 'clear', 'blossom']], [[0, 'clear']], [[0, 'fog'], [130, 'clear']], [[0, 'clear', 'blossom']], [[0, 'fog'], [120, 'clear']]],   // clear days, cold clear nights, dawn fog cut by the beams (Bible 7, Level 10)
+    11:[[[0, 'drizzle'], [120, 'shower'], [240, 'drizzle'], [430, 'overcast']], [[0, 'fog'], [170, 'drizzle'], [390, 'overcast']], [[0, 'drizzle'], [260, 'overcast']], [[0, 'fog'], [150, 'overcast'], [360, 'drizzle']], [[0, 'overcast'], [200, 'shower'], [245, 'clear', 'rainbow']]],   // October: steady rain, fog on the low ground, a wet Monday (Bible 7, Level 11)
     8:[[[0, 'overcast'], [210, 'drizzle'], [280, 'overcast']], [[0, 'clear']], [[0, 'overcast'], [110, 'downpour'], [300, 'overcast']], [[0, 'clear', 'blossom'], [360, 'overcast']], [[0, 'overcast'], [200, 'clear', 'rainbow']]],
     7:[[[0, 'fog'], [170, 'clear']], [[0, 'overcast'], [260, 'clear']], [[0, 'fog'], [150, 'overcast']], [[0, 'overcast'], [100, 'gale'], [430, 'overcast']], [[0, 'fog'], [190, 'clear'], [470, 'overcast']]],
     6:[[[0, 'overcast'], [150, 'shower'], [190, 'clear', 'blossom']], [[0, 'overcast'], [380, 'hail'], [440, 'clear', 'rainbow']], [[0, 'clear', 'blossom'], [330, 'overcast']], [[0, 'overcast'], [140, 'shower'], [185, 'clear', 'rainbow']]],
@@ -10996,9 +11439,10 @@ function updateHud(dt){
       : (od.pcut || 0) < (od.pq || 0) && !pipeOn ? `Mill: ${pipeReason().label[2].toLowerCase()}`
       : (od.tcut || 0) < (od.tq || 0) && !toolOn ? `Press: ${toolReason().label[2].toLowerCase()}`
       : (od.vcut || 0) < (od.vq || 0) && !benchOn ? `Bench: ${benchReason().label[2].toLowerCase()}`
-      : od.cut < od.qty || (od.pcut || 0) < (od.pq || 0) || (od.tcut || 0) < (od.tq || 0) || (od.vcut || 0) < (od.vq || 0) ? (overloaded() ? 'Making: slowed by the generator' : 'Making') : truck.state !== 'docked' ? (S.lv2.wh >= 2 ? 'Covered: waiting for the truck' : 'Waiting for the truck') : [...staffObj.values()].some(c => c.state === 'toWhTake' || c.state === 'takeWh') ? 'Loading from the warehouse' : 'Loading the truck';
-    const made = [od.qty ? `Cut ${od.cut}/${od.qty}` : '', od.pq ? `Pipes ${od.pcut || 0}/${od.pq}` : '', od.tq ? `Tools ${od.tcut || 0}/${od.tq}` : '', od.vq ? `Valves ${od.vcut || 0}/${od.vq}` : ''].filter(Boolean).join(' · ');
-    tk.innerHTML = `<div class="h"><span>${od.terms === 'rush' ? '<b class="rush">RUSH</b> ' : od.terms === 'bulk' ? 'BULK · ' : ''}ORDER #${od.id}</span><span>${od.nodl ? 'NO DEADLINE' : late ? 'LATE' : 'DUE ' + dueAt(left).toUpperCase()}</span></div><div class="q">${[od.qty ? `${S.bed} / ${od.qty} crates` : '', od.pq ? `${S.pbed} / ${od.pq} pipes` : '', od.tq ? `${S.tbed} / ${od.tq} tools` : '', od.vq ? `${S.vbed || 0} / ${od.vq} valves` : ''].filter(Boolean).join('<br>')}</div><div class="pay">${fmt(od.pay)}${late ? ' · half pay' : ''}</div><div class="st">${made} · ${hold}</div><div class="tb"><i style="width:${clamp(left / od.deadline, 0, 1) * 100}%"></i></div>`;
+      : (od.gcut || 0) < (od.gq || 0) && !latheOn && !rigOn && !S.l11.wait.length ? `Lathe: ${latheReason().label[2].toLowerCase()}`
+      : od.cut < od.qty || (od.pcut || 0) < (od.pq || 0) || (od.tcut || 0) < (od.tq || 0) || (od.vcut || 0) < (od.vq || 0) || (od.gcut || 0) < (od.gq || 0) ? (overloaded() ? 'Making: slowed by the generator' : 'Making') : truck.state !== 'docked' ? (S.lv2.wh >= 2 ? 'Covered: waiting for the truck' : 'Waiting for the truck') : [...staffObj.values()].some(c => c.state === 'toWhTake' || c.state === 'takeWh') ? 'Loading from the warehouse' : 'Loading the truck';
+    const made = [od.qty ? `Cut ${od.cut}/${od.qty}` : '', od.pq ? `Pipes ${od.pcut || 0}/${od.pq}` : '', od.tq ? `Tools ${od.tcut || 0}/${od.tq}` : '', od.vq ? `Valves ${od.vcut || 0}/${od.vq}` : '', od.gq ? `${od.prem ? 'Grade A' : 'Graded'} ${od.gcut || 0}/${od.gq}` : ''].filter(Boolean).join(' · ');
+    tk.innerHTML = `<div class="h"><span>${od.terms === 'rush' ? '<b class="rush">RUSH</b> ' : od.terms === 'bulk' ? 'BULK · ' : ''}ORDER #${od.id}</span><span>${od.nodl ? 'NO DEADLINE' : late ? 'LATE' : 'DUE ' + dueAt(left).toUpperCase()}</span></div><div class="q">${[od.qty ? `${S.bed} / ${od.qty} crates` : '', od.pq ? `${S.pbed} / ${od.pq} pipes` : '', od.tq ? `${S.tbed} / ${od.tq} tools` : '', od.vq ? `${S.vbed || 0} / ${od.vq} valves` : '', od.gq ? `${S.gbed || 0} / ${od.gq} ${od.prem ? 'Grade A parts' : 'parts'}` : ''].filter(Boolean).join('<br>')}</div><div class="pay">${fmt(od.pay)}${late ? ' · half pay' : ''}</div><div class="st">${made} · ${hold}</div><div class="tb"><i style="width:${clamp(left / od.deadline, 0, 1) * 100}%"></i></div>`;
     tk.style.top = (rightColTop() + 8) + 'px';
   } else tk.hidden = true;
   const tk2 = $('ticket2'), o2 = S.level >= 5 ? S.order2 : null;
@@ -12055,7 +12499,7 @@ function stepInner(dt){
   T += dt; S.time += dt; if (proTail) proTailStep(dt);
   for (const m of mixers) { if (m.__c && m.__c.hd && dt > 0) gaitTick(m.__c, dt); m.update(dt); }
   if (!officeOpen && !trip) { updateOwner(dt); updateCarDoor(); } else target = null;
-  healthCheck(dt); trolleyWatch(); updateWelfare(dt); updateSupplier(dt); updateGenerator(dt); updateFaults(dt); updateStall(dt); selfFeed(dt); coilSelfFeed(dt); updatePlots(dt); updateAbel(dt); updateRusty(dt); updateCornerFolk(dt); solidProps(); updateSaw(dt); updateSaw2(dt); hdTick(dt); updateForklift(dt); updateStall4(dt); updatePipeMill(dt); updateToolPress(dt); updateBuilder(dt); updateLevel3(dt); updateLevel5(dt); updateLevel6(dt); updateLevel7(dt); updateLevel8(dt); updateLevel9(dt); updateLevel10(dt); updatePolish(dt); updateReorder(); updateLowLoaders(dt); if (AC && MASTER) MASTER.gain.value = S.fxVol ?? 1; updateTruck(dt); updateTrip(dt); updateCarFx(dt); carTip(); updateDay(dt); updateTarget(); updateEvents(dt); updateWalkin(dt); updateStaff(dt); updateGus(dt); updateBolt(dt); updateTracks(); updateVeraVisit(dt); updateMains(dt); updateDock(dt); updateZoneRing(dt); updateContractors(dt); updateFlights(dt); syncCarry(); pipeTurns(dt); updateTutorial(dt); updateFx(dt);
+  healthCheck(dt); trolleyWatch(); updateWelfare(dt); updateSupplier(dt); updateGenerator(dt); updateFaults(dt); updateStall(dt); selfFeed(dt); coilSelfFeed(dt); updatePlots(dt); updateAbel(dt); updateRusty(dt); updateCornerFolk(dt); solidProps(); updateSaw(dt); updateSaw2(dt); hdTick(dt); updateForklift(dt); updateStall4(dt); updatePipeMill(dt); updateToolPress(dt); updateBuilder(dt); updateLevel3(dt); updateLevel5(dt); updateLevel6(dt); updateLevel7(dt); updateLevel8(dt); updateLevel9(dt); updateLevel10(dt); updateLevel11(dt); updatePolish(dt); updateReorder(); updateLowLoaders(dt); if (AC && MASTER) MASTER.gain.value = S.fxVol ?? 1; updateTruck(dt); updateTrip(dt); updateCarFx(dt); carTip(); updateDay(dt); updateTarget(); updateEvents(dt); updateWalkin(dt); updateStaff(dt); updateGus(dt); updateBolt(dt); updateTracks(); updateVeraVisit(dt); updateMains(dt); updateDock(dt); updateZoneRing(dt); updateContractors(dt); updateFlights(dt); syncCarry(); pipeTurns(dt); updateTutorial(dt); updateFx(dt);
   forkBodies(dt);
   saveT += dt; if (saveT > 8) { saveT = 0; save(); }
   // the charter is checked every game second as well as on the events that usually finish it: a line can also tick over on a
@@ -12077,7 +12521,7 @@ function adaptQuality(raw){
   if (fps > 57 && !dprSettled && dpr < MAX_DPR) { if (++perfGood >= 6) { perfGood = 0; dpr = Math.min(MAX_DPR, dpr + .25); lastDpr = 1; needResize = true; } } else perfGood = 0;
 }
 addEventListener('resize', () => { needResize = true; placeToasts(); });
-function homeOf(st, i){ return st.role === 'forklift' ? P.forkHome : st.role === 'operator' ? (st.mach === 'pipe' ? (P.pop || [12.9, 5.0]) : st.mach === 'tool' ? (P.top || [17.6, .3]) : st.mach === 'saw2' ? (P.op2 || P.forkHome) : st.mach === 'pipe2' ? (P.pop2 || [13.3, 15.9]) : st.mach === 'bench' ? P.bop : P.op) : st.role === 'loader' ? [P.loaderHome[0] + (i % 6) * .7, P.loaderHome[1] + Math.floor(i / 6) * .6]   /* i: the how-manieth of the role. Build 0.59: it was the place in the whole crew list, so the twelfth hand, if a loader, loaded a save standing in the dock's back rail (15.7, 4.8) and stood there for good */ : st.role === 'helper' ? [P.feedRing[0] + .9, P.feedRing[1] + .2] : st.role === 'mechanic' ? P.mechHome : st.role === 'electrician' ? P.elecHome : P.patrol[0]; }
+function homeOf(st, i){ return st.role === 'forklift' ? P.forkHome : st.role === 'operator' ? (st.mach === 'pipe' ? (P.pop || [12.9, 5.0]) : st.mach === 'tool' ? (P.top || [17.6, .3]) : st.mach === 'saw2' ? (P.op2 || P.forkHome) : st.mach === 'pipe2' ? (P.pop2 || [13.3, 15.9]) : st.mach === 'bench' ? P.bop : (st.mach === 'lathe' || st.mach === 'rig') && M.l11Built ? S11[st.mach] : P.op) : st.role === 'loader' ? [P.loaderHome[0] + (i % 6) * .7, P.loaderHome[1] + Math.floor(i / 6) * .6]   /* i: the how-manieth of the role. Build 0.59: it was the place in the whole crew list, so the twelfth hand, if a loader, loaded a save standing in the dock's back rail (15.7, 4.8) and stood there for good */ : st.role === 'helper' ? [P.feedRing[0] + .9, P.feedRing[1] + .2] : st.role === 'mechanic' ? P.mechHome : st.role === 'electrician' ? P.elecHome : P.patrol[0]; }
 async function boot(){
   try { yt && yt.game.firstFrameReady(); } catch(e){}
   const prog = (p, t) => { try { window.ivLoad && window.ivLoad(p, t); } catch(e){} };
@@ -12093,6 +12537,7 @@ async function boot(){
   if (S.level >= 8) buildLevel8();
   if (S.level >= 9) buildLevel9();
   if (S.level >= 10) buildLevel10();
+  if (S.level >= 11) buildLevel11();
   for (const id of Object.keys(S.restored)) if (S.restored[id]) applyRestore(id, false);
   for (const id of Object.keys(PLOTS)) if (plotOwned(id)) finishPlot(id, false);
   owner = makeChar('owner', S.owner[0], S.owner[1], { parts:['clipboard'] }); owner.play('idle'); owner.faceNow(Math.PI * .85); owner.st = OWNER_ST;
@@ -12105,7 +12550,7 @@ async function boot(){
     d.o.children.filter(x => x.isMesh && x.geometry.type === 'PlaneGeometry').forEach(x => x.removeFromParent()); Tr.add(d.o); if (d.hd) { d.o.position.set(LORRY_HD[0], LORRY_HD[1], .42); d.o.scale.setScalar(LORRY_HD[2]); } else d.o.position.set(1.42, .56, .42); d.faceNow(Math.PI / 2); d.play(driveClip(d)); }
   parkedLamps(M.truck); parkedLamps(M.flat);
   applyUpgradeVisuals();
-  if (S.order) { truck.state = 'docked'; const q = pathAt(ARRIVE, ARRIVE.len); M.truck.position.set(q.x, 0, q.z); M.truck.rotation.y = q.yaw; addCol([P.truck[0] - 1.15, P.truck[1] - 2.45, P.truck[0] + 1.15, P.truck[1] + 2.75], 'truck'); syncBed(); syncPBed(); syncTBed(); syncVBed(); }
+  if (S.order) { truck.state = 'docked'; const q = pathAt(ARRIVE, ARRIVE.len); M.truck.position.set(q.x, 0, q.z); M.truck.rotation.y = q.yaw; addCol([P.truck[0] - 1.15, P.truck[1] - 2.45, P.truck[0] + 1.15, P.truck[1] + 2.75], 'truck'); syncBed(); syncPBed(); syncTBed(); syncVBed(); syncGBed(); }
   camPos.set(owner.o.position.x, 0, owner.o.position.z); cashShown = S.cash; resize();
   const proOn = !S.letter && proWanted(); if (proOn) proBuildSafe();   // the opening film's set, built before the shaders are warmed
   prog(90, 'Warming the machines'); warmShaders(true);
@@ -12127,7 +12572,7 @@ async function boot(){
   // (build 0.42: a new game opens on the film, which shows the letter in the office desk and ends with the phone ringing)
   if (!S.letter) { if (!(proOn && proStart(false))) { if (PROB) { scene.remove(PROB.root); proDispose(PROB.root); PROB = null; } S.letter = true; story({ kind:'letter' }); meet('gus'); save(); } }
   else { loginCalendar(); restoreNight(); }
-  window.__iv = { NL10, putTower, t3Cabinet, S10, LINES10, MACH10, offShift:() => offShift, nightOut, otOut, nightLines, nightRota, nightReady, nightPay, nightK, tierK, t3Price, t3Open, orderT3, toggleLine, takeNightCrew, signRosa, raiseTowers, choose10, endWalk, handOver, handBack, ns10, nightOn, towersUp, dayCap, CHARTERS, SHED, CABIN9, S9, NAV9, RACK9, LEGS, BELT, beltIt, beltOn, syncShed, syncValves, benchOp, benchReason, benchLeg, shedWant, shedLow, supplyTask, supSrc, siteValves, valveCap, palletRoom, valveCall, bigValveOrder, hireDoris, insure, dropInsurance, stormHit, callTom, coilOpen, coilsOut, stormFixT, ownerShed, layConveyor, wcAt, TAPS, get benchOn(){ return benchOn; }, A, makeChar, freeSpot, forkLanes, forkRoute, fly, handsFree, cartPen, CART_PTS, CART_R, engineOn, flights:() => flights, handCornets, personModel, get peopleHD(){ return peopleHD; }, tagLift, sitDY, carriedHD, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, pressAsset, pressNodes, genAsset, genSpots, genCols, placeGen2, genFeed, swapWorkshop, wsGlass, genTurn, genActive, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, get uploadsN(){ return uploadsN; }, warmUploads, fitShadow, shadowSquare, updateFade, crewSpeed, walkK, get shadowBox(){ const c = sun.shadow.camera; return [c.left, c.right, c.bottom, c.top, sun.shadow.mapSize.x, sun.shadow.mapSize.y]; }, screenFlash, FOOT_AT, footAt, HD_GAIT, gaitRate, gaitTick, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, MS, MS_OPS, MS_NAV, msY, msTarget, get msA(){ return msA; }, buildMeltShop, furnOps, FURN, BED, FURN_DOOR, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, stockWh:() => ({ c:crates.wh, p:pipesArr.wh, t:toolsArr.wh }), swapWh, swapCanopy, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, get CAR_OUT(){ return CAR_OUT; }, get CAR_BACK(){ return CAR_BACK; }, get CAR_REV(){ return CAR_REV; }, get CAR_YAW(){ return CAR_YAW; }, carHomeOffice, openOffices, openOfficePlot, startOfficeBuild, updateOfficeBuild, ofSt, ofOpen, OF_SEATS, OF_BOX, OF_TEA, OF_SAL, fieldNav, ofCols, ofFolkSpawn, updateOfficeFolk, SLEEP_AT, buildWorkshopBay, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, walkerGone, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, wcBy, get tapBy(){ return tapUse[0]; }, tapUse, buildLevel9, BOLT_HIDE, roomAt, stepOut, get MESS9(){ return MESS9; }, cardHtml, welToday, startNeed, endNeed, updateNeeds, hasNeeds, needsMorning, wcEngaged, wcDoorOpen, welDay, tiredK, breakDue, startBreak, swapWC, WC_FRONT, WC_Q, TAP_SPOT, TAP_Q, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
+  window.__iv = { LAB11, S11, NAV11, RACK11, STAND_A, STAND_B, latheOp, rigOp, labHelperOn, takePart, givePart, partsHome, needParts, truckParts, siteParts, siteA, siteB, standFor, loadPart, syncParts11, syncBeams11, syncGBed, latheReason, rigReason, gradeNext, badShare, shareA, trayCap, latheK, rigK, calS, labWants, labRoute8, partCall, partSpec, bookWhitlow, whitOpen, nextVisit, INSPECT11, buildLevel11, objective11, labCard, standIn, partsReady, l11DayEnd, rejectShare, PART_PRICE, TEST_T, PART_T, LAB_L, forkTask, wcSites, get latheOn(){ return latheOn; }, get rigOn(){ return rigOn; }, get whit11(){ return whit11; }, NL10, putTower, t3Cabinet, S10, LINES10, MACH10, offShift:() => offShift, nightOut, otOut, nightLines, nightRota, nightReady, nightPay, nightK, tierK, t3Price, t3Open, orderT3, toggleLine, takeNightCrew, signRosa, raiseTowers, choose10, endWalk, handOver, handBack, ns10, nightOn, towersUp, dayCap, CHARTERS, SHED, CABIN9, S9, NAV9, RACK9, LEGS, BELT, beltIt, beltOn, syncShed, syncValves, benchOp, benchReason, benchLeg, shedWant, shedLow, supplyTask, supSrc, siteValves, valveCap, palletRoom, valveCall, bigValveOrder, hireDoris, insure, dropInsurance, stormHit, callTom, coilOpen, coilsOut, stormFixT, ownerShed, layConveyor, wcAt, TAPS, get benchOn(){ return benchOn; }, A, makeChar, freeSpot, forkLanes, forkRoute, fly, handsFree, cartPen, CART_PTS, CART_R, engineOn, flights:() => flights, handCornets, personModel, get peopleHD(){ return peopleHD; }, tagLift, sitDY, carriedHD, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, pressAsset, pressNodes, genAsset, genSpots, genCols, placeGen2, genFeed, swapWorkshop, wsGlass, genTurn, genActive, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, get uploadsN(){ return uploadsN; }, warmUploads, fitShadow, shadowSquare, updateFade, crewSpeed, walkK, get shadowBox(){ const c = sun.shadow.camera; return [c.left, c.right, c.bottom, c.top, sun.shadow.mapSize.x, sun.shadow.mapSize.y]; }, screenFlash, FOOT_AT, footAt, HD_GAIT, gaitRate, gaitTick, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, MS, MS_OPS, MS_NAV, msY, msTarget, get msA(){ return msA; }, buildMeltShop, furnOps, FURN, BED, FURN_DOOR, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, stockWh:() => ({ c:crates.wh, p:pipesArr.wh, t:toolsArr.wh }), swapWh, swapCanopy, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, get CAR_OUT(){ return CAR_OUT; }, get CAR_BACK(){ return CAR_BACK; }, get CAR_REV(){ return CAR_REV; }, get CAR_YAW(){ return CAR_YAW; }, carHomeOffice, openOffices, openOfficePlot, startOfficeBuild, updateOfficeBuild, ofSt, ofOpen, OF_SEATS, OF_BOX, OF_TEA, OF_SAL, fieldNav, ofCols, ofFolkSpawn, updateOfficeFolk, SLEEP_AT, buildWorkshopBay, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, walkerGone, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, wcBy, get tapBy(){ return tapUse[0]; }, tapUse, buildLevel9, BOLT_HIDE, roomAt, stepOut, get MESS9(){ return MESS9; }, cardHtml, welToday, startNeed, endNeed, updateNeeds, hasNeeds, needsMorning, wcEngaged, wcDoorOpen, welDay, tiredK, breakDue, startBreak, swapWC, WC_FRONT, WC_Q, TAP_SPOT, TAP_Q, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
     COL, NAV, findPath, get PRO(){ return PRO; }, get PROB(){ return PROB; }, get proTail(){ return proTail; }, proStart, proSkip, proTap, proWanted, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
 }
 boot().catch(e => { $('loading').innerHTML = `<div style="padding:24px;color:#aab0b7">The workshop could not load: ${e.message}</div>`; console.error(e); });

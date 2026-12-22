@@ -138,10 +138,14 @@ export const UPGRADES = [
   { id:'ncrew',   lv:10, group:'Crew', kind:'speed', name:'Night crew speed', per:'the night crew makes 8% more a step', cost:[160000, 320000, 640000], growth:1.9, icon:'people', tiers:[[10, 3]] },
   { id:'overtime',lv:10, group:'Crew', kind:'speed', name:'Overtime rota', per:'a Saturday makes 10% more a step', cost:[160000, 320000, 640000], growth:1.9, icon:'clip', tiers:[[10, 3]] },
   { id:'t3kit',   lv:10, group:'Machines', kind:'bill', name:'Tier 3 refit kits', per:'tier 3 refits cost 10% less a step', cost:[160000, 320000, 640000], growth:1.9, icon:'gear', tiers:[[10, 3]] },
+  // level 11 (v2.0): the quality lab's four
+  { id:'lathep',  lv:11, group:'Machines', kind:'speed', name:'Lathe precision', per:'parts 20% faster a step, the tool lasts longer, and more of them grade A', cost:[360000, 720000, 1440000], growth:1.9, icon:'gear', tiers:[[11, 3]] },
+  { id:'calkit',  lv:11, group:'Site', kind:'breakdown', name:'Calibration kit', per:'the rig holds true 35% longer and is set 4 s faster a step', cost:[360000, 720000, 1440000], growth:1.9, icon:'wrench', tiers:[[11, 3]] },
+  { id:'gradea',  lv:11, group:'Site', kind:'batch', name:'Grade A steel contract', per:'no soft steel, and 12 more parts in a hundred grade A a step', cost:[360000, 720000, 1440000], growth:1.9, icon:'star', tiers:[[11, 3]] },
+  { id:'rigspeed',lv:11, group:'Machines', kind:'speed', name:'Test rig speed', per:'tests 25% faster and trays that hold 4 more a step', cost:[360000, 720000, 1440000], growth:1.9, icon:'eye', tiers:[[11, 3]] },
   // planned: rows from the strategy doc's "Upgrades by level" table for levels 3 to 16. Each opens with the
   // machine or building it belongs to; the builds for those levels give them their effect code.
   ...[
-    [11, 'Machines', 'quality', 'Calibration', 'higher quality grade', 'gear'], [11, 'Power', 'quality', 'Clean power', 'steady quality', 'bolt'], [11, 'Crew', 'quality', 'Inspector\'s eye', 'fewer rejects', 'eye'], [11, 'Site', 'quality', 'Lab equipment', 'faster quality tests', 'star'],
     [12, 'Machines', 'batch', 'Bulk packers', 'bigger export batches', 'boxes'], [12, 'Power', 'power', 'Second substation', 'more machines at full speed', 'bolt'], [12, 'Crew', 'speed', 'Dispatcher', 'trains load themselves', 'people'], [12, 'Site', 'capacity', 'Longer trains', 'more per export run', 'truck'],
     [13, 'Machines', 'speed', 'Engine line speed', 'engines 20% faster', 'gear'], [13, 'Power', 'power', 'Second-plant generator', 'the second plant runs on its own power', 'bolt'], [13, 'Crew', 'speed', 'Plant manager skill', 'the second plant runs 10% faster', 'clip'], [13, 'Site', 'speed', 'Shuttle truck', 'parts move between plants', 'truck'],
     [14, 'Machines', 'speed', 'Robot arm speed', 'robots 15% faster, more uptime', 'gear'], [14, 'Power', 'power', 'Battery bank', 'rides through power cuts', 'bolt'], [14, 'Crew', 'repair', 'Technicians', 'robots repair themselves', 'wrench'], [14, 'Site', 'speed', 'Conveyor network', 'the whole plant on belts', 'boxes'],

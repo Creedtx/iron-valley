@@ -164,6 +164,7 @@ button{font:inherit;color:inherit}
 .deal .quote{font-style:italic;color:var(--steel-200);font-size:13.5px;margin:0 0 10px}
 .offer{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;border:1px solid var(--steel-600);border-radius:8px;padding:9px 10px;margin:8px 0;background:rgba(255,255,255,.03)}
 .offer b{font:600 15px/1.15 var(--f-display);letter-spacing:.04em}
+.offer .kv{grid-column:1/-1;padding:8px 0 2px}
 .offer p{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--steel-200);line-height:1.35}
 .ppl{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--steel-700)}
 .ppl img{width:44px;height:44px}
@@ -512,6 +513,8 @@ button{font:inherit;color:inherit}
   box-shadow:inset 0 0 0 3px var(--wb-o2),inset 0 0 0 4px var(--wb-pin),0 3px 0 #12160a,0 7px 16px rgba(0,0,0,.45);color:var(--wb-cream)}
 #lvl .n{font-family:var(--f-num);color:#f1d27a;letter-spacing:.04em}
 #lvl .nm{font-family:var(--f-slab);font-weight:700;font-size:12.5px;color:var(--wb-cream);letter-spacing:.06em}
+#lvl .t{flex-wrap:wrap;gap:4px 8px}
+#lvl .nm{white-space:normal;line-height:1.15;overflow:visible}
 #lvl .p{color:var(--wb-dim);font-family:var(--f-slab);font-weight:500}
 .bar{background:#1d2310!important;border:1px solid #12160a}
 #lvFill{background:repeating-linear-gradient(-45deg,#e2a72c 0 8px,#c98a1c 8px 16px)!important}
@@ -528,7 +531,7 @@ button{font:inherit;color:inherit}
 #repBox .band{font:700 10px/1 var(--f-slab);letter-spacing:.08em}
 #repBox,#pw,#chips .panel{color:var(--wb-cream);font-family:var(--f-slab);font-weight:700}
 #chips .panel{font-size:12.5px}
-@media (max-width:480px){#chips{gap:4px}#chips .panel{padding:4px 6px;gap:4px;letter-spacing:.01em}}
+@media (max-width:480px){#chips{gap:4px}#chips .panel{padding:4px 6px;gap:4px;letter-spacing:.01em;--rivets:linear-gradient(transparent,transparent)}}
 /* the objective: a cream strip with a red-oxide arrow */
 #obj{background:linear-gradient(180deg,#f1e8cf,#ddd0aa)!important;color:#2a2416!important;border:0!important;border-radius:2px!important;box-shadow:0 2px 0 #8d8160,0 5px 10px rgba(0,0,0,.4)!important;
   font:700 13px/1.25 var(--f-slab)!important;letter-spacing:.02em;text-transform:none;text-shadow:none;padding:8px 12px 8px 30px!important}
@@ -774,7 +777,7 @@ body.cineT :is(#hud,#dock,#labels,#officeBtn,#toasts,#ticket,#ticket2,#callc,#ca
 })();
 </script></div>
 
-<script type="module" src="game.js?v=18a77dc5a6"></script>
+<script type="module" src="game.js?v=48f7b45b8c"></script>
 
 </body>
 </html>
