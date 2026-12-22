@@ -50,8 +50,9 @@ Monday 8 to Friday 12 September 1975, $3.5M, 50 minutes. Spec `plans/act3_build_
   the Monday. Parts go by hand in the shed until the three conveyors are laid (`conv1..3`), then on the rollers.
 - **Charter:** $3.5M, 250 valves shipped, 3 conveyors, insurance (Mr. Quill), the storm repaired, a full day with the
   bench never starved, reputation 78%. Thursday's storm shuts the coil bay until Big Tom has mended it.
-- **The full day** counts 7.5 hours at the bench (`FULL9`, `L.ran`) run straight through, overnight too; a wait for parts
-  of more than 8 s sets it back to nothing. By calendar day it hung on luck: one late lorry at ten to four cost a day.
+- **The full day** adds up 7.5 hours at the bench (`FULL9`, `L.ran`), overnight too; a wait for parts of more than 8 s runs
+  it back five times as fast. By calendar day, or set back to nothing, it hung on luck: one late steel lorry cost a day
+  (pacing runs of 53 to 66 minutes with nothing else changed).
 - **Steel:** heavy coils from Level 9 (`coilP()` 8 pipes, `coilT()` 12 tools; before that 4 and 6), lots of 4, 8 and 12,
   a bay of 15, three coils to a trolley (`CART_COILS`). Loaders fill the shed's racks before the lorries while a rack is
   under half (`shedTopUp`); the second mill leaves a short coil for the first (`mill2Waits`, 40 s at most).

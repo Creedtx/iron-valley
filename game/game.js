@@ -253,7 +253,7 @@ const CHARTER9 = [
   { id:'conv', k:'Growth', text:'Lay 3 roller conveyors', need:3, get:s => conveyorsLaid(s), detail:s => s.l9.convOpen ? `${conveyorsLaid(s)} of 3: their pads are in the assembly shed` : 'The rollers come on Tuesday' },
   { id:'insured', k:'Papers', text:'Take out insurance', need:1, get:s => +!!s.l9.everInsured, detail:s => s.l9.quill ? 'Ring Mr. Quill from the Finance page' : 'Mr. Quill calls on Wednesday' },
   { id:'storm', k:'Growth', text:'Repair the storm damage', need:1, get:s => +((s.l9.mended || 0) > 0), detail:s => s.l9.storm === 1 ? 'Send for Big Tom at the coil bay' : s.l9.storm ? 'Big Tom\'s men are mending the coil bay\'s roof' : 'The glass is falling: a storm on Thursday' },
-  { id:'fed', k:'Output', text:'A full day with the bench never starved', need:1, get:s => s.l9.fullDays || 0, detail:s => { const m = Math.floor(s.l9.ran || 0); return s.l9.fullDays ? 'Pipes and tools on both racks all day' : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min of ${FULL9 / 60} h at the bench without a wait`; } },   // build 0.59: a working day at the bench run straight through, overnight too: one short wait at eight in the morning no longer spoils the whole day
+  { id:'fed', k:'Output', text:'Keep the assembly bench fed for a full day', need:1, get:s => s.l9.fullDays || 0, detail:s => { const m = Math.floor(s.l9.ran || 0); return s.l9.fullDays ? 'Pipes and tools on both racks all day' : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min of ${FULL9 / 60} h at the bench${(s.l9.dryT || 0) > 8 ? ': waiting, and running back' : ' · a wait runs it back'}`; } },   // build 0.59: a working day's hours at the bench, counted overnight too; a wait runs them back five times as fast: one late steel lorry costs an hour or two, never the whole day
   { id:'rep', k:'Standing', text:'Reputation 78%', need:78, get:s => Math.round(s.rep), pct:true },
 ];
 const CHARTERS = { 1:CHARTER, 2:CHARTER2, 3:CHARTER3, 4:CHARTER4, 5:CHARTER5, 6:CHARTER6, 7:CHARTER7, 8:CHARTER8, 9:CHARTER9 };
@@ -7663,10 +7663,10 @@ function updateBench(dt){
       checkCharter(); } }
   else if (N) { N.nut.position.y += (N.nutY - N.nut.position.y) * Math.min(1, dt * 6); N.work.visible = !!L.job; }
   if (N && N.lamp) setLamp(N.lamp, ...(!circuitOn('shed') ? LAMP_STOP : benchOn ? LAMP_RUN() : LAMP_IDLE));
-  // a bench that waits for parts more than 8 s is a starved bench: the charter's full day (FULL9 minutes at the bench) starts again
+  // a bench that waits for parts more than 8 s is a starved bench: the charter's full day (FULL9 minutes at the bench) runs back five times as fast as it was won, and never to nothing for one late lorry
   const onPost = !!by && dayMin() > 6 && !lunchTime() && !closingTime(), dry = onPost && !L.job && L.out < BENCH_V && !benchFed();
-  if (dry) { L.dryT = Math.min(9, (L.dryT || 0) + dt); if (L.dryT > 8) { L.ran = 0; if (!L.starved) { L.starved = true; if (!L.fullDays) toast(`The bench has stood waiting for ${L.bp < VALVE_P ? 'pipes' : 'tools'}: the charter's full day starts again from here. Keep both shed racks filled.`, 'bad'); } } } else L.dryT = Math.max(0, (L.dryT || 0) - dt * 2);
-  if (onPost && !dry && !L.fullDays && (L.ran = (L.ran || 0) + dt) >= FULL9) { L.fullDays = 1; toast('A full day\'s work and the bench never once stood waiting for parts. Doris says so herself.', 'gold'); checkCharter(); }
+  if (dry) { L.dryT = Math.min(9, (L.dryT || 0) + dt); if (L.dryT > 8) { L.ran = Math.max(0, (L.ran || 0) - dt * 5); if (!L.starved) { L.starved = true; if (!L.fullDays) toast(`The bench stands waiting for ${L.bp < VALVE_P ? 'pipes' : 'tools'}: every minute it waits takes five off the charter's full day. Keep both shed racks filled.`, 'bad'); } } } else L.dryT = Math.max(0, (L.dryT || 0) - dt * 2);
+  if (onPost && !dry && !L.fullDays && (L.ran = (L.ran || 0) + dt) >= FULL9) { L.fullDays = 1; toast('A full day\'s work at the bench, and the parts always there. Doris says so herself.', 'gold'); checkCharter(); }
   const why = benchOn ? null : benchReason(); benchStall = why && why.stall ? benchStall + dt : 0;
   if (benchStall > 6) { benchStall = 0; if (rescueOp(benchOp(), P.bop)) S.benchRescues = (S.benchRescues || 0) + 1; }
 }

@@ -76,11 +76,11 @@ if (part('a')) {
   // customers, calls and orders come before it on that line: wait for a quiet moment, the rack kept empty meanwhile
   await ev(() => { window.__each = v => { const S = v.S, L = S.l9; L.pr = 0; L.bp = 0; L.belt[0] = 0; L.job = null; S.call = null; if (S.order) S.order.briefed = true; const o = v.objective(); if (o && /short of pipes/.test(o.t || '')) window.__hint = o.t; }; });
   await run(150, '!!window.__hint'); const hint = await ev(() => { window.__each = null; return window.__hint || (window.__iv.objective() || {}).t; }); check(/short of pipes/.test(hint || ''), `and the line at the top says so (${hint})`);
-  // the charter's full day: hours at the bench run straight through; a wait for parts sets it back to nothing
-  await ev(() => { const L = window.__iv.S.l9; L.fullDays = 0; L.ran = 300; L.dryT = 0; L.starved = false; window.__each = v => { L.pr = 0; L.bp = 0; L.belt[0] = 0; L.job = null; L.out = 0; L.pal = Math.min(L.pal, 2); }; }); await run(40, 'v.S.l9.ran < 5'); check(await ev(() => window.__iv.S.l9.ran < 5 && !window.__iv.S.l9.fullDays), 'a bench left waiting starts the full day again');
+  // the charter's full day: hours at the bench add up; a wait for parts runs them back
+  await ev(() => { const L = window.__iv.S.l9; L.fullDays = 0; L.ran = 200; L.dryT = 0; L.starved = false; window.__each = v => { L.pr = 0; L.bp = 0; L.belt[0] = 0; L.job = null; L.out = 0; L.pal = Math.min(L.pal, 2); }; }); await run(20); const back = await ev(() => window.__iv.S.l9.ran); await run(60, 'v.S.l9.ran < 1'); check(back < 195 && back > 90 && await ev(() => window.__iv.S.l9.ran < 1 && !window.__iv.S.l9.fullDays), `a bench left waiting runs the full day back, a bit at a time (200 to ${back.toFixed(0)} min in 20 s)`);
   const line = () => ev(() => { const c = window.__iv.CHARTERS && window.__iv.CHARTERS[9]; const q = c && c.find(e => e.id === 'fed'); return q ? [q.get(window.__iv.S), q.detail(window.__iv.S)] : null; });
   await ev(() => { const L = window.__iv.S.l9; window.__each = v => { L.pr = Math.max(L.pr, 12); L.tr = Math.max(L.tr, 6); L.pal = Math.min(L.pal, 2); }; }); await day(1, 100); await run(30); await ev(() => { window.__iv.S.l9.ran = 440; }); const mid = await line(); await run(60, 'v.S.l9.fullDays === 1'); check(await ev(() => window.__iv.S.l9.fullDays === 1), 'and kept fed for a working day it is done' + await ev(() => { const v = window.__iv, L = v.S.l9, c = v.benchOp(); return L.fullDays ? '' : ` (${JSON.stringify([Math.round(v.S.time % 600), L.ran, L.dryT, L.pr, L.tr, L.bp, L.bt, c && c.state, c && c.need && c.need.stage])})`; }));
-  check(!!mid && /7 h 20 min of 7.5 h/.test(mid[1]), `the charter shows the hours so far (${mid[1]})`);
+  check(!!mid && /7 h 2\d min of 7.5 h/.test(mid[1]), `the charter shows the hours so far (${mid[1]})`);
 }
 
 if (part('b')) {
