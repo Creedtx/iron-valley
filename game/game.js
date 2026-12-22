@@ -4043,12 +4043,13 @@ function updateLoader(c, dt){
 // specialists: their own trade's faults first, then servicing, then the bench
 function serviceTarget(c){
   if (c.forcedService) { c.forcedService = false;
-    if (c.st.role === 'mechanic') { const opts = [{ spot:P.sawFix, face:P.saw, what:'saw' }, { spot:P.genFix, face:P.gen, what:'engine' }, ...(pressReady() ? [{ spot:P.tfix, face:P.tpress, what:'tool' }] : []), ...(millReady() ? [{ spot:P.pfix, face:P.pmill, what:'pipe' }] : []), { spot:P.boardSpot, face:[P.board[0], -1], what:'wiring' }];
+    if (c.st.role === 'mechanic') { const opts = [{ spot:P.sawFix, face:P.saw, what:'saw' }, { spot:P.genFix, face:P.gen, what:'engine' }, ...(pressReady() ? [{ spot:P.tfix, face:P.tpress, what:'tool' }] : []), ...(millReady() ? [{ spot:P.pfix, face:P.pmill, what:'pipe' }] : []), ...(M.l9Built ? [{ spot:P.benchFix, face:P.abench, what:'bench' }] : []), { spot:P.boardSpot, face:[P.board[0], -1], what:'wiring' }];
       return opts.sort((a, b) => S.cond[a.what] - S.cond[b.what])[0]; }
     return { spot:P.boardSpot, face:[P.board[0], -1], what:'wiring' }; }
   if (c.st.role === 'mechanic') {   // the most worn first (a machine only between runs); the wiring counts too, it has no electrician
     const old = S.level < 6, due = [old && S.cond.saw < 75 && !sawOn && { spot:P.sawFix, face:P.saw, what:'saw' }, S.cond.engine < 75 && { spot:P.genFix, face:P.gen, what:'engine' },
       old && millReady() && S.cond.pipe < 75 && !pipeOn && { spot:P.pfix, face:P.pmill, what:'pipe' }, old && pressReady() && S.cond.tool < 75 && !toolOn && { spot:P.tfix, face:P.tpress, what:'tool' },
+      M.l9Built && S.cond.bench < (benchOn ? 45 : 70) && { spot:P.benchFix, face:P.abench, what:'bench' },   // build 0.60: the bench has no page in the service book, and nobody ever looked after it: from its ninetieth valve it ran at 0%, a seventh slower, for good
       S.cond.wiring < 75 && { spot:P.boardSpot, face:[P.board[0], -1], what:'wiring' }].filter(Boolean);
     return due.sort((a, b) => S.cond[a.what] - S.cond[b.what])[0] || null; }
   else if (S.cond.wiring < 75) return { spot:P.boardSpot, face:[P.board[0], -1], what:'wiring' };
