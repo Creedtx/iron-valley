@@ -65,6 +65,7 @@ Monday 6 to Monday 13 March 1978, $110M, 60 minutes. Spec `plans/act4_build_spec
   bicycle stood in plant 1's yard until plant 2 was first seen (the solid audit; part a).
 - **The layout lint has one known note:** plant 2's shuttle racks stand in Level 11's "way round the lab" zone, as on the
   approved map; there is still a way round.
+- **The ring road and the low-loader:** nobody rings for the county's low-loader while a machine has the ring road, and while it is on its way in (`llDue()`) the hall keeps its next machine. Before this it could stand across the lane at plant 2's gate for up to 50 s. `tools/level13.mjs` part i keeps the 45 s limit and prints the day's longest wait and who held the road.
 @@CHECKED@@
 
 ## Build 0.62: Level 12, the Export Depot (test: `IV_SAVE11=<Level 11 save> node tools/level12.mjs <url> [outDir] [parts a-h]`; pacing `SIMSAVE=<Level 11 save> tools/sim.mjs <url> <outDir> 12 12`)
