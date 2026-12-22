@@ -278,7 +278,8 @@
     {"id": "Aircraft works", "lv": 16, "box": [122, -16.6, 157, 6], "doors": [["W", -5.0, 0.0], ["S", 127.6, 137.6], ["S", 142.6, 152.6], ["E", -13.4, -11.8]]},
     {"id": "Avionics bay", "lv": 16, "box": [158.6, -16.6, 167.4, -8.6], "doors": [["W", -13.4, -11.8]]},
     {"id": "Hangar", "lv": 16, "box": [171, -14, 199, 6], "doors": [["S", 175.6, 194.4]]},
-    {"id": "Jet test cell", "lv": 16, "box": [214.4, -17, 223.4, -9.6], "wall": 0.35, "doors": [["W", -14.8, -11.8]]}],
+    {"id": "Jet test cell", "lv": 16, "box": [214.4, -17, 223.4, -9.6], "wall": 0.35, "doors": [["W", -14.8, -11.8]]},
+    {"id": "Hangar crew room", "lv": 16, "box": [204, -17, 210.4, -10.2], "doors": [["S", 206.4, 207.8]]}],
   "solids": [
     {"id": "airfield guard hut", "lv": 16, "box": [97.4, 8.8, 100.2, 11.6], "k": "hut"},
     {"id": "airfield WC west", "lv": 16, "box": [115.0, 4.6, 117.2, 8.6], "k": "wc"},
@@ -294,6 +295,7 @@
     {"id": "sheets and engines at the jigs", "lv": 16, "box": [124.0, -15.8, 134.0, -14.4], "k": "rack", "in": "Aircraft works"},
     {"id": "rotors and avionics at the jigs", "lv": 16, "box": [142.0, -15.8, 152.0, -14.4], "k": "rack", "in": "Aircraft works"},
     {"id": "avionics bench", "lv": 16, "box": [160.4, -15.8, 165.4, -14.8], "k": "mach", "in": "Avionics bay"},
+    {"id": "crew room table", "lv": 16, "box": [205.0, -15.0, 209.4, -13.2], "k": "mess", "in": "Hangar crew room"},
     {"id": "control tower", "lv": 16, "box": [204.0, 0.4, 209.0, 5.4], "k": "hut"},
     {"id": "fire tender shed", "lv": 16, "box": [204.0, -8.0, 210.4, -2.4], "k": "hut"},
     {"id": "airfield supply", "lv": 16, "box": [214.4, -6.4, 220.4, -1.6], "k": "power"},
@@ -346,7 +348,7 @@
     {"id": "airfield west WC and tap", "lv": 16, "at": [116.1, 9.2]},
     {"id": "airfield works WC and tap", "lv": 16, "at": [161.4, -5.4]},
     {"id": "airfield east WC and tap", "lv": 16, "at": [201.3, -9.2]}],
-  "mess": [{"id": "airfield mess", "lv": 16, "at": [109.4, 10.6], "seats": 24}],
+  "mess": [{"id": "airfield mess", "lv": 16, "at": [109.4, 10.6], "seats": 24}, {"id": "hangar crew room", "lv": 16, "at": [207.1, -11.0], "seats": 8}],
   "crew": {"16": 24},
   "zones": []},
 

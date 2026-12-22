@@ -11,3 +11,4 @@ dist/*.zip
 # large preview images and old snapshots
 renders/
 game_live_0.15/
+tools/__pycache__/

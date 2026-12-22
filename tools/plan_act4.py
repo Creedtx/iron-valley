@@ -1,5 +1,6 @@
 # Act IV (Levels 13-16): checks plans/act4_layout.json, site by site and level by level.
 #   python3 tools/plan_act4.py <baseDir> [site] [level]     (baseDir: from tools/plan_act4_base.mjs)
+#   python3 tools/plan_act4.py <baseDir> --prove            (breaks the plan on purpose; every fault must be caught)
 #  1 nothing stands in anything else, in the river, or on a vehicle's way (the ground a vehicle sweeps, trailers cutting corners)
 #  2 every bend is wide enough for the vehicle that takes it, and every door for what goes through it
 #  3 every work spot can be walked to by a man (0.54 m), with a trolley (0.9 m) where one is used, with every parked vehicle in place
@@ -190,9 +191,36 @@ def fuzz(site, z, lv, n=2500):   # 8: free placement in one zone
         if works(pl): res['legal'] += 1; [places.setdefault(it['id'], set()).add((round(b[0], 1), round(b[1], 1), t)) for it, b, t in pl]
         else: res['fail'] += 1
     res['places'] = {k: len(v) for k, v in places.items()}; return res
-def job(a): return a, (check(*a[1:]) if a[0] == 'check' else fuzz(*a[1:]))
+# --prove: the plan is broken on purpose, one fault at a time, and the checker has to name each one
+Q = lambda s, k, n: next(q for q in SITES[s][k] if (q.get('id') or q.get('n')) == n)
+def _mess(): Q('plant2', 'mess', 'plant 2 mess').update(seats=10, more={})
+FAULTS = [
+    ('the pipes rack pushed into the beams rack', 'plant2', 13, lambda: Q('plant2', 'solids', 'rack: pipes').update(box=[-36.4, 78.25, -32.0, 80.4]), 'stands in'),
+    ('the guard hut put in the river', 'plant2', 13, lambda: Q('plant2', 'solids', 'guard hut').update(box=[-30, 48, -27, 50.6]), 'stands in the river'),
+    ('the chimney moved a metre and a half', 'plant2', 13, lambda: Q('plant2', 'solids', 'kiln chimney, the landmark').update(box=[-56.2, 82.0, -54.2, 84.0]), 'shuttle through the reception yard: only'),
+    ("the shuttle's bends cut too sharp", 'plant2', 13, lambda: Q('plant2', 'lanes', 'shuttle through the reception yard').update(r=2.0), 'a bend of'),
+    ('a narrow door on the press', 'plant2', 13, lambda: Q('plant2', 'halls', 'Heavy press')['doors'].__setitem__(0, ['N', -32.0, -29.8]), 'to spare each side in the Heavy press door'),
+    ('the drawing office bricked up', 'plant2', 13, lambda: Q('plant2', 'halls', 'Drawing office').update(doors=[]), "nobody can walk to Sam Whitaker's desk"),
+    ('a work spot against a rack', 'plant2', 13, lambda: Q('plant2', 'spots', 'valves rack').update(at=[-41.2, 79.1]), 'm from rack: valves'),
+    ('a man told to stand in aisle B', 'plant2', 13, lambda: Q('plant2', 'spots', 'engine test window').update(at=[-50.0, 107.4]), 'stands on the way of'),
+    ('every WC taken out but the guard\'s', 'plant2', 13, lambda: SITES['plant2'].update(wc=SITES['plant2']['wc'][:1]), 'cannot get to a WC'),
+    ('ten mess seats', 'plant2', 13, _mess, '10 seats for a day crew of'),
+    ('one side of the secure fence left off', 'plant2', 13, lambda: Q('plant2', 'fences', 'secure fence').update(sides='NES'), 'lets people through'),
+    ('a gap in the closed kiln ground', 'plant2', 13, lambda: Q('plant2', 'fences', 'kiln ground, not open yet').update(sides='NES'), 'people can get into'),
+    ('one side of the track rail left off', 'plant2', 13, lambda: Q('plant2', 'fences', 'track rail').update(sides='NWS'), 'people can still get on the track'),
+    ('a machine too near another', 'zone', 'F', lambda: Q('plant2', 'solids', 'beams at the track shop').update(box=[-39.3, 115.2, -35.5, 116.0]), 'work side blocked|narrow gap'),
+    ('the windsock put on the taxiway', 'airfield', 16, lambda: Q('airfield', 'solids', 'windsock').update(box=[196, 26, 197, 27]), 'm from windsock'),
+    ('a hut on the proving course', 'ironhill', 15, lambda: Q('ironhill', 'solids', 'test hut').update(box=[-30, -48, -26, -45]), 'm from the'),
+    ("the beam truck's gate left shut", 'west', 13, lambda: SITES['west']['fences'][0].update(gates=[]), 'only')]
+def prove(i, base):
+    import copy; keep = copy.deepcopy(SITES); name, site, lv, f, want = FAULTS[i]; f(); got = [fuzz('plant2', lv, 16, 1)['drawn']] if site == 'zone' else check(site, lv, base)[1]; SITES.clear(); SITES.update(keep); return name, next((t for t in got if any(w in t for w in want.split('|'))), None), got[:2]
+def job(a): return a, (check(*a[1:]) if a[0] == 'check' else prove(*a[1:]) if a[0] == 'prove' else fuzz(*a[1:]))
 if __name__ == '__main__':
-    base = json.load(open(os.path.join(sys.argv[1], 'base.json'))); only, olv = (sys.argv[2:] + ['', ''])[:2]; jobs = []; probs = []
+    base = json.load(open(os.path.join(sys.argv[1], 'base.json'))); only, olv = ([a for a in sys.argv[2:] if a != '--prove'] + ['', ''])[:2]; jobs = []; probs = []
+    if '--prove' in sys.argv:
+        with ProcessPoolExecutor(4) as ex: R = [r for _, r in ex.map(job, [('prove', i, base) for i in range(len(FAULTS))])]
+        for n, hit, got in R: print(('caught   ' if hit else 'MISSED   ') + n + ': ' + (hit or f'it said {got}'))
+        print(f"\n{sum(1 for r in R if r[1])} of {len(R)} faults caught"); sys.exit(0 if all(r[1] for r in R) else 1)
     for lv in (13, 14, 15, 16):
         for k, S in SITES.items():
             if S['lv'] <= lv and (not only or only == k) and (not olv or int(olv) == lv) and k != 'square' and not (k == 'west' and lv > 13): jobs.append(('check', k, lv, base))
