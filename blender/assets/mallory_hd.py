@@ -163,7 +163,7 @@ def build(mats):
                     ("ma_tipL", (-0.54, 1.09, -3.8)), ("ma_tipR", (-0.54, 1.09, 3.8)), ("ma_step", (0.9, 0, -1.2)), ("ma_plateL", (0.16, 1.22, -0.725)), ("ma_plateR", (0.16, 1.22, 0.725))):
         anchor(nme, w.B(*at), r)
     meta = {"kind": "vehicle", "budget_kib": 395,
-            "hd": {"size": 2048, "final": 1024, "livery": ("#010203",), "ao_dist": 0.35, "normal_radius": 0.01, "grain": 0.1,
+            "hd": {"size": 2048, "final": 1024, "livery": ("#b3261e", "#8c1d18"), "ao_dist": 0.35, "normal_radius": 0.01, "grain": 0.1,
                    "encode": {"pos-bits": 14, "uv-bits": 12, "px-mask": 512, "q-mask": 68, "px-normal": 512, "q-normal": 68}},
             "before_export": flags}
     meta["renders"] = shots("mallory_hd", mats, meta, [("", ("ma_frame", "ma_doors")), ("_frame", ("ma_body", "ma_wings", "ma_tail", "ma_canopy_m", "ma_gear", "ma_doors"))], WHITE)

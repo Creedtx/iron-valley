@@ -175,7 +175,7 @@ def build(mats):
                     ("fo_tipL", (-1.78, 1.225, -3.0)), ("fo_tipR", (-1.78, 1.225, 3.0)), ("fo_step", (0.9, 0, -1.3)), ("fo_plateL", (0.2, 1.27, -0.89)), ("fo_plateR", (0.2, 1.27, 0.89))):
         anchor(nme, w.B(*at), r)
     meta = {"kind": "vehicle", "budget_kib": 395,
-            "hd": {"size": 2048, "final": 1024, "livery": ("#010203",), "ao_dist": 0.35, "normal_radius": 0.01, "grain": 0.1,
+            "hd": {"size": 2048, "final": 1024, "livery": ("#23395b", "#1a2b46", "#2f4a73"), "ao_dist": 0.35, "normal_radius": 0.01, "grain": 0.1,
                    "encode": {"pos-bits": 14, "uv-bits": 12, "px-mask": 512, "q-mask": 68, "px-normal": 512, "q-normal": 68}},
             "before_export": flags}
     meta["renders"] = shots("founder_hd", mats, meta, [("", ("fo_frame", "fo_doors")), ("_frame", ("fo_body", "fo_wings", "fo_tail", "fo_canopy_m", "fo_gear", "fo_doors"))], NAVY)

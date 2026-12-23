@@ -23,7 +23,7 @@ sys.path.insert(0, HERE)
 from ivlib import bake, export, render, scene  # noqa: E402
 from ivlib import hd as hdlib  # noqa: E402
 
-ORDER = ["saw_bench", "saw_bench_hd", "pipe_machine", "pipe_machine_hd", "tool_press", "tool_press_hd", "generator", "generator_hd", "generator_mk2_hd", "workshop_hd", "warehouse_hd", "canopy_hd", "wc_hd", "office_hd", "melt_shop_hd", "assembly_hd", "cabin9_hd", "truck", "props", "env", "site", "yard", "facilities", "level2", "level3", "level4", "level5", "level9", "night_hd", "lab_hd", "depot_hd", "crane_hd", "loco_hd", "bridge_hd", "p2north_hd", "p2halls_hd", "p2mach_hd", "abel_hd", "dunmore_hd", "worker", "owner", "worker_hd", "owner_hd", "tarn_hd", "p14halls_hd", "p14mach_hd", "bigtom_hd", "ironhill_hd", "p15halls_hd", "p15mach_hd", "p15power_hd", "p15hill_hd"]
+ORDER = ["saw_bench", "saw_bench_hd", "pipe_machine", "pipe_machine_hd", "tool_press", "tool_press_hd", "generator", "generator_hd", "generator_mk2_hd", "workshop_hd", "warehouse_hd", "canopy_hd", "wc_hd", "office_hd", "melt_shop_hd", "assembly_hd", "cabin9_hd", "truck", "props", "env", "site", "yard", "facilities", "level2", "level3", "level4", "level5", "level9", "night_hd", "lab_hd", "depot_hd", "crane_hd", "loco_hd", "bridge_hd", "p2north_hd", "p2halls_hd", "p2mach_hd", "abel_hd", "dunmore_hd", "worker", "owner", "worker_hd", "owner_hd", "tarn_hd", "p14halls_hd", "p14mach_hd", "bigtom_hd", "ironhill_hd", "p15halls_hd", "p15mach_hd", "p15power_hd", "p15hill_hd", "mallory_hd", "ashcombe_hd", "founder_hd", "p16halls_hd", "p16hangar_hd", "p16mach_hd", "p16hq_hd", "p16town_hd"]
 FILE_LIMIT_KIB = 400  # strategy doc: any single file under 400 KiB
 
 

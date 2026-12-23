@@ -46,8 +46,8 @@ export function swap(E, C, level, rnd = Math.random){ const s = E.s; if (!s || !
 
 /* ================================================================= factory excellence: five measures of a working week */
 // up: more is better. g: bronze, silver, gold
-export const MEDALS = { out:{ name:'Output', up:1, g:[900, 1300, 1700], say:v => `${Math.round(v)} goods and machines' worth`, tip:'Goods and machines made in the week, in crates\' worth of work' }, qual:{ name:'Quality', up:1, g:[85, 92, 97], say:v => `${v.toFixed(0)}% right first time`, tip:'Parts that pass the lab the first time' },
-  power:{ name:'Power', up:0, g:[3, 1.8, 1], say:v => `${v.toFixed(1)}% of sales`, tip:'What power and diesel cost, out of every hundred dollars sold' }, up:{ name:'Uptime', up:1, g:[80, 90, 96], say:v => `${v.toFixed(0)}% of the day`, tip:'Working time without a single machine stopped by a fault' }, time:{ name:'On time', up:1, g:[85, 94, 100], say:v => `${v.toFixed(0)}% of lorries`, tip:'Lorries that left before their hour' } };
+export const MEDALS = { out:{ name:'Output', up:1, g:[900, 1300, 1700], say:v => `${Math.round(v)} goods a day`, tip:'Goods and machines made in a day and its night, on the week\'s average' }, qual:{ name:'Quality', up:1, g:[85, 92, 97], say:v => `${v.toFixed(0)}% right first time`, tip:'Parts that pass the lab the first time' },
+  power:{ name:'Power', up:0, g:[3, 1.8, 1], say:v => `${v.toFixed(0)} kWh a hundred goods`, tip:'The power it takes to make a hundred goods' }, up:{ name:'Uptime', up:1, g:[80, 90, 96], say:v => `${v.toFixed(0)}% of the day`, tip:'Working time without a single machine stopped by a fault' }, time:{ name:'On time', up:1, g:[85, 94, 100], say:v => `${v.toFixed(0)}% of lorries`, tip:'Lorries that left before their hour' } };
 export const TIER = ['', 'Bronze', 'Silver', 'Gold'], TIER_COL = ['#5b5f63', '#b0733c', '#b9c0c6', '#e0b13e'];
 export const tierOf = (k, v) => { const M = MEDALS[k]; if (v === null || v === undefined || !isFinite(v)) return 0; return M.g.filter(g => M.up ? v >= g : v <= g).length; };
 // a week closed: every measure's medal, and the best it has ever been

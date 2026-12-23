@@ -162,7 +162,7 @@ def build(mats):
                     ("as_winch", (0.47, 1.44, 0.9)), ("as_step", (0.5, 0, -1.35)), ("as_tow", (1.85, 0.12, 0)), ("as_disc", (0, 2.5, 0)), ("as_plateL", (0.1, 1.0, -0.79)), ("as_plateR", (0.1, 1.0, 0.79))):
         anchor(nme, w.B(*at), r)
     meta = {"kind": "vehicle", "budget_kib": 395,
-            "hd": {"size": 2048, "final": 1024, "livery": ("#010203",), "ao_dist": 0.35, "normal_radius": 0.01, "grain": 0.1,
+            "hd": {"size": 2048, "final": 1024, "livery": ("#1f5f63", "#174a4d"), "ao_dist": 0.35, "normal_radius": 0.01, "grain": 0.1,
                    "encode": {"pos-bits": 14, "uv-bits": 12, "px-mask": 512, "q-mask": 68, "px-normal": 512, "q-normal": 68}},
             "before_export": flags}
     meta["renders"] = shots("ashcombe_hd", mats, meta, [("", ("as_frame",)), ("_frame", ("as_body", "as_tail", "as_glass", "as_door", "as_blades", "as_hub", "as_trotor_m", "as_skids"))], TEAL)
