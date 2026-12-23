@@ -10343,7 +10343,8 @@ function loginCalendar(){
   if (S.level < 3 || !S.tutDone) return; const L = S.login ||= { day:0, last:'' }, today = new Date().toDateString(); if (L.last === today) return;
   L.day = L.day % 7 + 1; L.last = today; const pay = Math.round((GOAL_OF[S.level] || 24000) * LOGIN_K[L.day] / 10) * 10; S.cash += pay; S.earned += pay; if (L.day === 7) repChange(2);
   L.pay = pay; story({ kind:'login' }); save(); }
-function loginHtml(){ const L = S.login; let cells = ''; for (let i = 1; i <= 7; i++) cells += `<div class="lgc ${i < L.day ? 'got' : i === L.day ? 'now' : ''}"><b>${i}</b><span>${fmt(Math.round((GOAL_OF[S.level] || 24000) * LOGIN_K[i] / 10) * 10)}${i === 7 ? ' +2%' : ''}</span></div>`;
+const brief = n => n >= 1e6 ? `$${+(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `$${Math.round(n / 1e3)}k` : fmt(n);   // seven sums side by side on a phone
+function loginHtml(){ const L = S.login; let cells = ''; for (let i = 1; i <= 7; i++) cells += `<div class="lgc ${i < L.day ? 'got' : i === L.day ? 'now' : ''}"><b>${i}</b><span>${brief(Math.round((GOAL_OF[S.level] || 24000) * LOGIN_K[i] / 10) * 10)}${i === 7 ? ' +2%' : ''}</span></div>`;
   return `<div class="note" style="letter-spacing:.2em;text-transform:uppercase">The works calendar · day ${L.day} of 7</div><div class="lgrid">${cells}</div>
     <p style="text-align:center">${fmt(L.pay)} in the cash box for coming in today${L.day === 7 ? ', and the valley notices: reputation +2' : ''}. A missed day only pauses the calendar.</p>
     <button class="btn primary" data-next type="button" style="width:100%;margin-top:6px;min-height:44px">Open the gates</button>`; }

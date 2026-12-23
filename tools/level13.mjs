@@ -6,12 +6,12 @@
 //   pay · g the river · h reloads in the middle of everything · i a whole day: needs, dinner, home, nobody stuck · j the office,
 //   the upgrades, the accounts, Krane · k the whole chain from empty shelves on both sides, with no help · l a night: its spare
 //   goods on plant 2's shelves, and steel shared by need · m the second Monday's five lorries, two drivers by turns ·
-//   n nothing on wheels drives through anything solid · o the ring road shared, first in with the farthest to walk. Parts do not
-//   depend on each other.
+//   n nothing on wheels drives through anything solid · o the ring road shared, first in with the farthest to walk · p the test
+//   cell's door shuts on nobody who has work inside, and on no trolley. Parts do not depend on each other.
 //   IV_SAVE12=<file> starts from a saved finished Level 12 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
 import { watchDrive, driven, watchTouch, touched } from './drive_through.mjs';
-const [url, out, PARTS = 'abcdefghijklmno'] = process.argv.slice(2), part = k => PARTS.includes(k);
+const [url, out, PARTS = 'abcdefghijklmnop'] = process.argv.slice(2), part = k => PARTS.includes(k);
 const T = await openWorks(url, out, process.env.IV_SAVE12, { fast:true }), { ev, check, run, dump, load, reload, startAt, day, card, press, office, shot, cardLike } = T;
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 6e7); S.faults.length = 0; for (const k in S.cond) S.cond[k] = 100; S.blade = null; }); await startAt(13); const base = await dump();
 const at = (x, z) => ev(([x, z]) => { const o = window.__iv.owner; o.o.position.set(x, 0, z); o.stepTo = null; o.autoPath = null; }, [x, z]), l = f => ev(f => new Function('l', 'v', 'X', 'return ' + f)(window.__iv.S.l13, window.__iv, window.__iv.L13), f);
@@ -147,5 +147,14 @@ if (part('j')) {
   await set('v.S.cash = 3e7; l.lim = 100000; l.ask = null;'); check(await l('X.spend(200000, "a test") === false && l.ask.n === 200000'), 'over his limit Sam asks'); check(await office('sites', '[data-s13="ask"][data-v="0"]') && await l('l.ask === null'), 'and takes no for an answer');
   for (const id of ['eline', 'shuttle', 'store13', 'track13']) check(await ev(id => { const v = window.__iv; v.S.cash = 5e7; const u = v.UPGRADES.find(q => q.id === id); return u && v.upgVisible(u) && (v.buyUpgrade(id), v.S.up[id] === 1); }, id), `upgrade: ${id}`); check(await l('X.EK() === 1.2 && X.CAP() === 16 && X.RK().g === 60'), 'and they do what they say');
   check(await l('X.wages() > 4000 && X.wages() < 12000'), 'plant 2\'s wages: ' + await l('X.wages()')); await ev(() => { window.__iv.applyRestore('sandstore', false); }); check(await l('!!v.S.restored.sandstore'), 'the sandbag store can be bought');
+}
+if (part('p')) {   // the test runs only while Ivor is at the window, and the cell is shut for it: shut out on his way in, he once left the stand dead for a whole day (0.66)
+  const cell = `const inC = q => q && q[0] > -64.6 && q[0] < -57.4 && q[1] > 95.2 && q[1] < 104.3, ivo = X.crew.get('ivo');`, inn = f => ev(([c, f]) => { const v = window.__iv; return new Function('l', 'v', 'X', c + 'return ' + f)(v.S.l13, v, v.L13); }, [cell, f]);
+  await plant(3, 60, 'l.cond.ts = 45; l.ts.e = 0; l.ln.out = 0; l.ln.t = -1; l.ln.v = l.ln.g = 0; l.rk.v = 0;'); await run(3); await cards(); await ev(() => { const p = window.__iv.L13.crew.get('ivo'); p.drop(); p.put(-55.6, 96.6, 0); }); await run(.6); check(await inn("ivo.act.k === 'go' && inC([ivo.act.x, ivo.act.z]) && !inC([ivo.x, ivo.z])"), 'Ivor sets off into the test cell to service the stand'); const n0 = await l('l.tested'); await set('l.ts.e = 1; l.ts.t = 0;');   // at that moment somebody brings an engine
+  await until(90, 'l.cond.ts > 90'); check(await l('l.cond.ts > 90'), 'the door waits for him: the stand is serviced'); await until(90, `l.tested > ${n0}`); check(await l(`l.tested > ${n0}`), 'and then the engine is tested');
+  await plant(3, 60, 'l.cond.ts = 45; l.ts.e = 1; l.ts.t = 6; l.ts.chk = 1; l.ln.out = 0; l.ln.t = -1; l.ln.v = l.ln.g = 0; l.rk.v = 0;'); await run(3); await cards(); check(await l('X.tcShut === true'), 'an engine is on the stand and the door is shut'); await ev(() => { const X = window.__iv.L13, p = X.crew.get('ivo'); window.__iv.S.l13.ts.t = 6; p.drop(); p.put(-46, 98, 0); });   // back from a break
+  const n1 = await l('l.tested'); await until(120, `l.tested > ${n1}`); check(await l(`l.tested > ${n1}`), 'a test that has begun is finished before the stand is serviced'); await until(90, 'l.cond.ts > 90'); check(await l('l.cond.ts > 90'), 'then he sees to it');
+  await plant(3, 60, 'l.cond.ts = 90; l.ts.e = 0; l.ln.out = 1; l.ln.t = -1; l.ln.v = l.ln.g = 0; l.rk.v = 0;'); await ev(() => { const X = window.__iv.L13; window.__left = null; X.ext.step.push(() => { for (const p of X.crew.values()) if (p.load && p.load.raw) { window.__who = p; p.st.n[0] = 9; } }); }); await until(120, 'l.ts.e === 1'); await until(60, '(() => { const p = window.__who; if (p && p.cartAt && !window.__left) window.__left = [...p.cartAt]; return window.__left; })()');
+  const left = await ev(() => window.__left); check(left && !(left[0] > -64.6 && left[0] < -57.4 && left[1] > 95.2 && left[1] < 104.3), 'who brought the engine and is thirsty leaves the trolley outside the cell: ' + JSON.stringify(left && left.map(n => +n.toFixed(1))));
 }
 await T.done();

@@ -8,7 +8,7 @@ export const PATHS = {
     { t:'Assembly speed', d:'Assembly benches and both halls 15% quicker' },
     { t:'Quick changeover', d:'Orders switch with no warm-up' }] },
   rel:{ name:'Reliability', icon:'wrench', who:'ken', line:'A machine that runs is worth two that might.', pr:[
-    { t:'Longer service intervals', d:'Machines wear half as fast again to a service: 50% longer between them' },
+    { t:'Longer service intervals', d:'Every machine runs 50% longer between services' },
     { t:'Faster repairs', d:'Repairs 25% quicker' },
     { t:'Fewer faults', d:'30% fewer breakdowns' },
     { t:'Self-reporting machines', d:'A fault shows its lamp 30 seconds before it stops the machine' }] },
