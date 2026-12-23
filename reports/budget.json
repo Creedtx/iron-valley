@@ -2147,7 +2147,61 @@
         "renders/bigtom_hd_road.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 396620,
+      "kib": 387.3,
+      "triangles": 15268,
+      "vertices": 25590,
+      "draw_calls": 7,
+      "materials": 1,
+      "nodes": [
+        "ir_engine",
+        "ir_hull",
+        "ir_plateF",
+        "ir_plateR",
+        "ir_seat",
+        "ir_side",
+        "ir_skirt",
+        "ir_smoke",
+        "ir_track",
+        "ir_lift",
+        "ir_turret_m",
+        "ir_turret",
+        "ir_wheels",
+        "tk_roll_m",
+        "tk_roll",
+        "ironhill_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1096.8,
+      "validator": {
+        "errors": 0,
+        "warnings": 7
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 102.7
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 49.9
+        }
+      ],
+      "name": "ironhill_hd",
+      "kind": "vehicle",
+      "budget_kib": 395,
+      "seconds": 282.3,
+      "renders": [
+        "renders/ironhill_hd.png",
+        "renders/ironhill_hd_hull.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 7524.8
+  "total_kib": 7912.1
 }
