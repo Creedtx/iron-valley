@@ -58,6 +58,13 @@ Monday 8 to Monday 15 January 1979, $260M, 60 minutes. Same spec and maps as Lev
 - **Who goes first on the ring road:** the solo Tarn at the gate (`atGate`), then a new Tarn out of the hall (`first`), then the next run.
 - **The hall never waits for its driver:** Mickey or Walter, whoever is nearer, is called as early as the walk takes (`early`).
 - **Every jam the pacing runs found is a test** in parts k and m.
+- **The last half metre of a walk is walked straight** (`sitekit.js`, `walk`): somebody standing on or beside a work spot used to hold
+  the walker off it, who then circled it for good on a slow phone (about one approach in ten). Levels 1 to 12 already had this rule.
+  Part k makes 2,400 approaches to an occupied spot.
+- **Level 13, the last Monday:** a lap and the bicycle home take Mickey 93 s, the hall needs 57 s for a lorry, so every finished lorry
+  stood there for half a minute, and longer over dinner; Level 13 ran at 69 to 74 minutes against a limit of 72. Now Walter takes a lorry
+  round whenever Mickey is on the far side or eating (`lapDriver`), the two never eat at the same time, and a call passes on when the
+  one called goes on a break. `level13.mjs` part m; the limit was not touched.
 
 ## Build 0.64: Level 13, the second plant (test: `IV_SAVE12=<Level 12 save> node tools/level13.mjs <url> [outDir] [parts a-l]`; pacing `SIMSAVE=<Level 12 save> tools/sim.mjs <url> <outDir> 13 13`)
 Monday 6 to Monday 13 March 1978, $110M, 60 minutes. Spec `plans/act4_build_spec.md`, maps approved 22 Dec 2026.
