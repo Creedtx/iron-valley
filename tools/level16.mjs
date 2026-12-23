@@ -74,6 +74,9 @@ if (part('e')) {
   await field(8, 200, 'S.up.bay16 = 3; q.first = { ma:1, as:1 }; q.fly = 12;' + order('fo', 1, 1) + craft('fo', 'bay', 0, 20) + order('ma', 2, 1) + craft('ma', 'bay', 1, 0) + order('as', 1, 1) + craft('as', 'jig', 0, 0));
   const R = await l('(() => { const F = Q.FL, W = Q.TW, was = [F.a, W.a, W.b], fo = q.ac.find(a => a.k === "fo"), ma = q.ac.find(a => a.k === "ma"), mt = ma.t; F.a = W.a = null; ma.t = 0; fo.t = 20; const out = [Q.freeBay()]; fo.t = 0; out.push(Q.freeBay()); F.a = fo; out.push(Q.freeBay()); F.a = null; fo.t = 20; W.a = q.ac.find(a => a.k === "as"); W.b = 2; out.push(!!Q.clearAhead(fo)); W.b = 3; out.push(!!Q.clearAhead(fo)); [F.a, W.a, W.b] = was; ma.t = mt; return out; })()');
   check(JSON.stringify(R) === '[3,2,3,false,true]', 'nothing is pushed before the nose of the one that is about to fly: ' + JSON.stringify(R)); await until(300, 'q.out.fo === 1'); check(await l('q.out.fo === 1'), 'and the Founder flies away');
+  // two Founders in the jigs at once: the engines go to whoever has waited longer, so both get done
+  await field(8, 60, 'S.up.bay16 = 3; q.mb.ma = q.out.ma = 12; q.wk.a = 2; q.wk.g = 30; q.wk.j = 0;' + order('fo', 2, 2)); await set('q.j2 = 1; q.jg[0] = { k:"fo", t:90, o:q.no, h:0 }; q.jg[1] = { k:"fo", t:90, o:q.no, h:0 }; Q.waitJ = [0, 0];');
+  const G2 = []; for (let n = 0; n < 3; n++) { await run(2, '0'); await set('if (q.wk.j < 2) q.wk.j = 2; q.wk.a = 2; if (q.jg[0].h) { q.jg[0].h = 0; q.jg[0].t = 90; }'); await run(2, '0'); G2.push(await l('[q.jg[0].h, q.jg[1].h]')); } check(G2.some(g => g[1]), 'the second jig gets its engines too: ' + JSON.stringify(G2));
 }
 
 if (part('f')) {   // Mill Road: the lorries' paths keep clear of everything solid, and nobody ever meets anybody coming the other way on the narrow road
@@ -98,6 +101,7 @@ if (part('h')) {
   for (const [name, d, x, z] of [['away', 3, 5, 7], ['there', 4, 121, 16]]) { await field(d, 2, order('ma', 4, 1) + craft('ma', 'bay', 0) + order('as', 2) + 'for (const c of l.crew) c.din = -1;'); await at(x, z); const L0 = await ledger(); await lookOut(); await run(598, 'S.day.closing');
     const W = await ev(() => { window.__each = null; return window.__led; }), r = await l('({ mb:q.mb, out:q.out, fly:q.fly, jets:q.jets, runs:q.sh.runs, st:q.st.s, wk:q.wk, plant2:{ made:l.made, irons:S.l15.irons, tarn:S.l14.ok }, lorries:S.delivered })'); check(!W.bad.length, `${name}: a day with nobody stuck` + (W.bad.length ? ': ' + W.bad.slice(0, 8).join(' | ') : '')); check(W.lo[0] > 0 && W.lo[1] > 0, `${name}: thirst and the WC never ran out: ${W.lo.map(n => n.toFixed(0)).join('/')} (${W.who.join('; ')})`);
     check(r.jets > 4 && r.fly >= 1, `${name}: ${JSON.stringify(r)}`); const L1 = await ledger(); check(same(L0, L1), `${name}: counted at five: ${JSON.stringify([L0, L1])}`); await ev(() => { window.__last = null; window.__each = v => { if (v.S.day.closing) window.__last = [...v.L13.crew.values()].filter(p => p.here).map(p => p.name); }; }); await run(110, '!S.day.closing'); const still = await ev(() => { window.__each = null; return window.__last || ['the day never closed']; }); check(!still.length, `${name}: everybody has gone home` + (still.length ? ': ' + still.join(', ') : '')); }
+  await field(2, 592); await run(70, 'v.M.duskK > .95'); check(await l('v.M.duskK > .95'), 'the lamps of the new sites know that it is night: ' + await l('(v.M.duskK || 0).toFixed(2)'));
 }
 
 if (part('i')) {
