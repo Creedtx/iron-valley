@@ -2263,7 +2263,75 @@
         "renders/p15halls_hd_inside.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 296136,
+      "kib": 289.2,
+      "triangles": 9632,
+      "vertices": 16652,
+      "draw_calls": 20,
+      "materials": 2,
+      "nodes": [
+        "ds_board",
+        "ds_desks",
+        "ds_face",
+        "ds_reelL_m",
+        "ds_reelL",
+        "ds_reelR_m",
+        "ds_reelR",
+        "ds_screens",
+        "rk_beamsT",
+        "rk_tracks",
+        "rk_turret",
+        "st_hulls",
+        "st_turrets",
+        "tb_base",
+        "tb_drum_m",
+        "tb_drum",
+        "tb_lamp",
+        "tb_ram_m",
+        "tb_ram",
+        "tb_track",
+        "tj_base",
+        "tj_boom_m",
+        "tj_boom",
+        "tj_lamp",
+        "tj_table_m",
+        "tj_table",
+        "tj_turret",
+        "ts_base",
+        "ts_lamp",
+        "ts_tank",
+        "p15mach_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 725.1,
+      "validator": {
+        "errors": 0,
+        "warnings": 16
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 78.4
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 37.2
+        }
+      ],
+      "name": "p15mach_hd",
+      "kind": "machine",
+      "budget_kib": 395,
+      "seconds": 369.4,
+      "renders": [
+        "renders/p15mach_hd.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 8286.9
+  "total_kib": 8576.1
 }
