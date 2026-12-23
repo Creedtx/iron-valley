@@ -4,10 +4,13 @@
 //   weld, a robot on the engine line, dinner, a fault, a power cut, Tommy Pryce · c the robot at the lab's lathe · d plates and
 //   hulls, counted · e the order, the Tarn, where they wait · f the ford: one alone, then five · g the blizzard and the heated
 //   doors · h reloads in the middle of everything · i a whole day: needs, dinner, home, nobody stuck · j the office, the upgrades ·
-//   k every jam the pacing runs found: people and vehicles that once stood for good · m the queue on the test track, Friday to Monday.
+//   k every jam the pacing runs found: people and vehicles that once stood for good · m the queue on the test track, Friday to Monday ·
+//   n nothing on wheels drives through anything solid, and no wire is drawn across an open gate.
 //   Parts do not depend on each other. IV_SAVE13=<file> starts from a saved finished Level 13 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
-const [url, out, PARTS = 'abcdefghijkm'] = process.argv.slice(2), part = k => PARTS.includes(k);
+import { watchDrive, driven } from './drive_through.mjs';
+import LAY from '../game/act4_layout.js';
+const [url, out, PARTS = 'abcdefghijkmn'] = process.argv.slice(2), part = k => PARTS.includes(k);
 const T = await openWorks(url, out, process.env.IV_SAVE13, { fast:true }), { ev, check, run, dump, load, reload, startAt, card, press, office, shot, cardLike } = T;
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 1e8); S.faults.length = 0; for (const k in S.cond) S.cond[k] = 100; S.blade = null; }); await startAt(14); const base = await dump();
 const at = (x, z) => ev(([x, z]) => { const o = window.__iv.owner; o.o.position.set(x, 0, z); o.stepTo = null; o.autoPath = null; }, [x, z]), l = f => ev(f => new Function('l', 'q', 'v', 'X', 'Y', 'return ' + f)(window.__iv.S.l13, window.__iv.S.l14, window.__iv, window.__iv.L13, window.__iv.L14), f);
@@ -123,5 +126,13 @@ if (part('m')) {
   // five o'clock on Friday, with one just out of the hall: the weekend, Monday, and a reload at every step
   await plant(4, 545, CT + queue(12) + 'q.ct.made = 13; l.hl.k = "tarn"; l.hl.t = 40;'); let bad = ''; for (let i = 0; i < 9 && !bad; i++) { await run(14); await cards(); const a = await l('q.park.map(o => o.s).join()'); await reload(); await cards(); const b = await l('q.park.map(o => o.s).join()'), r = await ledger(); if (!b.startsWith(a) || r.ta || r.hu || r.pl) bad = `${a} -> ${b} ${JSON.stringify(r)}`; } check(!bad, 'reloads over the weekend lose none of the queue' + (bad ? ': ' + bad : ''));
   check(await l('new Set(q.park.map(o => o.s)).size === q.park.length && Y.gs.filter(Boolean).length === q.park.length'), 'each still in a place of her own: ' + await l('q.park.map(o => o.s).join()')); for (let i = 0; i < 14 && await l('v.S.day.closing || v.dayMin() > 60'); i++) { await run(20); await cards(); } await watch(); for (let i = 0; i < 20 && await l('q.ok < 6'); i++) { await run(15); await cards(); } const h2 = await ev(() => window.__halt); check(await l('q.ok >= 6 && !X.westQ()') && !h2.length, `Monday clears the track first: ${await l('q.ok')} accepted` + (h2.length ? ': ' + h2.join(' | ') : '')); check((await ledger()).ta === 0, 'and every Tarn is counted');
+}
+if (part('n')) {   // a whole Monday: the Major's car, one Tarn alone and then fives over the ford, the lorry, both forklifts, a Tarn and a bulldozer out of the hall
+  // the river gate's own box is the one that keeps people off the water: a Tarn may cross it, when the leaves are open
+  await plant(5, 1, CT + "q.tarnB = 7; q.hulls = 9; q.plates = 54; q.ct.made = 7; q.hu = 1; q.hg = 12; q.pm.a = 12; q.wc.a = 6; l.rk.g = 30; l.rk.v = 18; l.av = 1; l.ao = 5; l.hl.f = 1; l.pr.f = 1; l.pr.b = 4; q.park = [0, 1, 2, 3, 4, 8, 9].map(s => ({ s, ok:0 }));"); await watchDrive(ev, ['p2:riverGate']);
+  for (let i = 0; i < 27; i++) { await run(15); await cards(); } const d = await driven(ev); check(['dun', 'shuttle', 'fork', 'car', 'abel'].every(k => d.seen.includes(k)), 'on the road that morning: ' + d.seen.join(', ')); check(await l('q.ok >= 6'), 'Tarns over the ford: ' + await l('q.ok')); check(!d.hits.length, 'and none of them drives through anything' + (d.hits.length ? ': ' + d.hits.join(' | ') : ''));
+  // what is drawn: no fence wire inside any gate this level has
+  const mids = LAY.sites.plant2.fences.filter(f => /secure|track rail/.test(f.id)).flatMap(f => f.gates.map(g => { const m = (g.span[0] + g.span[1]) / 2, [x0, z0, x1, z1] = f.box; return [g.id, g.lv || 13, ...(g.side === 'N' ? [m, z0] : g.side === 'S' ? [m, z1] : g.side === 'W' ? [x0, m] : [x1, m])]; }));
+  const wire = await ev(mids => mids.map(([id, lv, x, z]) => { const shut = [...window.__iv.L13.G.COL].some(([k, b]) => /^p2:(fence|rail)\d/.test(k) && x > b[0] - .05 && x < b[2] + .05 && z > b[1] - .05 && z < b[3] + .05); return shut === lv > 14 ? '' : `${id} is ${shut ? 'shut' : 'open'}`; }).filter(Boolean), mids); check(!wire.length, 'every gate of this level is open in the fence, and every later one is shut' + (wire.length ? ': ' + wire.join(', ') : ''));
 }
 await T.done();

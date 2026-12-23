@@ -13,6 +13,7 @@ export function banks(x){ const B = LAY.river.banks; for (let i = 1; i < B.lengt
 
 export const BR = { x:-48, half:2.8 };                     // Bridge Road
 export const RING = P2.ring.box, RING_R = P2.ring.r;
+export const UP15 = new Way([[-48, -7], [-48, -8.6], [-58.6, -19.2], [-58.6, -33]], 7);   // Ironhill Lane, from Bridge Road to the hill's gate (Level 15)
 export const SHUTTLE = [[-49.6, 60], [-49.6, -15.6], [-41.7, -15.6], [-41.7, 4.4], [-46.4, 11], [-46.4, 60]], SHUTTLE2 = [[-46.4, 60], [-46.4, 90.2], [-55.4, 90.2], [-55.4, 80.4], [-49.8, 71], [-49.8, 60]];
 // where the owner may walk once the bridge is open, besides plant 1's own ground: Mill Road to the crossroads, Bridge Road with the
 // stand and the turning circle, the bridge, plant 2 inside its fence
@@ -29,11 +30,12 @@ export function makeValley(G, K){
   function ground(root){
     if (G.M.grass) G.M.grass.visible = false;
     const xs = []; for (let x = -115; x <= 125; x += 2) xs.push(x);
-    const sheet = (rows, mat, uv) => { const pos = [], uvs = [], idx = [], n = rows.length; for (const x of xs) for (const r of rows) { const [y, z] = r(x); pos.push(x, y, z); uvs.push(x / uv, -z / uv); }
-      for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, b = a + n; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const sheet = (rows, mat, uv, hole) => { const pos = [], uvs = [], idx = [], n = rows.length; for (const x of xs) for (const r of rows) { const [y, z] = r(x); pos.push(x, y, z); uvs.push(x / uv, -z / uv); }
+      for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < n - 1; j++) { if (hole && hole(xs[i], j)) continue; const a = i * n + j, b = a + n; idx.push(a, a + 1, b, a + 1, b + 1, b); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; root.add(m); return m; };
     const wob = (x, k) => .28 * Math.sin(x * .9 + k) + .16 * Math.sin(x * 2.3 + k * 2);
-    sheet([() => [-.08, -110], () => [-.08, -30], () => [-.08, 20], x => [-.08, banks(x)[0]]], M_GRASS(), 4); sheet([x => [-.08, banks(x)[1]], () => [-.08, 80], () => [-.08, 175]], M_GRASS(), 4);
+    V.north = hill => renew('northG', root, g => { const m = sheet([() => [-.08, -110], () => [-.08, -86], () => [-.08, -30], () => [-.08, 20], x => [-.08, banks(x)[0]]], M_GRASS(), 4, hill && ((x, j) => j === 1 && x >= -83 && x < 17)); g.add(m); }); V.north(false);   // Ironhill has ground of its own from Level 15
+    sheet([x => [-.08, banks(x)[1]], () => [-.08, 80], () => [-.08, 175]], M_GRASS(), 4);
     sheet([x => [-.08, banks(x)[0]], x => [-.3, banks(x)[0] + .5 + wob(x, 1)], x => [-1.7, banks(x)[0] + 2.3]], M_BANK(), 3); sheet([x => [-1.7, banks(x)[1] - 2.3], x => [-.3, banks(x)[1] - .5 + wob(x, 4)], x => [-.08, banks(x)[1]]], M_BANK(), 3);
     // the water: a dark sheet and the light on it, drifting east at two paces
     const wt = G.tex(256, 256, (g, w, h) => { const r = G.rng(77); g.fillStyle = '#3d6273'; g.fillRect(0, 0, w, h); G.blotches(g, w, h, 22, 'rgba(24,52,66,A)', r, 20, 70, true); G.blotches(g, w, h, 14, 'rgba(92,130,140,A)', r, 14, 46, true); }), lt = G.tex(512, 256, (g, w, h) => { const r = G.rng(41); g.clearRect(0, 0, w, h); g.lineCap = 'round';
@@ -61,6 +63,15 @@ export function makeValley(G, K){
   }
   const zebra = (root, x0, x1, z0, z1, along) => { if (along === 'z') for (let x = x0; x < x1 - .2; x += .9) root.add(K.rect([x, z0, x + .45, z1], .002, line('#e8e4d6'))); else for (let z = z0; z < z1 - .2; z += .95) root.add(K.rect([x0, z, x1, z + .5], .002, line('#e8e4d6'))); };
 
+  // a piece of the valley that a later level changes: the old one goes, the new one takes its name
+  function renew(name, parent, make){ const o = V[name]; if (o) { o.traverse(m => { if (m.isInstancedMesh) m.dispose(); else if (m.geometry) m.geometry.dispose(); }); o.removeFromParent(); } const g = V[name] = new THREE.Group(); g.userData.keep = true; g.name = name; parent.add(g); make(g); g.updateMatrixWorld(true); return g; }
+  const dropCols = re => { for (const c of [...G.COL.keys()]) if (re.test(c)) G.COL.delete(c); };
+  // plant 2's outer fence, with a gap for every gate the level has: until 0.65 the wire went on across the river gate, and the Tarns drove through it
+  function secure(lv){ dropCols(/^p2:fence\d/); renew('secG', V.p2, g => { const runs = runsOf(P2.fences[0], lv); chainLink(g, runs, 2.1); colRuns(runs, 'p2:fence'); }); }
+  function trackEdge(lv){ dropCols(/^p2:rail\d/); renew('edgeG', V.p2, g => trackRail(g, lv)); }
+  // reeds along both banks, but none on the ford's ramps
+  function reeds(lv){ const rnd = G.rng(33), list = []; for (let x = -76; x < 34; x += .7) for (const s of [0, 1]) { if (x > -53 && x < -42) continue; const a = banks(x)[s]; if (rnd() < .62) list.push([x + rnd() * .5, a + (s ? -1 : 1) * (.25 + rnd() * .5), rnd() * 6.3, .7 + rnd() * .7]); } renew('reedG', V.root, g => scatter(g, 'site_weeds', lv < 14 ? list : list.filter(q => q[0] < -1.5 || q[0] > 4.9))); }
+
   /* ------------------------------------------------------------- fences */
   let wire = null, post = null;
   function wireMat(){ if (wire) return wire; const t = G.tex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#a9b0ae'; g.lineWidth = 3.4; for (const k of [-64, 0, 64]) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 64, 64); g.moveTo(k + 64, 0); g.lineTo(k, 64); g.stroke(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; wire = new THREE.MeshStandardMaterial({ map:t, transparent:false, alphaTest:.42, side:THREE.DoubleSide, roughness:.6, metalness:.3 }); return wire; }
@@ -85,18 +96,23 @@ export function makeValley(G, K){
     // solid: long boxes on the straights, short ones round the corners
     let k = 0; for (const r of seg) { let i = 0; while (i < r.length - 1) { let j = i + 1; const str = (a, b) => Math.abs(a[0] - b[0]) < .02 || Math.abs(a[1] - b[1]) < .02; while (j < r.length - 1 && str(r[i], r[j + 1])) j++; if (j === i + 1) j = Math.min(r.length - 1, i + 2); const a = r[i], b = r[j]; G.addCol([Math.min(a[0], b[0]) - .06, Math.min(a[1], b[1]) - .06, Math.max(a[0], b[0]) + .06, Math.max(a[1], b[1]) + .06], `p2:rail${k++}`); i = j; } }
   }
+  const arcOf = (cx, cz, r, a0, a1) => new Way(Array.from({ length:36 }, (_, i) => { const a = a0 + (a1 - a0) * i / 35; return [cx + Math.cos(a) * r, cz + Math.sin(a) * r]; }), .01);
+  // from Level 15 Ironhill Lane leaves the turning circle to the north-west: the kerbs are open there
+  function crossroads(lv){ renew('crossG', V.root, root => { const arc = arcOf, lane = (x, z) => { if (lv < 15) return false; const q = UP15.at(UP15.near(x, z)); return Math.hypot(q.x - x, q.z - z) < 2.84; };
+    // Mill Road's west end, wide enough for two heavy lorries; Bridge Road; the turning circle and the stand's strip
+    const mill = new Way([[-105, 16.2], [-30, 16.2]], 1), bridge = new Way([[-48, -13.2], [-48, 40.2]], 1), circle = new Way([[-45.4, -13.2 - 3.05], [-42.35, -13.2 - 3.05], [-42.35, -13.2 + 3.05], [-48.45, -13.2 + 3.05], [-48.45, -13.2 - 3.05], [-45.4, -13.2 - 3.05]], 3.04), stand = new Way([[-41.7, -12], [-41.7, 4.4], [-46.4, 11], [-46.4, 14]], 3.9);
+    road(root, [{ way:mill, half:2.6, dash:true, skip:(x, z) => x > -51.2 && x < -44.8, skipDash:x => x > -52.4 && x < -43.6 }, { way:bridge, half:2.8, dash:true, from:9, skip:(x, z) => (z > 13.4 && z < 19) || (z < -7.3) || (x > -47 && z > 1.2 && z < 13.6) }, { way:stand, half:1.7, skip:(x, z) => x < -45.1 || z < -8.4 }]);
+    root.add(K.patch(Array.from({ length:40 }, (_, i) => [-45.4 + Math.cos(i * Math.PI / 20) * 6.1, -13.2 + Math.sin(i * Math.PI / 20) * 6.1]), -.0145, M_TAR()));
+    root.add(K.strip(arc(-45.4, -13.2, 6.18, Math.PI * .72, Math.PI * 2.23), .075, .045, M_STONE(), { uv:2, skip:lane }));
+    K.merge(root); }); }
   // many copies of one of the game's own props
-  function scatter(root, name, list){ const p = G.proto(name); if (!p) return; p.updateMatrixWorld(true); const o = new THREE.Object3D(), inv = p.matrixWorld.clone().invert(); p.traverse(m => { if (!m.isMesh) return; const I = new THREE.InstancedMesh(m.geometry, m.material, list.length), rel = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld); list.forEach(([x, z, r = 0, s = 1], i) => { o.position.set(x, -.06, z); o.rotation.set(0, r, 0); o.scale.setScalar(s); o.updateMatrix(); I.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(o.matrix, rel)); }); I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); root.add(I); }); }
+  function scatter(root, name, list, yOf){ const p = G.proto(name); if (!p) return; p.updateMatrixWorld(true); const o = new THREE.Object3D(), inv = p.matrixWorld.clone().invert(); p.traverse(m => { if (!m.isMesh) return; const I = new THREE.InstancedMesh(m.geometry, m.material, list.length), rel = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld); list.forEach(([x, z, r = 0, s = 1], i) => { o.position.set(x, -.06 + (yOf ? yOf(x, z) : 0), z); o.rotation.set(0, r, 0); o.scale.setScalar(s); o.updateMatrix(); I.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(o.matrix, rel)); }); I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); root.add(I); }); }
 
   /* ------------------------------------------------------------- the pieces, at the level's stage */
   function build(lv){
     if (V.built) return; V.built = true; const root = V.root = new THREE.Group(); root.userData.dyn = true; root.name = 'valley'; G.world.add(root); const p2 = V.p2 = new THREE.Group(); p2.userData.dyn = true; p2.name = 'plant2'; G.world.add(p2);
     ground(root);
-    // Mill Road's west end, wide enough for two heavy lorries; Bridge Road; the turning circle and the stand's strip
-    const mill = new Way([[-105, 16.2], [-30, 16.2]], 1), bridge = new Way([[-48, -13.2], [-48, 40.2]], 1), circle = new Way([[-45.4, -13.2 - 3.05], [-42.35, -13.2 - 3.05], [-42.35, -13.2 + 3.05], [-48.45, -13.2 + 3.05], [-48.45, -13.2 - 3.05], [-45.4, -13.2 - 3.05]], 3.04), stand = new Way([[-41.7, -12], [-41.7, 4.4], [-46.4, 11], [-46.4, 14]], 3.9);
-    road(root, [{ way:mill, half:2.6, dash:true, skip:(x, z) => x > -51.2 && x < -44.8, skipDash:x => x > -52.4 && x < -43.6 }, { way:bridge, half:2.8, dash:true, from:9, skip:(x, z) => (z > 13.4 && z < 19) || (z < -7.3) || (x > -47 && z > 1.2 && z < 13.6) }, { way:stand, half:1.7, skip:(x, z) => x < -45.1 || z < -8.4 }]);
-    root.add(K.patch(Array.from({ length:40 }, (_, i) => [-45.4 + Math.cos(i * Math.PI / 20) * 6.1, -13.2 + Math.sin(i * Math.PI / 20) * 6.1]), -.0145, M_TAR()));
-    const arc = (cx, cz, r, a0, a1) => new Way(Array.from({ length:36 }, (_, i) => { const a = a0 + (a1 - a0) * i / 35; return [cx + Math.cos(a) * r, cz + Math.sin(a) * r]; }), .01); root.add(K.strip(arc(-45.4, -13.2, 6.18, Math.PI * .72, Math.PI * 2.23), .075, .045, M_STONE(), { uv:2 }));
+    crossroads(lv); const arc = arcOf;
     root.add(K.patch([[-50.8, 18.8], ...Array.from({ length:12 }, (_, i) => { const a = -Math.PI / 2 + i / 11 * Math.PI / 2; return [-56.8 + Math.cos(a) * 6, 24.8 + Math.sin(a) * 6]; }), [-50.8, 24.8]], -.0142, M_TAR())); root.add(K.strip(arc(-56.8, 24.8, 5.93, -Math.PI / 2, 0), .075, .045, M_STONE(), { uv:2 }));
     zebra(root, -50.4, -45.2, 13.0, 13.55, 'z'); zebra(root, -50.4, -45.2, 18.9, 19.45, 'z');
     root.add(K.rect([-45.3, 4, -39.0, 12.9], -.03, M_GRAVEL())); root.add(K.rect([-44.55, -7, -39.05, 4], -.03, M_GRAVEL())); root.add(K.rect([-39.4, -4.2, -38.4, .2], -.028, M_GRAVEL())); root.add(K.rect([-39.4, 9.2, -38.4, 11.8], -.028, M_GRAVEL()));
@@ -110,12 +126,11 @@ export function makeValley(G, K){
     // the crossroads sign, telling a stranger which works is which
     { const b = by(W.solids, 'crossroads sign').box, cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2, g = new THREE.Group(); for (const z of [b[1] + .1, b[3] - .1]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, 2.6, 8), G.std('#3c4248', .5, .5)); m.position.set(cx, 1.3, z); m.castShadow = true; g.add(m); }
       const face = G.board(G.textTex([['PLANT 1  →', 60, 54], ['↓  PLANT 2, HEAVY WORKS', 60, 118], ['MILL ROAD', 40, 170, 600]], 1024, 200, { bg:'#2b4a3a', fg:'#f0e8cf' }), 3.0, .6); face.rotation.y = Math.PI * .25; face.position.set(cx - .3, 2.1, cz); g.add(face); root.add(g); G.addCol(b, 'xSign'); }
-    const rnd = G.rng(33), reeds = []; for (let x = -76; x < 34; x += .7) for (const s of [0, 1]) { if (x > -53 && x < -42) continue; const a = banks(x)[s]; if (rnd() < .62) reeds.push([x + rnd() * .5, a + (s ? -1 : 1) * (.25 + rnd() * .5), rnd() * 6.3, .7 + rnd() * .7]); }
-    scatter(root, 'site_weeds', reeds);
+    reeds(lv);
     scatter(root, 'env_tree_round', [[-60, 5, 1, 1.2], [-56, 27.6, 2, 1.1], [-66, 33, 0, 1.3], [-34, 27, 3, 1.25], [-22, 34.4, 1, 1.15], [-62, -9, 4, 1.2], [-61, 24, 2, 1], [-78, 66, 1, 1.4], [-76, 84, 2, 1.2], [-79, 101, 0, 1.3], [-77, 121, 3, 1.2], [18, 78, 1, 1.3], [19, 108, 2, 1.2], [16, 126, 0, 1.2]]);
     scatter(root, 'env_tree_pine', [[-64, 9, 0, 1.1], [-57.6, -3, 2, 1], [-28, 36, 1, 1.05], [-70, 26, 3, 1.15], [-80, 74, 0, 1.2], [-82, 112, 2, 1.3], [21, 92, 1, 1.2], [23, 118, 4, 1.1], [-46, 139, 1, 1.2], [-20, 140, 2, 1.3], [-66, 138, 0, 1.2]]);
     plant2(p2, lv);
-    V.merged = [K.merge(root), K.merge(p2, m => m.userData.keep)];
+    V.merged = [K.merge(root, m => m.userData.keep), K.merge(p2, m => m.userData.keep)];
   }
   function wcRow(x, z, ry, i){ const p2 = V.p2; const m = G.wcModel(); m.position.set(x, 0, z); m.rotation.y = ry; m.userData.keep = true; p2.add(m); G.hdApply(m); const s = ry ? 1 : -1, b = ry ? [x, z - 1.31, x + 1.08, z + 1.29] : [x - 1.08, z - 1.29, x, z + 1.31]; G.addCol(b, `p2:wc${i}`); const tz = z - s * 1.49; G.addCol([x + s * .55 - .31, tz - .2, x + s * .55 + .31, tz + .2], `p2:sink${i}`);
       const front = [[x + s * 1.5, z - s * .61], [x + s * 1.5, z + s * .61]], inn = [[x + s * .45, z - s * .61], [x + s * .45, z + s * .61]]; V.wc.push({ m, doors:[G.wcHinge(m, 0), G.wcHinge(m, 1)], front, inn, open:[0, 0], by:[null, null], tap:i === 3 ? [-37.35, 62.75] : [x + s * .55, z - s * 2.12], tapAt:[x + s * .55, tz], tapBy:null, guard:i === 3 }); }
@@ -125,7 +140,7 @@ export function makeValley(G, K){
     // the test track, the gate road, the reception yard round the chimney
     p2.add(K.strip(ring, rh, -.02, M_TAR()));
     for (const s of [-1, 1]) p2.add(K.strip(ring, .08, .03, M_STONE(), { side:s * (rh + .08), uv:2, skip:(x, z) => (z < 74.95 && z > 69.9 && x > -52.6 && x < -42.7) || (s === 1 ? false : false) || (z > 74.9 && z < 75.3 && x > -57.2 && x < -42.9) || (z > 125.6 && z < 126.2 && x > -53.9 && x < -48.1) || (z < 70.1 && x > -71 && x < -17) }));
-    for (let s = 2; s < ring.len - 2; s += 3) p2.add(K.strip(ring, .055, -.006, line('#efe9d4'), { from:s, to:s + 1.3 }));
+    for (let s = 2; s < ring.len - 2; s += 3) if (![0, 1.3].some(d => { const q = ring.at(s + d); return q.z < 75.2 && ((q.x > 1.6 && q.x < 4.4) || (q.x > -45.4 && q.x < -42.4)); })) p2.add(K.strip(ring, .055, -.006, line('#efe9d4'), { from:s, to:s + 1.3 }));
     p2.add(K.rect([-52.4, 59.6, -44.6, 72], -.018, M_TAR())); p2.add(K.rect([-53.8, 74.6, -45, 87], -.0175, M_TAR())); p2.add(K.patch([[-57, 78], [-45, 78], [-45, 86], [-47, 90], [-50, 91.6], [-53.4, 91.2], [-56.6, 88]], -.017, M_TAR()));
     p2.add(K.rect([-44.4, 59.6, -42.9, 70.2], .0, M_CONC())); for (let z = 61; z < 69; z += 3) p2.add(K.rect([-48.16, z, -48.04, z + 1.4], -.004, line('#efe9d4')));
     // concrete lanes: aisle A, aisle B, the forklift's way between them
@@ -135,9 +150,9 @@ export function makeValley(G, K){
     p2.add(K.rect([-70.6, 63, -58, 68.8], -.03, M_BANK()));
     for (const q of P2.park) if (/^handover/.test(q.id)) { const [x0, z0, x1, z1] = q.box; for (const b of [[x0 - .35, z0, x0 - .25, z1], [x1 + .25, z0, x1 + .35, z1], [x0 - .35, z0, x1 + .35, z0 + .1]]) p2.add(K.rect(b, -.01, line('#efe9d4'))); }
     // the fence that closes the whole works, the kiln grounds not yet open, the track's rail
-    const sec = P2.fences[0], runs = runsOf(sec, 13); chainLink(p2, runs, 2.1); colRuns(runs, 'p2:fence');
+    secure(lv);
     for (const f of P2.fences) if ((f.until || 99) > lv && /kiln/.test(f.id)) { const g = new THREE.Group(); g.userData.keep = true; g.name = f.id; p2.add(g); g.add(K.rect(f.box, -.02, M_KILN())); const r = runsOf(f, 13); chainLink(g, r, 1.7, { strands:false, col:'#7a5a44' }); colRuns(r, `p2:${/south/.test(f.id) ? 'kilnS' : 'kiln'}`); kilnRuins(g, f.box); (V.kilns ||= {})[f.id] = g; }
-    trackRail(p2, lv);
+    trackEdge(lv);
     for (const [x, z] of [[-53.35, 62], [-44.45, 62], [-42.65, 62]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.34, 2.6, .34), G.std('#8f4c39', .9)); m.position.set(x, 1.3, z); m.castShadow = true; p2.add(m); const c = new THREE.Mesh(new THREE.BoxGeometry(.44, .12, .44), G.std('#c9c1ae', .9)); c.position.set(x, 2.66, z); p2.add(c); G.addCol([x - .2, z - .2, x + .2, z + .2], `p2:gp${x}`); }
     { const s = G.board(G.textTex([['ASHFORD HEAVY WORKS', 76, 74], ['PLANT 2 · ALL VISITORS SIGN AT THE GUARD HUT', 36, 142, 600]], 1024, 190, { bg:'#2b4a3a', fg:'#f0e8cf' }), 5.4, 1.0), g = new THREE.Group(); g.add(s); for (const x of [-2.4, 2.4]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.1, 2.6, .1), G.std('#3c4248', .5, .5)); m.position.set(x, -.75, -.06); m.castShadow = true; g.add(m); } const bk = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.08, .05), G.std('#26352c', .8)); bk.position.z = -.04; bk.castShadow = true; g.add(bk); g.position.set(-57.6, 2.05, 61.2); p2.add(g); G.addCol([-60.3, 61.05, -54.9, 61.35], 'p2:sign'); }
     // the buildings and machines
@@ -170,7 +185,7 @@ export function makeValley(G, K){
   /* ------------------------------------------------------------- Level 14: the kiln ground cleared, three halls more, the ford */
   const FX = 1.7, FLOAT = LOW - .42, RUN = 4.4, ease = k => k * k * (3 - 2 * k);
   const edge = () => banks(FX), fordY = z => { const [zn, zs] = edge(), d = z > (zn + zs) / 2 ? zs - z : z - zn; return d <= 0 ? 0 : Math.max(FLOAT, -.01 - d / RUN * 1.25 * ease(Math.min(1, d / 1.2))); }, fordWet = z => fordY(z) <= FLOAT + .02;
-  function grow(lv){ if (lv < 14 || V.g14 || !V.built) return; const p2 = V.p2, g = V.g14 = new THREE.Group(); g.userData.dyn = true; g.name = 'plant2-14'; p2.add(g); const gone = 'kiln ground, not open yet', k = (V.kilns || {})[gone]; if (k) { k.removeFromParent(); delete V.kilns[gone]; } for (const c of [...G.COL.keys()]) if (/^p2:kiln(?!S)/.test(c)) G.COL.delete(c);
+  function grow(lv){ if (lv < 14 || V.g14 || !V.built) return; const p2 = V.p2, g = V.g14 = new THREE.Group(); g.userData.dyn = true; g.name = 'plant2-14'; p2.add(g); secure(14); reeds(14); const gone = 'kiln ground, not open yet', k = (V.kilns || {})[gone]; if (k) { k.removeFromParent(); delete V.kilns[gone]; } for (const c of [...G.COL.keys()]) if (/^p2:kiln(?!S)/.test(c)) G.COL.delete(c);
     const ek = P2.fences.find(q => q.id === 'east kiln ground, not open yet'), e = new THREE.Group(); e.userData.keep = true; g.add(e); e.add(K.rect(ek.box, -.02, M_KILN())); const er = runsOf(ek, 14); chainLink(e, er, 1.7, { strands:false, col:'#7a5a44' }); colRuns(er, 'p2:kilnE'); kilnRuins(e, ek.box); (V.kilns ||= {})[ek.id] = e;
     g.add(K.rect([-26, 93.2, 4.6, 105], -.03, M_GRAVEL())); for (const b of [[-22.8, 93, -18.4, 94.4], [-17.2, 104, -14.2, 105], [-6.2, 93, -3.2, 94.4], [-4.4, 104, .6, 105]]) g.add(K.rect(b, -.022, M_CONC())); for (const [z, x0, x1] of [[89.7, -20, 3.6], [91.3, -20, 3.6], [106.6, -27, 1.6], [108.2, -27, 1.6]]) g.add(K.rect([x0, z - .05, x1, z + .05], -.011, line('#e3b23c')));
     const put = (name, key) => { const a = G.A[name]; if (!a) return null; const m = a.scene.clone(true); m.position.set(-44, 0, 90); m.userData.keep = true; p2.add(m); G.shadows(m); G.hdApply(m); m.updateMatrixWorld(true); return G.M[key] = m; }; put('p14halls_hd', 'p14h'); put('p14mach_hd', 'p14m'); const h = G.M.p14h, fade = (names, id, grow2) => { const b = by(P2.halls, id).box; if (h) G.fadeGroup(h, names, [b[0], b[1] - 1.5 - grow2, b[2], b[3] + .1]); }; fade(['pm_roof', 'pm_south'], 'Plate mill', 1.5); fade(['rw_roof', 'rw_south', 'rw_doorL', 'rw_doorR'], 'Robot weld cell', 1.5); fade(['bh_roof', 'bh_south'], 'Battery house', 0);
@@ -195,6 +210,6 @@ export function makeValley(G, K){
   const riverGate = k => { if (V.gateL) { V.gateL[0].rotation.y = -1.45 * k; V.gateL[1].rotation.y = 1.45 * k; } }, waterY = () => V.wat ? V.wat[0].position.y : LOW;
   function iceAway(x, z, dt){ if (!V.ice) return; let moved = false; for (const q of V.ice.userData.list) { const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz), R = 2.6 + q.s; if (d < R) { const k = (R - d) * dt * 1.8 / (d || 1); q.x += (dx || .1) * k; q.z += dz * k * .4; q.rot += dt * .3; moved = true; } } if (moved) V.ice.userData.lay(); }
   const spots = () => [...P2.spots.map(q => [q.n, 'p2', q.at, q.lv]), ...W.spots.map(q => [q.n, 'west', q.at, q.lv])].filter(q => !(q[3] > 13));
-  Object.assign(V, { build, grow, fordY, fordWet, waterY, riverGate, iceAway, spots, water, banks, runsOf, chainLink, colRuns, scatter, zebra, road, mats:{ M_TAR, M_GRAVEL, M_CONC, M_GRASS, M_BANK, M_KILN } });
+  Object.assign(V, { build, grow, crossroads, secure, trackEdge, reeds, wcRow, walls, flat, fordY, fordWet, waterY, riverGate, iceAway, spots, water, banks, runsOf, chainLink, colRuns, scatter, zebra, road, mats:{ M_TAR, M_GRAVEL, M_CONC, M_GRASS, M_BANK, M_KILN } });
   return V;
 }
