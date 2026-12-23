@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (22 Dec 2026, build 0.64: Level 13, the second plant)
+# Handover: where Iron Valley stands (23 Dec 2026, build 0.65: Level 14, the Automated Line)
 
 Read this first when continuing in a new session.
 
@@ -8,7 +8,7 @@ each with the Level 1-8 bug that taught it and the check that proves it) and **R
 (eight, in order). A bug that comes back twice becomes a new row there.
 
 **Act III (Levels 9-12): the owner approved the four maps, the extra Level 11 land and the bookable inspections on
-22 Dec 2026. Act III is complete: Levels 9 (build 0.59), 10 (0.60), 11 (0.61) and 12 (0.62) are built. Next is Act IV, Levels 13 to 16: the maps and `plans/act4_build_spec.md` were approved by the owner on 22 Dec 2026; builds 0.63 (sites and the bridge) and 0.64 (Level 13) are built; Level 14 is next (its rules, cards and model scripts are in git, not loaded by the game yet). Checks: `tools/plan_act4.py` (also `--prove`), `tools/plan_act4_sums.py`; redraw with `tools/plan_act4_draw.py`.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
+22 Dec 2026. Act III is complete: Levels 9 (build 0.59), 10 (0.60), 11 (0.61) and 12 (0.62) are built. Next is Act IV, Levels 13 to 16: the maps and `plans/act4_build_spec.md` were approved by the owner on 22 Dec 2026; builds 0.63 (sites and the bridge), 0.64 (Level 13) and 0.65 (Level 14) are built; Level 15 is next (its model scripts are in git, not baked yet). Checks: `tools/plan_act4.py` (also `--prove`), `tools/plan_act4_sums.py`; redraw with `tools/plan_act4_draw.py`.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
 beam store zones (A, B, C) and redraw with `tools/plan_act3_draw.py`.
 
 ## First job in the new session
@@ -40,6 +40,24 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.65: Level 14, the Automated Line (test: `IV_SAVE13=<Level 13 save> node tools/level14.mjs <url> [outDir] [parts a-k,m]`; pacing `SIMSAVE=<Level 13 save> tools/sim.mjs <url> <outDir> 14 14`)
+Monday 8 to Monday 15 January 1979, $260M, 60 minutes. Same spec and maps as Level 13.
+- **Files:** `game/level14.js` (the level), `game/cards14.js` (its cards); models `tarn_hd`, `p14mach_hd`, `p14halls_hd`. Level 14
+  hangs on Level 13's sockets (`X.ext`, `X.taken`, `X.noTender`, `X.standIn`, `X.buildK`, `X.keepHall`, `X.keepG`, `X.fordDue`,
+  `X.outQ`, `X.westQ`): Level 13 without Level 14 never sees them.
+- **What it adds:** Dr. Cole's robots (the engine line, the plate mill or the lab's lathe: the player's choice), two technicians and their
+  faults, the plate mill, the weld cell, the battery bank, the Tarn carrier and the ford. Nobody is laid off: whoever a robot
+  frees gets other work. A robot never replaces a whole job (Tommy Pryce, the pendant, the fault lamp).
+- **Every plate, hull and Tarn is counted** (`ledger` in the test), over any reload.
+- **Tarns wait** in the five handover bays, on three gravel places, on the bulldozers' spots and, from Friday when all those are full,
+  nose to tail on the west side of the test track (`SLOTS`, places 11 to 14, `slotAt`). While any stands there no bulldozer and no
+  low-loader is started (`X.westQ`), and the contract cannot be given up. Never on a ford day.
+- **The ford** (`ford`, `muster`, `launch`): the first Tarn swims alone and comes home over the bridge under its own lock (`solo`);
+  then fives. The next run's drivers walk over while one swims (`Y.pre`, a list). Tarns from the track go first.
+- **Who goes first on the ring road:** the solo Tarn at the gate (`atGate`), then a new Tarn out of the hall (`first`), then the next run.
+- **The hall never waits for its driver:** Mickey or Walter, whoever is nearer, is called as early as the walk takes (`early`).
+- **Every jam the pacing runs found is a test** in parts k and m.
 
 ## Build 0.64: Level 13, the second plant (test: `IV_SAVE12=<Level 12 save> node tools/level13.mjs <url> [outDir] [parts a-l]`; pacing `SIMSAVE=<Level 12 save> tools/sim.mjs <url> <outDir> 13 13`)
 Monday 6 to Monday 13 March 1978, $110M, 60 minutes. Spec `plans/act4_build_spec.md`, maps approved 22 Dec 2026.
