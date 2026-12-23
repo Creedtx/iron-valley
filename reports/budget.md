@@ -35,5 +35,8 @@
 | owner | 106.2 KiB | 150 KiB | 3908 | 2 | 10 | OK |
 | worker_hd | 378.0 KiB | 400 KiB | 19320 | 13 | 14 | OK |
 | owner_hd | 250.1 KiB | 400 KiB | 9178 | 2 | 14 | OK |
+| tarn_hd | 233.1 KiB | 395 KiB | 6832 | 9 | 0 | OK |
+| p14halls_hd | 269.7 KiB | 395 KiB | 8444 | 13 | 0 | OK |
+| p14mach_hd | 365.4 KiB | 395 KiB | 13788 | 24 | 0 | OK |
 
-Total: 6368.3 KiB (level 1 first download target: under 5 MiB including code)
+Total: 7236.5 KiB (level 1 first download target: under 5 MiB including code)

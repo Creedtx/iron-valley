@@ -152,10 +152,14 @@ export const UPGRADES = [
   { id:'shuttle', lv:13, group:'Site', kind:'capacity', name:'Shuttle lorries', per:'a longer bed: four more things over the bridge each run', cost:[2200000, 4400000, 8800000], growth:1.9, icon:'truck', tiers:[[13, 3]] },
   { id:'store13', lv:13, group:'Site', kind:'capacity', name:'Secure store', per:'a locked cage and deeper racks at plant 2: a quarter more of everything', cost:[2200000, 4400000, 8800000], growth:1.9, icon:'boxes', tiers:[[13, 3]] },
   { id:'track13', lv:13, group:'Site', kind:'speed', name:'Test track surface', per:'a drained track: test laps run in the wet, and each step is 10% quicker round', cost:[2200000, 4400000, 8800000], growth:1.9, icon:'truck', tiers:[[13, 3]] },
+  // level 14 (v2.0): the robots' four
+  { id:'robotk',    lv:14, group:'Machines', kind:'speed', name:'Robot speed', per:'robots 15% faster a step, with fewer faults and quicker mending', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'gear', tiers:[[14, 3]] },
+  { id:'weldreach', lv:14, group:'Machines', kind:'speed', name:'Weld cell reach', per:'longer arms: hulls 20% faster a step', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'gear', tiers:[[14, 3]] },
+  { id:'pmrolls',   lv:14, group:'Machines', kind:'speed', name:'Plate mill rolls', per:'harder rolls: plates 25% faster a step', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'gear', tiers:[[14, 3]] },
+  { id:'battbank',  lv:14, group:'Power', kind:'power', name:'Battery bank', per:'the robots ride out a power cut half as long again a step', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'bolt', tiers:[[14, 3]] },
   // planned: rows from the strategy doc's "Upgrades by level" table for levels 3 to 16. Each opens with the
   // machine or building it belongs to; the builds for those levels give them their effect code.
   ...[
-    [14, 'Machines', 'speed', 'Robot arm speed', 'robots 15% faster, more uptime', 'gear'], [14, 'Power', 'power', 'Battery bank', 'rides through power cuts', 'bolt'], [14, 'Crew', 'repair', 'Technicians', 'robots repair themselves', 'wrench'], [14, 'Site', 'speed', 'Conveyor network', 'the whole plant on belts', 'boxes'],
     [15, 'Machines', 'speed', 'Heavy press', 'heavy machinery 20% faster', 'gear'], [15, 'Power', 'power', 'Own power station', 'no power limit', 'bolt'], [15, 'Crew', 'speed', 'Engineers', 'research 20% faster', 'people'], [15, 'Site', 'capacity', 'Research slots', 'one more research at a time', 'star'],
     [16, 'Machines', 'speed', 'Corporate standards', 'every machine 5% faster (endless)', 'gear'], [16, 'Power', 'bill', 'Efficiency', 'power bills 5% lower (endless)', 'bolt'], [16, 'Crew', 'speed', 'Executive training', 'every worker 5% faster (endless)', 'people'], [16, 'Site', 'capacity', 'Headquarters floors', 'one more floor (endless)', 'star'],
   ].map(([lv, group, kind, name, per, icon]) => { const base = Math.round(LEVEL_TABLE[lv].goal ? LEVEL_TABLE[lv].goal / 25 : 2e7);

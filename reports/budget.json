@@ -1891,7 +1891,201 @@
         "renders/owner_hd.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 238716,
+      "kib": 233.1,
+      "triangles": 6832,
+      "vertices": 10950,
+      "draw_calls": 9,
+      "materials": 1,
+      "nodes": [
+        "pl_plate_m",
+        "pl_plate",
+        "ta_deck",
+        "ta_engine",
+        "ta_guard",
+        "ta_hull",
+        "ta_plateF",
+        "ta_plateR",
+        "ta_screwL_m",
+        "ta_screwL",
+        "ta_screwR_m",
+        "ta_screwR",
+        "ta_seat",
+        "ta_side",
+        "ta_smoke",
+        "ta_vane_m",
+        "ta_vane",
+        "ta_wake",
+        "ta_wheels",
+        "tarn_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 477.5,
+      "validator": {
+        "errors": 0,
+        "warnings": 9
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 78.3
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 43.1
+        }
+      ],
+      "name": "tarn_hd",
+      "kind": "vehicle",
+      "budget_kib": 395,
+      "seconds": 463.1,
+      "renders": [
+        "renders/tarn_hd.png",
+        "renders/tarn_hd_hull.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 276160,
+      "kib": 269.7,
+      "triangles": 8444,
+      "vertices": 16104,
+      "draw_calls": 13,
+      "materials": 2,
+      "nodes": [
+        "bh_base",
+        "bh_roof",
+        "bh_sign",
+        "bh_south",
+        "pm_base",
+        "pm_roof",
+        "pm_sign",
+        "pm_south",
+        "pm_steam",
+        "rw_base",
+        "rw_doorL_m",
+        "rw_doorL",
+        "rw_doorR_m",
+        "rw_doorR",
+        "rw_roof",
+        "rw_sign",
+        "rw_south",
+        "p14halls_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 690.9,
+      "validator": {
+        "errors": 0,
+        "warnings": 11
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 68.2
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 49.9
+        }
+      ],
+      "name": "p14halls_hd",
+      "kind": "building",
+      "budget_kib": 395,
+      "seconds": 378.0,
+      "renders": [
+        "renders/p14halls_hd.png",
+        "renders/p14halls_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 374216,
+      "kib": 365.4,
+      "triangles": 13788,
+      "vertices": 23442,
+      "draw_calls": 24,
+      "materials": 2,
+      "nodes": [
+        "bk_bank",
+        "bk_lamp",
+        "pm_base",
+        "pm_bot_m",
+        "pm_bot",
+        "pm_hot",
+        "pm_in",
+        "pm_lampG",
+        "pm_lampR",
+        "pm_out",
+        "pm_screw_m",
+        "pm_screw",
+        "pm_top_m",
+        "pm_top",
+        "rb_arm_m",
+        "rb_arm",
+        "rb_foot_m",
+        "rb_foot",
+        "rb_fore_m",
+        "rb_fore",
+        "rb_torch_m",
+        "rb_torch",
+        "rb_waist_m",
+        "rb_waist",
+        "rk_beams",
+        "rk_plates",
+        "rk_weld",
+        "tr_body",
+        "tr_hook_m",
+        "tr_hook",
+        "tr_seat",
+        "tr_smoke",
+        "wc_base",
+        "wc_cradle_m",
+        "wc_cradle",
+        "wc_fence",
+        "wc_hull",
+        "wc_lampG",
+        "wc_lampR",
+        "wc_panel",
+        "wc_r1",
+        "wc_r2",
+        "p14mach_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1021.2,
+      "validator": {
+        "errors": 0,
+        "warnings": 19
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 90.5
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 41.4
+        }
+      ],
+      "name": "p14mach_hd",
+      "kind": "machine",
+      "budget_kib": 395,
+      "seconds": 427.7,
+      "renders": [
+        "renders/p14mach_hd.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 6368.3
+  "total_kib": 7236.5
 }
