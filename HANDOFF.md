@@ -41,7 +41,7 @@ Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAi
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
 
-## Build 0.65: Level 14, the Automated Line (test: `IV_SAVE13=<Level 13 save> node tools/level14.mjs <url> [outDir] [parts a-k,m]`; pacing `SIMSAVE=<Level 13 save> tools/sim.mjs <url> <outDir> 14 14`)
+## Build 0.65: Level 14, the Automated Line (test: `IV_SAVE13=<Level 13 save> node tools/level14.mjs <url> [outDir] [parts a-k,m,n]`; pacing `SIMSAVE=<Level 13 save> tools/sim.mjs <url> <outDir> 14 14`)
 Monday 8 to Monday 15 January 1979, $260M, 60 minutes. Same spec and maps as Level 13.
 - **Files:** `game/level14.js` (the level), `game/cards14.js` (its cards); models `tarn_hd`, `p14mach_hd`, `p14halls_hd`. Level 14
   hangs on Level 13's sockets (`X.ext`, `X.taken`, `X.noTender`, `X.standIn`, `X.buildK`, `X.keepHall`, `X.keepG`, `X.fordDue`,
@@ -65,8 +65,22 @@ Monday 8 to Monday 15 January 1979, $260M, 60 minutes. Same spec and maps as Lev
   stood there for half a minute, and longer over dinner; Level 13 ran at 69 to 74 minutes against a limit of 72. Now Walter takes a lorry
   round whenever Mickey is on the far side or eating (`lapDriver`), the two never eat at the same time, and a call passes on when the
   one called goes on a break. `level13.mjs` part m; the limit was not touched.
+- **The ring road is shared (Level 13 too).** One lock used to let everybody round it one at a time. Measured: it was taken for about
+  1,600 of 2,000 seconds and the hall stood still behind it (the county's low-loader 12 visits of 49 s, a lap 57 s, a bulldozer 36 s).
+  Everybody drives round it the same way, so they may follow one another: the low-loader comes in behind a lap or a bulldozer
+  (`followIn`), the next machine leaves the hall while the low-loader loads or the convoy drives out (`behind`), and whoever is second
+  waits at a line on the west side (`westLine`, `WAIT_Z`) and has the ring next (`X.nextUp`). The low-loader is not rung for when a
+  machine is about to come out. Level 14's Tarns keep their own rules. Any new vehicle: take the lock with `lockTrack`, never read
+  `X.lock` alone. `level13.mjs` part o, which also lays every vehicle's outline over every other one (`watchTouch`).
+- **In the morning, whoever has the farthest to walk is through plant 2's gate first** (they came in by roster number, the hall last).
+- **Nothing drives through anything solid** (`tools/drive_through.mjs`, part n of both levels): it found the river gate's wire across the
+  open gate, the low-loader's trailer on the rail in the bends, and bulldozers turning through the fence. All three fixed.
+- **An old bug found by the pacing runs:** a worker on the way to put a hand cart away could have it put away for them (dinner, a
+  drink); the next step failed and stopped the whole crew of plant 1 (`cartArrive`). Fixed; part o checks it.
+- **Tests that count seconds of a machine must leave out seconds of a robot's fault:** faults come at random (part c failed one time in ten).
+- `SIMWHY=1` on `tools/sim.mjs` now also lists every job of the vehicle hall, every visit of the low-loader and every evening, step by step.
 
-## Build 0.64: Level 13, the second plant (test: `IV_SAVE12=<Level 12 save> node tools/level13.mjs <url> [outDir] [parts a-l]`; pacing `SIMSAVE=<Level 12 save> tools/sim.mjs <url> <outDir> 13 13`)
+## Build 0.64: Level 13, the second plant (test: `IV_SAVE12=<Level 12 save> node tools/level13.mjs <url> [outDir] [parts a-o]`; pacing `SIMSAVE=<Level 12 save> tools/sim.mjs <url> <outDir> 13 13`)
 Monday 6 to Monday 13 March 1978, $110M, 60 minutes. Spec `plans/act4_build_spec.md`, maps approved 22 Dec 2026.
 - **Files:** `game/sitekit.js` (paths, people, vehicles and stock for any extra site), `game/valley.js` (the bridge, the
   river, plant 2's ground and buildings), `game/level13.js` (the level), `game/cards13.js` (its cards). `game.js` builds them
