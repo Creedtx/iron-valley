@@ -203,6 +203,81 @@ def hall(w, base, south, roof, box, h, color, doors=(), windows=(), roof_kind="g
         flat_roof(w, roof, box, h + 0.09, domes=domes)
 
 
+def arch_wall(w, p, x0, x1, at, side, h, rise, color, mat=CORR, n=20, holes=(), t=T):
+    """a wall that runs along x at z = at and closes a barrel roof: its top is the arch; holes as in wall()"""
+    m, half = (x0 + x1) / 2, (x1 - x0) / 2
+    z0, z1 = sorted((at, at - side * t))
+
+    def top(x):
+        return h + rise * (1 - ((x - m) / half) ** 2)
+    xs = sorted(set([x0, x1] + [round(v, 4) for v in np.linspace(x0, x1, n + 1)] + [q for o in holes for q in o[:2]]))
+    for a, b in zip(xs, xs[1:]):
+        c = (a + b) / 2
+        lo = max([o[3] for o in holes if o[0] <= c <= o[1]] or [0.1])
+        if min(top(a), top(b)) - lo < 0.02:
+            continue
+        p.prism([(a - w.ox, lo), (b - w.ox, lo), (b - w.ox, top(b)), (a - w.ox, top(a))], z1 - z0, color, mat, plane="XZ", offset=-((z0 + z1) / 2 - w.oz), jitter=0.02)
+
+
+def barrel_roof(w, p, box, h, rise, color, over=0.35, n=14, m=7, lights=(), rib="#4b5a50"):
+    """a hangar's arched roof, its ridge along z; lights = the strips (0 .. n - 1) that are glazed in their middle lengths"""
+    x0, z0, x1, z1 = box
+    c, half = (x0 + x1) / 2, (x1 - x0) / 2
+    xs = np.linspace(-1, 1, n + 1)
+    ys = h + rise * (1 - xs ** 2)
+    zs = np.linspace(z0 - over, z1 + over, m + 1)
+    for i in range(n):
+        for k in range(m):
+            lit = i in lights and 0 < k < m - 1
+            slab(w, p, (c + xs[i] * half, ys[i] + 0.05, (zs[k] + zs[k + 1]) / 2), (c + xs[i + 1] * half, ys[i + 1] + 0.05, (zs[k] + zs[k + 1]) / 2), zs[k + 1] - zs[k], 0.035, "#c3cfcd" if lit else color, PAINT if lit else CORR, "z", ends=(k == 0, k == m - 1))
+        slab(w, p, (c + xs[i] * half, ys[i] - 0.02, (zs[0] + zs[-1]) / 2), (c + xs[i + 1] * half, ys[i + 1] - 0.02, (zs[0] + zs[-1]) / 2), zs[-1] - zs[0], 0.004, rib, PAINT, "z", under=True)
+    for z in (zs[0], zs[-1]):                                                                          # the barge boards follow the arch
+        for i in range(n):
+            w.beam(p, (c + xs[i] * half, ys[i] + 0.03, z), (c + xs[i + 1] * half, ys[i + 1] + 0.03, z), 0.1, rib, PAINT)
+    for s in (-1, 1):
+        w.beam(p, (c + s * (half + 0.06), h + 0.0, zs[0]), (c + s * (half + 0.06), h + 0.0, zs[-1]), 0.14, rib, METAL)
+
+
+def saw_roof(w, p, ends, box, h, rise, color, bays, over=0.12, n=12, frame="#39483f", lights=()):
+    """a north-light roof: every tooth has its glass upright on the north side and slopes down to the south; ends = the part that
+    takes the triangles of wall over the west and east ends"""
+    import bmesh
+    x0, z0, x1, z1 = box
+    d = (z1 - z0) / bays
+    xs = np.linspace(x0 - over, x1 + over, n + 1)
+    for i in range(bays):
+        a, b = z0 + i * d, z0 + (i + 1) * d
+        for k in range(n):
+            pa, pb = ((xs[k] + xs[k + 1]) / 2, h + rise + 0.03, a - 0.06), ((xs[k] + xs[k + 1]) / 2, h + 0.03, b)
+            if k in lights:
+                mid = tuple((u + v) / 2 for u, v in zip(pa, pb))
+                q = tuple(u + (v - u) * 0.28 for u, v in zip(pa, pb))
+                slab(w, p, pa, q, xs[k + 1] - xs[k], 0.035, color, CORR, "x", ends=(k == 0, k == n - 1))
+                slab(w, p, q, tuple(u + (v - u) * 0.72 for u, v in zip(pa, pb)), xs[k + 1] - xs[k], 0.03, "#c3cfcd", PAINT, "x", ends=(k == 0, k == n - 1))
+                slab(w, p, tuple(u + (v - u) * 0.72 for u, v in zip(pa, pb)), pb, xs[k + 1] - xs[k], 0.035, color, CORR, "x", ends=(k == 0, k == n - 1))
+            else:
+                slab(w, p, pa, pb, xs[k + 1] - xs[k], 0.035, color, CORR, "x", ends=(k == 0, k == n - 1))
+        slab(w, p, ((x0 + x1) / 2, h + rise - 0.03, a), ((x0 + x1) / 2, h - 0.03, b), x1 - x0 + 2 * over, 0.004, "#4b5a50", PAINT, "x", under=True)
+        w.box(p, x0, a + 0.01, x1, a + 0.05, h + 0.1, h + rise - 0.06, GLASS, PAINT, jitter=0.0)                       # the glass and its bars
+        for x in np.linspace(x0, x1, 2 * n + 1):
+            w.box(p, x - 0.025, a - 0.02, x + 0.025, a + 0.06, h + 0.06, h + rise - 0.04, frame, METAL, jitter=0.0)
+        w.box(p, x0 - over, a - 0.05, x1 + over, a + 0.05, h, h + 0.12, frame, METAL)
+        w.beam(p, (x0 - over, h + rise + 0.05, a - 0.05), (x1 + over, h + rise + 0.05, a - 0.05), 0.12, "#6b6660", PAINT)
+        w.box(p, x0 - over, b - 0.14, x1 + over, b + 0.04, h - 0.02, h + 0.06, "#4b5a50", METAL)                        # the gutter in the valley
+        for at, sg in ((x0, -1), (x1, 1)):
+            tmp = bmesh.new()
+            tri = ((h, a), (h, b), (h + rise, a))
+            out = [tmp.verts.new(w.B(at, y, z)) for y, z in tri]
+            inn = [tmp.verts.new(w.B(at - sg * T, y, z)) for y, z in tri]
+            tmp.faces.new(out)
+            tmp.faces.new(list(reversed(inn)))
+            for q in range(3):
+                j = (q + 1) % 3
+                tmp.faces.new((out[q], out[j], inn[j], inn[q]))
+            bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+            ends._merge(tmp, "#ddd5c0", CORR, jitter=0.02)
+
+
 def sliding_door(w, p, axis, a, b, h, at, side, color, slid=0.0, rail="#3a3f42", way=1, leaf=None):
     """a boarded sliding door on its rail outside the wall; slid 0 closed .. 1 beside the opening (way 1: towards
     b, -1: towards a); leaf: a part of its own for the leaf, when the game moves it"""
