@@ -1,6 +1,6 @@
 // Level 13's paper: the story cards, the Sites and Defence pages of the office, plant 2's page in the day book.
 // Bible 11: machines are built, tested and handed over; the Board is a buyer, not a story.
-import { PRICE13, GOODS, KEEP } from './level13.js';
+import { PRICE13, GOODS } from './level13.js';
 
 export const PEOPLE13 = {
   holloway:{ name:'Mayor Holloway', role:'Mayor of Ashcombe', line:'Twenty years asking for this bridge.', skin:'#e0ac85', hair:'#b8b2a6', shirt:'#2b2f3a', bg:'#c9a24a',
@@ -43,7 +43,7 @@ export function makeCards13(G, X, U){
   function sites(){ const l = L(), at = X.siteOf(G.owner.o.position), here = X.crew.size ? [...X.crew.values()].filter(p => p.here).length : 0; let h = '';
     if (l.ask) h += dept('coins', 'Sam asks', l.ask.what, f(l.ask.n), `<div style="display:flex;gap:8px;margin-top:8px">${btn('ask', 1, 'Pay it', true, G.S.cash < l.ask.n)}${btn('ask', 0, 'Not today')}</div>`);
     h += dept('back', 'Where to', 'Each site carries on by itself while you are at the other', at === 'plant2' ? 'AT PLANT 2' : 'AT PLANT 1', `<div style="display:flex;gap:8px;margin-top:8px">${btn('go', 'plant1', 'Plant 1, Mill Road', at === 'plant1')}${btn('go', 'plant2', 'Plant 2, Heavy Works', at === 'plant2', !l.open)}</div>`);
-    h += dept('truck', 'Shuttle lorry', `Carries ${X.CAP()} things. ${l.sh.runs} runs so far`, `${l.loads} LOADS`, `<div class="kv">${['v', 'g', 'b', 'p'].map(k => row(GOODS[k][1][0].toUpperCase() + GOODS[k][1].slice(1), `${X.onHand(k)} of ${KEEP[k]} wanted over there`)).join('')}${row('Engines waiting to cross', l.out)}</div><p class="note">What goes first:</p>${seg('first', l.first, [['', 'What is shortest'], ['g', 'Parts'], ['v', 'Valves'], ['b', 'Beams'], ['p', 'Pipes']])}`);
+    h += dept('truck', 'Shuttle lorry', `Carries ${X.CAP()} things. ${l.sh.runs} runs so far`, `${l.loads} LOADS`, `<div class="kv">${['v', 'g', 'b', 'p'].map(k => row(GOODS[k][1][0].toUpperCase() + GOODS[k][1].slice(1), `${X.onHand(k)} of ${X.keepOf[k]} wanted over there`)).join('')}${row('Engines waiting to cross', l.out)}</div><p class="note">What goes first:</p>${seg('first', l.first, [['', 'What is shortest'], ['g', 'Parts'], ['v', 'Valves'], ['b', 'Beams'], ['p', 'Pipes']])}`);
     h += dept('gear', 'Plant 2 today', `Under Sam Whitaker`, `${here} IN`, report(l.today, 'Today') + (l.last ? report(l.last, `Last: ${G.dayDate(l.last.day).split(' ').slice(0, 3).join(' ')}`) : ''));
     h += dept('wrench', 'Machines', 'Ivor Nash services them. Sam pays, up to your limit', '', `<div class="kv">${[['ln', 'Engine line'], ['ts', 'Test stand'], ['pr', 'Heavy press'], ['hl', 'Hall hoist']].filter(([k]) => k !== 'pr' && k !== 'hl' || l.pr.st === 2).map(([k, n]) => row(`${n} ${U.bar(l.cond[k])}`, X.run[k] ? 'Running' : 'Waiting')).join('')}</div>`);
     if (l.pr.st === 2) h += dept('gear', 'The hall builds first', 'When there are parts for both', '', seg('want', l.want, [['', 'Turn about'], ['abel', 'Abels'], ['dun', 'Dunmores']]));

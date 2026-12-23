@@ -99,7 +99,7 @@ export function makeLevel14(G, K, V, X){
     X.taken = { bay:i => L().park.some(q => q.s === 4 - i) || Y.goingTo === 4 - i, av:i => L().park.some(q => q.s === 5 + (2 - i)) || Y.goingTo === 7 - i }; X.noTender = () => !!L().ct || (G.S.level === 14 && dayOf() >= 1 && L().ok < 20); }   // the bays are kept for the Tarns until the Board has its twenty
   const DRIVERS = ['mic', 'wal'];
   const west = () => L().park.some(q => q.s > 10) || Y.goingTo > 10;
-  const slotOk = s => { const l = L3(); if (s > 10) return !(fordDay() && L().ct) && !X.ll && !l.av && !l.aw && l.hl.k !== 'abel' && X.moving !== 'abel' && !L().park.some(q => q.s > s); if (west()) return false;   /* no way past the ones on the track */ return s > 7 ? true : s < 5 ? !l.ct && 4 - s >= l.bays + (X.parking || 0) : (7 - s) >= l.av + l.aw + (X.moving === 'abel' || l.hl.k === 'abel' ? 1 : 0); };   // a bulldozer in the hall keeps a spot of its own
+  const slotOk = s => { const l = L3(); if (s > 10) return !(Y.ringBusy && Y.ringBusy()) && !(fordDay() && L().ct) && !X.ll && !l.av && !l.aw && l.hl.k !== 'abel' && X.moving !== 'abel' && !L().park.some(q => q.s > s); if (west()) return false;   /* no way past the ones on the track */ return s > 7 ? true : s < 5 ? !l.ct && 4 - s >= l.bays + (X.parking || 0) : (7 - s) >= l.av + l.aw + (X.moving === 'abel' || l.hl.k === 'abel' ? 1 : 0); };   // a bulldozer in the hall keeps a spot of its own
 
   /* ------------------------------------------------------------- the people */
   function people(){ for (const r of ROSTER14) if (L3().crew.some(q => q.id === r[0]) && !X.crew.has(r[0])) X.join(L3().crew.find(q => q.id === r[0]), true); }
