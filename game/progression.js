@@ -154,7 +154,7 @@ export const UPGRADES = [
   { id:'track13', lv:13, group:'Site', kind:'speed', name:'Test track surface', per:'a drained track: test laps run in the wet, and each step is 10% quicker round', cost:[2200000, 4400000, 8800000], growth:1.9, icon:'truck', tiers:[[13, 3]] },
   // level 14 (v2.0): the robots' four
   { id:'robotk',    lv:14, group:'Machines', kind:'speed', name:'Robot speed', per:'robots 15% faster a step, with fewer faults and quicker mending', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'gear', tiers:[[14, 3]] },
-  { id:'weldreach', lv:14, group:'Machines', kind:'speed', name:'Weld cell reach', per:'longer arms: hulls 20% faster a step', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'gear', tiers:[[14, 3]] },
+  { id:'weldreach', lv:14, group:'Machines', kind:'speed', name:'Weld cell reach', per:'longer arms: hulls 20% faster a step, and the brackets inside go in with them: each Tarn 15% faster through the hall', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'gear', tiers:[[14, 3]] },
   { id:'pmrolls',   lv:14, group:'Machines', kind:'speed', name:'Plate mill rolls', per:'harder rolls: plates 25% faster a step', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'gear', tiers:[[14, 3]] },
   { id:'battbank',  lv:14, group:'Power', kind:'power', name:'Battery bank', per:'the robots ride out a power cut half as long again a step', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'bolt', tiers:[[14, 3]] },
   // planned: rows from the strategy doc's "Upgrades by level" table for levels 3 to 16. Each opens with the
