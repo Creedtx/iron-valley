@@ -84,6 +84,10 @@ Monday 8 to Monday 15 January 1979, $260M, 60 minutes. Same spec and maps as Lev
 - **An old bug found by the pacing runs:** a worker on the way to put a hand cart away could have it put away for them (dinner, a
   drink); the next step failed and stopped the whole crew of plant 1 (`cartArrive`). Fixed; part o checks it.
 - **Tests that count seconds of a machine must leave out seconds of a robot's fault:** faults come at random (part c failed one time in ten).
+- **Checked:** `level14.mjs` parts a to k, m, n and `level13.mjs` parts a to o on the final code; pacing nine runs of Level 14 at 66 to 71
+  minutes (limit 72; one of the nine finished just after Monday), six of Level 13 at 67 to 72, all without page errors or anybody away;
+  Levels 3 to 12, workday, night, sales trip, car sweep and the older fixes; `layout_lint l14` and `solid_audit l14` list exactly what
+  they list for Level 13. `level3` and `workday` watch real-time drawing: give each up to 30 minutes on a busy computer.
 - `SIMWHY=1` on `tools/sim.mjs` now also lists every job of the vehicle hall, every visit of the low-loader and every evening, step by step.
 
 ## Build 0.64: Level 13, the second plant (test: `IV_SAVE12=<Level 12 save> node tools/level13.mjs <url> [outDir] [parts a-o]`; pacing `SIMSAVE=<Level 12 save> tools/sim.mjs <url> <outDir> 13 13`)
