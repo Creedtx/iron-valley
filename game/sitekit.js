@@ -127,7 +127,7 @@ export function makeKit(G){
     remove(){ const i = this.site.people.indexOf(this); if (i >= 0) this.site.people.splice(i, 1); G.dropChar(this.c); }
     // what is in his hands or on his trolley: n of a kind; the game's own way of carrying (goods in the arms, or on a trolley he pushes)
     take(kind, n, cart = false){ this.put0(); if (!n) return; this.load = { kind, n, cart }; const c = this.c, make = G.goods[kind]; if (cart) { const k = this.cartO ||= G.makeCart(); c.o.add(k); k.position.set(0, 0, 0); k.rotation.set(0, 0, 0); c.cart = k; }
-      if (make && make.whole) { const m = make(); (cart ? this.cartO : c.o).add(m); this.whole = m; } else { c.carryType = kind; for (let i = 0; i < Math.min(n, make && make.max || 12); i++) c.stack.push(make()); G.layoutCarry(c); } c.play('carry', 0); }
+      if (make && make.whole) { const m = make(n); (cart ? this.cartO : c.o).add(m); this.whole = m; } else { c.carryType = kind; for (let i = 0; i < Math.min(n, make && make.max || 12); i++) c.stack.push(make()); G.layoutCarry(c); } c.play('carry', 0); }
     less(n = 1){ const L = this.load; if (!L) return; L.n -= n; const c = this.c; while (c.stack.length > L.n) c.stack.pop().removeFromParent(); if (L.n <= 0) this.put0(L.cart); }
     put0(keepCart = false){ const c = this.c; for (const m of c.stack.splice(0)) m.removeFromParent(); if (this.whole) { this.whole.removeFromParent(); this.whole = null; } c.carryType = null; this.load = null; if (!keepCart && this.cartO) { this.cartO.removeFromParent(); c.cart = null; } }
     cartOnly(on = true){ if (on) { const k = this.cartO ||= G.makeCart(); this.c.o.add(k); k.position.set(0, 0, 0); this.c.cart = k; } else if (this.cartO) { this.cartO.removeFromParent(); this.c.cart = null; } }
