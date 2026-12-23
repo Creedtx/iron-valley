@@ -72,6 +72,12 @@ Monday 8 to Monday 15 January 1979, $260M, 60 minutes. Same spec and maps as Lev
   waits at a line on the west side (`westLine`, `WAIT_Z`) and has the ring next (`X.nextUp`). The low-loader is not rung for when a
   machine is about to come out. Level 14's Tarns keep their own rules. Any new vehicle: take the lock with `lockTrack`, never read
   `X.lock` alone. `level13.mjs` part o, which also lays every vehicle's outline over every other one (`watchTouch`).
+- **What a big order is short of is never sold or spent on something else while it runs.** The shared road made the hall faster, and
+  that starved the Tarns: about 20% more bulldozers early in the week and six to ten engines sold during the Board's order, each with
+  four precision parts in it (a Tarn takes eight in all), so the parts rack was empty from Thursday and one timed run in three missed
+  Monday's last crossing (73 minutes against 72). Now up to six engines wait at the hall and only the rest is sold (`X.hallEng`), and no
+  bulldozer is begun with fewer than three engines or in front of a hull that is under a minute away (`X.keepHall`). Part k test ten.
+  Level 15's tanks take two engines each: they need the same care.
 - **In the morning, whoever has the farthest to walk is through plant 2's gate first** (they came in by roster number, the hall last).
 - **Nothing drives through anything solid** (`tools/drive_through.mjs`, part n of both levels): it found the river gate's wire across the
   open gate, the low-loader's trailer on the rail in the bends, and bulldozers turning through the fence. All three fixed.
