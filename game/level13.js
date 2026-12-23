@@ -65,7 +65,7 @@ export function makeLevel13(G, K, V){
     const run = () => { const v = X[key]; if (!v) return; if (!v.g.parent) { X[key] = null; return; } if (on(v)) X[inK] = true; else if (X[inK]) X[key] = null; };
     return { take, stops, run }; };
   // zn: where the shuttle's way out of the low bay crosses the ring; jn: the mouth of Bridge Road, where those turning in from Mill Road cross those coming home
-  const ZN = patch('zn', [-57.6, 69.3, -42.8, 76]), JN = patch('jn', [-58.5, 12.6, -43, 28], v => !X.westGoing || !X.westGoing(v)), takeZone = ZN.take, zoneStops = ZN.stops, runZone = () => { ZN.run(); JN.run(); }; X.patch = patch; X.jnStops = JN.stops; X.jnTake = JN.take;
+  const ZN = patch('zn', [-57.6, 69.3, -42.8, 76]), JN = patch('jn', [-58.5, 12.6, -43, 28], v => !X.westGoing || !X.westGoing(v)), takeZone = ZN.take, zoneStops = ZN.stops, runZone = () => { ZN.run(); JN.run(); }; X.patch = patch; X.jnStops = JN.stops; X.jnTake = JN.take; G.holdsWay = v => X.jn === v || X.zn === v;
   const crossBusy = () => G.millTraffic().some(o => Math.abs(o.position.z - 16.2) < 3.4 && o.position.x > -76 && o.position.x < -34);
   const crossHold = v => crossBusy() || !JN.take(v);
   // whoever comes out of Bridge Road waits behind the sweep of a trailer turning in (measured: it cuts the corner as far as z 28), and once more at Mill Road for the traffic (0.66: they waited at the road itself, where a trailer brushed them or stood nose to nose with them for good)
