@@ -99,6 +99,8 @@ export function makeKit(G){
     constructor(id, { box, root, slow = [], home, gate }){ this.id = id; this.box = box; this.root = root; this.slow = slow; this.home = home; this.nav = new GridNav(box); this.people = []; this.vehicles = []; this.barriers = []; this.near = true; this.dirty = true; this.t = 0; this.gate = gate; }
     has(x, z, m = 0){ const b = this.box; return x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m; }
     rebuild(){ this.dirty = false; const solid = [], b = this.box; for (const [k, q] of G.COL) if (!G.WALK_THRU.test(k) && q[2] > b[0] && q[0] < b[2] && q[3] > b[1] && q[1] < b[3]) solid.push(q); this.nav.build(solid, this.slow, this.stood || []); for (const p of this.people) if (p.path) p.replan = true; }
+    // more ground: a later level builds beyond the edge
+    widen(box){ this.box = box; this.nav = new GridNav(box); this.dirty = true; }
     addCol(b, id){ this.dirty = true; return G.addCol(b, id); }
     dropCol(id){ if (G.COL.has(id)) { G.COL.delete(id); this.dirty = true; } }
     // everybody who can stand in somebody's way: the site's own people, the owner when here, and guests

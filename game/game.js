@@ -4277,7 +4277,7 @@ function updateSupervisor(c, dt){
       // shut gate): the way ended short of the worker, so she lets them be for 40 s and goes back to her round
       if (t && ['idle', 'slack', 'send'].includes(t.type) && Math.hypot(c.o.position.x - t.at[0], c.o.position.z - t.at[1]) > 1.2) { (c.noReach ||= {})[t.id] = T + 40; c.tgt = null; c.state = 'idle'; c.path = null; return; }
       c.state = 'check'; c.wait = 1.1; } return; }
-  if (c.state === 'check') { c.play('inspect'); c.wait -= dt; const t = c.tgt;
+  if (c.state === 'check') { c.play('inspect'); c.wait -= dt; const t = c.tgt; if (!t) { c.state = 'idle'; return; }   /* 0.66: a new order came in the middle of a check and the worker was let go: back to the round */
     if (t.type === 'fault') { const f = faultById(t.id); if (f) c.faceTo([WHERE[f.where].mark[0], WHERE[f.where].mark[2]], dt); }
     if (c.wait > 0) return;
     if (t.type === 'fault') { const f = faultById(t.id); if (f) diagnose(f, c); }
