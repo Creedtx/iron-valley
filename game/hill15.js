@@ -57,6 +57,8 @@ export function makeHill15(G, K, V, X, Y){
     for (const S of [X.hill, X.p2, X.west]) { S.vehicles.push(box); if (S !== X.hill) S.vehicles.push(v); } v.sites = [X.hill, X.p2, X.west]; const w = i ? new Way([[-78.6, -58], [-78.6, -60, 2], Q], 2) : new Way([[U[0], U[1] - 9], U], 2); v.set(w, w.len); v.straighten();
     v.onMove = () => { lie(cab, 1.2, 1.2); const p = tr.position, a = tr.rotation.y, c = Math.cos(a), n = -Math.sin(a), y0 = V.groundY(p.x, p.z), y1 = V.groundY(p.x - c * 5.6, p.z - n * 5.6); p.y = y0; tr.rotation.z = Math.atan2(y0 - y1, 5.6); }; return u; }
   function aboard(u, g){ u.tank = g; u.box.g.add(g); g.position.set(-3.35, BED, 0); g.rotation.set(0, 0, 0); }
+  // one on its way down past the shuttle's stand, until its tail is over the junction: nobody pulls out in front of it
+  X.downLane = () => LL.some(u => { const p = u.v.g.position; return u.at === 'down' && p.x > -60 && p.z > -16 && p.z < 21; });
   // is the unloading place free, and the ground behind it where the tank turns?
   const placeFree = u => !LL.some(o => o !== u && (o.at === 'U' || o.at === 'toU' || ((o.at === 'down' || o.at === 'round') && Math.hypot(o.v.g.position.x - U[0], o.v.g.position.z - U[1]) < 13))) && !T.some(t => t.st === 'off' || t.st === 'wait' || (t.st === 'start' && t.g.position.z < -58));
   const toPlace = u => ({ hold:() => { if (placeFree(u)) { u.at = 'toU'; return false; } u.at = 'Q'; return true; } });

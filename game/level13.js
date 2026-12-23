@@ -60,7 +60,7 @@ export function makeLevel13(G, K, V){
   // a patch of road with room for one: whoever asks first has it until all of it, trailer and all, is out again
   const body = v => { const out = [], put = (g, L) => { const a = g.rotation.y, c = Math.cos(a), n = -Math.sin(a); for (let k = -L.back; k <= L.front; k += .8) out.push([g.position.x + c * k, g.position.z + n * k]); }; put(v.g, v.L); if (v.box && v.box.g.parent) put(v.box.g, v.box.L); return out; };
   const patch = (key, Z, ok) => { const inK = key + 'In', within = (x, z) => x > Z[0] && x < Z[2] && z > Z[1] && z < Z[3], on = v => body(v).some(q => within(...q));
-    const take = v => { if (X[key] && X[key] !== v && X[key].g.parent) return false; if (X[key] !== v) { if (ok && !ok(v)) return false; X[key] = v; X[inK] = false; } return true; };
+    const take = v => { if (X[key] && X[key] !== v && X[key].g.parent) return false; if (X[key] !== v) { if ((ok && !ok(v)) || (v.blockBy && v.blockBy.L)) return false; X[key] = v; X[inK] = false; } return true; };   // and nobody books it over the head of a vehicle in front of him
     const stops = (w, L, v) => { const out = []; let was = true; for (let s = 0; s <= w.len; s += .4) { const q = w.at(s), now = within(q.x, q.z); if (now && !was) out.push({ s:Math.max(.1, s - L.front - .4), hold:() => !take(v()) }); was = now; } return out; };
     const run = () => { const v = X[key]; if (!v) return; if (!v.g.parent) { X[key] = null; return; } if (on(v)) X[inK] = true; else if (X[inK]) X[key] = null; };
     return { take, stops, run }; };
@@ -184,7 +184,7 @@ export function makeLevel13(G, K, V){
     if (X.bagging && bag(p, l)) return;
     const cart = () => p.fetchCart(), unloading = T_('unload');
     // the lorry first: it waits for nobody else
-    if (here && unloading < 2) { const k = ['g', 'v', 'p'].map(q => [q, Math.min(sh[q] - (X.res[q] || 0), room(q))]).filter(q => q[1] > 0).sort((a, b) => l.rk[a[0]] / keepOf[a[0]] - l.rk[b[0]] / keepOf[b[0]])[0];
+    if (here && unloading < 2) { const k = ['g', 'v', 'p'].map(q => [q, Math.min(sh[q] - (X.res[q] || 0), roomU(q))]).filter(q => q[1] > 0).sort((a, b) => l.rk[a[0]] / keepOf[a[0]] - l.rk[b[0]] / keepOf[b[0]])[0];
       if (k) { const n = Math.min(12, k[1]), q = k[0]; X.res[q] = (X.res[q] || 0) + n; p.task = 'unload'; cart(); p.do(go(...spot13('unloading the shuttle')), work((.6 + n * .16) * (flood ? 2 : 1), [-46.4, 78.6], () => { const m = Math.min(n, sh[q]); X.res[q] -= n; sh[q] -= m; if (m) pick(p, q, m); }), go(...spot13(RACK[q][0])), work(.4 + n * .1, RACK[q][1], () => lay(p, m => { l.rk[q] += m; }))); return; } }
     if (here && l.out > (X.resO || 0) && X.free() >= 1 && T_('aboard') < 2) { X.resO = (X.resO || 0) + 1; p.task = 'aboard'; cart(); p.do(go(-41.4, 83.6), work(.7, [-41.6, 85], () => { X.resO--; if (l.out > 0) { l.out--; pick(p, 'e', 1); } }), go(-44.2, 82.9), work(.8, [-46.4, 83], () => { if (X.shAt === 2) lay(p, m => { sh.e += m; }); else lay(p, m => { l.out += m; }); })); return; }
     for (const f of EXT.carry) if (f(p, l, cart)) return;
@@ -196,6 +196,8 @@ export function makeLevel13(G, K, V){
     if (l.pr.st === 2 && !T_('hallp') && l.hl.p < 7 && l.rk.p >= 6 && dunSoon()) { const n = Math.min(12, HL_CAP.p - l.hl.p, l.rk.p); p.task = 'hallp'; cart(); p.do(go(...spot13(RACK.p[0])), work(.3 + n * .1, RACK.p[1], () => { const m = Math.min(n, l.rk.p); l.rk.p -= m; if (m) pick(p, 'p', m); }), go(...spot13('pipes at the hall, unloading')), work(.3 + n * .1, [-60.1, 111.8], () => lay(p, m => { l.hl.p += m; }))); return; }
     stood(p, 1.2, 'idle', two ? [-46, 81] : FACE.ln); }
   const room = k => Math.max(0, RK()[k] - L().rk[k]);
+  // a full rack never keeps the lorry: after forty seconds what is aboard goes on top of it
+  const roomU = k => room(k) || (X.shAt === 2 && X.shT > 40 ? Math.min(12, L().sh[k]) : 0);
   // plant 1's stand: from the two racks and the lab's shelf to the lorry
   const PARTS1 = () => G.partsStand();
   function standHand(p, l){ if (!l.open) return stood(p, 3); if (X.trip && (X.trip.on || X.trip.turn)) return X.trip.hand(p, l); const sh = l.sh, here = X.shAt === 1, sp = { v:[spot13('valves for the shuttle'), [-35.8, 8.5]], p:[spot13('pipes for the shuttle'), [-32.3, 8.5]], g:[PARTS1().spot, PARTS1().at] }, load = spot13('loading the shuttle by hand');
@@ -308,12 +310,15 @@ export function makeLevel13(G, K, V){
 
   /* ------------------------------------------------------------- the shuttle lorry */
   const WA = new Way([[-41.7, -1.4], [-41.7, 4.4, 3.9], [-46.4, 11, 3.9], [-46.4, 81.6]], 3.9), WB = new Way([[-46.4, 81.6], [-46.4, 90.2, 4.4], [-55.4, 90.2, 4.4], [-55.4, 80.4, 4.4], [-49.8, 71, 4.4], [-49.7, 40], [-49.6, -15.6, 3.9], [-41.7, -15.6, 3.9], [-41.7, -1.4]], 4.4);
+  // how far the shuttle may come out of its stand and still be clear of the lane beside it, where the low-loaders come down (measured by its corners, not by hand: twice a corner was left in it)
+  const clearLine = X.clearLine = w => { let s = 0; for (let k = 0; k < w.len; k += .1) { const q = w.at(k), c = Math.cos(q.yaw), n = Math.sin(q.yaw); if ([1.18, -1.18].some(h => q.x + c * 2.65 + n * h < -44.8)) break; s = k; } return s; };
+  const lowDown = X.lowDown = () => !!X.downLane && X.downLane();
   function shuttle(){ const g = X.lorry = G.lorry(); V.root.add(g); const v = X.sh = new K.Vehicle(X.p2, g, { front:2.65, back:2.65, half:1.18 }, { vmax:5.2, acc:1.5, brake:3.4 }); v.sites = [X.p2, X.west]; X.west.vehicles.push(v); v.kind = 'shuttle'; v.pace = () => X.snowK || 1; X.res = {}; X.free = () => CAP() - ['v', 'g', 'p', 'b', 'e', 'a'].reduce((a, k) => a + L().sh[k], 0); X.shT = 0; stopAt(L().sh.at === 2 ? 2 : 1); X.shX = {};
     const joint = v.onMove = d => { const z = g.position.z; for (const j of [40, 45, 50, 55, 60]) if ((z - j) * (X.lz - j) < 0 && X.near2(z)) { G.sfxAt('joint13', g.position.x, j, .9); X.bump = .5; } X.lz = z; X.roll = (X.roll || 0) + d; }; void joint; X.lz = g.position.z; X.near2 = z => Math.abs(G.owner.o.position.z - z) < 24 && Math.abs(G.owner.o.position.x + 48) < 24;
     const p = gv => gv(), S = X.stock, St = (k, pr, n, at) => { S['s' + k] = new K.Stock(g, pr, n, at); }; St('b', X.proto.beam, 6, i => [-.75, .98 + Math.floor(i / 3) * .19, -.72 + (i % 3) * .24]); St('v', p(G.goods.valve), 12, i => [-2.05 + (i % 4) * .4, .92 + Math.floor(i / 8) * .3, .15 + (Math.floor(i / 4) % 2) * .4]); St('g', p(G.goods.part), 18, i => [-.35 + (i % 4) * .3, 1.0 + Math.floor(i / 12) * .22, .12 + (Math.floor(i / 4) % 3) * .25]); St('p', p(G.goods.pipe), 12, i => [-1.0, 1.0 + Math.floor(i / 6) * .1, -.15 + (i % 6) * .1]); St('e', X.proto.engine, 4, i => [-1.9 + i * .98, .9, .3]); }
   function stopAt(n){ X.shAt = n; L().sh.at = n; X.shT = 0; X.res = {}; X.resO = 0; const v = X.sh, w = n === 1 ? WB : WA; v.set(w, w.len); }
   function send(){ const l = L(), v = X.sh, n = X.shAt; if (!n || X.flying) return false; X.shAt = 0; l.sh.runs++; G.sfxAt('hiss13', v.g.position.x, v.g.position.z, .8);
-    if (n === 1) v.set(WA, 0, { stops:[{ s:WA.near(-46.4, 12.2) - 2.8, hold:() => crossHold(X.sh) }, { s:WA.near(-46.4, 56.6) - 2.6, hold:() => X.arm < .85 }, { s:WA.near(-46.4, 69.4) - 2.7, hold:() => !takeZone(X.sh) }, ...(X.shStops ? X.shStops(WA) : [])], done:() => arrive(2) });
+    if (n === 1) v.set(WA, 0, { stops:[{ s:clearLine(WA), hold:() => lowDown() || crossHold(X.sh) }, { s:WA.near(-46.4, 56.6) - 2.6, hold:() => X.arm < .85 }, { s:WA.near(-46.4, 69.4) - 2.7, hold:() => !takeZone(X.sh) }, ...(X.shStops ? X.shStops(WA) : [])], done:() => arrive(2) });
     else v.set(WB, 0, { stops:[{ s:WB.near(-53.2, 76.7) - 2.6, hold:() => !takeZone(X.sh) }, { s:WB.near(-49.8, 65.4) - 2.6, hold:() => X.arm < .85 }, ...mouth(WB, X.sh), ...(X.shStops ? X.shStops(WB) : [])], done:() => arrive(1) }); return true; }
   function arrive(n){ const l = L(), k = n === 2 ? ['v', 'g', 'p', 'b'] : ['e', 'a'], c = k.reduce((a, q) => a + l.sh[q], 0); l.loads += c; count('loads', c); stopAt(n); G.sfxAt('hiss13', X.sh.g.position.x, X.sh.g.position.z, 1); if (n === 1 && l.sh.e) { const m = l.sh.e; l.sh.e = 0; l.sold += m; money(m * PRICE13.engine * G.engK(), `${m} Ashford Six engine${m > 1 ? 's' : ''}, sold`, 'Sam Whitaker'); } if (n === 1) for (const f of EXT.sold) f(l); if (n === 2 && !l.told.cross) { l.told.cross = 1; G.toast('The first crossing: the shuttle is at the low bay. Ted and Sally unload her.', 'gold'); } G.checkCharter(); }
   function runShuttle(dt){ const l = L(), sh = l.sh, v = X.sh; X.shT += dt; runZone(); if (X.trip && X.trip.run(dt)) return; if (!X.shAt || !l.open) return; const n = CAP() - X.free();
@@ -344,7 +349,7 @@ export function makeLevel13(G, K, V){
   function getDown(p){ const v = truckOf(p), b = beside(v); v.seated = null; p.riding = false; v.site.root.add(p.c.o); p.put(b[0], b[1]); v.idle = 0; }
   // the load that is wanted most: the lorry's beams off it, frames to the hall, beams to the hall, beams to the press
   const SRC = { L:(l, m) => { l.sh.b -= m; }, R:(l, m) => { l.rk.b -= m; }, F:(l, m) => { l.pr.f -= m; } }, DST = { R:(l, m) => { l.rk.b += m; }, P:(l, m) => { l.pr.b += m; }, H:(l, m, k) => { l.hl[k] += m; } };
-  function forkJob(l, v){ const S = X.fkS, south = !S || v === S, north = !S || v !== S; if (north) for (const f of EXT.first) { const j = f(l); if (j) return j; } if (north && X.shAt === 2 && l.sh.b > 0 && room('b') > 0) return ['L', 'R', 'b', () => Math.min(l.sh.b, room('b'))]; for (const f of EXT.fork) { const j = f(l, south, north); if (j) return j; } if (l.pr.st < 1) return null;   /* the first steel is brought while the press is being bolted down */
+  function forkJob(l, v){ const S = X.fkS, south = !S || v === S, north = !S || v !== S; if (north) for (const f of EXT.first) { const j = f(l); if (j) return j; } if (north && X.shAt === 2 && l.sh.b > 0 && roomU('b') > 0) return ['L', 'R', 'b', () => Math.min(l.sh.b, roomU('b'))]; for (const f of EXT.fork) { const j = f(l, south, north); if (j) return j; } if (l.pr.st < 1) return null;   /* the first steel is brought while the press is being bolted down */
     if (south && (l.pr.f > 0 || (l.hl.f < 1 && X.run.pr && l.pr.t > T13.frame - 22)) && l.hl.f < HL_CAP.f && l.ao > 0) return ['F', 'H', 'f', () => Math.min(1, l.pr.f)];   /* he is there when it comes off the press */ if (!north) return null;
     if (dunSoon() && l.hl.b < 4 && l.rk.b >= 2) return ['R', 'H', 'b', () => Math.min(l.rk.b, 4, 9 - l.hl.b)]; if (l.pr.b < 5 && l.rk.b >= (EXT.press ? EXT.press() : 2) && (l.pr.f + l.hl.f < 4)) return ['R', 'P', 'b', () => Math.min(l.rk.b, PRB_CAP + 1 - l.pr.b)]; return null; }
   function chain(a, b){ const q = [[a]], seen = new Set([a]); while (q.length) { const w = q.shift(), e = w[w.length - 1]; if (e === b) return w; for (const k of LINK[e]) if (!seen.has(k)) { seen.add(k); q.push([...w, k]); } } return [b]; }
@@ -463,10 +468,10 @@ export function makeLevel13(G, K, V){
   /* ------------------------------------------------------------- beams for the lorry, by plant 1's beam truck; valves and pipes by its loaders */
   // what plant 1 keeps back for a plant 2 that is running dry: beams from the lathe's rack, parts from the lorries
   // the night shift's spare goods: plant 2's shelves first, on the last lorry before six; the trade gets what is over
-  const nightTo = (k, n) => { const l = L(), q = { v:'v', p:'p', q:'g' }[k]; if (!q || !X.built || !l.open || !l.sh.runs) return 0; const got = Math.max(0, Math.min(n, wantOf(q), room(q))); if (got) { l.rk[q] += got; l.loads += got; count('loads', got); } return got; };
+  const nightTo = (k, n) => { const l = L(), q = { v:'v', p:'p', q:'g' }[k]; if (!q || !X.built || !l.open || !l.sh.runs) return 0; const got = Math.max(0, Math.min(n, wantOf(q), room(q) - l.sh[q])); if (got) { l.rk[q] += got; l.loads += got; count('loads', got); } return got; };
   const reserve = k => { if (!X.built || !L().open || off()) return 0; const h = k === 'b' ? L().rk.b + L().sh.b + inAir('b') : onHand(k), low = k === 'b' ? EXT.low : EXT.lowG; return h >= low ? 0 : Math.min(k === 'b' ? EXT.holdB : EXT.holdG, wantOf(k)); };
   // steel the furnace made in the night, brought over before the gates open: on the rack at the first whistle
-  const nightSteel = n => { const l = L(); if (!X.built || !l.open) return 0; const got = Math.max(0, Math.min(n, room('b'))); if (got) { l.rk.b += got; l.loads += got; count('loads', got); } return got; };
+  const nightSteel = n => { const l = L(); if (!X.built || !l.open) return 0; const got = Math.max(0, Math.min(n, room('b') - l.sh.b - inAir('b')));   /* what is still aboard the shuttle has its place kept */ if (got) { l.rk.b += got; l.loads += got; count('loads', got); } return got; };
   // plant 1's forklift sets out while the lorry is still on its way home, and a third of the lorry is kept for what it brings
   const lift = () => Math.min(6, Math.round(CAP() / 3));   // a third of the lorry, and never more than its bed can show
   const homeward = () => X.shAt === 0 && !!X.sh && X.sh.way === WB && !X.flying;
