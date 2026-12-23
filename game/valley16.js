@@ -28,7 +28,7 @@ export function growAir(G, K, V){
   /* ------------------------------------------------------------- the ground of Ashcombe Flats */
   function ground(g){
     // Mill Road goes on to the gate; from there it is wide enough for two lorries
-    const tar = M.M_TAR(), conc = M.M_CONC(), stone = std('#c9c1ae', .95), y = -.016;
+    const tar = M.M_TAR(), conc = freshConc(THREE, '#ffffff'), stone = std('#c9c1ae', .95), y = -.016;
     V.road(g, [{ way:new Way([[74.6, 16.3], [88.2, 16.3]], 1), half:1.92, dash:true, from:1.4 }]);
     g.add(K.patch([[88, 14.38], [92.4, 12.7], [124.2, 12.7], [124.2, 19.3], [92.4, 19.3], [88, 18.22]], y, tar));
     for (const [a, b, c, d] of [[88, 14.3, 92.4, 12.62], [92.4, 12.62, 124, 12.62], [88, 18.3, 92.4, 19.38], [92.4, 19.38, 124, 19.38]]) g.add(K.strip(new Way([[a, b], [c, d]], .1), .075, .045, stone, { uv:2, skip:(x, z) => z < 13 && x > 99.6 && x < 101.8 }));
@@ -81,26 +81,37 @@ export function growAir(G, K, V){
     const fade = (md, names, id, up = 1.6, s = .1) => { const b = by(AIR.halls, id).box; G.fadeGroup(md, names, [b[0], b[1] - up, b[2], b[3] + s]); };
     if (h) { for (const [k, id, t, w, extra = [], up] of [['al', 'Aluminium store', 'ALUMINIUM', 2.6], ['je', 'Jet engine shop', 'JET ENGINES', 2.8], ['am', 'Airfield mess', 'MESS', 1.6], ['aw', 'Aircraft works', 'IRON VALLEY AIRCRAFT WORKS', 7.4, ['aw_door1', 'aw_door2'], 3], ['av', 'Avionics bay', 'AVIONICS', 2.2]]) { fade(h, [`${k}_roof`, `${k}_south`, ...extra], id, up); sign(h, `${k}_sign`, t, w, g, [`${k}_south`], k === 'aw' ? { px:1100, h:.55 } : {}); } }
     if (a) { fade(a, ['hg_roof', 'hg_south', 'hg_leaf0', 'hg_leaf1', 'hg_leaf2', 'hg_leaf3', 'hg_leaf4', 'hg_leaf5'], 'Hangar', 3); sign(a, 'hg_sign', 'HANGAR 1', 3.4, g, ['hg_south'], { h:.5 }); fade(a, ['hc_roof', 'hc_south'], 'Hangar crew room'); sign(a, 'hc_sign', 'CREW ROOM', 1.7, g, ['hc_south']); fade(a, ['jt_roof', 'jt_south'], 'Jet test cell'); }
-    for (const q of AIR.halls) V.walls(q); for (const q of AIR.solids) if (!['wc', 'bay'].includes(q.k) && !/guard hut|windsock/.test(q.id)) G.addCol(q.box, `air:${q.id}`);
+    for (const q of AIR.halls) V.walls(q); for (const q of AIR.solids) if (!['wc', 'bay'].includes(q.k) && !/guard hut|windsock|air-show stand/.test(q.id)) G.addCol(q.box, `air:${q.id}`);
     // the works' inner columns, and what else of the models stands on the floor
     for (const x of [122.5, 139.9, 156.5]) for (const z of [-9.2, 5.75]) if (x > 123 && x < 156) G.addCol([x - .22, z - .22, x + .22, z + .22], `air:col${x}${z}`);
     if (m) for (const n of ['jig_o', 'jig_base', 'jig_gantry', 'jig_lampO', 'jig_lamp', 'we_engine', 'we_stand', 'al_pack', 'ro_set', 'av_set', 'tg_o', 'tg_body', 'tg_wheels', 'tg_wheelO', 'tg_bar']) { const o = m.getObjectByName(n); if (o) o.visible = false; }
     W.wc = []; wcAt(W.wc, g, boxA('airfield WC west'), false, 0); wcAt(W.wc, g, boxA('airfield WC works'), true, 1); wcAt(W.wc, g, boxA('airfield WC east'), false, 2); W.find = (key, n) => G.M[key] && G.M[key].getObjectByName(n); }
 
+  // the air-show stand: three benches for the town, once the boss has paid for them
+  V.stand16 = on => { const m = G.M.p16a, o = m && m.getObjectByName('as_stand'), id = 'air:air-show stand'; if (o) o.visible = on; if (on && !G.COL.has(id)) G.addCol(boxA('air-show stand'), id); else if (!on) G.COL.delete(id); V.standOn16 = on; };
+
   if (V.g16) return W; const g = V.g16 = new THREE.Group(); g.userData.dyn = true; g.name = 'airfield'; G.world.add(g); V.longer(125, 331, g); ground(g); rails(g); fences(g); hut(g); lights(g);
   const rnd = G.rng(160), tufts = []; for (let i = 0; i < 320; i++) { const x = 97 + rnd() * 128, z = 6.6 + rnd() * 36.6; if ((x < 125 && z < 29.4) || (x < 207 && z < 26) || (z > RUN[1] - 1 && z < RUN[3] + 1) || Math.hypot(x - PAD[0], z - PAD[1]) < 6.4 || (x > 189.6 && x < 204.4 && z < 32)) continue; tufts.push([x, z, rnd() * 6.3, .55 + rnd() * .6]); } V.scatter(g, 'site_weeds', tufts);
   V.scatter(g, 'env_tree_round', [[80, 6, 1, 1.2], [86, 24, 2, 1.25], [78, 27, 0, 1.1], [92, 31, 3, 1.2], [88, -8, 1, 1.3], [93, -14, 2, 1.1], [82, -13, 0, 1.2], [97, 48, 1, 1.2], [116, 49, 2, 1.3], [138, 48, 0, 1.15], [163, 49.5, 3, 1.25], [190, 48.4, 1, 1.2], [212, 49, 2, 1.3], [231, 40, 0, 1.25], [232, 18, 1, 1.2], [230, -4, 3, 1.3], [101, -33, 1, 1.3], [126, -35, 2, 1.2], [151, -33, 0, 1.3], [177, -36, 1, 1.25], [203, -33, 2, 1.2], [226, -31, 3, 1.3]]);
   V.scatter(g, 'env_tree_pine', [[84, -2, 0, 1.1], [90, 25, 2, 1.05], [76, 34, 1, 1.2], [106, 47.6, 3, 1.1], [127, 50, 0, 1.2], [151, 48.6, 2, 1.15], [177, 50, 1, 1.2], [201, 48, 0, 1.1], [222, 48, 2, 1.2], [234, 30, 1, 1.15], [233, 7, 0, 1.2], [113, -37, 1, 1.25], [139, -32, 2, 1.1], [165, -36, 0, 1.25], [190, -32, 3, 1.1], [215, -37, 1, 1.25]]);
-  halls(g); g.updateMatrixWorld(true); K.merge(g, m => m.userData.keep); return W;
+  halls(g); { const o = G.M.p16a && G.M.p16a.getObjectByName('as_stand'); if (o) o.traverse(m => { m.userData.keep = true; }); } g.updateMatrixWorld(true); K.merge(g, m => m.userData.keep); V.stand16(!!G.S.restored.showstand); return W;
 }
+
+// concrete laid this very year: pale, brushed one way, a few faint clouds in it. A tile is six metres
+let freshMap = null; const freshMats = {};
+function freshConc(THREE, tint){ if (!freshMap) { const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); x.fillStyle = '#b4afa3'; x.fillRect(0, 0, n, n); let r = 7; const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 26; i++) { const px = R() * n, py = R() * n, q = 40 + R() * 90, d = R() < .5; for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { const g = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, q); g.addColorStop(0, d ? 'rgba(120,112,98,.13)' : 'rgba(226,220,206,.15)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px + ox - q, py + oy - q, q * 2, q * 2); } }
+    for (let i = 0; i < 1500; i++) { x.fillStyle = R() < .5 ? 'rgba(90,84,74,.05)' : 'rgba(255,252,240,.06)'; x.fillRect(R() * n, R() * n, 30 + R() * 90, 1); } for (let i = 0; i < 5200; i++) { x.fillStyle = R() < .6 ? 'rgba(84,78,68,.16)' : 'rgba(240,236,224,.2)'; x.fillRect(R() * n, R() * n, 1 + R(), 1 + R()); }
+    freshMap = new THREE.CanvasTexture(c); freshMap.wrapS = freshMap.wrapT = THREE.RepeatWrapping; freshMap.colorSpace = THREE.SRGBColorSpace; freshMap.anisotropy = 4; }
+  return freshMats[tint] ||= new THREE.MeshStandardMaterial({ color:tint, roughness:.95, map:freshMap }); }
 
 /* ------------------------------------------------------------- the town square: a scene of its own, seen only while the owner is there */
 export function growSquare(G, K, V){
   if (V.sq) return V.sq; const { THREE } = G, M = V.mats, std = G.std, [OX, OZ] = SQ0, S = V.sq = { n:{} }, g = S.g = new THREE.Group(); g.userData.dyn = true; g.name = 'square'; G.world.add(g); const R = (b, y, m) => g.add(K.rect([b[0] + OX, b[1] + OZ, b[2] + OX, b[3] + OZ], y, m)), line = c => G.paintMat(c);
   const add = (r, w, h, d, m, x, y, z, ry = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x + (r === g ? OX : 0), y, z + (r === g ? OZ : 0)); b.rotation.y = ry; b.castShadow = b.receiveShadow = true; r.add(b); return b; };
   // the ground: streets of worn tar round it, slabs, the green with its round of slabs, Mill Road's end
-  R([-46, -44, 110, 92], -.06, M.M_GRASS()); R([-12, -8, 76, 52], -.05, V.flat('sqtar', 'asphalt', '#d6cfc2')); R([14, 15, 50, 34], -.03, V.flat('slab', 'concrete', '#d2c7ac')); const joint = std('#9c927a', 1); for (let x = 14; x <= 50; x += 3) R([x - .03, 15, x + .03, 34], -.022, joint); for (let z = 15; z <= 34; z += 3) R([14, z - .03, 50, z + .03], -.022, joint);
-  R([20, 1.6, 44, 15], -.031, V.flat('slab', 'concrete', '#d2c7ac')); { const c = [], r = 3; for (const [x, z, a] of [[39, 21, -Math.PI / 2], [39, 27, 0], [25, 27, Math.PI / 2], [25, 21, Math.PI]]) for (let i = 0; i <= 8; i++) c.push([x + OX + Math.cos(a + i * Math.PI / 16) * r, z + OZ + Math.sin(a + i * Math.PI / 16) * r]); g.add(K.patch(c, -.014, M.M_GRASS())); g.add(K.patch(Array.from({ length:40 }, (_, i) => [32 + OX + Math.cos(i * Math.PI / 20) * 3.4, 22.5 + OZ + Math.sin(i * Math.PI / 20) * 3.4]), -.008, V.flat('slab', 'concrete', '#d2c7ac'))); }
+  R([-46, -44, 110, 92], -.06, M.M_GRASS()); R([-12, -8, 76, 52], -.05, V.flat('sqtar', 'asphalt', '#d6cfc2')); R([14, 15, 50, 34], -.03, freshConc(THREE, '#f6ecd4')); const joint = std('#9c927a', 1); for (let x = 14; x <= 50; x += 3) R([x - .03, 15, x + .03, 34], -.022, joint); for (let z = 15; z <= 34; z += 3) R([14, z - .03, 50, z + .03], -.022, joint);
+  R([20, 1.6, 44, 15], -.031, freshConc(THREE, '#f6ecd4')); { const c = [], r = 3; for (const [x, z, a] of [[39, 21, -Math.PI / 2], [39, 27, 0], [25, 27, Math.PI / 2], [25, 21, Math.PI]]) for (let i = 0; i <= 8; i++) c.push([x + OX + Math.cos(a + i * Math.PI / 16) * r, z + OZ + Math.sin(a + i * Math.PI / 16) * r]); g.add(K.patch(c, -.014, M.M_GRASS())); g.add(K.patch(Array.from({ length:40 }, (_, i) => [32 + OX + Math.cos(i * Math.PI / 20) * 3.4, 22.5 + OZ + Math.sin(i * Math.PI / 20) * 3.4]), -.008, freshConc(THREE, '#f6ecd4'))); }
   V.road(g, [{ way:new Way([[OX - 44, OZ + 36.8], [OX + 108, OZ + 36.8]], 1), half:2.5, dash:true }]);
   const put = (name, key) => { const a = G.A[name]; if (!a) return null; const m = a.scene.clone(true); m.position.set(32 + OX, 0, 25 + OZ); m.userData.keep = true; g.add(m); G.shadows(m); G.hdApply(m); m.updateMatrixWorld(true); return G.M[key] = m; }, hq = put('p16hq_hd', 'p16q'), tw = put('p16town_hd', 'p16t'); S.find = n => (hq && hq.getObjectByName(n)) || (tw && tw.getObjectByName(n));
   // the streets behind: the same row of shops, turned and set further off, so that the town goes on past the picture's edge

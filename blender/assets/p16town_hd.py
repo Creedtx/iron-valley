@@ -108,8 +108,8 @@ def build(mats):
     w.box(p, tx0, tz0, tx1, tz1, 0.0, 11.4, ASHLAR, PAINT, jitter=0.01)
     for z in (tz0, tz1):
         for x in (tx0, tx1):
-            for k in range(14):
-                w.box(p, x - 0.2, z - 0.2, x + 0.2, z + 0.2, 0.1 + k * 0.8, 0.8 + k * 0.8, STONE if k % 2 else STONE_D, PAINT, jitter=0.02)
+            for k in range(10):
+                w.box(p, x - 0.2, z - 0.2, x + 0.2, z + 0.2, 0.1 + k * 1.12, 1.12 + k * 1.12, STONE if k % 2 else STONE_D, PAINT, jitter=0.02)
     for y in (3.9, 7.6, 11.3):
         w.box(p, tx0 - 0.25, tz0 - 0.25, tx1 + 0.25, tz1 + 0.25, y, y + 0.3, STONE, PAINT, bevel=0.04)
     w.box(p, tx1 - 0.02, 14.9, tx1 + 0.06, 17.1, 0.36, 3.0, WOOD, PAINT)                                               # the great door, its steps, two lamps

@@ -2451,7 +2451,533 @@
         "renders/p15hill_hd.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 281412,
+      "kib": 274.8,
+      "triangles": 15162,
+      "vertices": 15614,
+      "draw_calls": 8,
+      "materials": 1,
+      "nodes": [
+        "ma_body",
+        "ma_canopy_m",
+        "ma_canopy",
+        "ma_cockpit",
+        "ma_doors",
+        "ma_frame",
+        "ma_gear",
+        "ma_jet",
+        "ma_numL",
+        "ma_numR",
+        "ma_plateL",
+        "ma_plateR",
+        "ma_seat",
+        "ma_seat2",
+        "ma_step",
+        "ma_tail",
+        "ma_tipL",
+        "ma_tipR",
+        "ma_tow",
+        "ma_wings",
+        "mallory_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 707.7,
+      "validator": {
+        "errors": 0,
+        "warnings": 8
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 84.3
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 26.7
+        }
+      ],
+      "name": "mallory_hd",
+      "kind": "vehicle",
+      "budget_kib": 395,
+      "seconds": 371.3,
+      "renders": [
+        "renders/mallory_hd.png",
+        "renders/mallory_hd_frame.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 265780,
+      "kib": 259.6,
+      "triangles": 13620,
+      "vertices": 13966,
+      "draw_calls": 10,
+      "materials": 1,
+      "nodes": [
+        "as_body",
+        "as_cockpit",
+        "as_disc",
+        "as_door",
+        "as_frame",
+        "as_glass",
+        "as_numL",
+        "as_numR",
+        "as_plateL",
+        "as_plateR",
+        "as_blades",
+        "as_hub",
+        "as_rotor",
+        "as_seat",
+        "as_seat2",
+        "as_skids",
+        "as_smoke",
+        "as_step",
+        "as_tail",
+        "as_tow",
+        "as_trotor_m",
+        "as_trotor",
+        "as_winch",
+        "ashcombe_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 636.3,
+      "validator": {
+        "errors": 0,
+        "warnings": 10
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 78.1
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 22.8
+        }
+      ],
+      "name": "ashcombe_hd",
+      "kind": "vehicle",
+      "budget_kib": 395,
+      "seconds": 368.9,
+      "renders": [
+        "renders/ashcombe_hd.png",
+        "renders/ashcombe_hd_frame.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 271856,
+      "kib": 265.5,
+      "triangles": 15972,
+      "vertices": 15902,
+      "draw_calls": 8,
+      "materials": 1,
+      "nodes": [
+        "fo_body",
+        "fo_canopy_m",
+        "fo_canopy",
+        "fo_cockpit",
+        "fo_doors",
+        "fo_frame",
+        "fo_gear",
+        "fo_jetL",
+        "fo_jetR",
+        "fo_numL",
+        "fo_numR",
+        "fo_plateL",
+        "fo_plateR",
+        "fo_seat",
+        "fo_step",
+        "fo_tail",
+        "fo_tipL",
+        "fo_tipR",
+        "fo_tow",
+        "fo_wings",
+        "founder_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 723.7,
+      "validator": {
+        "errors": 0,
+        "warnings": 8
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 73
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 24.5
+        }
+      ],
+      "name": "founder_hd",
+      "kind": "vehicle",
+      "budget_kib": 395,
+      "seconds": 431.8,
+      "renders": [
+        "renders/founder_hd.png",
+        "renders/founder_hd_frame.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 398876,
+      "kib": 389.5,
+      "triangles": 15212,
+      "vertices": 29938,
+      "draw_calls": 22,
+      "materials": 2,
+      "nodes": [
+        "al_base",
+        "al_roof",
+        "al_sign",
+        "al_south",
+        "am_base",
+        "am_roof",
+        "am_sign",
+        "am_south",
+        "av_base",
+        "av_roof",
+        "av_sign",
+        "av_south",
+        "aw_base",
+        "aw_door1_m",
+        "aw_door1",
+        "aw_door2_m",
+        "aw_door2",
+        "aw_roof",
+        "aw_sign",
+        "aw_south",
+        "je_base",
+        "je_hot",
+        "je_roof",
+        "je_sign",
+        "je_south",
+        "p16halls_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1278.1,
+      "validator": {
+        "errors": 0,
+        "warnings": 17
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 70.6
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 53.4
+        }
+      ],
+      "name": "p16halls_hd",
+      "kind": "building",
+      "budget_kib": 395,
+      "seconds": 368.3,
+      "renders": [
+        "renders/p16halls_hd.png",
+        "renders/p16halls_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 378892,
+      "kib": 370.0,
+      "triangles": 13712,
+      "vertices": 26598,
+      "draw_calls": 23,
+      "materials": 2,
+      "nodes": [
+        "as_stand",
+        "bw_wall",
+        "ct_base",
+        "ct_cab",
+        "ct_lamp",
+        "ct_stand",
+        "ft_base",
+        "ft_roof",
+        "ft_tender_m",
+        "ft_tender",
+        "hc_base",
+        "hc_roof",
+        "hc_sign",
+        "hc_south",
+        "hg_base",
+        "hg_leaf0_m",
+        "hg_leaf0",
+        "hg_leaf1_m",
+        "hg_leaf1",
+        "hg_leaf2_m",
+        "hg_leaf2",
+        "hg_leaf3_m",
+        "hg_leaf3",
+        "hg_leaf4_m",
+        "hg_leaf4",
+        "hg_leaf5_m",
+        "hg_leaf5",
+        "hg_roof",
+        "hg_sign",
+        "hg_south",
+        "jt_base",
+        "jt_roof",
+        "jt_south",
+        "jt_stack",
+        "jt_window",
+        "st_rowA",
+        "st_rowB",
+        "st_rowC",
+        "p16hangar_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1141.4,
+      "validator": {
+        "errors": 0,
+        "warnings": 22
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 72.5
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 47.2
+        }
+      ],
+      "name": "p16hangar_hd",
+      "kind": "building",
+      "budget_kib": 395,
+      "seconds": 381.6,
+      "renders": [
+        "renders/p16hangar_hd.png",
+        "renders/p16hangar_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 329652,
+      "kib": 321.9,
+      "triangles": 13046,
+      "vertices": 20201,
+      "draw_calls": 22,
+      "materials": 2,
+      "nodes": [
+        "ab_base",
+        "ab_lamp",
+        "ab_screen",
+        "ab_set",
+        "al_pack_m",
+        "al_pack",
+        "av_set_m",
+        "av_set",
+        "jb_base",
+        "jb_eng",
+        "jb_eng_m",
+        "jb_fan",
+        "jb_lamp",
+        "jig_gantry_m",
+        "jig_gantry",
+        "jig_lamp",
+        "jig_lampO",
+        "jig_base",
+        "jig_o",
+        "ro_set_m",
+        "ro_set",
+        "rs_aero",
+        "rs_jets",
+        "rs_parts",
+        "rs_sheets",
+        "tc_base",
+        "tc_eng",
+        "tg_bar_m",
+        "tg_bar",
+        "tg_hook",
+        "tg_body",
+        "tg_o",
+        "tg_seat",
+        "tg_wheels",
+        "tg_wheelO",
+        "we_engine_m",
+        "we_engine",
+        "p16mach_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 887.9,
+      "validator": {
+        "errors": 0,
+        "warnings": 18
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 72.3
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 34.6
+        }
+      ],
+      "name": "p16mach_hd",
+      "kind": "machine",
+      "budget_kib": 395,
+      "seconds": 375.9,
+      "renders": [
+        "renders/p16mach_hd.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 370284,
+      "kib": 361.6,
+      "triangles": 14956,
+      "vertices": 28404,
+      "draw_calls": 9,
+      "materials": 2,
+      "nodes": [
+        "hq_base",
+        "hq_board",
+        "hq_case0",
+        "hq_case1",
+        "hq_case2",
+        "hq_case3",
+        "hq_case4",
+        "hq_case5",
+        "hq_case6",
+        "hq_case7",
+        "hq_clock",
+        "hq_clockF",
+        "hq_doorL_m",
+        "hq_doorL",
+        "hq_doorR_m",
+        "hq_doorR",
+        "hq_flags",
+        "hq_front",
+        "hq_lamps",
+        "hq_plinth",
+        "hq_ribbonL",
+        "hq_ribbonR",
+        "hq_sign",
+        "hq_up",
+        "hq_winlit",
+        "p16hq_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1207.0,
+      "validator": {
+        "errors": 0,
+        "warnings": 8
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 74.3
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 48.6
+        }
+      ],
+      "name": "p16hq_hd",
+      "kind": "building",
+      "budget_kib": 395,
+      "seconds": 315.6,
+      "renders": [
+        "renders/p16hq_hd.png",
+        "renders/p16hq_hd_lobby.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 402444,
+      "kib": 393.0,
+      "triangles": 17290,
+      "vertices": 31671,
+      "draw_calls": 14,
+      "materials": 1,
+      "nodes": [
+        "bs_mid",
+        "bs_new",
+        "bs_old",
+        "sc_base",
+        "sc_lit",
+        "sc_new",
+        "sc_old",
+        "sc_sign",
+        "sh_base",
+        "sh_lit",
+        "sh_roof",
+        "sh_sign0",
+        "sh_sign1",
+        "sh_sign2",
+        "sh_sign3",
+        "sh_sign4",
+        "sh_sign5",
+        "st_plate",
+        "st_statue",
+        "th_clockE",
+        "th_clockS",
+        "th_hall",
+        "th_lit",
+        "th_sign",
+        "vc_base",
+        "vc_lit",
+        "vc_sign",
+        "p16town_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1352.9,
+      "validator": {
+        "errors": 0,
+        "warnings": 14
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 69.5
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 40
+        }
+      ],
+      "name": "p16town_hd",
+      "kind": "building",
+      "budget_kib": 395,
+      "seconds": 323.5,
+      "renders": [
+        "renders/p16town_hd.png",
+        "renders/p16town_hd_before.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 9225.3
+  "total_kib": 11861.2
 }

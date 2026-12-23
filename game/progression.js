@@ -76,7 +76,7 @@ export const lvBonus = lv => .15 * Math.min(lv - 1, 4) + .07 * Math.max(0, lv - 
 // Effect kinds (strategy doc): speed, batch, capacity, breakdown, repair, carry, zone, power, fuel, focus, facility.
 export const UPGRADES = [
   // machines
-  { id:'saw',   lv:1, group:'Machines',  kind:'speed',     name:'Crate machine speed', per:'makes crates 20% faster',                     cost:[100, 250, 500], growth:1.9, icon:'saw',    tiers:[[1, 3], [3, 2], [6, 2], [10, 2], [13, 2], [16, 99]] },
+  { id:'saw',   lv:1, group:'Machines',  kind:'speed',     name:'Crate machine speed', per:'makes crates 20% faster',                     cost:[100, 250, 500], growth:1.9, icon:'saw',    tiers:[[1, 3], [3, 2], [6, 2], [10, 2], [13, 2], [16, 99]], endless:20e6, more:'5% faster' },
   { id:'pipe',  lv:2, group:'Machines',  kind:'speed',     name:'Pipe mill speed',   per:'forms pipes 20% faster',              cost:[250, 550, 1000], growth:1.9, icon:'gear',  tiers:[[2, 3], [5, 2], [6, 2], [9, 2], [13, 2]] },
   { id:'batch', lv:2, group:'Machines',  kind:'batch',     name:'Crate batch',       per:'one plank in four gives a second crate', cost:[300, 600, 1100], growth:1.8, icon:'boxes', tiers:[[2, 3], [6, 1], [12, 1]] },
   { id:'press', lv:3, group:'Machines',  kind:'speed',     name:'Tool press speed',  per:'stamps tools 20% faster',             cost:[400, 850, 1500], growth:1.9, icon:'gear',  tiers:[[3, 3], [6, 2], [9, 2], [13, 2]] },
@@ -85,11 +85,11 @@ export const UPGRADES = [
   // power
   { id:'gen',   lv:1, group:'Power',     kind:'breakdown', name:'Generator tune-up', per:'the old generator stalls less: every 60 s, 90 s, then never',        cost:[80, 200, 400], growth:1.8, icon:'gear',    tiers:[[1, 3], [3, 2], [8, 2]] },
   { id:'surge', lv:1, group:'Power',     kind:'breakdown', name:'Surge protection',  per:'power cuts 20%, 35%, then 50% rarer',        cost:[90, 220, 450], growth:1.8, icon:'bolt',    tiers:[[1, 3], [3, 1], [6, 2], [11, 1]] },
-  { id:'fuel',  lv:1, group:'Power',     kind:'fuel',      name:'Fuel saver',        per:'25% less diesel',                     cost:[70, 180, 360], growth:1.8, icon:'drop',    tiers:[[1, 3], [5, 2], [10, 2], [16, 99]] },
+  { id:'fuel',  lv:1, group:'Power',     kind:'fuel',      name:'Fuel saver',        per:'25% less diesel',                     cost:[70, 180, 360], growth:1.8, icon:'drop',    tiers:[[1, 3], [5, 2], [10, 2], [16, 99]], endless:10e6, more:'5% less diesel than the last' },
   { id:'gen3',  lv:4, group:'Power',     kind:'power',     name:'Generator Mk III',  per:'6 kW more: four machines at full speed', cost:[400, 800, 1600], growth:1.8, icon:'bolt', tiers:[[4, 3], [7, 2]], need:'gen2' },
   { id:'gen2',  lv:2, group:'Power',     kind:'power',     name:'Generator Mk II',   per:'step I: 16 kW instead of 10; later steps +2 kW', cost:[650, 900, 1300], growth:1.7, icon:'bolt', tiers:[[2, 3], [4, 2], [7, 2]] },
   // crew abilities (belong to the role, so hiring never loses them)
-  { id:'hands', lv:1, group:'Crew',      kind:'speed',     name:'Quick hands',       per:'all staff 10% faster',                cost:[120, 300, 600], growth:1.9, icon:'hand',   tiers:[[1, 3], [4, 2], [7, 2], [10, 2], [13, 2], [16, 99]] },
+  { id:'hands', lv:1, group:'Crew',      kind:'speed',     name:'Quick hands',       per:'all staff 10% faster',                cost:[120, 300, 600], growth:1.9, icon:'hand',   tiers:[[1, 3], [4, 2], [7, 2], [10, 2], [13, 2], [16, 99]], endless:20e6, more:'2.5% faster' },
   { id:'tools', lv:1, group:'Crew',      kind:'repair',    name:'Better toolkits',   per:'repairs and servicing 30% faster',    cost:[80, 200, 420], growth:1.9, icon:'wrench',  tiers:[[1, 3], [3, 2], [7, 2], [12, 2]] },
   { id:'back',  lv:2, group:'Crew',      kind:'carry',     name:'Strong back',       per:'loaders carry one more',              cost:[220, 480, 900], growth:1.8, icon:'hand',   tiers:[[2, 3], [5, 2], [8, 2]] },
   // equipment: kit each trade works with
@@ -99,7 +99,7 @@ export const UPGRADES = [
   { id:'truck2',lv:2, group:'Equipment', kind:'speed',     name:'Loader hand trucks', per:'loaders walk 10% faster loaded, to a brisk walk at most',     cost:[180, 420], growth:1.9, icon:'truck',       tiers:[[2, 2], [5, 1], [10, 1]] },
   { id:'radio', lv:4, group:'Crew',      kind:'zone',      name:'Wider zone',        per:'the supervisor\'s ring 7 m, 8 m, then 10 m across (from 6 m)', cost:[400, 800, 1600], growth:1.9, icon:'people', tiers:[[4, 3], [7, 1], [13, 1]] },
   // site and facilities
-  { id:'stack', lv:1, group:'Site',      kind:'capacity',  name:'Bigger pallet',     per:'pallet holds 6 more crates',          cost:[60, 150, 350], growth:1.8, icon:'boxes',  tiers:[[1, 3], [4, 2], [8, 2], [16, 99]] },
+  { id:'stack', lv:1, group:'Site',      kind:'capacity',  name:'Bigger pallet',     per:'pallet holds 6 more crates',          cost:[60, 150, 350], growth:1.8, icon:'boxes',  tiers:[[1, 3], [4, 2], [8, 2], [16, 99]], endless:10e6, more:'2 more crates', part:1 / 3 },
   { id:'supply',lv:1, group:'Site',      kind:'capacity',  name:'Bigger trolley',    per:'trolley carries 4 more planks',       cost:[70, 180, 380], growth:1.8, icon:'truck',  tiers:[[1, 3], [5, 2], [9, 2]] },
   { id:'prack', lv:2, group:'Site',      kind:'capacity',  name:'Bigger pipe rack',  per:'pipe rack holds 4 more pipes',        cost:[150, 350, 700], growth:1.8, icon:'truck', tiers:[[2, 3], [4, 2], [9, 2]] },
   { id:'whcap', lv:2, group:'Site',      kind:'capacity',  name:'Warehouse racking', per:'warehouse holds 12 more crates, 6 more pipes and (from level 3) 4 more tools', cost:[250, 550, 1000], growth:1.8, icon:'boxes', tiers:[[2, 3], [5, 2], [9, 2]], need:'warehouse' },
@@ -162,19 +162,22 @@ export const UPGRADES = [
   { id:'course',   lv:15, group:'Site', kind:'speed', name:'Proving ground course', per:'stone under the mud: laps 15% faster a step, and a fifth fewer thrown tracks', cost:[12000000, 24000000, 48000000], growth:1.9, icon:'truck', tiers:[[15, 3]] },
   { id:'turb15',   lv:15, group:'Power', kind:'power', name:'Power station turbines', per:'a quarter more power a step, oil that lasts a quarter longer, and a smaller bill from the grid', cost:[12000000, 24000000, 48000000], growth:1.9, icon:'bolt', tiers:[[15, 3]] },
   { id:'desks15',  lv:15, group:'Crew', kind:'speed', name:'Research desks', per:'better instruments: research 20% faster a step', cost:[12000000, 24000000, 48000000], growth:1.9, icon:'bulb', tiers:[[15, 3]] },
-  // planned: rows from the strategy doc's "Upgrades by level" table for levels 3 to 16. Each opens with the
-  // machine or building it belongs to; the builds for those levels give them their effect code.
-  ...[
-    [16, 'Machines', 'speed', 'Corporate standards', 'every machine 5% faster (endless)', 'gear'], [16, 'Power', 'bill', 'Efficiency', 'power bills 5% lower (endless)', 'bolt'], [16, 'Crew', 'speed', 'Executive training', 'every worker 5% faster (endless)', 'people'], [16, 'Site', 'capacity', 'Headquarters floors', 'one more floor (endless)', 'star'],
-  ].map(([lv, group, kind, name, per, icon]) => { const base = Math.round(LEVEL_TABLE[lv].goal ? LEVEL_TABLE[lv].goal / 25 : 2e7);
-    return { id:'p' + lv + '_' + name.toLowerCase().replace(/[^a-z]+/g, '_'), lv, group, kind, name, per, cost:[base, base * 2.2, base * 4.5], growth:lv === 16 ? 1.15 : 1.9, icon, tiers:[[lv, lv === 16 ? 99 : 3]], planned:true }; }),
+  // level 16 (v2.0): the airfield's three, at 2.5 times Level 15's prices; the four endless ones are further up (endless: the first price of a further step)
+  { id:'jig16',    lv:16, group:'Machines', kind:'speed', name:'Airframe jig speed', per:'aircraft 20% faster through the jigs a step', cost:[30000000, 60000000, 120000000], growth:1.9, icon:'gear', tiers:[[16, 3]] },
+  { id:'bay16',    lv:16, group:'Site', kind:'capacity', name:'Hangar bays', per:'one more aircraft in the hangar a step', cost:[30000000, 60000000, 120000000], growth:1.9, icon:'boxes', tiers:[[16, 3]] },
+  { id:'lights16', lv:16, group:'Site', kind:'speed', name:'Runway lights', per:'aircraft fly in fog too, and everything on the runway goes 10% quicker a step', cost:[30000000, 60000000, 120000000], growth:1.9, icon:'bulb', tiers:[[16, 3]] },
 ];
 export const upgradeById = id => UPGRADES.find(u => u.id === id);
 // steps open at a company level
 export const maxSteps = (u, level) => u.tiers.reduce((a, [lv, n]) => a + (lv <= level ? n : 0), 0);
 // the level at which the next step after 'step' opens (null if never)
 export const nextTierLevel = (u, step) => { let n = 0; for (const [lv, k] of u.tiers) { n += k; if (n > step) return lv; } return null; };
-export const stepCost = (u, step) => step < u.cost.length ? u.cost[step] : Math.round(u.cost.at(-1) * Math.pow(u.growth, step - u.cost.length + 1) / 10) * 10;
+// the four endless upgrades (Bible 18.3): the steps up to Level 15 count in full; every one after that is worth a quarter of a step
+// (a pallet's, a third) and costs 15% more than the one before, so that there is always a next one and never a runaway
+export const endlessFrom = u => u.tiers.reduce((a, [lv, n]) => a + (lv < 16 ? n : 0), 0);
+export const eff = (id, n) => { const u = upgradeById(id), b = endlessFrom(u); return n <= b ? n : b + (n - b) * (u.part || .25); };
+export const fuelK = n => cut(.25, Math.min(n, 7)) * Math.pow(.95, Math.max(0, n - 7));
+export const stepCost = (u, step) => u.endless && step >= endlessFrom(u) ? Math.round(u.endless * Math.pow(1.15, step - endlessFrom(u)) / 1e5) * 1e5 : step < u.cost.length ? u.cost[step] : Math.round(u.cost.at(-1) * Math.pow(u.growth, step - u.cost.length + 1) / 10) * 10;
 // a reduction that stays sensible past three steps: -k per step to step 3, then 15% of what is left per step
 export const cut = (k, n) => n <= 3 ? Math.max(.05, 1 - k * n) : Math.max(.05, (1 - 3 * k) * Math.pow(.85, n - 3));
 export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][n] || String(n);

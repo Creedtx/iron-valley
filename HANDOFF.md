@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (23 Dec 2026, build 0.66: Level 15, the Industrial Group)
+# Handover: where Iron Valley stands (23 Dec 2026, build 0.67: Level 16, Iron Valley Corporation; all 16 levels are built)
 
 Read this first when continuing in a new session.
 
@@ -8,7 +8,7 @@ each with the Level 1-8 bug that taught it and the check that proves it) and **R
 (eight, in order). A bug that comes back twice becomes a new row there.
 
 **Act III (Levels 9-12): the owner approved the four maps, the extra Level 11 land and the bookable inspections on
-22 Dec 2026. Act III is complete: Levels 9 (build 0.59), 10 (0.60), 11 (0.61) and 12 (0.62) are built. Next is Act IV, Levels 13 to 16: the maps and `plans/act4_build_spec.md` were approved by the owner on 22 Dec 2026; builds 0.63 (sites and the bridge), 0.64 (Level 13), 0.65 (Level 14) and 0.66 (Level 15) are built; Level 16 is next. Checks: `tools/plan_act4.py` (also `--prove`), `tools/plan_act4_sums.py`; redraw with `tools/plan_act4_draw.py`.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
+22 Dec 2026. Act III is complete: Levels 9 (build 0.59), 10 (0.60), 11 (0.61) and 12 (0.62) are built. Next is Act IV, Levels 13 to 16: the maps and `plans/act4_build_spec.md` were approved by the owner on 22 Dec 2026; builds 0.63 (sites and the bridge), 0.64 (Level 13), 0.65 (Level 14), 0.66 (Level 15) and 0.67 (Level 16) are built: the whole story of 16 levels stands. Checks: `tools/plan_act4.py` (also `--prove`), `tools/plan_act4_sums.py`; redraw with `tools/plan_act4_draw.py`.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
 beam store zones (A, B, C) and redraw with `tools/plan_act3_draw.py`.
 
 ## First job in the new session
@@ -40,6 +40,27 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.67: Level 16, Iron Valley Corporation (test: `IV_SAVE15=<Level 15 save> node tools/level16.mjs <url> [outDir] [parts a-m]`; pacing `SIMSAVE=<Level 15 save> SIMDAYS=15 tools/sim.mjs <url> <outDir> 16 16`; rules alone `node tools/endless16.mjs`)
+From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last level of the story. Same spec and maps as Levels 13 to 15.
+- **Files:** `game/level16.js` (the airfield's people, stocks, orders, the aluminium train, the shuttle's round), `game/air16.js` (the tractor, the
+  hangar, every flight), `game/square16.js` (the headquarters, the town, the weekend shows, the contract board), `game/endless16.js` (series,
+  medals, records, shows, legacy: plain numbers and rules, no three.js), `game/cards16.js`, `game/valley16.js` (the ground and the buildings);
+  models `mallory_hd`, `ashcombe_hd`, `founder_hd`, `p16halls_hd`, `p16hangar_hd`, `p16mach_hd`, `p16hq_hd`, `p16town_hd`.
+- **The first week:** Monday the ribbon on the square (grandad's last letter), at noon the airfield's gate; Tuesday aluminium and the first
+  order; Wednesday Captain Hale, two Ashcombes, the first flight (the owner drops the flag, the camera goes along); Thursday the second jig;
+  Friday the contract board. After ten Mallorys flown away the Founder jet may be built.
+- **Every engine, airframe, rotor set and order is counted** (`ledger` in the test) over any reload.
+- **Mill Road is one lane wide** where the shuttle to the airfield meets the lorries, the steel lorry and the car: `MR` in game.js. Whoever wants the
+  narrow part asks `roadAsk`; cars and lorries of one direction may follow each other, nobody enters against them, whoever waits longest comes
+  next. The turning into plant 2 (`X.jnTake`) is never booked over the head of a vehicle in front. A lorry stops short of the zebra by its own
+  nose. Test part f, `drive_through.mjs`.
+- **Seen from the camera only:** the camera always looks north and down, so a building that stands still has no back, no ends and no
+  underside on its flat pieces (`World.seen` in `blender/ivlib/world.py`), which took a fifth off the three largest models. Never use it on
+  anything that turns.
+- **Endless upgrades** (crate machine, fuel saver, quick hands, bigger pallet): every step past Level 15 counts for a quarter (a third for
+  the pallet) and costs 15% more than the last (`PG.eff`, `PG.stepCost`). Read them through `upE(id)`, never `S.up[id]`. People stay at a
+  walk: 2.4 m/s at most, on every site.
 
 ## Build 0.66: Level 15, the Industrial Group (test: `IV_SAVE14=<Level 14 save> node tools/level15.mjs <url> [outDir] [parts a-p]`; pacing `SIMSAVE=<Level 14 save> tools/sim.mjs <url> <outDir> 15 15`)
 Monday 14 to Monday 21 April 1980, $600M, 60 minutes. Same spec and maps as Levels 13 and 14.

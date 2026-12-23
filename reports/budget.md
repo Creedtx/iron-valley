@@ -44,5 +44,13 @@
 | p15mach_hd | 289.2 KiB | 395 KiB | 9632 | 20 | 0 | OK |
 | p15power_hd | 389.7 KiB | 395 KiB | 18832 | 15 | 0 | OK |
 | p15hill_hd | 259.5 KiB | 395 KiB | 8756 | 10 | 0 | OK |
+| mallory_hd | 274.8 KiB | 395 KiB | 15162 | 8 | 0 | OK |
+| ashcombe_hd | 259.6 KiB | 395 KiB | 13620 | 10 | 0 | OK |
+| founder_hd | 265.5 KiB | 395 KiB | 15972 | 8 | 0 | OK |
+| p16halls_hd | 389.5 KiB | 395 KiB | 15212 | 22 | 0 | OK |
+| p16hangar_hd | 370.0 KiB | 395 KiB | 13712 | 23 | 0 | OK |
+| p16mach_hd | 321.9 KiB | 395 KiB | 13046 | 22 | 0 | OK |
+| p16hq_hd | 361.6 KiB | 395 KiB | 14956 | 9 | 0 | OK |
+| p16town_hd | 393.0 KiB | 395 KiB | 17290 | 14 | 0 | OK |
 
-Total: 9225.3 KiB (level 1 first download target: under 5 MiB including code)
+Total: 11861.2 KiB (level 1 first download target: under 5 MiB including code)
