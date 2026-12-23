@@ -160,7 +160,7 @@ export function makeKit(G){
       const last = w.length === 1; if (d < .07 || (!last && d < .22 && nav.clear(p.x, p.z, w[1][0], w[1][1], 255))) { w.shift(); return !w.length; }   // a corner is cut only when the next stretch is clear from here
       const v = WALK_V * this.speed * (this.c.o.scale.x) * (this.load && this.load.cart ? .94 : 1) * (G.walkK ? G.walkK(this) : 1), st = Math.min(d, v * dt); let ux = dx / d, uz = dz / d;
       if (this.held(p.x + ux * .5, p.z + uz * .5, dt)) { c.face(ux, uz, dt); this.stand(); return false; }
-      let sx = 0, sz = 0; if (!(this.ghost > 0)) for (const o of this.site._crowd || []) { if (o === c || !o.o.visible) continue; const ox = o.o.position.x - p.x, oz = o.o.position.z - p.z, r = Math.hypot(ox, oz); if (r > 1.25 || r < 1e-3) continue;
+      let sx = 0, sz = 0; if (last && d < .5) { /* the last half metre is walked straight, even to a spot where somebody stands: stepping aside there, he circled it for good */ } else if (!(this.ghost > 0)) for (const o of this.site._crowd || []) { if (o === c || !o.o.visible) continue; const ox = o.o.position.x - p.x, oz = o.o.position.z - p.z, r = Math.hypot(ox, oz); if (r > 1.25 || r < 1e-3) continue;
         const ah = ox * ux + oz * uz, lat = -ox * uz + oz * ux; if (ah > -.1 && Math.abs(lat) < .55 && ah < Math.min(1.25, d + .3)) { const k = (1.25 - r) * 1.5 * (lat > .02 || (Math.abs(lat) <= .02) ? 1 : -1); sx += uz * k; sz -= ux * k; } }   // to the side away from him, the right when he is dead ahead
       else this.ghost -= dt;
       let mx = ux + sx, mz = uz + sz; const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml; const x0 = p.x, z0 = p.z;
