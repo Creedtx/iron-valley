@@ -2331,7 +2331,65 @@
         "renders/p15mach_hd.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 265740,
+      "kib": 259.5,
+      "triangles": 8756,
+      "vertices": 15698,
+      "draw_calls": 10,
+      "materials": 2,
+      "nodes": [
+        "dt_edges",
+        "fw_chain",
+        "fw_deck",
+        "fw_hookE",
+        "fw_hookW",
+        "fw_wagon",
+        "gs_rowA",
+        "gs_rowB",
+        "gs_rowC",
+        "gs_rowD",
+        "gs_sign",
+        "gs_stand",
+        "hu_base",
+        "hu_roof",
+        "hu_sign",
+        "rp_ramp",
+        "xg_gate_m",
+        "xg_gate",
+        "xg_lamp",
+        "xg_post",
+        "p15hill_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 675.3,
+      "validator": {
+        "errors": 0,
+        "warnings": 9
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 74.7
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 36.1
+        }
+      ],
+      "name": "p15hill_hd",
+      "kind": "building",
+      "budget_kib": 395,
+      "seconds": 288.1,
+      "renders": [
+        "renders/p15hill_hd.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 8576.1
+  "total_kib": 8835.6
 }

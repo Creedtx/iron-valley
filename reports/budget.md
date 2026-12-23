@@ -42,5 +42,6 @@
 | ironhill_hd | 387.3 KiB | 395 KiB | 15268 | 7 | 0 | OK |
 | p15halls_hd | 374.8 KiB | 395 KiB | 14252 | 19 | 0 | OK |
 | p15mach_hd | 289.2 KiB | 395 KiB | 9632 | 20 | 0 | OK |
+| p15hill_hd | 259.5 KiB | 395 KiB | 8756 | 10 | 0 | OK |
 
-Total: 8576.1 KiB (level 1 first download target: under 5 MiB including code)
+Total: 8835.6 KiB (level 1 first download target: under 5 MiB including code)
