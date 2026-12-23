@@ -280,9 +280,10 @@ def build(mats):
         for k in range(4):
             w.cyl(p, x0 + 0.5 + k * 4.65, z1 - 0.5, 4.3, 0.02, 0.8, WHITE, PAINT, segs=6)
         for n in P:
+            w.seen(P[n])
             P[n].to_object(mats, parent=r)
     finally:
-        M.w = keep
+        M.w, M.SIDES = keep, "NSEW"
     y = 6.2 + 0.18
     for nme, at in [("hg_sign", (185.0, 4.1, HANG[3] + 0.52)), ("hc_sign", (208.9, 2.62, CREW[3] + 0.1)), ("ct_lamp", (206.5, y + 5.05, 2.9)), ("ct_stand", (206.5, y + 0.02, 2.1)), ("jt_stack", (222.0, 7.4, -15.2)), ("jt_window", (212.9, 1.6, -13.2))] + [(f"st_row{c}", (STAND[0] + 0.6, yy + 0.05, z - 0.16)) for c, (z, yy) in zip("ABC", rows)]:
         anchor(nme, w.B(*at), r)

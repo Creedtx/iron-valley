@@ -59,6 +59,40 @@ class World:
     def beam(self, p, a, b, t, color, mat=METAL, **kw):
         p.beam(self.B(*a), self.B(*b), t, color, mat, **kw)
 
+    def seen(self, part, thin=0.09, broad=0.12):
+        """leave out what the game's camera can never show. It always looks north and down (46 degrees), so on a building that
+        stands still the back, the ends and the underside of a flat piece (a cladding sheet, a window bar, a painted line) are
+        never drawn. Only on flat pieces, and undersides on the ground: whatever throws a shadow of its own keeps all its faces."""
+        import bmesh
+        import numpy as np
+        bm = part.bm
+        bm.faces.ensure_lookup_table()
+        done, out = set(), []
+        for f0 in bm.faces:
+            if f0 in done:
+                continue
+            isle, todo = [], [f0]
+            done.add(f0)
+            while todo:
+                f = todo.pop()
+                isle.append(f)
+                for v in f.verts:
+                    for q in v.link_faces:
+                        if q not in done:
+                            done.add(q)
+                            todo.append(q)
+            co = np.array([v.co[:] for f in isle for v in f.verts])
+            ext = np.sort(co.max(0) - co.min(0))
+            flat = ext[0] < thin and ext[1] > broad
+            for f in isle:
+                f.normal_update()
+                n = f.normal
+                if (flat and -0.695 * n.y + 0.719 * n.z < 0.002) or (n.z < -0.99 and max(v.co.z for v in f.verts) < 0.16):
+                    out.append(f)
+        before = len(bm.faces)
+        bmesh.ops.delete(bm, geom=out, context="FACES")
+        return before, len(bm.faces)
+
     def under(self, part, mats, empty, piv):
         """the part's mesh under a pivot empty: its geometry is in world metres, the empty stands at piv (an empty's
         origin stays put; the exporter moves a mesh node's to suit its quantisation grid)"""

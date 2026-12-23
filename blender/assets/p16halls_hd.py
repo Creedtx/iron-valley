@@ -45,7 +45,7 @@ def shutter(P, r, mats, nme, a, b, at, side, h, seed):
 def build(mats):
     mats = flag_materials(mats)
     r = root("p16halls_hd")
-    keep, M.w = M.w, w                                                                                    # plant 2's helpers, in the airfield's own metres
+    keep, M.w, M.SIDES = M.w, w, "S"                                                                                    # plant 2's helpers, in the airfield's own metres
     try:
         P = {n: HDPart(n, seed=8400 + i) for i, n in enumerate(f"{a}_{b}" for a in ("al", "je", "am", "aw", "av") for b in ("base", "south", "roof"))}
         # ============================================================================ the aluminium store: a wide way straight through it
@@ -142,9 +142,10 @@ def build(mats):
             for k in range(4):
                 w.box(q, x - 0.3 + k * 0.05, -9.61, x + 0.3 - k * 0.05, -9.59, h + 1.5 + k * 0.24, h + 1.515 + k * 0.24, STEEL, METAL)
         for n in P:
+            w.seen(P[n])
             P[n].to_object(mats, parent=r)
     finally:
-        M.w = keep
+        M.w, M.SIDES = keep, "NSEW"
     for nme, at in (("al_sign", (110.2, 4.0, ALU[3] + 0.12)), ("je_sign", (110.0, 3.86, JET[3] + 0.1)), ("am_sign", (109.4, 2.86, MESS[3] + 0.1)), ("aw_sign", (140.1, 4.74, WORKS[3] + 0.1)), ("av_sign", (163.0, 2.78, AVI[3] + 0.1)), ("je_hot", (108.4, 3.6, -1.7))):
         anchor(nme, w.B(*at), r)
     meta = {"kind": "building", "budget_kib": 395,

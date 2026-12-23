@@ -14,7 +14,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } 
 
 const ROOT = path.resolve(import.meta.dirname, '..'), GAME = path.join(ROOT, 'game'), OUT = path.join(ROOT, 'dist', 'playables');
 // 0. lint first: an undefined name inside the game loop freezes the game (build 0.9's generator card)
-execFileSync(path.join(import.meta.dirname, 'node_modules', '.bin', 'eslint'), ['--config', 'eslint.config.mjs', 'game/game.js', 'game/sitekit.js', 'game/valley.js', 'game/level13.js', 'game/cards13.js', 'game/level14.js', 'game/cards14.js', 'game/valley15.js', 'game/level15.js', 'game/hill15.js', 'game/cards15.js', 'game/research15.js'], { cwd:path.resolve(import.meta.dirname, '..'), stdio:'inherit' });
+execFileSync(path.join(import.meta.dirname, 'node_modules', '.bin', 'eslint'), ['--config', 'eslint.config.mjs', ...fs.readdirSync(path.resolve(import.meta.dirname, '..', 'game')).filter(f => f.endsWith('.js') && f !== 'models.js').map(f => 'game/' + f)], { cwd:path.resolve(import.meta.dirname, '..'), stdio:'inherit' });
 const NM = path.join(ROOT, 'tools', 'node_modules');
 fs.rmSync(OUT, { recursive:true, force:true }); fs.mkdirSync(path.join(OUT, 'models'), { recursive:true }); fs.mkdirSync(path.join(OUT, 'fonts'), { recursive:true });
 

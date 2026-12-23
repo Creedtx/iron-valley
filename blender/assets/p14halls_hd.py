@@ -21,8 +21,13 @@ BR, SHEET, SHEET_B, BAND, GREEN, DARK, STEEL, YEL, RED, CREAM, CONC = "#8a4a3a",
 MILL, WELD, BATT = (-24.6, 94.0, -12.0, 104.2), (-8.0, 94.0, 3.6, 104.2), (-64.4, 82.6, -59.8, 86.6)
 
 
+SIDES = "NSEW"          # which outsides get their sheets: the airfield asks only for the one the camera sees
+
+
 def clad(p, box, side, h, holes, y0=1.05):
     """sheet cladding outside a brick wall from y0 up, a blue band under the eaves; holes = [(from, to, bottom, top)]"""
+    if side not in SIDES:
+        return
     x0, z0, x1, z1 = box
     at, s, a, b, ax = {"N": (z0, -1, x0, x1, "x"), "S": (z1, 1, x0, x1, "x"), "W": (x0, -1, z0, z1, "z"), "E": (x1, 1, z0, z1, "z")}[side]
     lo, hi = sorted((at + s * 0.03, at + s * 0.075))

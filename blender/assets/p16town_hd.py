@@ -321,6 +321,7 @@ def build(mats):
     w.cyl(p, cx, cz, 5.25, 0.1, 0.16, BRASS, METAL, segs=14)
     w.cyl(p, cx, cz, 5.4, 0.02, 0.6, BRASS, METAL, segs=6)
     for n in P:
+        w.seen(P[n])
         P[n].to_object(mats, parent=r)
     for nme, at in (("th_clockE", (13.13, 9.5, 16.0)), ("th_clockS", (11.0, 9.5, 18.23)), ("th_sign", (13.32, 3.55, 16.0)), ("vc_sign", (50.85, 3.57, 8.9)), ("sc_sign", (50.04, 3.5, 22.8)), ("st_plate", (32.0, 1.12, 23.25)), ("bs_mid", (43.5, 0.74, 24.0))):
         anchor(nme, w.B(*at), r)
