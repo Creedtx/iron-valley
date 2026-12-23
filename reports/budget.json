@@ -2085,7 +2085,69 @@
         "renders/p14mach_hd.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 295264,
+      "kib": 288.3,
+      "triangles": 10382,
+      "vertices": 16960,
+      "draw_calls": 11,
+      "materials": 1,
+      "nodes": [
+        "bt_block_m",
+        "bt_block",
+        "bt_cab",
+        "bt_chassis",
+        "bt_engine",
+        "bt_hook_m",
+        "bt_hook",
+        "bt_legs",
+        "bt_plateF",
+        "bt_plateR",
+        "bt_seat",
+        "bt_side",
+        "bt_smoke",
+        "bt_boom_m",
+        "bt_ext1_m",
+        "bt_ext2_m",
+        "bt_tip",
+        "bt_ext2",
+        "bt_ext1",
+        "bt_boom",
+        "bt_upper_m",
+        "bt_upper",
+        "bt_wheels",
+        "bigtom_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 735.0,
+      "validator": {
+        "errors": 0,
+        "warnings": 11
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 80.9
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 42
+        }
+      ],
+      "name": "bigtom_hd",
+      "kind": "vehicle",
+      "budget_kib": 395,
+      "seconds": 362.7,
+      "renders": [
+        "renders/bigtom_hd.png",
+        "renders/bigtom_hd_road.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 7236.5
+  "total_kib": 7524.8
 }
