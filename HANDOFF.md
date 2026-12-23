@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (23 Dec 2026, build 0.65: Level 14, the Automated Line)
+# Handover: where Iron Valley stands (23 Dec 2026, build 0.66: Level 15, the Industrial Group)
 
 Read this first when continuing in a new session.
 
@@ -8,7 +8,7 @@ each with the Level 1-8 bug that taught it and the check that proves it) and **R
 (eight, in order). A bug that comes back twice becomes a new row there.
 
 **Act III (Levels 9-12): the owner approved the four maps, the extra Level 11 land and the bookable inspections on
-22 Dec 2026. Act III is complete: Levels 9 (build 0.59), 10 (0.60), 11 (0.61) and 12 (0.62) are built. Next is Act IV, Levels 13 to 16: the maps and `plans/act4_build_spec.md` were approved by the owner on 22 Dec 2026; builds 0.63 (sites and the bridge), 0.64 (Level 13) and 0.65 (Level 14) are built; Level 15 is next (its model scripts are in git, not baked yet). Checks: `tools/plan_act4.py` (also `--prove`), `tools/plan_act4_sums.py`; redraw with `tools/plan_act4_draw.py`.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
+22 Dec 2026. Act III is complete: Levels 9 (build 0.59), 10 (0.60), 11 (0.61) and 12 (0.62) are built. Next is Act IV, Levels 13 to 16: the maps and `plans/act4_build_spec.md` were approved by the owner on 22 Dec 2026; builds 0.63 (sites and the bridge), 0.64 (Level 13), 0.65 (Level 14) and 0.66 (Level 15) are built; Level 16 is next. Checks: `tools/plan_act4.py` (also `--prove`), `tools/plan_act4_sums.py`; redraw with `tools/plan_act4_draw.py`.** Read `plans/act3_build_spec.md` first. The build reads its numbers from `plans/act3_layout.json`; after any change run `tools/plan_act3.py` for all three
 beam store zones (A, B, C) and redraw with `tools/plan_act3_draw.py`.
 
 ## First job in the new session
@@ -40,6 +40,30 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.66: Level 15, the Industrial Group (test: `IV_SAVE14=<Level 14 save> node tools/level15.mjs <url> [outDir] [parts a-o]`; pacing `SIMSAVE=<Level 14 save> tools/sim.mjs <url> <outDir> 15 15`)
+Monday 14 to Monday 21 April 1980, $600M, 60 minutes. Same spec and maps as Levels 13 and 14.
+- **Files:** `game/level15.js` (the plant's part), `game/hill15.js` (Ironhill, the low-loaders, the course, the tank train), `game/valley15.js`
+  (the ground and the buildings), `game/cards15.js`, `game/research15.js` (the research tree, plain numbers and rules only); models
+  `bigtom_hd`, `ironhill_hd`, `p15halls_hd`, `p15mach_hd`, `p15power_hd`, `p15hill_hd`.
+- **What it adds:** Prof. Aldous's research office (four paths of four projects, one at a time, payback shown before the choice, never
+  needed), the Big Tom crane, the track shop, the turret line, the tank hall, Ironhill behind the railway with two low-loaders, a level
+  crossing and a test course, the tank train, Peg Rourke in charge of plant 1 while the owner is away, our own power station.
+- **Every crane, hull, turret, set of tracks and tank is counted** (`ledger` in the test), over any reload.
+- **Dates:** Tuesday the first Big Toms, Wednesday track shop and turret line, Thursday the tank hall and the first Ironhill (the owner lowers her
+  turret), Monday 21 the power station and the tenth tank.
+- **Who gets the steel** (`X.ext.first`, `X.ext.press`, `X.keepG`): tracks while the tanks have fewer than two sets in hand, then the next
+  crane, bulldozers' frames only from a rack of 20 beams or more. The south forklift brings the tank hall its pieces before any hull for a
+  Tarn (`pieces`). The vehicle hall is kept free for a Tarn only when her hull is there (`X.keepHall`).
+- **The ring road** (`X.turn(who, ok)` in level13.js): whoever asks books the next turn; the booking falls when anything but the others'
+  turns is in the way, and when nobody has asked for three seconds. `X.inFront(v)`: nobody takes a turn past somebody who already stands
+  there. Whoever holds a stretch drives on and asks for nothing more. Nobody drives out across the bridge road unless there is room on the
+  far side (`farFull` in level14.js). No Tarn parks on the ring's west side once tanks are built.
+- **The engine test cell** (Levels 13 to 15): its door stays open for anybody on the way in, an engine on the stand is tested before the
+  stand is serviced, and no trolley is left inside. Until 0.66 the stand could stay dead for a whole day.
+- **The same things stand there after a reload** (part a): every group and every solid thing, compared. It found the east kiln ground built
+  twice and a solid block where the tank hall's crane was not yet.
+- **At 360 px nothing runs over an edge**: every card and every office page was measured; the rules are at `.sheet.story>*` in index.html.
 
 ## Build 0.65: Level 14, the Automated Line (test: `IV_SAVE13=<Level 13 save> node tools/level14.mjs <url> [outDir] [parts a-k,m,n]`; pacing `SIMSAVE=<Level 13 save> tools/sim.mjs <url> <outDir> 14 14`)
 Monday 8 to Monday 15 January 1979, $260M, 60 minutes. Same spec and maps as Level 13.
