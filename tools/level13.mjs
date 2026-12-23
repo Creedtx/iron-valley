@@ -5,10 +5,10 @@
 //   Abel to the county, the owner at its levers · e the Major's walk, the tender, giving up · f a Dunmore's lap, the convoy, the
 //   pay · g the river · h reloads in the middle of everything · i a whole day: needs, dinner, home, nobody stuck · j the office,
 //   the upgrades, the accounts, Krane · k the whole chain from empty shelves on both sides, with no help · l a night: its spare
-//   goods on plant 2's shelves, and steel shared by need. Parts do not depend on each other.
+//   goods on plant 2's shelves, and steel shared by need · m the second Monday's five lorries, two drivers by turns. Parts do not depend on each other.
 //   IV_SAVE12=<file> starts from a saved finished Level 12 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
-const [url, out, PARTS = 'abcdefghijkl'] = process.argv.slice(2), part = k => PARTS.includes(k);
+const [url, out, PARTS = 'abcdefghijklm'] = process.argv.slice(2), part = k => PARTS.includes(k);
 const T = await openWorks(url, out, process.env.IV_SAVE12, { fast:true }), { ev, check, run, dump, load, reload, startAt, day, card, press, office, shot, cardLike } = T;
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 6e7); S.faults.length = 0; for (const k in S.cond) S.cond[k] = 100; S.blade = null; }); await startAt(13); const base = await dump();
 const at = (x, z) => ev(([x, z]) => { const o = window.__iv.owner; o.o.position.set(x, 0, z); o.stepTo = null; o.autoPath = null; }, [x, z]), l = f => ev(f => new Function('l', 'v', 'X', 'return ' + f)(window.__iv.S.l13, window.__iv, window.__iv.L13), f);
@@ -107,6 +107,14 @@ if (part('l')) {   // a night: what the night shift makes over the warehouse's r
   await plant(3, 60, 'l.ao = 10; l.pr.f = 0; Object.assign(l.rk, { b:0 });'); check(await l('X.reserve("b") > 0'), 'plant 1 keeps steel back for a press with none'); await set('l.rk.b = 24;'); check(await l('X.reserve("b") === 0'), 'and stops when plant 2 has enough');
   // six beams at a press that needs no frame are no use to the hall: more must come for its lorries (0.64: steel stopped for good)
   await plant(5, 60, 'l.cl.st = 2; X.sign(10); l.ct.made = l.ct.ok = 8; l.ct.away = 5; l.dunB = l.duns = 8; l.bays = 3; l.convoys = 1; l.abelB = l.abels = 14; l.made = l.tested = 30; l.pr.b = 6; l.pr.f = 0; l.hl.b = 1; l.hl.p = 12; l.hl.f = 0; Object.assign(l.rk, { b:0 });'); check(await l('X.wantOf("b") >= 5'), 'the hall short of steel is sent some, whatever lies at the press: ' + await l('X.wantOf("b")'));
+}
+if (part('m')) {   // the second Monday: a lap and the bicycle home take Mickey longer than the hall needs for a lorry, so Walter drives by turns (0.65: a finished lorry stood in the hall for half a minute each time, and over dinner for two)
+  const five = "l.ct = { n:10, made:5, ok:5, away:5, due:v.dayNo() + 1, pay:42e6 }; l.convoys = 1; l.bays = 0; l.dunB = l.duns = 5; l.abelB = l.abels = 10; l.av = l.ao = l.aw = 0; l.eng = 6; l.hl.b = 9; l.hl.p = 14; l.rk.p = l.rk.b = 24; l.cl.st = 2; l.krane = 'no'; l.hl.k = ''; l.hl.t = -1; l.bs = 0;";
+  await plant(5, 105, five); await ev(() => { const v = window.__iv, X = v.L13, W = window.__lap = { by:{}, wait:0, both:0 }; let last = v.S.time, was = ''; X.ext.step.push(() => { const l = v.S.l13, d = v.S.time - last; last = v.S.time; const k = l.mv === 'dun' && X.veh.dun && X.veh.dun.driver ? X.veh.dun.driver.st.id : ''; if (k && k !== was) W.by[k] = (W.by[k] || 0) + 1; was = k; if (l.hl.k === 'dun' && l.hl.t >= 60) W.wait += d; if (['mic', 'wal'].every(i => (X.crew.get(i) || {}).away === 'dinner')) W.both += d; }); });
+  const t = await until(490, 'l.ct && l.ct.ok === 10'), w = await ev(() => window.__lap); check(await l('l.ct.ok === 10') && t < 475, `five lorries built, lapped and parked in ${Math.round(t)} minutes of a working day`); check(w.by.mic >= 2 && w.by.wal >= 2, 'Mickey and Walter take them by turns: ' + JSON.stringify(w.by)); check(w.wait < 75, `a finished lorry stands in the hall ${Math.round(w.wait)} s in all, over all five`); check(w.both < 1, 'the two of them never eat at the same time');
+  // called, and then away on a break: the call goes to the other one
+  await plant(5, 150, five + "l.hl.k = 'dun'; l.hl.t = 57; l.ct.made = 6;"); await run(20, '(l => !!window.__iv.L13.moving)(S.l13)'); const who = await l('X.mover && X.mover.st.id'); await set("const p = X.mover; p.called = 'dun'; p.drop(); p.task = ''; p.away = 'break'; p.do({ k:'until', clip:'idle', f:() => false });");
+  await run(60, '(l => l.mv === "dun")(S.l13)'); check(await l('l.mv === "dun" && X.veh.dun.driver.st.id') === (who === 'mic' ? 'wal' : 'mic'), `${who} is called and goes on a break: the other one drives`);
 }
 if (part('j')) {
   await plant(3, 60, 'l.cl.st = 2; X.sign(10); l.krane = "on"; l.cond = { ln:80, ts:80, pr:80, hl:80 };'); const s = await office('sites'); check(/SHUTTLE LORRY/i.test(s) && /SAM'S LIMIT/i.test(s) && /PLANT 2 TODAY/i.test(s), 'the Sites page'); const d = await office('defence'); check(/CLEARED/.test(d) && /CONTRACT 1/i.test(d), 'the Defence page'); for (const t of ['sites', 'defence']) { await ev(t => window.__iv.openOffice(t), t); await T.wait(300); await T.p.screenshot({ path:`${out}/l13_office_${t}.png` }); await ev(() => window.__iv.closeOffice()); }
