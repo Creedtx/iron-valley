@@ -9,7 +9,7 @@ export const HILL = LAY.sites.ironhill, PS = LAY.sites.power, P2 = LAY.sites.pla
 const by = (L, id) => L.find(q => q.id === id), sm = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 export const spotH = n => (HILL.spots.find(q => q.n === n) || PS.spots.find(q => q.n === n)).at;
 export const boxH = id => (by(HILL.solids, id) || by(HILL.park, id) || by(HILL.grounds, id) || by(HILL.fences, id) || by(PS.solids, id) || by(PS.halls, id) || by(PS.fences, id)).box;
-export const RAIL_Z = -24, SIDE_Z = -28.2, CROSS = [-61.6, -26.8, -55.6, -21.2];   // the main line, the tanks' siding, the level crossing between its gates
+export const RAIL_Z = -24, SIDE_Z = -28.2, CROSS = [-61.85, -26.8, -55.35, -21.2];   // the main line, the tanks' siding, the level crossing between its gates
 // the course runs the other way round from plant 2's track: east along the south side (mud), north, west along the hill (ditch, slope), south
 const R = HILL.ring.box, RR = HILL.ring.r;
 export const COURSE = new Way([[-56, -56], [-56, R[3]], [R[2], R[3]], [R[2], R[1]], [R[0], R[1]], [R[0], -56]], RR), COURSE_HALF = HILL.ring.half;
