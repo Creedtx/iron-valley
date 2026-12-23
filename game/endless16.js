@@ -20,14 +20,16 @@ export const KINDS = {
   relief:{ name:'Relief rush', icon:'heart', line:'', want:['crate', 'pipe', 'abel', 'as', 'eng', 'ok'] },
   mastery:{ name:'Mastery challenge', icon:'medal', line:'For the plate by the door, and because we can.', want:['part', 'ok', 'eng', 'tom', 'iron', 'ma'] } };
 const ORDER = ['town', 'export', 'defence', 'relief', 'mastery'], TROUBLE = [['Marrow Bridge is under water', 'The river took the lower town on Sunday night.'], ['Hard frost at Tollgate Moor', 'Two weeks of snow, and the pipes have burst in four streets.'], ['A landslip at Slatecombe', 'The road is gone, and the only way in is over the hill.']];
-export const freshE = () => ({ no:0, s:null, done:0, built:{}, medal:{}, best:{}, rec:{ day:0, week:0, tank:0, run:0 }, run:0, rate:{}, wk:null, shows:{}, cups:{ county:0, air:0 }, last:null });
+export const freshE = () => ({ no:0, s:null, done:0, built:{}, medal:{}, best:{}, rec:{ day:0, week:0, tank:0, run:0 }, run:0, rate:{}, ago:{}, wk:null, shows:{}, cups:{ county:0, air:0 }, last:null });
 
 // what the works does in a day, learned from the days themselves: rate moves a third of the way to each new day
-export function learn(E, day){ for (const k in THINGS) { const n = Math.max(0, day[k] || 0), r = E.rate[k]; E.rate[k] = r === undefined ? n : Math.round((r + (n - r) / 3) * 100) / 100; } return E; }
+// ago: how many working days a thing has not been made: the average fades slowly, and still spoke of Tarns a week after their last contract
+export function learn(E, day){ E.ago ||= {}; for (const k in THINGS) { const n = Math.max(0, day[k] || 0), r = E.rate[k]; E.ago[k] = n > 0 ? 0 : (E.ago[k] || 0) + 1; E.rate[k] = r === undefined ? n : Math.round((r + (n - r) / 3) * 100) / 100; } return E; }
+const idle = (E, t) => (E.ago && E.ago[t]) || 0;
 // a new series: three to five orders one after another, never more than what the works has shown it can do in four working days,
 // and never a thing it has not made of late (a line that stands idle by the player's choice is not asked for)
 export function offer(E, level, rnd = Math.random, kind = null){ const left = Object.keys(PROJECTS).filter(p => !E.built[p]); let k = kind || ORDER[E.no % ORDER.length]; if (k === 'town' && !left.length) k = 'export'; const K = KINDS[k];
-  const can = K.want.filter(t => THINGS[t][2] <= level && (E.rate[t] || 0) * 1.3 >= THINGS[t][3] * .5).slice(), n = Math.min(5, 3 + Math.floor(rnd() * 3)), o = []; if (can.length < 3) for (const t of ['crate', 'pipe', 'tool', 'ok', 'valve']) if (!can.includes(t) && can.length < 3) can.push(t);
+  const can = K.want.filter(t => THINGS[t][2] <= level && idle(E, t) < 3 && (E.rate[t] || 0) * 1.3 >= THINGS[t][3] * .5).slice(), n = Math.min(5, 3 + Math.floor(rnd() * 3)), o = []; if (can.length < 3) for (const t of ['crate', 'pipe', 'tool', 'ok', 'valve']) if (!can.includes(t) && can.length < 3) can.push(t);
   const share = 3.6 / n; let pool = [...can]; for (let i = 0; i < n; i++) { if (!pool.length) pool = [...can]; const t = pool.splice(Math.floor(rnd() * pool.length), 1)[0], per = Math.max(E.rate[t] || 0, THINGS[t][3] * .7), raw = per * share * (.75 + rnd() * .35); o.push([t, nice(Math.max(THINGS[t][3], raw))]); }
   o.sort((a, b) => o.indexOf(a) - o.indexOf(b)); const s = { no:E.no + 1, k, o, at:0, from:null, p:k === 'town' ? left[Math.floor(rnd() * left.length)] : '', rep:k === 'relief' ? 5 : 4 }; if (k === 'relief') s.t = Math.floor(rnd() * TROUBLE.length); s.pay = reward(E, s); return s; }
 const nice = n => n < 12 ? Math.round(n) : n < 60 ? Math.round(n / 2) * 2 : Math.round(n / 5) * 5;
@@ -42,7 +44,11 @@ export const got = (s, C) => { const [t, n] = s.o[s.at] || []; return t ? Math.m
 export function check(E, C){ const s = E.s; if (!s || s.at >= s.o.length) return ''; if (got(s, C) < s.o[s.at][1]) return ''; s.at++; s.from = { ...pickC(s, C) }; if (s.at < s.o.length) return 'step'; E.done++; if (s.k === 'town') E.built[s.p] = E.done; E.last = { no:s.no, k:s.k, t:titleOf(s) }; E.s = null; return 'all'; }
 
 // a line has been stopped, or there is no contract for it: the open order is changed for something the works does make. It costs nothing, and keeps the share already done
-export function swap(E, C, level, rnd = Math.random){ const s = E.s; if (!s || !s.o[s.at]) return null; const [t, n] = s.o[s.at], k0 = got(s, C) / n, can = [...new Set([...KINDS[s.k].want, 'crate', 'pipe', 'ok'])].filter(q => q !== t && THINGS[q][2] <= level && (E.rate[q] || 0) > 0).sort((a, b) => E.rate[b] / THINGS[b][3] - E.rate[a] / THINGS[a][3]).slice(0, 3), q = can.length ? can[Math.floor(rnd() * can.length)] : 'crate', m = nice(Math.max(THINGS[q][3] * .5, (E.rate[q] || THINGS[q][3]) * 3.6 / s.o.length * (1 - k0) * .9)); s.o[s.at] = [q, Math.max(1, m)]; s.from[q] = C[q] || 0; return s.o[s.at]; }
+// left(t): how many of a thing are still owed on a contract that is open; what is made for anybody has no end
+const ANY = () => Infinity;
+export function swap(E, C, level, rnd = Math.random, left = ANY){ const s = E.s; if (!s || !s.o[s.at]) return null; const [t, n] = s.o[s.at], k0 = got(s, C) / n, can = [...new Set([...KINDS[s.k].want, 'crate', 'pipe', 'ok'])].filter(q => q !== t && THINGS[q][2] <= level && (E.rate[q] || 0) > 0 && idle(E, q) < 2 && left(q) > 0).sort((a, b) => E.rate[b] / THINGS[b][3] - E.rate[a] / THINGS[a][3]).slice(0, 3), q = can.length ? can[Math.floor(rnd() * can.length)] : 'crate', m = nice(Math.max(THINGS[q][3] * .5, (E.rate[q] || THINGS[q][3]) * 3.6 / s.o.length * (1 - k0) * .9)); s.o[s.at] = [q, Math.max(1, Math.min(m, left(q)))]; s.from[q] = C[q] || 0; return s.o[s.at]; }
+// an order comes up: never for more than the open contracts have left, and for something else if they have none
+export function settle(E, C, level, rnd = Math.random, left = ANY){ const s = E.s, o = s && s.o[s.at]; if (!o) return ''; const n = left(o[0]); if (n >= o[1]) return ''; if (n >= o[1] / 2) { o[1] = Math.floor(n); return 'less'; } swap(E, C, level, rnd, left); return 'other'; }
 
 /* ================================================================= factory excellence: five measures of a working week */
 // up: more is better. g: bronze, silver, gold
@@ -78,5 +84,5 @@ export const showDue = (E, d, badSky) => { const s = showOn(d); return s && !E.s
 export function showDone(E, s){ const was = E.cups[s.k] || 0; E.shows[s.key] = 1; const keys = Object.keys(E.shows); while (keys.length > 6) delete E.shows[keys.shift()]; E.cups[s.k] = was + 1; return was === 0; }
 
 /* ================================================================= a save from anywhere comes back whole */
-export function mendE(E){ const f = freshE(); for (const k in f) if (E[k] === undefined || (E[k] === null && f[k] !== null)) E[k] = f[k]; for (const k in f.rec) if (!isFinite(E.rec[k])) E.rec[k] = 0; for (const k in f.cups) if (!isFinite(E.cups[k])) E.cups[k] = 0; for (const k in E.rate) if (!isFinite(E.rate[k]) || E.rate[k] < 0) delete E.rate[k];
+export function mendE(E){ const f = freshE(); for (const k in f) if (E[k] === undefined || (E[k] === null && f[k] !== null)) E[k] = f[k]; for (const k in f.rec) if (!isFinite(E.rec[k])) E.rec[k] = 0; for (const k in f.cups) if (!isFinite(E.cups[k])) E.cups[k] = 0; for (const k in E.rate) if (!isFinite(E.rate[k]) || E.rate[k] < 0) delete E.rate[k]; for (const k in E.ago) if (!isFinite(E.ago[k]) || E.ago[k] < 0) delete E.ago[k];
   const s = E.s; if (s && (!KINDS[s.k] || !Array.isArray(s.o) || !s.o.length || s.o.some(q => !THINGS[q[0]] || !(q[1] > 0)) || !s.from || (s.k === 'town' && !PROJECTS[s.p]))) E.s = null; else if (s) { s.at = Math.max(0, Math.min(s.o.length - 1, Math.floor(s.at) || 0)); if (!(s.pay > 0)) s.pay = 5e5; } return E; }
