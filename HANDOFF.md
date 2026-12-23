@@ -41,7 +41,7 @@ Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAi
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
 
-## Build 0.66: Level 15, the Industrial Group (test: `IV_SAVE14=<Level 14 save> node tools/level15.mjs <url> [outDir] [parts a-o]`; pacing `SIMSAVE=<Level 14 save> tools/sim.mjs <url> <outDir> 15 15`)
+## Build 0.66: Level 15, the Industrial Group (test: `IV_SAVE14=<Level 14 save> node tools/level15.mjs <url> [outDir] [parts a-p]`; pacing `SIMSAVE=<Level 14 save> tools/sim.mjs <url> <outDir> 15 15`)
 Monday 14 to Monday 21 April 1980, $600M, 60 minutes. Same spec and maps as Levels 13 and 14.
 - **Files:** `game/level15.js` (the plant's part), `game/hill15.js` (Ironhill, the low-loaders, the course, the tank train), `game/valley15.js`
   (the ground and the buildings), `game/cards15.js`, `game/research15.js` (the research tree, plain numbers and rules only); models
@@ -71,6 +71,14 @@ Monday 14 to Monday 21 April 1980, $600M, 60 minutes. Same spec and maps as Leve
 - **The same things stand there after a reload** (part a): every group and every solid thing, compared. It found the east kiln ground built
   twice and a solid block where the tank hall's crane was not yet.
 - **At 360 px nothing runs over an edge**: every card and every office page was measured; the rules are at `.sheet.story>*` in index.html.
+- **The bicycle, the low-loader and its tank** could block each other for good at the ring road: the rider had looked whether the road was
+  free, walked to the bicycle and set off without looking again. Now a rider looks again when mounting (`BIKE_OK`, `bikeRoad`) and gets off
+  when held up for long (`offBike`). `level15.mjs` part p builds that very morning.
+- **Peg Rourke and Dolores Marsh both order.** Peg buys only while the owner is away from plant 1; Dolores's contract of Level 8 sends planks
+  whenever the stock falls below the reorder line. A test of one must not count the other's order.
+- **`Y.rate()` counts the engineers on the staff**, not those at a desk (the office reckons with it). They come over the bridge at seven and sit
+  down about 45 seconds later.
+- **Checked:** Level 15 parts a–p, Level 14 parts a–k, m, n, Level 13 parts a–p and Level 12 parts a–i, all passed (Level 12's part i needs more than 420 s when other browsers run: give it 900). The older tests again: sales_trip, level3 to level8, night, workday, car_sweep and the fixes tests, all passed. `layout_lint` and `solid_audit` on Levels 13 to 15 without a new remark; `crane_check` on 1,469 mornings. Against 0.65, six saves of Levels 8 to 12 play the same for 4,000 steps. Pacing: Level 12 53 minutes, 13 67, 14 68, 15 69 (limit 72). The packaged phone copy starts a new game, a Level 14 and a Level 15 save with no error and nothing fetched from outside. The opening film test: 113 checks, all passed.
 
 ## Build 0.65: Level 14, the Automated Line (test: `IV_SAVE13=<Level 13 save> node tools/level14.mjs <url> [outDir] [parts a-k,m,n]`; pacing `SIMSAVE=<Level 13 save> tools/sim.mjs <url> <outDir> 14 14`)
 Monday 8 to Monday 15 January 1979, $260M, 60 minutes. Same spec and maps as Level 13.
