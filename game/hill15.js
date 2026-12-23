@@ -7,7 +7,7 @@ import { Way } from './sitekit.js';
 import { HILLMEN, T15, ROSTER15 } from './level15.js';
 import { CROSS, COURSE, OPEN15, spotH, inMud, inDitch, sideZ, WET } from './valley15.js';
 
-const U = [-62.4, -47.9], Q = [-70, -60], W = [-62.4, -61], START = [-56, -56], PARK = [-50, -37], WAG = [-33.5, -24.7, -15.9, -7.1], DECK = 1.04, BED = .62, THROW = [-21, -72], RESTS = [-11.3, -59.75], LEAD = 46;
+const U = [-62.4, -47.9], Q = [-70, -60], W = [-62.4, -61], START = [-56, -56], PARK = [-50, -37], WAG = [-33.5, -24.7, -15.9, -7.1], DECK = 1.04, BED = .62, THROW = [-21, -72], RESTS = [-11.3, -59.75], LEAD = 60;
 const LANE = [-62.5, -27.5, -44.5, -6.5];                 // the lane between Mill Road and the hill: room for one
 const SAVED = { off:'wait', wait:'wait', start:'lap', lap:'lap', fin:'done', park:'done', climb:'done', wag:'wag' };
 
@@ -62,7 +62,7 @@ export function makeHill15(G, K, V, X, Y){
   const toPlace = u => ({ hold:() => { if (placeFree(u)) { u.at = 'toU'; return false; } u.at = 'Q'; return true; } });
   const from = u => u.at === 'U' ? [U] : [Q, [-62.4, -60, 7.6]];
   // her turn on the ring road. She books the next one as soon as nothing but the others' turns is in her way: with a machine out of the hall every half minute somebody was always about to go, and she once stood at the barrier until the evening. The booking falls if anything else comes up, so that nobody waits for a lorry that is waiting for them
-  function turn(u){ const v = u.v, ok = !X.outQ && !(X.carV && !X.maj && X.carV.g.position.z > v.g.position.z) && !X.westQ(); if (!ok) { if (X.nextUp === u.key) X.nextUp = ''; return false; } if (!X.nextUp) X.nextUp = u.key; return X.lockTrack(u.key); }
+  function turn(u){ const v = u.v; return X.turn(u.key, !X.outQ && !X.inFront(v) && !X.westQ()); }
   function goDown(u){ const v = u.v, w = new Way([...from(u), [-62.4, -40, 8], ...GO], 9); u.at = 'down'; u.coming = false; v.set(w, 0, { stops:[{ s:.1, hold:() => !laneFree(v) }, { s:w.near(-46.6, 12.2) - 2.3, hold:() => X.crossHold(v) }, { s:w.near(-46.4, 56.4), hold:() => !(X.arm > .85 && (X.lock === u.key || turn(u))) }, ...X.zoneStops(w, v.L, () => v)], done:() => { u.at = 'load'; u.t = 0; G.sfxAt('hiss13', -36, 129, .8); } }); }
   // Alongside the hall's south door: she backs out of nothing. The hall doors open, she drives out, turns, and climbs aboard from behind
   function load(u, dt){ const v = u.v; u.t += dt; if (u.tank) { if (u.t > 2.2) goUp(u); return; } if (u.mate) { const a = u.mate, z = a.g.position.z; if (z > 124.6) Y.tankOut = false; Y.doorA = z < 126.4; return; }
