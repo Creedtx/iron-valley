@@ -29,29 +29,31 @@ export function makeValley(G, K){
   /* ------------------------------------------------------------- grass, banks, water */
   function ground(root){
     if (G.M.grass) G.M.grass.visible = false;
-    const xs = []; for (let x = -115; x <= 125; x += 2) xs.push(x);
+    let into = root; const range = (a, b) => { const l = []; for (let x = a; x < b; x += 2) l.push(x); l.push(b); return l; }; let xs = range(-115, 125);
     const sheet = (rows, mat, uv, hole) => { const pos = [], uvs = [], idx = [], n = rows.length; for (const x of xs) for (const r of rows) { const [y, z] = r(x); pos.push(x, y, z); uvs.push(x / uv, -z / uv); }
       for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < n - 1; j++) { if (hole && hole(xs[i], j)) continue; const a = i * n + j, b = a + n; idx.push(a, a + 1, b, a + 1, b + 1, b); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; root.add(m); return m; };
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; into.add(m); return m; };
     const wob = (x, k) => .28 * Math.sin(x * .9 + k) + .16 * Math.sin(x * 2.3 + k * 2);
     V.north = hill => renew('northG', root, g => { const m = sheet([() => [-.08, -110], () => [-.08, -86], () => [-.08, -30], () => [-.08, 20], x => [-.08, banks(x)[0]]], M_GRASS(), 4, hill && ((x, j) => j === 1 && x >= -83 && x < 17)); g.add(m); }); V.north(false);   // Ironhill has ground of its own from Level 15
     sheet([x => [-.08, banks(x)[1]], () => [-.08, 80], () => [-.08, 175]], M_GRASS(), 4);
-    sheet([x => [-.08, banks(x)[0]], x => [-.3, banks(x)[0] + .5 + wob(x, 1)], x => [-1.7, banks(x)[0] + 2.3]], M_BANK(), 3); sheet([x => [-1.7, banks(x)[1] - 2.3], x => [-.3, banks(x)[1] - .5 + wob(x, 4)], x => [-.08, banks(x)[1]]], M_BANK(), 3);
+    const slopes = () => { sheet([x => [-.08, banks(x)[0]], x => [-.3, banks(x)[0] + .5 + wob(x, 1)], x => [-1.7, banks(x)[0] + 2.3]], M_BANK(), 3); sheet([x => [-1.7, banks(x)[1] - 2.3], x => [-.3, banks(x)[1] - .5 + wob(x, 4)], x => [-.08, banks(x)[1]]], M_BANK(), 3); }; slopes();
     // the water: a dark sheet and the light on it, drifting east at two paces
     const wt = G.tex(256, 256, (g, w, h) => { const r = G.rng(77); g.fillStyle = '#3d6273'; g.fillRect(0, 0, w, h); G.blotches(g, w, h, 22, 'rgba(24,52,66,A)', r, 20, 70, true); G.blotches(g, w, h, 14, 'rgba(92,130,140,A)', r, 14, 46, true); }), lt = G.tex(512, 256, (g, w, h) => { const r = G.rng(41); g.clearRect(0, 0, w, h); g.lineCap = 'round';
       for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h, l = 10 + r() * 34, a = .1 + r() * .32; g.strokeStyle = `rgba(214,232,236,${a})`; g.lineWidth = .8 + r() * 1.6; for (const dx of [0, -w]) { const k = r() * 4; for (const dy of [0, h]) { g.beginPath(); g.moveTo(x + dx, y + dy); g.quadraticCurveTo(x + dx + l / 2, y + dy - 3 - k, x + dx + l, y + dy); g.stroke(); } } } });
     for (const t of [wt, lt]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
-    const mid = x => { const b = banks(x); return [b[0] + .2, b[1] - .2]; }, w0 = sheet([x => [0, mid(x)[0]], x => [0, (mid(x)[0] + mid(x)[1]) / 2], x => [0, mid(x)[1]]], new THREE.MeshStandardMaterial({ map:wt, color:'#ffffff', roughness:.32, metalness:.05 }), 12), w1 = sheet([x => [.012, mid(x)[0]], x => [.012, mid(x)[1]]], new THREE.MeshStandardMaterial({ map:lt, transparent:true, depthWrite:false, roughness:.3 }), 9);
-    w0.position.y = w1.position.y = LOW; w1.renderOrder = 1; V.wat = [w0, w1, wt, lt];
-    const fm = new THREE.MeshBasicMaterial({ color:'#dfe9e6', transparent:true, opacity:.3, depthWrite:false });   // the line where the water meets the bank
-    V.foam = [0, 1].map(s => { const m = sheet([x => [.016, banks(x)[s] + (s ? -1 : 1) * (.98 + wob(x, s ? 4 : 1) * .7)], x => [.016, banks(x)[s] + (s ? -1 : 1) * (1.16 + wob(x, s ? 4 : 1) * .7 + .06 * Math.sin(x * 5))]], fm, 4); if (s) m.material = fm.clone(); m.material.side = THREE.DoubleSide; m.position.y = LOW; m.receiveShadow = false; return m; });
+    const mid = x => { const b = banks(x); return [b[0] + .2, b[1] - .2]; }, m0 = new THREE.MeshStandardMaterial({ map:wt, color:'#ffffff', roughness:.32, metalness:.05 }), m1 = new THREE.MeshStandardMaterial({ map:lt, transparent:true, depthWrite:false, roughness:.3 });
+    const river = () => { const w0 = sheet([x => [0, mid(x)[0]], x => [0, (mid(x)[0] + mid(x)[1]) / 2], x => [0, mid(x)[1]]], m0, 12), w1 = sheet([x => [.012, mid(x)[0]], x => [.012, mid(x)[1]]], m1, 9); w0.position.y = w1.position.y = LOW; w1.renderOrder = 1; return [w0, w1]; }; V.wat = [...river(), wt, lt]; V.surf = V.wat.slice(0, 2);
+    const fm = [0, 1].map(() => new THREE.MeshBasicMaterial({ color:'#dfe9e6', transparent:true, opacity:.3, depthWrite:false, side:THREE.DoubleSide }));   // the line where the water meets the bank
+    const edge = () => [0, 1].map(s => { const m = sheet([x => [.016, banks(x)[s] + (s ? -1 : 1) * (.98 + wob(x, s ? 4 : 1) * .7)], x => [.016, banks(x)[s] + (s ? -1 : 1) * (1.16 + wob(x, s ? 4 : 1) * .7 + .06 * Math.sin(x * 5))]], fm[s], 4); m.position.y = LOW; m.receiveShadow = false; return m; }); V.foam = edge();
+    // the same valley further on, from x0 to x1 (Level 16: as far as the airfield). The river there rises and falls with the rest
+    V.longer = (x0, x1, group) => { into = group; const was = xs; xs = range(x0, x1); const all = [sheet([() => [-.08, -110], () => [-.08, -30], () => [-.08, 20], x => [-.08, banks(x)[0]]], M_GRASS(), 4), sheet([x => [-.08, banks(x)[1]], () => [-.08, 80], () => [-.08, 175]], M_GRASS(), 4)]; slopes(); const w = river(), f = edge(); V.surf.push(...w); V.foam.push(...f); for (const m of [...w, ...f]) { m.position.y = V.wat[0].position.y + 0; m.userData.keep = true; } into = root; xs = was; return all; };
     // Thursday's flood: a thin sheet of brown water over the river side of plant 2
     const fl = new THREE.MeshStandardMaterial({ map:lt, color:'#8d8468', transparent:true, opacity:0, depthWrite:false, roughness:.2 }), under = new THREE.MeshStandardMaterial({ color:'#6f6a52', transparent:true, opacity:0, depthWrite:false, roughness:.25 });
     V.flood = [under, fl].map((m, i) => { const q = sheet([x => [.03 + i * .006, banks(x)[1] - .4], x => [.03 + i * .006, 70], x => [.03 + i * .006, 77.35 + .3 * Math.sin(x * .8)]], m, 8); q.visible = false; q.renderOrder = 2 + i; return q; });
   }
   const LOW = -.62, HIGH = -.1;
-  function water(dt, flood){ if (!V.built) return; const [w0, w1, a, b] = V.wat; V.rise += ((flood > 0 ? 1 : 0) - V.rise) * Math.min(1, dt * .12); const y = LOW + (HIGH - LOW) * V.rise, sp = 1 + V.rise * 1.6; a.offset.x -= dt * .012 * sp; b.offset.x -= dt * .05 * sp; b.offset.y = .01 * Math.sin(G.T * .4);
-    w0.position.y = w1.position.y = y; for (const f of V.foam) { f.position.y = y; f.material.opacity = .3 * (1 - V.rise); } w0.material.color.setRGB(1 - .12 * V.rise, 1 - .22 * V.rise, 1 - .42 * V.rise);
+  function water(dt, flood){ if (!V.built) return; const [w0, , a, b] = V.wat; V.rise += ((flood > 0 ? 1 : 0) - V.rise) * Math.min(1, dt * .12); const y = LOW + (HIGH - LOW) * V.rise, sp = 1 + V.rise * 1.6; a.offset.x -= dt * .012 * sp; b.offset.x -= dt * .05 * sp; b.offset.y = .01 * Math.sin(G.T * .4);
+    for (const q of V.surf) q.position.y = y; for (const f of V.foam) { f.position.y = y; f.material.opacity = .3 * (1 - V.rise); } w0.material.color.setRGB(1 - .12 * V.rise, 1 - .22 * V.rise, 1 - .42 * V.rise);
     const k = Math.max(0, Math.min(1, flood)); for (const q of V.flood) q.visible = k > .01; V.flood[0].material.opacity = .42 * k; V.flood[1].material.opacity = .8 * k; }
 
   /* ------------------------------------------------------------- roads: all the kerbs first, then the tar, then the lines, so junctions are open */
