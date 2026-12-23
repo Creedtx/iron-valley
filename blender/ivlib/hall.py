@@ -213,7 +213,7 @@ def arch_wall(w, p, x0, x1, at, side, h, rise, color, mat=CORR, n=20, holes=(), 
     xs = sorted(set([x0, x1] + [round(v, 4) for v in np.linspace(x0, x1, n + 1)] + [q for o in holes for q in o[:2]]))
     for a, b in zip(xs, xs[1:]):
         c = (a + b) / 2
-        lo = max([o[3] for o in holes if o[0] <= c <= o[1]] or [0.1])
+        lo = max([o[3] for o in holes if o[0] <= c <= o[1]] or [h])                                        # it stands on the wall below, whose top is at h
         if min(top(a), top(b)) - lo < 0.02:
             continue
         p.prism([(a - w.ox, lo), (b - w.ox, lo), (b - w.ox, top(b)), (a - w.ox, top(a))], z1 - z0, color, mat, plane="XZ", offset=-((z0 + z1) / 2 - w.oz), jitter=0.02)
