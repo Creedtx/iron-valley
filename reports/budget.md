@@ -40,5 +40,6 @@
 | p14mach_hd | 365.4 KiB | 395 KiB | 13788 | 24 | 0 | OK |
 | bigtom_hd | 288.3 KiB | 395 KiB | 10382 | 11 | 0 | OK |
 | ironhill_hd | 387.3 KiB | 395 KiB | 15268 | 7 | 0 | OK |
+| p15halls_hd | 374.8 KiB | 395 KiB | 14252 | 19 | 0 | OK |
 
-Total: 7912.1 KiB (level 1 first download target: under 5 MiB including code)
+Total: 8286.9 KiB (level 1 first download target: under 5 MiB including code)

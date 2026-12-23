@@ -2201,7 +2201,69 @@
         "renders/ironhill_hd_hull.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 383744,
+      "kib": 374.8,
+      "triangles": 14252,
+      "vertices": 27464,
+      "draw_calls": 19,
+      "materials": 2,
+      "nodes": [
+        "ro_base",
+        "ro_roof",
+        "ro_sign",
+        "ro_south",
+        "th_base",
+        "th_doorC_m",
+        "th_doorC",
+        "th_doorL_m",
+        "th_doorL",
+        "th_doorR_m",
+        "th_doorR",
+        "th_hot",
+        "th_roof",
+        "th_sign",
+        "th_south",
+        "tk_base",
+        "tk_roof",
+        "tk_sign",
+        "tk_south",
+        "tu_base",
+        "tu_roof",
+        "tu_sign",
+        "tu_south",
+        "p15halls_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1169.4,
+      "validator": {
+        "errors": 0,
+        "warnings": 15
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 74
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 59
+        }
+      ],
+      "name": "p15halls_hd",
+      "kind": "building",
+      "budget_kib": 395,
+      "seconds": 345.3,
+      "renders": [
+        "renders/p15halls_hd.png",
+        "renders/p15halls_hd_inside.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 7912.1
+  "total_kib": 8286.9
 }
