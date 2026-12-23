@@ -27,19 +27,16 @@ def turbine(p, z):
     """one set along x: steam turbine, coupling, generator, exciter, on a concrete block"""
     w.box(p, 21.0, z - 1.0, 31.5, z + 1.0, 0.03, 0.62, CONC, PAINT, bevel=0.03)
     for x0, x1, a, b, c in ((21.3, 22.5, 0.52, 0.72, GREEN), (22.5, 24.5, 0.72, 0.86, GREEN), (24.5, 25.1, 0.86, 0.6, GREEN)):   # the turbine's casing swells and narrows
-        n = 5
-        for i in range(n):
-            q = a + (b - a) * (i + 0.5) / n
-            w.xcyl(p, x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n, 1.42, z, q, c, PAINT, segs=26)
+        w.xcyl(p, x0, x1, 1.42, z, a, c, PAINT, segs=26, radius2=b, caps=False)
     for x in (21.3, 22.5, 24.5):
-        w.xcyl(p, x - 0.05, x + 0.05, 1.42, z, 0.95 if x > 22 else 0.62, GREEN_D, PAINT, segs=26)
+        w.xcyl(p, x - 0.05, x + 0.05, 1.42, z, 0.95 if x > 22 else 0.62, GREEN_D, PAINT, segs=22)
     w.box(p, 21.3, z - 0.98, 25.1, z + 0.98, 1.36, 1.46, GREEN_D, PAINT, bevel=0.012)                                             # the split line, its bolts
-    for k in range(12):
+    for k in range(8):
         for s in (-0.93, 0.93):
-            w.cyl(p, 21.5 + k * 0.31, z + s, 1.46, 0.03, 0.05, STEEL, METAL, segs=6)
-    w.xcyl(p, 26.1, 29.6, 1.36, z, 0.8, TEAL, PAINT, segs=30)                                                                      # the generator, ribs and feet
+            w.cyl(p, 21.56 + k * 0.46, z + s, 1.46, 0.035, 0.05, STEEL, METAL, segs=5)
+    w.xcyl(p, 26.1, 29.6, 1.36, z, 0.8, TEAL, PAINT, segs=24)                                                                      # the generator, ribs and feet
     for k in range(6):
-        w.xcyl(p, 26.3 + k * 0.62, 26.38 + k * 0.62, 1.36, z, 0.86, "#356064", PAINT, segs=30)
+        w.xcyl(p, 26.3 + k * 0.62, 26.38 + k * 0.62, 1.36, z, 0.86, "#356064", PAINT, segs=22)
     w.box(p, 26.2, z - 0.86, 29.5, z + 0.86, 0.62, 1.0, TEAL, PAINT, bevel=0.03)
     w.box(p, 27.2, z - 0.4, 28.4, z + 0.4, 2.1, 2.42, TEAL, PAINT, bevel=0.03)
     w.xcyl(p, 29.6, 30.7, 1.36, z, 0.44, YEL, PAINT, segs=22)
@@ -51,7 +48,7 @@ def turbine(p, z):
     for q in (0.3, 0.62):
         w.box(p, 23.18, z + s * q - 0.03, 23.62, z + s * q + 0.03, 2.98, 3.42, STEEL, METAL, jitter=0.0)
     w.cyl(p, 22.0, z, 2.1, 0.05, 0.5, STEEL, METAL, segs=10)
-    p.ring((w.W(22.0, z)[0], w.W(22.0, z)[1], 2.6), 0.2, 0.16, 0.04, RED, PAINT, axis="Z", segs=22)
+    p.ring((w.W(22.0, z)[0], w.W(22.0, z)[1], 2.6), 0.2, 0.16, 0.04, RED, PAINT, axis="Z", segs=14)
     for k in range(3):                                                                                                               # gauges on a little stand
         w.zcyl(p, 21.5 + k * 0.32, 1.32, z - s * 1.02, z - s * 1.06, 0.12, CREAM, PAINT, segs=16)
 
@@ -115,13 +112,13 @@ def build(mats):
     p = HDPart("pw_yard", seed=7620)
     for z in (73.2, 77.6):                                                                                # two steel stacks, guyed collar, red bands
         w.box(p, 34.65, z - 0.75, 36.15, z + 0.75, 0.0, 0.5, CONC, PAINT, bevel=0.03)
-        w.cyl(p, 35.4, z, 0.5, 0.46, 9.2, "#b9beba", METAL, segs=26, radius2=0.38)
+        w.cyl(p, 35.4, z, 0.5, 0.46, 9.2, "#b9beba", METAL, segs=20, radius2=0.38)
         for y, c in ((8.9, RED), (7.7, RED), (4.6, STEEL), (0.6, STEEL)):
-            w.cyl(p, 35.4, z, y, 0.475 - y * 0.0082, 0.5 if c == RED else 0.1, c, PAINT, segs=26)
-        w.cyl(p, 35.4, z, 9.7, 0.44, 0.12, DARK, METAL, segs=26)
+            w.cyl(p, 35.4, z, y, 0.475 - y * 0.0082, 0.5 if c == RED else 0.1, c, PAINT, segs=18)
+        w.cyl(p, 35.4, z, 9.7, 0.44, 0.12, DARK, METAL, segs=18)
         w.xcyl(p, 33.9, 35.1, 3.4, z, 0.3, GREY, METAL, segs=18)                                             # the duct from the hall
-        for k in range(22):                                                                               # a ladder up each
-            w.box(p, 35.82 - k * 0.004, z - 0.16, 35.85 - k * 0.004, z + 0.16, 0.8 + k * 0.4, 0.82 + k * 0.4, STEEL, METAL, jitter=0.0)
+        for k in range(14):                                                                               # a ladder up each
+            w.box(p, 35.82 - k * 0.006, z - 0.16, 35.85 - k * 0.006, z + 0.16, 0.8 + k * 0.63, 0.83 + k * 0.63, STEEL, METAL, jitter=0.0)
         for s in (-0.17, 0.17):
             w.beam(p, (35.88, 0.7, z + s), (35.8, 9.5, z + s), 0.025, STEEL, METAL)
     x0, z0, x1, z1 = 29.4, 81.6, 36.8, 87.0                                                                 # the bund: a brick wall that would hold all of it
@@ -130,10 +127,10 @@ def build(mats):
         w.box(p, a - 0.03, b - 0.03, c + 0.03, d + 0.03, 0.85, 0.93, CONC, PAINT)
     w.box(p, x0 + 0.2, z0 + 0.2, x1 - 0.2, z1 - 0.2, 0.0, 0.05, "#7c7970", PAINT)
     cx, cz = 33.1, 84.3
-    w.cyl(p, cx, cz, 0.05, 2.15, 3.1, WHITE, PAINT, segs=44)
+    w.cyl(p, cx, cz, 0.05, 2.15, 3.1, WHITE, PAINT, segs=32)
     for y in (0.1, 1.1, 2.1, 3.0):
-        w.cyl(p, cx, cz, y, 2.18, 0.06, "#cfcfc8", PAINT, segs=44)
-    w.cyl(p, cx, cz, 3.15, 2.2, 0.42, WHITE, PAINT, segs=44, radius2=0.35)
+        w.cyl(p, cx, cz, y, 2.18, 0.06, "#cfcfc8", PAINT, segs=32)
+    w.cyl(p, cx, cz, 3.15, 2.2, 0.42, WHITE, PAINT, segs=32, radius2=0.35)
     w.cyl(p, cx, cz, 3.5, 0.3, 0.2, GREY, METAL, segs=18)
     for k in range(14):                                                                                     # its stair winds round
         a = np.pi * 0.9 + k * 0.11
@@ -151,7 +148,7 @@ def build(mats):
     w.xcyl(p, 18.0, 19.6, 2.25, 84.7, 0.24, "#7d8b86", PAINT, segs=18)
     for x in (18.2, 18.8, 19.4):
         for y in range(4):
-            w.cyl(p, x, 83.9, 1.9 + y * 0.14, 0.09 - y * 0.008, 0.08, "#6b3a2a", PAINT, segs=14)
+            w.cyl(p, x, 83.9, 1.9 + y * 0.14, 0.09 - y * 0.008, 0.08, "#6b3a2a", PAINT, segs=8)
         w.cyl(p, x, 83.9, 2.46, 0.03, 0.14, STEEL, METAL, segs=8)
     for x in np.linspace(x0, x1, 5):
         for z in (z0, z1):
@@ -159,14 +156,14 @@ def build(mats):
     for y in (0.3, 1.2, 2.06):
         for a, b, c, d in ((x0, z0, x1, z0), (x0, z1, x1, z1), (x0, z0, x0, z1), (x1, z0, x1, z1)):
             w.box(p, min(a, c) - 0.015, min(b, d) - 0.015, max(a, c) + 0.015, max(b, d) + 0.015, y - 0.015, y + 0.015, GREEN_D, METAL, jitter=0.0)
-    for k in range(1, 26):
-        x = x0 + (x1 - x0) * k / 26
+    for k in range(1, 14):
+        x = x0 + (x1 - x0) * k / 14
         for z in (z0, z1):
-            w.box(p, x - 0.006, z - 0.006, x + 0.006, z + 0.006, 0.3, 2.06, STEEL, METAL, jitter=0.0)
-    for k in range(1, 21):
-        z = z0 + (z1 - z0) * k / 21
+            w.box(p, x - 0.01, z - 0.01, x + 0.01, z + 0.01, 0.3, 2.06, STEEL, METAL, jitter=0.0)
+    for k in range(1, 11):
+        z = z0 + (z1 - z0) * k / 11
         for x in (x0, x1):
-            w.box(p, x - 0.006, z - 0.006, x + 0.006, z + 0.006, 0.3, 2.06, STEEL, METAL, jitter=0.0)
+            w.box(p, x - 0.01, z - 0.01, x + 0.01, z + 0.01, 0.3, 2.06, STEEL, METAL, jitter=0.0)
     w.box(p, 18.5, z1 + 0.02, 19.1, z1 + 0.04, 1.3, 1.75, YEL, PAINT, jitter=0.0)
     p.to_object(mats, parent=r)
     p = HDPart("pw_pylon", seed=7630)                                                                          # a lattice tower, three arms
@@ -190,7 +187,7 @@ def build(mats):
             w.beam(p, (cx + s * 0.25, y, cz), (cx + s * 1.7, y + 0.1, cz), 0.055, STEEL, METAL)
             w.beam(p, (cx + s * 0.25, y + 0.5, cz), (cx + s * 1.7, y + 0.1, cz), 0.04, STEEL, METAL)
             for q in range(4):
-                w.cyl(p, cx + s * 1.66, cz, y - 0.12 - q * 0.11, 0.07, 0.07, "#6b3a2a", PAINT, segs=10)
+                w.cyl(p, cx + s * 1.66, cz, y - 0.12 - q * 0.11, 0.07, 0.07, "#6b3a2a", PAINT, segs=6)
     p.to_object(mats, parent=r)
     # ============================================================================ the oil company's tanker, 6.4 long (stands south of the station in the file)
     ox, oz = 26.0, 93.0
@@ -210,12 +207,12 @@ def build(mats):
     bx(3.06, -1.1, 3.2, 1.1, 0.5, 0.7, DARK, bevel=0.02)
     for k in range(6):
         bx(3.1, -0.6, 3.112, 0.6, 1.02 + k * 0.07, 1.055 + k * 0.07, DARK, jitter=0.0)
-    w.xcyl(p, ox - 3.1, ox + 1.32, 1.62, oz, 0.92, WHITE, PAINT, segs=34)                                          # the tank: white, one red band, three lids and a walkway
-    w.xcyl(p, ox - 3.16, ox - 3.08, 1.62, oz, 0.8, "#cfcfc8", PAINT, segs=34)
-    w.xcyl(p, ox + 1.3, ox + 1.38, 1.62, oz, 0.8, "#cfcfc8", PAINT, segs=34)
-    w.xcyl(p, ox - 3.0, ox + 1.22, 1.62, oz, 0.926, WHITE, PAINT, segs=34)
+    w.xcyl(p, ox - 3.1, ox + 1.32, 1.62, oz, 0.92, WHITE, PAINT, segs=24)                                          # the tank: white, one red band, three lids and a walkway
+    w.xcyl(p, ox - 3.16, ox - 3.08, 1.62, oz, 0.8, "#cfcfc8", PAINT, segs=24)
+    w.xcyl(p, ox + 1.3, ox + 1.38, 1.62, oz, 0.8, "#cfcfc8", PAINT, segs=24)
+    w.xcyl(p, ox - 3.0, ox + 1.22, 1.62, oz, 0.926, WHITE, PAINT, segs=24)
     for x in (-1.6, -0.1):
-        w.xcyl(p, ox + x - 0.03, ox + x + 0.03, 1.62, oz, 0.94, "#a3392f", PAINT, segs=34)
+        w.xcyl(p, ox + x - 0.03, ox + x + 0.03, 1.62, oz, 0.94, "#a3392f", PAINT, segs=24)
     for x in (-2.3, -0.85, 0.6):
         w.cyl(p, ox + x, oz, 2.5, 0.22, 0.12, STEEL, METAL, segs=18)
     bx(-2.9, 0.3, 1.1, 0.62, 2.44, 2.48, STEEL, METAL)
@@ -228,9 +225,9 @@ def build(mats):
     for x in (2.2, -1.5, -2.5):
         w.zcyl(p, ox + x, 0.46, oz - 0.95, oz + 0.95, 0.07, DARK, METAL, segs=10)
         for s in (-1, 1):
-            w.zcyl(p, ox + x, 0.46, oz + s * 0.98 - 0.15, oz + s * 0.98 + 0.15, 0.46, BLACK, PAINT, segs=24)
-            w.zcyl(p, ox + x, 0.46, oz + s * 1.0, oz + s * 1.14, 0.26, "#a3392f", PAINT, segs=18)
-            w.zcyl(p, ox + x, 0.46, oz + s * 1.0, oz + s * 1.18, 0.1, STEEL, METAL, segs=12)
+            w.zcyl(p, ox + x, 0.46, oz + s * 0.98 - 0.15, oz + s * 0.98 + 0.15, 0.46, BLACK, PAINT, segs=20)
+            w.zcyl(p, ox + x, 0.46, oz + s * 1.0, oz + s * 1.14, 0.26, "#a3392f", PAINT, segs=14)
+            w.zcyl(p, ox + x, 0.46, oz + s * 1.0, oz + s * 1.18, 0.1, STEEL, METAL, segs=8)
     p.to_object(mats, parent=r)
     M.w = save
     for nme, at in (("pw_smokeA", (35.4, 9.95, 73.2)), ("pw_smokeB", (35.4, 9.95, 77.6)), ("pw_line", (35.2, 10.0, 65.4)), ("pw_sign", (24.9, 5.75, HALL[3] + 0.1)), ("tn_smoke", (ox + 1.4, 0.6, oz - 1.0)), ("tn_side", (ox - 0.85, 1.62, oz + 0.95))):
