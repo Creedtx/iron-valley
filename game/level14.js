@@ -84,8 +84,10 @@ export function makeLevel14(G, K, V, X){
     POSTS.pm = ['plate mill, front man', 'plate mill, back man']; FACE.pm = [-19.4, 99.4]; JOB.pm = X.operate('pm'); JOB.tech = tech; JOB.chief = chief;
     // the plate mill came with long forks for the truck: six beams a time, and straight off the lorry to the mill when the mill is hungry
     Object.assign(X.ext, { lift:6, fast:1.25, low:18 }); X.ext.first.push(l => { const p = L().pm; return p.st === 2 && p.b <= 3 && X.shAt === 2 && l.sh.b >= 2 ? ['L', 'M', 'b', () => Math.min(l.sh.b, CAP14.pmb - p.b)] : null; }); X.ext.near.push(() => L3().hl.k === 'tarn' || HALL.tarn.want()); X.buildK = k => k === 'tarn' ? 1 + .15 * up('weldreach') : 1;
-    // the hall is kept for a Tarn when all she needs is there or on its way: no bulldozer is begun in front of her
-    X.keepHall = l => { const q = L(); return HALL.tarn.want() && l.eng > 0 && (q.hu > 0 || q.wc.u > 0 || l.air.u > 0 || q.wc.t > 8) && (q.hg >= 4 || l.rk.g >= 4); };
+    // engines are what the Tarns are short of: from the day the plate mill opens until the last one is begun, up to six wait at the hall and only what is over is sold (0.65: six to ten were sold between the Board's order and the last Tarn, each with four parts in it that a Tarn was waiting for)
+    X.hallEng = () => { const q = L(), c = q.ct, owed = c ? c.n - c.made : G.S.level === 14 && dayOf() >= 2 && q.ok < 20 ? 6 : 0; return Math.max(3, Math.min(6, owed)); };
+    // the hall is kept for a Tarn when all she needs is there or on its way: no bulldozer (eighty seconds, out of the door and all) is begun in front of a hull that is under a minute away, and none takes one of the last two engines while Tarns are owed
+    X.keepHall = l => { const q = L(); return HALL.tarn.want() && (l.eng < 3 || l.eng > 0 && (q.hu > 0 || q.wc.u > 0 || l.air.u > 0 || q.wc.t >= 0 || q.wc.a >= 6) && (q.hg >= 4 || l.rk.g >= 4)); };
     X.westQ = west; X.fordDue = () => !!Y.fd || Y.pre.length > 0 || (fordDay() && L().ct && L().park.length >= (L().solo ? 5 : 1));
     // each Tarn needs four parts for her engine and four of her own: the line takes no more while its engines, made or laid out on its shelf, are ahead of the hall's parts
     X.keepG = () => { if (!HALL.tarn.want()) return 0; const l = L3(), engines = l.eng + l.out + l.ln.out + (l.ts.e ? 1 : 0) + (l.ln.t >= 0 ? 1 : 0) + Math.floor(l.ln.g / 4); return engines > Math.floor(L().hg / 4) + 1 ? 8 : 0; };
