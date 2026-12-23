@@ -61,6 +61,13 @@ Monday 14 to Monday 21 April 1980, $600M, 60 minutes. Same spec and maps as Leve
   far side (`farFull` in level14.js). No Tarn parks on the ring's west side once tanks are built.
 - **The engine test cell** (Levels 13 to 15): its door stays open for anybody on the way in, an engine on the stand is tested before the
   stand is serviced, and no trolley is left inside. Until 0.66 the stand could stay dead for a whole day.
+- **The export depot ran dry in every build from 0.62 on.** The night shift puts back a copy of the works at seven (`restore10`), but the
+  trains are real: a train that left in the night came back as full boxes without a train, and one that came in the night lost its empties.
+  In time two boxes stood in one place, or there was none, and no export train could be loaded again; in the pacing runs from Level 13 on
+  that was nearly always so. Now the copy is matched with what the trains took and brought (`nightTrains12`), and an older save is mended on
+  loading (`mend12`). `level12.mjs` part i; `crane_check.mjs` now begins with every way the boxes can stand on a morning (1,469).
+- **`tools/sim.mjs` ends every level with "no department stands dead"** (25 minutes without a crate, a pipe, a beam, a train ...) and "no order
+  lies about at four times its deadline". The depot above had stood still for three levels and no test had said so.
 - **The same things stand there after a reload** (part a): every group and every solid thing, compared. It found the east kiln ground built
   twice and a solid block where the tank hall's crane was not yet.
 - **At 360 px nothing runs over an edge**: every card and every office page was measured; the rules are at `.sheet.story>*` in index.html.
