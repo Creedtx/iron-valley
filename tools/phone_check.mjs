@@ -14,5 +14,5 @@ await p.goto(url, { waitUntil:'domcontentloaded' });
 const ok = await p.waitForFunction('document.querySelector("canvas") && window.__iv && window.__iv.frames > 10', { timeout:300000 }).then(() => true).catch(() => false);
 await new Promise(r => setTimeout(r, 4000)); await p.screenshot({ path:path.join(out, 'phone_boot.png') });
 const fonts = await p.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family).join(', '));
-const at = await p.evaluate(() => { const v = window.__iv, S = v.S; return { level:S.level, cash:Math.round(S.cash), tarns:S.l14 && S.l14.tarns, plant2:!!(v.L13 && v.L13.built), level14:!!(v.L14 && v.L14.built) }; }).catch(e => String(e));
+const at = await p.evaluate(() => { const v = window.__iv, S = v.S; return { level:S.level, cash:Math.round(S.cash), tarns:S.l14 && S.l14.tarns, plant2:!!(v.L13 && v.L13.built), level14:!!(v.L14 && v.L14.built), level15:!!(v.L15 && v.L15.built) }; }).catch(e => String(e));
 console.log(JSON.stringify({ booted:ok, at, outsideRequests:outside, fontsLoaded:fonts, errors:errs.slice(0, 5) }, null, 1)); await b.close();

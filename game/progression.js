@@ -157,10 +157,14 @@ export const UPGRADES = [
   { id:'weldreach', lv:14, group:'Machines', kind:'speed', name:'Weld cell reach', per:'longer arms: hulls 20% faster a step, and the brackets inside go in with them: each Tarn 15% faster through the hall', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'gear', tiers:[[14, 3]] },
   { id:'pmrolls',   lv:14, group:'Machines', kind:'speed', name:'Plate mill rolls', per:'harder rolls: plates 25% faster a step', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'gear', tiers:[[14, 3]] },
   { id:'battbank',  lv:14, group:'Power', kind:'power', name:'Battery bank', per:'the robots ride out a power cut half as long again a step', cost:[5200000, 10400000, 20800000], growth:1.9, icon:'bolt', tiers:[[14, 3]] },
+  // level 15 (v2.0): the industrial group's four
+  { id:'press15',  lv:15, group:'Machines', kind:'speed', name:'Heavy press force', per:'frames, track sets and turrets 20% faster a step', cost:[12000000, 24000000, 48000000], growth:1.9, icon:'gear', tiers:[[15, 3]] },
+  { id:'course',   lv:15, group:'Site', kind:'speed', name:'Proving ground course', per:'stone under the mud: laps 15% faster a step, and a fifth fewer thrown tracks', cost:[12000000, 24000000, 48000000], growth:1.9, icon:'truck', tiers:[[15, 3]] },
+  { id:'turb15',   lv:15, group:'Power', kind:'power', name:'Power station turbines', per:'a quarter more power a step, oil that lasts a quarter longer, and a smaller bill from the grid', cost:[12000000, 24000000, 48000000], growth:1.9, icon:'bolt', tiers:[[15, 3]] },
+  { id:'desks15',  lv:15, group:'Crew', kind:'speed', name:'Research desks', per:'better instruments: research 20% faster a step', cost:[12000000, 24000000, 48000000], growth:1.9, icon:'bulb', tiers:[[15, 3]] },
   // planned: rows from the strategy doc's "Upgrades by level" table for levels 3 to 16. Each opens with the
   // machine or building it belongs to; the builds for those levels give them their effect code.
   ...[
-    [15, 'Machines', 'speed', 'Heavy press', 'heavy machinery 20% faster', 'gear'], [15, 'Power', 'power', 'Own power station', 'no power limit', 'bolt'], [15, 'Crew', 'speed', 'Engineers', 'research 20% faster', 'people'], [15, 'Site', 'capacity', 'Research slots', 'one more research at a time', 'star'],
     [16, 'Machines', 'speed', 'Corporate standards', 'every machine 5% faster (endless)', 'gear'], [16, 'Power', 'bill', 'Efficiency', 'power bills 5% lower (endless)', 'bolt'], [16, 'Crew', 'speed', 'Executive training', 'every worker 5% faster (endless)', 'people'], [16, 'Site', 'capacity', 'Headquarters floors', 'one more floor (endless)', 'star'],
   ].map(([lv, group, kind, name, per, icon]) => { const base = Math.round(LEVEL_TABLE[lv].goal ? LEVEL_TABLE[lv].goal / 25 : 2e7);
     return { id:'p' + lv + '_' + name.toLowerCase().replace(/[^a-z]+/g, '_'), lv, group, kind, name, per, cost:[base, base * 2.2, base * 4.5], growth:lv === 16 ? 1.15 : 1.9, icon, tiers:[[lv, lv === 16 ? 99 : 3]], planned:true }; }),

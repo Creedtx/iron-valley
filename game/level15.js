@@ -6,7 +6,8 @@
 import { Way } from './sitekit.js';
 import { spot13, box13 } from './valley.js';
 import { T13 } from './level13.js';
-import { spotH } from './valley15.js';
+import { PRICE14 } from './level14.js';
+import { spotH, growHill } from './valley15.js';
 import * as R from './research15.js';
 
 /* ================================================================= what is saved */
@@ -46,13 +47,17 @@ export function makeLevel15(G, K, V, X, Y14){
 
   /* ------------------------------------------------------------- build it */
   function build(){
-    if (Y.built || !X.built || !Y14 || !Y14.built || !G.A.p15halls_hd || !G.A.p15mach_hd || !G.A.p15power_hd || !G.A.p15hill_hd || !G.A.bigtom_hd || !G.A.ironhill_hd) return; Y.built = true; const l = L(); l.built = true; V.grow(15);
+    if (Y.built || !X.built || !Y14 || !Y14.built || !G.A.p15halls_hd || !G.A.p15mach_hd || !G.A.p15power_hd || !G.A.p15hill_hd || !G.A.bigtom_hd || !G.A.ironhill_hd) return; Y.built = true; const l = L(); l.built = true; growHill(G, K, V);
     const N = Y.n; for (const k of ['tb_base', 'tb_ram', 'tb_drum', 'tb_lamp', 'tj_base', 'tj_table', 'tj_boom', 'tj_lamp', 'ts_lamp', 'st_hulls', 'st_turrets', 'rk_tracks', 'rk_beamsT', 'rk_turret', 'ds_desks', 'ds_screens', 'ds_reelL', 'ds_reelR', 'ds_board']) N[k] = find(G.M.p15m, k); for (const k of ['th_doorL', 'th_doorR', 'th_doorC']) N[k] = find(G.M.p15h, k); for (const k of ['pw_lever', 'pw_shaftA', 'pw_shaftB', 'pw_lampG', 'pw_lampR', 'pw_smokeA', 'pw_smokeB']) N[k] = find(G.M.p15pw, k); for (const k in N) if (N[k]) N[k].userData.p0 = N[k].position.clone();
     for (const k of ['st_hulls', 'st_turrets', 'rk_tracks']) if (N[k]) N[k].visible = false;   // the ones waiting are drawn by count, from the tank's own pieces
     const src = G.A.ironhill_hd.scene; Y.tom = part(G.A.bigtom_hd.scene, TOMN); Y.iron = part(src, IRONN); Y.hull = part(src, ['ir_hull']); Y.turret = lift(part(src, ['ir_turret'])); Y.track = part(src, ['ir_track', 'ir_wheels']);
     X.p2.widen([-72, 39.4, 38.4, 132]);   // plant 2 now reaches the power station
-    G.ring('work15', 0, 0, '#e8ab2c', .6); G.M.rings.work15.g.visible = false; racks(); hooks(); people(); if (l.tom.crane) craneIn(); if (l.tom.on) onPad(); doorsFit(); X.p2.rebuild(); see(); if (Y.hillBuild) Y.hillBuild();
+    G.ring('work15', 0, 0, '#e8ab2c', .6); G.M.rings.work15.g.visible = false; racks(); hooks(); people(); winter(); padClear(); if (l.tom.crane) craneIn(); if (l.tom.on) onPad(); doorsFit(); X.p2.rebuild(); see(); if (Y.hillBuild) Y.hillBuild();
   }
+  // fifteen months have gone by: whatever still waited for the Wend in January 1979 crossed it long ago and is paid for. It belongs to the year before, not to this charter
+  function winter(){ const q = L4(), l = L(); if (l.told.winter) return; l.told.winter = 1; if (G.S.level !== 15 || Y14.fd || (Y14.tail || []).length || q.swim.length || q.mv || !(q.ct || q.park.length)) return; const n = q.park.length; for (const o of q.park.splice(0)) { const g = Y14.unstand(o.s); if (g) g.removeFromParent(); } if (n) { q.ok += n; G.earn(Math.round(n * PRICE14.tarn * G.dunK() * (q.ct ? .8 : 1)), `Over the winter: ${n} Tarn carrier${n > 1 ? 's' : ''} that waited for the ford`, 'Major Reece'); l.e0 = G.S.earned; } if (q.ct) { q.ct = null; q.cts++; q.offer = G.dayNo() + 7; } }
+  // Level 14's two waiting places on the gravel are the lift pad now: a Tarn still standing there moves up the row, or is fetched by the army and paid for
+  function padClear(){ const q = L4(); for (const o of [...q.park]) { if (o.s !== 8 && o.s !== 9) continue; const g = Y14.unstand(o.s); if (g) g.removeFromParent(); const n = Y14.free(s => s < 8 && Y14.slotOk(s)); if (n >= 0) { o.s = n; Y14.stand(o); } else { q.park.splice(q.park.indexOf(o), 1); q.ok++; if (q.ct) q.ct.away++; else G.earn(PRICE14.tarn * G.dunK(), 'A Tarn that was waiting: the Board fetched her', 'Sam Whitaker'); } } }
   const TOMN = ['bt_chassis', 'bt_wheels', 'bt_engine', 'bt_cab', 'bt_upper', 'bt_boom', 'bt_ext1', 'bt_ext2', 'bt_tip', 'bt_hook', 'bt_legs'], IRONN = ['ir_hull', 'ir_wheels', 'ir_track', 'ir_skirt', 'ir_engine', 'ir_turret'], L_TOM = { front:3.3, back:3.3, half:1.27 }, L_IR = { front:2.8, back:2.8, half:1.47 };
   // the named pieces of a model as one group about its own origin; a piece that hangs in another one comes with it
   function part(src, names){ const g = new THREE.Group(); src.updateMatrixWorld(true); for (const n of names) { const o = find(src, n); if (!o) continue; let p = o.parent, in2 = false; while (p) { if (names.includes(p.name)) in2 = true; p = p.parent; } if (in2) continue; const c = o.clone(true); o.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.visible = true; c.traverse(m => { if (m.name === 'bt_block') m.visible = false; }); g.add(c); } G.shadows(g); G.hdApply(g); return g; }
@@ -126,9 +131,10 @@ export function makeLevel15(G, K, V, X, Y14){
     return false; }
 
   /* ------------------------------------------------------------- the machines */
+  const pressK = () => 1 + .2 * up('press15');
   function machines(dt){ const q = L(), on = !X.off() && G.powerOn(), Rn = X.run; Rn.tb = Rn.tj = Rn.th = false;
-    { const m = q.tb, n = X.at('tb'), N = NEED15.tb; if (m.st) { if (m.t < 0 && on && n && m.b >= N.b && m.g >= N.g && m.o < CAP15.tb.o - 1) { m.b -= N.b; m.g -= N.g; m.t = 0; } if (m.t >= 0 && on && n) { Rn.tb = true; m.t += dt * cyc() * slow('tb') * n / 2; if (m.t >= T15.tb) { m.t = -1; m.o++; q.tracks++; wear('tb', 3); G.sfxAt('clank', -33, 119, .9); } } } }
-    { const m = q.tj, n = X.at('tj'), N = NEED15.tj; if (m.st) { if (m.t < 0 && on && n && m.a >= N.a && m.g >= N.g && m.o < CAP15.tj.o) { m.a -= N.a; m.g -= N.g; m.t = 0; } if (m.t >= 0 && on && n) { Rn.tj = true; m.t += dt * cyc() * slow('tj') * n / 2; if (m.t >= T15.tj) { m.t = -1; m.o++; q.turrets++; wear('tj', 3); G.sfxAt('ding', -26, 117.7, .8); } } } }
+    { const m = q.tb, n = X.at('tb'), N = NEED15.tb; if (m.st) { if (m.t < 0 && on && n && m.b >= N.b && m.g >= N.g && m.o < CAP15.tb.o - 1) { m.b -= N.b; m.g -= N.g; m.t = 0; } if (m.t >= 0 && on && n) { Rn.tb = true; m.t += dt * cyc() * pressK() * slow('tb') * n / 2; if (m.t >= T15.tb) { m.t = -1; m.o++; q.tracks++; wear('tb', 3); G.sfxAt('clank', -33, 119, .9); } } } }
+    { const m = q.tj, n = X.at('tj'), N = NEED15.tj; if (m.st) { if (m.t < 0 && on && n && m.a >= N.a && m.g >= N.g && m.o < CAP15.tj.o) { m.a -= N.a; m.g -= N.g; m.t = 0; } if (m.t >= 0 && on && n) { Rn.tj = true; m.t += dt * cyc() * pressK() * slow('tj') * n / 2; if (m.t >= T15.tj) { m.t = -1; m.o++; q.turrets++; wear('tj', 3); G.sfxAt('ding', -26, 117.7, .8); } } } }
     { const m = q.th, n = X.at('th'); if (m.st && q.tom.crane) { if (!m.k && !Y.tankOut && on && n && m.h > 0 && m.u > 0 && m.r > 0 && m.e >= NEED15.iron.e && tanksLeft() > 0) { m.h--; m.u--; m.r--; m.e -= NEED15.iron.e; m.k = 1; m.t = 0; if (q.ct) q.ct.made++; G.sfxAt('clank', -9.5, 117, .9); }
       if (m.k === 1 && on && n) { const wait = !m.low && m.t >= T15.iron * .5; if (wait) { Y.hang = (Y.hang || 0) + dt; } if (!wait || lowered(dt)) { Rn.th = true; m.t = Math.min(T15.iron, m.t + dt * cyc() * fx().assembly * slow('th') * n / 4); if (m.t >= T15.iron) { m.k = 2; q.irons++; X.count('ir'); wear('th', 4); G.sfxAt('ding', -9.5, 117, 1); if (q.irons === 1) firstIron(); G.save(); } } } } }
     if (q.pw.on) q.cond.pw = Math.max(8, q.cond.pw - dt * .02 * fx().wear);
@@ -178,7 +184,7 @@ export function makeLevel15(G, K, V, X, Y14){
     if (d === 2 && m > 420 && !L3().crew.some(c => c.id === 'moi')) hire('moi', 'sid', 'cle', 'vio');   // they are shown round on Wednesday evening and start with everybody else on Thursday
     if ((d >= 3 || lt) && !q.th.st && q.tom.crane) { q.th.st = 1; hire('moi', 'sid', 'cle', 'vio'); G.toast('The tank hall is open: a hull, a turret, a set of tracks and two engines make an Ironhill.', 'gold'); G.save(); }
     if ((d >= 5 || lt) && !q.pw.st && (m > 12 || lt)) { q.pw.st = 1; hire('hug'); tanker(); } if (q.pw.st === 1 && !q.pw.on && !Y.tanker && q.pw.oil < 1 && m < 540) tanker(); if (q.pw.st === 1 && q.pw.oil > 0 && !q.pw.on) { Y.swT = (Y.swT || 0) + dt; if (Y.swT > 90) live(); }
-    if (q.pw.on && q.pw.oil < 30 && !Y.tanker && m > 40 && m < 420 && !X.lock) tanker(); if (q.pw.on) q.pw.oil = Math.max(4, q.pw.oil - dt / 24); }
+    if (q.pw.on && q.pw.oil < 30 && !Y.tanker && m > 40 && m < 420 && !X.lock) tanker(); if (q.pw.on) q.pw.oil = Math.max(4, q.pw.oil - dt / 24 / (1 + .25 * up('turb15'))); }
   // Tarn hulls left over when the army has all its Tarns: the depot fetches them as spares before the gates open, and the weld cell is free for the tanks
   function spares(){ const q = L4(), n = q.ct ? 0 : q.hu + q.wc.u; if (!n) return; q.hu = q.wc.u = 0; X.money(n * 25e4, `Army depot: ${n} spare Tarn hull${n > 1 ? 's' : ''}`, 'Major Reece'); G.toast(`The army depot has fetched the ${n > 1 ? `${n} Tarn hulls` : 'Tarn hull'} we had over: ${G.fmt(n * 25e4)}.`, 'good'); G.save(); }
   function live(){ const q = L(); if (q.pw.on) return; q.pw.on = 1; G.sfxAt('thump13', 26, 76, 1); G.fanfare(); G.confettiAt(19, 74); card('power15'); G.checkCharter(); G.save(); }

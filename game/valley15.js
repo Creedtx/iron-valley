@@ -64,6 +64,8 @@ export function growHill(G, K, V){
     V.road(g, [{ way:up, half:2.8, dash:true, from:2, skip:(x, z) => xr(x, z) || Math.hypot(x + 45.4, z + 13.2) < 6.12 || (x > -51.2 && z > -9.2), skipDash:(x, z) => xr(x, z) }, { way:loop, half:2.1, skip:(x, z) => z > -33.4 }]);
     // up and over the rails: planks between them, tar to both sides
     const ys = range(-27.6, -20.4, .3), xs = [-61.5, -58.6, -55.7]; g.add(grid(xs, ys, (x, z) => .19 * sm((3.4 - Math.abs(z - RAIL_Z)) / 1.9) - .014, M.M_TAR())); const wd = std('#5b4632', .95); for (const [a, b] of [[-24.6, -23.4], [-25.7, -24.85], [-23.15, -22.3]]) for (let x = -61.4; x < -55.9; x += 1.45) add(g, 1.4, .06, b - a, wd, x + .72, .19, (a + b) / 2);
+    // where a trailer's back wheels cut the corner on the way down
+    g.add(K.rect([-69, -43.2, -64.4, -39.8], -.0165, M.M_TAR()));
     // white stop lines at both gates
     for (const z of [-28.3, -19.7]) g.add(K.rect([z < -25 ? -58.5 : -61.3, z - .13, z < -25 ? -55.8 : -58.7, z + .13], .001, line('#efe9d4')));
     const steel = std('#5a5f63', .55, .5), wood = std('#4a3a2a', .9), O = new THREE.Object3D(), inst = (geo, mat, list) => { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, ry, sx = 1], i) => { O.position.set(x, y, z); O.rotation.set(0, ry, 0); O.scale.set(sx, 1, 1); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); m.castShadow = true; m.receiveShadow = true; m.computeBoundingSphere(); g.add(m); };
