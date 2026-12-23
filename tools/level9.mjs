@@ -102,7 +102,7 @@ if (part('b')) {
 
 if (part('c')) {
   await start9(); await cardLike(/Doris Kemp/); await press('[data-next]'); await keep(false);
-  check(await ev(() => !window.__iv.benchOp()), 'a player who says no to Doris'); await run(30); check(await ev(() => !window.__iv.cardOpen && window.__iv.S.level === 9), 'is not asked twice, and the works carries on');
+  check(await ev(() => !window.__iv.benchOp()), 'a player who says no to Doris'); await new Promise(r => setTimeout(r, 4000)); /* a timer on the wall clock once asked again after three and a half seconds */ await run(30); check(await ev(() => !window.__iv.cardOpen && window.__iv.S.level === 9), 'is not asked twice, and the works carries on');
   await ev(() => { const v = window.__iv; v.S.castNext = null; if (v.S.staff.filter(s => s.role === 'operator').length < v.capOf('operator')) v.hire('operator'); v.closeOffice(); for (const st of v.S.staff) st.posted = true; }); check(await ev(() => !!window.__iv.benchOp()), 'an operator hired from the Staff tab takes the empty bench');
   await day(2, 50); check(await cardLike(/Mr. Quill/), 'Mr. Quill calls on the Wednesday'); await press('[data-next]'); await keep(false); check(await ev(() => !window.__iv.S.l9.insured && window.__iv.S.l9.quill === 1), 'no to Mr. Quill');
   await day(3, 141); await ev(() => { const v = window.__iv; v.setWx('storm'); v.S.cash = 2000; }); await run(40, 'S.l9.storm === 1'); check(await ev(() => window.__iv.S.l9.storm === 1), 'the storm comes all the same');
