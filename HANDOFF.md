@@ -58,6 +58,15 @@ From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last leve
 - **Seen from the camera only:** the camera always looks north and down, so a building that stands still has no back, no ends and no
   underside on its flat pieces (`World.seen` in `blender/ivlib/world.py`), which took a fifth off the three largest models. Never use it on
   anything that turns.
+- **Junction rule:** a vehicle that holds a junction (`G.holdsWay`) and is blocked for more than 60 s by a standing one passes it (`through` in
+  `Vehicle.step`). It is a last resort and is written to `G.jams`; every level test and the pacing run fail when that list is not empty. The two
+  real causes are solved: the shuttle's wait line in front of plant 2 lies clear of the low-loader's lane, and whatever is on Mill Road when
+  Level 16 starts is known to the road rule (`roads16`).
+- **Grade A parts are shared by three:** customers' lorries, plant 2's engine line and the airfield. `Q.keepA()` is what the lorries leave on the
+  lab's shelf for the airfield (up to three crates of eight); part cards are sized by `freeA()`. `dry()` sends the shuttle when the jet shop is
+  short, however full the jigs' rack is. Without this the first Mallory came on Thursday instead of Wednesday.
+- **Evening:** `evening()` in valley16.js: lit front windows and lamplight before the doors, two draw calls, only when it is dark, out while the
+  owner stands inside a hall.
 - **Endless upgrades** (crate machine, fuel saver, quick hands, bigger pallet): every step past Level 15 counts for a quarter (a third for
   the pallet) and costs 15% more than the last (`PG.eff`, `PG.stepCost`). Read them through `upE(id)`, never `S.up[id]`. People stay at a
   walk: 2.4 m/s at most, on every site.
