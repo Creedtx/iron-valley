@@ -2250,9 +2250,9 @@ function parkSlotNear(ch){ const p = ch.o.position; let best = -1, bd = 1e9; BAY
 function parkCart(ch, slot){ const k = ch.cartRec; if (!k) return; if (slot != null && slot >= 0) k.slot = slot; k.parkTo = null; world.add(k.o); k.o.position.set(BAY[k.slot][0], 0, BAY[k.slot][1] - .65); k.o.rotation.set(0, 0, 0); k.by = null; ch.cart = null; ch.cartRec = null; ch.cartFor = null; layoutCarry(ch); syncCartCols(); sfxAt('drop', ch.o.position.x, ch.o.position.z, .4); }
 function releaseCart(ch){ if (ch.cartFor && !ch.cart) { ch.cartFor.by = null; ch.cartFor = null; } }   // a reservation dropped on the way to the bay
 // a worker taking an empty trolley home to the bay first (lunch, knocking-off): true while still walking it back
-function cartBack(c){ const i = parkSlotNear(c), k = c.cartRec; k.parkTo = i >= 0 ? i : k.slot; goTo(c, ...cartSpot(k.parkTo)); }
+function cartBack(c){ const i = parkSlotNear(c), k = c.cartRec; if (!k) return; k.parkTo = i >= 0 ? i : k.slot; goTo(c, ...cartSpot(k.parkTo)); }
 // on arrival: the space is still empty, park; somebody filled it first, try the next empty one
-function cartArrive(c){ const k = c.cartRec, i = k.parkTo ?? k.slot; if (slotFree(i, k)) { c.faceNow(0); parkCart(c, i); return true; } k.parkTo = null; cartBack(c); return false; }
+function cartArrive(c){ const k = c.cartRec; if (!k) return true; /* build 0.65: put away for a dinner or a drink on the way to the bay: nothing left to park (it stopped the whole crew) */ const i = k.parkTo ?? k.slot; if (slotFree(i, k)) { c.faceNow(0); parkCart(c, i); return true; } k.parkTo = null; cartBack(c); return false; }
 function cartHome(c, dt){ if (!c.cart) return false; if (!c.cartHome) { c.cartHome = true; cartBack(c); } if (walk(c, dt)) { if (cartArrive(c)) { c.cartHome = false; return false; } } return true; }
 // re-lay a load when its size changes
 function syncCarry(){
