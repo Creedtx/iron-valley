@@ -63,13 +63,16 @@ export function makeLevel13(G, K, V){
     const take = v => { if (X[key] && X[key] !== v && X[key].g.parent) return false; if (X[key] !== v) { if ((ok && !ok(v)) || (v.blockBy && v.blockBy.L)) return false; X[key] = v; X[inK] = false; } return true; };   // and nobody books it over the head of a vehicle in front of him
     const stops = (w, L, v) => { const out = []; let was = true; for (let s = 0; s <= w.len; s += .4) { const q = w.at(s), now = within(q.x, q.z); if (now && !was) out.push({ s:Math.max(.1, s - L.front - .4), hold:() => !take(v()) }); was = now; } return out; };
     const run = () => { const v = X[key]; if (!v) return; if (!v.g.parent) { X[key] = null; return; } if (on(v)) X[inK] = true; else if (X[inK]) X[key] = null; };
-    return { take, stops, run }; };
+    const can = v => X[key] === v || (!(X[key] && X[key].g.parent) && (!ok || ok(v)) && !(v.blockBy && v.blockBy.L));   // would it be given, without taking it
+    return { take, can, stops, run }; };
   // zn: where the shuttle's way out of the low bay crosses the ring; jn: the mouth of Bridge Road, where those turning in from Mill Road cross those coming home
   const ZN = patch('zn', [-57.6, 69.3, -42.8, 76]), JN = patch('jn', [-58.5, 12.6, -43, 28], v => !X.westGoing || !X.westGoing(v)), takeZone = ZN.take, zoneStops = ZN.stops, runZone = () => { ZN.run(); JN.run(); }; X.patch = patch; X.jnStops = JN.stops; X.jnTake = JN.take; G.holdsWay = v => X.jn === v || X.zn === v;
   const crossBusy = () => G.millTraffic().some(o => Math.abs(o.position.z - 16.2) < 3.4 && o.position.x > -76 && o.position.x < -34);
   const crossHold = v => crossBusy() || !JN.take(v);
   // whoever comes out of Bridge Road waits behind the sweep of a trailer turning in (measured: it cuts the corner as far as z 28), and once more at Mill Road for the traffic (0.66: they waited at the road itself, where a trailer brushed them or stood nose to nose with them for good)
-  const mouth = (w, v) => [{ s:w.near(-49.7, 28) - v.L.front, hold:() => !JN.take(v) }, { s:w.near(-49.5, 20.7) - v.L.front, hold:() => crossHold(v) }];
+  // who goes on up the lane to the hill or the stand gets the junction and the lane together or neither, and waits here, not in the junction: there the tail of a trailer coming down swept over it (76 cm, measured), and two of them could wait for each other (0.67)
+  const both = X.both = v => { if (!X.lane) return JN.take(v); if (!JN.can(v) || !X.lane(v, true)) return false; JN.take(v); X.lane(v); return true; };
+  const mouth = (w, v, up = false) => [{ s:w.near(-49.7, 28) - v.L.front, hold:() => !(up ? both(v) : JN.take(v)) }, { s:w.near(-49.5, 20.7) - v.L.front, hold:() => crossHold(v) }];
   const wetTrack = () => X.floodK > .05 && up('track13') < 1;
 
   /* ------------------------------------------------------------- build it */
@@ -320,7 +323,7 @@ export function makeLevel13(G, K, V){
   function stopAt(n){ X.shAt = n; L().sh.at = n; X.shT = 0; X.res = {}; X.resO = 0; const v = X.sh, w = n === 1 ? WB : WA; v.set(w, w.len); }
   function send(){ const l = L(), v = X.sh, n = X.shAt; if (!n || X.flying) return false; X.shAt = 0; l.sh.runs++; G.sfxAt('hiss13', v.g.position.x, v.g.position.z, .8);
     if (n === 1) v.set(WA, 0, { stops:[{ s:clearLine(WA), hold:() => lowDown() || crossHold(X.sh) }, { s:WA.near(-46.4, 56.6) - 2.6, hold:() => X.arm < .85 }, { s:WA.near(-46.4, 69.4) - 2.7, hold:() => !takeZone(X.sh) }, ...(X.shStops ? X.shStops(WA) : [])], done:() => arrive(2) });
-    else v.set(WB, 0, { stops:[{ s:WB.near(-53.2, 76.7) - 2.6, hold:() => !takeZone(X.sh) }, { s:WB.near(-49.8, 65.4) - 2.6, hold:() => X.arm < .85 }, ...mouth(WB, X.sh), ...(X.shStops ? X.shStops(WB) : [])], done:() => arrive(1) }); return true; }
+    else v.set(WB, 0, { stops:[{ s:WB.near(-53.2, 76.7) - 2.6, hold:() => !takeZone(X.sh) }, { s:WB.near(-49.8, 65.4) - 2.6, hold:() => X.arm < .85 }, ...mouth(WB, X.sh, true), ...(X.shStops ? X.shStops(WB) : [])], done:() => arrive(1) }); return true; }
   function arrive(n){ const l = L(), k = n === 2 ? ['v', 'g', 'p', 'b'] : ['e', 'a'], c = k.reduce((a, q) => a + l.sh[q], 0); l.loads += c; count('loads', c); stopAt(n); G.sfxAt('hiss13', X.sh.g.position.x, X.sh.g.position.z, 1); if (n === 1 && l.sh.e) { const m = l.sh.e; l.sh.e = 0; l.sold += m; money(m * PRICE13.engine * G.engK(), `${m} Ashford Six engine${m > 1 ? 's' : ''}, sold`, 'Sam Whitaker'); } if (n === 1) for (const f of EXT.sold) f(l); if (n === 2 && !l.told.cross) { l.told.cross = 1; G.toast('The first crossing: the shuttle is at the low bay. Ted and Sally unload her.', 'gold'); } G.checkCharter(); }
   function runShuttle(dt){ const l = L(), sh = l.sh, v = X.sh; X.shT += dt; runZone(); if (X.trip && X.trip.run(dt)) return; if (!X.shAt || !l.open) return; const n = CAP() - X.free();
     if (off()) { if (X.shAt === 2 && !sh.v && !sh.g && !sh.p && !sh.b && G.closingTime()) send(); return; }

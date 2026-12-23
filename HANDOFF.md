@@ -75,6 +75,11 @@ From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last leve
 - **The car's way home:** its last metre lies on the works zebra (XC2 = 14.45, the car stops at 13.4). With its nose over the edge it drives on
   (`near2`), or it and whoever steps on wait for each other (three minutes, day 82 of a run). It starts at the road's west end (`carHomeward`),
   not where its mesh stood last: opened again in the night it used to give way to everybody between its parking place and the road.
+- **Junction and lane together (`X.both`):** whoever goes on up the lane (shuttle home, low-loader or crane to Ironhill) waits at z 28, before the
+  junction, and gets `jn` and `ln15` together or neither. Never let anything wait between z -6 and 12 on that road: the tail of a low-loader
+  coming down sweeps 1.1 m over it. The way up runs at x -49.7. Test: part n of `tools/level15.mjs`, eleven moments for each of the two.
+- **Thirst and the toilet:** below 18 a drink comes before dinner; whoever needs both goes to the toilet first and drinks at its tap; a wait far
+  from the taps ends while there is enough left for the walk (22 at the test cell: the walk costs 12).
 - **Darkness:** lamps of the new sites ask `G.darkK()` (`M.duskK`, `updateDusk`), not `M.lampK`, which only lives once the old yard lamps are mended.
 - **Grade A parts are shared by three:** customers' lorries, plant 2's engine line and the airfield. `Q.keepA()` is what the lorries leave on the
   lab's shelf for the airfield (up to three crates of eight); part cards are sized by `freeA()`. `dry()` sends the shuttle when the jet shop is
