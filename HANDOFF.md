@@ -67,6 +67,14 @@ From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last leve
   the night had filled to the brim (`roomU`: after 40 s it goes on top; the night leaves room for what is aboard); a helicopter pushed into the bay
   before a Founder whose pilot was climbing in (`freeBay`, `goesNext`, `TW.b`; test part e); two Founders in the jigs and the engines always to
   jig 1 (`Q.waitJ`: whoever has waited longest; test part e). `tools/sim.mjs` now fails when an aircraft stays in one state for 240 s.
+- **Three rare old faults the regression runs found** (all in older levels, all fixed in general): the gates shut 40 s after the whistle with somebody
+  still at a job, five seconds before the night crew clocked on, and the night made nothing (Level 10; the gates now wait while `C.ns.st` is `wait`;
+  test part c); a Tarn sent out of the hall announced herself (`X.outQ`) only 1.5 s later, a low-loader took the ring road in between, drove round
+  behind her, and each waited for the other for good (Level 14/15; test part e of Level 14); the low-loader for the first Ironhill came before the
+  turret was down, held the ring road for two minutes and went home empty (`Y.tankEta` now counts the hang; test part c of Level 15).
+- **The car's way home:** its last metre lies on the works zebra (XC2 = 14.45, the car stops at 13.4). With its nose over the edge it drives on
+  (`near2`), or it and whoever steps on wait for each other (three minutes, day 82 of a run). It starts at the road's west end (`carHomeward`),
+  not where its mesh stood last: opened again in the night it used to give way to everybody between its parking place and the road.
 - **Darkness:** lamps of the new sites ask `G.darkK()` (`M.duskK`, `updateDusk`), not `M.lampK`, which only lives once the old yard lamps are mended.
 - **Grade A parts are shared by three:** customers' lorries, plant 2's engine line and the airfield. `Q.keepA()` is what the lorries leave on the
   lab's shelf for the airfield (up to three crates of eight); part cards are sized by `freeA()`. `dry()` sends the shuttle when the jet shop is

@@ -6214,7 +6214,7 @@ function updateTruckB(dt){
       else { truckB.state = 'away'; truckB.t = 0; call2T = 0; Tr.visible = false; syncBed2(); if (M.dock2Lamp) setLamp(M.dock2Lamp, '#101010', 0); } }
   } else if (truckB.state === 'away') { truckB.t += dt; Tr.position.set(80, 0, ROAD_Z + .9); Tr.visible = false;
     // never two lorries on the same stretch of road: wait while the other truck is still driving in
-    if (o && !closingTime() && truckB.t > 9 / dockK() + (o.lateBy || 0) + wxLorryLate() && (mill16() ? roadIn(truckB) : !(trip && ['out', 'back'].includes(trip.phase)))) { truckB.state = 'arrive'; truckB.s = 0; truckB.path = ARRIVE2; Tr.visible = true; } }
+    if (o && !closingTime() && truckB.t > 9 / dockK() + (o.lateBy || 0) + wxLorryLate() && (mill16() ? roadIn(truckB) : !(trip && ['out', 'back'].includes(trip.phase)))) { truckB.state = 'arrive'; truckB.s = 0; truckB.path = ARRIVE2; const q = pathAt(ARRIVE2, 0); Tr.position.set(q.x, 0, q.z); Tr.rotation.y = q.yaw; Tr.visible = true; } }
   if (tg) tg.rotation.z = lerp(tg.rotation.z, truckB.state === 'docked' ? Math.PI / 2 * .96 : 0, Math.min(1, dt * 4));
 }
 function checkLoaded2(){ const o = S.order2; if (!o || o.ready || ['c', 'p', 't'].some(k => o.l[k] < want2(o, k))) return;
@@ -10396,7 +10396,7 @@ function restoreNight(){ const N = S.day && S.day.closing && S.day.closing.night
   else if (N.st === 'gone' && M.car) { owner.o.visible = false; trip = { kind:'night', key:null, phase:'away', t:0, min:0 }; COL.delete('car'); M.car.visible = false; } }
 // 07:00: out of the office, or in through the gates in the car
 function nightMorning(N){
-  if (!N) return; if (N.kind === 'home' && nightTrip()) { trip.phase = 'back'; CAR.s = 0; CAR.v = 8; M.car.visible = true; return; }   // the drive in: back, park, out of the driver's door
+  if (!N) return; if (N.kind === 'home' && nightTrip()) { carHomeward(); return; }   // the drive in: back, park, out of the driver's door
   if (nightTrip()) { trip = null; M.car.visible = true; }
   // build 0.41i: up off the couch, a step out into the room onto clear floor. The step went 1.2 m straight on, into the
   // mess room's fourth table once the crew was big enough for one (Level 4): pushed along its edge, he came out the far
@@ -11376,7 +11376,7 @@ function roadYield(a, path, s, look, V){
   const crossing = list => { V.yieldT = T; V.yieldFor = list; if (V.crossSince == null) V.crossSince = T; return true; };
   if (nearGate) { const w = at(2.2, 7.8); if (w.length) return crossing(w); }
   // the works zebra (level 5): anybody on it, or stepping off the kerb onto it, and the vehicle stops short of it
-  const near2 = !!M.zebra2 && a.z > 13.4 && (east ? front > XC2 - 5.5 && front < XC2 + 1 : front < XC2 + 5.5 && front > XC2 - 1);
+  const near2 = !!M.zebra2 && a.z > 13.4 && (east ? front > XC2 - 5.5 && front < XC2 + (V === CAR ? -.7 : 1) /* the car's last metre home lies on the zebra: with its nose over the edge it drives on, or it and whoever steps on wait for each other */ : front < XC2 + 5.5 && front > XC2 - 1);
   // Level 16: westward, the nose itself counts, turning out of a bay too. It stops short of the zebra for anybody on it; once the nose is over the edge it goes on, for whoever stands with his nose on a zebra blocks the people he is waiting for
   const nq = mill16() && V !== CAR && M.zebra2 && !east ? pathAt(path, s) : null, nx16 = nq ? nq.x + Math.cos(nq.yaw) * 3.4 : 0, near3 = nq ? V.state !== 'arrive' && nq.z - Math.sin(nq.yaw) * 3.4 > 13.6 && nx16 < XC2 + 5.5 && nx16 > XC2 + 1.05 : near2;
   if (near3) { const w = at(XC2 - 1, XC2 + 1); if (w.length) return crossing(w); }
@@ -11591,6 +11591,8 @@ function endTrip(){
   M.car.position.set(P.carSpot[0], 0, P.carSpot[1]); M.car.rotation.y = CAR_YAW; M.car.visible = true; colOf(M.car, .05, 'car');
   if (M.carOffice) owner.o.position.set(9.15, 0, 25.0); else owner.o.position.set(P.carDoor[0], 0, 10.15); owner.stepTo = P.carDoor.slice(); owner.o.visible = true; owner.carDoorArm = false; trip = null; save();   // out of the driver's door, then a step away from the car
 }
+// on the way home from the west end of the road, wherever the car stood last: opened again in the night it was still in its parking place, and gave way to everybody between there and the road
+function carHomeward(){ const q = pathAt(CAR_BACK, 0); trip.phase = 'back'; CAR.s = 0; CAR.v = 8; M.car.position.set(q.x, 0, q.z); M.car.rotation.y = q.yaw; M.car.visible = true; }
 function updateTrip(dt){
   if (!trip) return; const T_ = trip; T_.t += dt;
   if (T_.phase === 'wait') { if (!carDoorBusy() && (mill16() ? roadAsk(CAR, -1) : !lorryMoving())) { T_.phase = 'out'; CAR.s = 0; } return; }   // the door shut first
@@ -11601,7 +11603,7 @@ function updateTrip(dt){
   const carK = S.restored.car ? .8 : 1;
   if (T_.phase === 'away') { if (T_.kind === 'night') return; if (T_.t >= T_.min * .8 * carK) { T_.phase = 'there'; tripScene(); } return; }   // the night drive: home until the morning
   if (T_.phase === 'there') return;   // the scene card is open
-  if (T_.phase === 'home') { if (T_.t >= T_.min * .8 * carK) { if (mill16() ? !roadIn(CAR) : lorryMoving()) return; T_.phase = 'back'; CAR.s = 0; CAR.v = 8; M.car.visible = true; } return; }
+  if (T_.phase === 'home') { if (T_.t >= T_.min * .8 * carK) { if (mill16() ? !roadIn(CAR) : lorryMoving()) return; carHomeward(); } return; }
   if (T_.phase === 'back') { const road = M.carOffice ? M.car.position.z < 18.4 : M.car.position.z > 14; 
     if (M.car.position.x > -14) owner.o.position.set(M.car.position.x, 0, M.car.position.z);
     if (carYield(CAR_BACK)) { CAR.v = 0; return; }

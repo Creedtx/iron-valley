@@ -143,7 +143,8 @@ export function makeLevel15(G, K, V, X, Y14){
   function finished(d){ Y.fresh(); G.sfxAt('ding', -3.4, 81, 1); G.confettiAt(-3.4, 82.4); G.toast(`Research: ${d.t} is finished. ${d.d}.`, 'gold'); card('done15'); G.checkCharter(); G.save(); }
   function firstIron(){ G.confettiAt(-9.5, 117); card('iron15'); }
   // the first turret waits for the owner's hand on the crane, but not for ever: after a minute Moira brings it down
-  function lowered(dt){ const m = L().th; if (m.low) return true; if (late() || Y.hang > 75) { m.low = 1; G.toast('Moira Keane brings the turret down on the ring, an inch at a time.', 'good'); return true; } void dt; return false; }
+  const HANG = 75;
+  function lowered(dt){ const m = L().th; if (m.low) return true; if (late() || Y.hang > HANG) { m.low = 1; G.toast('Moira Keane brings the turret down on the ring, an inch at a time.', 'good'); return true; } void dt; return false; }
 
   /* ------------------------------------------------------------- Big Tom: out of the hall, on to the pad, up with ten tonnes */
   const PAD = [-8.6, 66.1];
@@ -227,7 +228,7 @@ export function makeLevel15(G, K, V, X, Y14){
     const T = P.ir_turret, lo = m.low ? clamp((k - .42) / .1, 0, 1) : Y.lowK || 0, low = m.low && L().irons > 0 ? lo : m.low ? 1 : Y.lowK || 0; if (T) { T.visible = k > .42; T.position.y = T.userData.y0 + 1.7 * (1 - low); } if (Y.crane) { const h = k > .36 && k < .62; pose(Y.crane, 1, h ? .62 : .7, h ? .5 : .1, h ? -Math.PI / 2 * 1.0 : 0); } if (X.run.th && Math.random() < .12) G.spark(-9.5 + rnd(-1.4, 1.4), rnd(.7, 1.8), 116.9 + rnd(-2.4, 2.4)); }
   // she is driven out on her own tracks: hill15.js asks for her when the low-loader stands ready
   const DOOR = [-9.5, 116.9]; Y.tankReady = () => L().th.k === 2 && !Y.tankOut; // seconds until the tank on the stand can drive out: the low-loader is sent for by it
-  Y.tankEta = () => { const m = L().th, n = X.at('th'); if (m.k === 2) return 0; if (m.k !== 1 || !n || X.off() || (!m.low && m.t >= T15.iron * .5)) return 999; return (T15.iron - m.t) / (cyc() * fx().assembly * slow('th') * n / 4); };
+  Y.tankEta = () => { const m = L().th, n = X.at('th'); if (m.k === 2) return 0; if (m.k !== 1 || !n || X.off()) return 999; return (m.low ? 0 : Math.max(0, HANG - (Y.hang || 0))) + (T15.iron - m.t) / (cyc() * fx().assembly * slow('th') * n / 4); };   // with the time the first turret may hang: the low-loader once came a minute too soon, stood in the road's way and went home empty
   Y.takeTank = () => { const m = L().th; m.k = 0; m.t = -1; if (Y.standG) Y.standG.visible = false; const g = Y.iron.clone(true); g.position.set(DOOR[0], 0, DOOR[1]); g.rotation.y = -Math.PI / 2; V.p2.add(g); return g; };
 
   let tick = 0; function step(dt){ if (!Y.built) return; Y.near = X.p2.near; events(dt); machines(dt); liftTest(dt); runTanker(dt); hands(dt); visuals(dt); if (Y.hillStep) Y.hillStep(dt); tick += dt; if (tick > .2) { tick = 0; see(); } }
