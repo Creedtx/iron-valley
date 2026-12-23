@@ -60,11 +60,19 @@ From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last leve
   anything that turns.
 - **Junction rule:** a vehicle that holds a junction (`G.holdsWay`) and is blocked for more than 60 s by a standing one passes it (`through` in
   `Vehicle.step`). It is a last resort and is written to `G.jams`; every level test and the pacing run fail when that list is not empty. The two
-  real causes are solved: the shuttle's wait line in front of plant 2 lies clear of the low-loader's lane, and whatever is on Mill Road when
-  Level 16 starts is known to the road rule (`roads16`).
+  real causes are solved: the shuttle's wait line at its stand is calculated from its corners (`X.clearLine`), nobody pulls out in front of a
+  low-loader coming down (`X.downLane`), nobody books a junction over the head of a vehicle in front of him (`take` in `patch`), and whatever is on
+  Mill Road when Level 16 starts is known to the road rule (`roads16`).
+- **Three standstills only the three-week players found** (each stopped the airfield or plant 2 for good): five beams aboard the shuttle and a rack
+  the night had filled to the brim (`roomU`: after 40 s it goes on top; the night leaves room for what is aboard); a helicopter pushed into the bay
+  before a Founder whose pilot was climbing in (`freeBay`, `goesNext`, `TW.b`; test part e); two Founders in the jigs and the engines always to
+  jig 1 (`Q.waitJ`: whoever has waited longest; test part e). `tools/sim.mjs` now fails when an aircraft stays in one state for 240 s.
+- **Darkness:** lamps of the new sites ask `G.darkK()` (`M.duskK`, `updateDusk`), not `M.lampK`, which only lives once the old yard lamps are mended.
 - **Grade A parts are shared by three:** customers' lorries, plant 2's engine line and the airfield. `Q.keepA()` is what the lorries leave on the
   lab's shelf for the airfield (up to three crates of eight); part cards are sized by `freeA()`. `dry()` sends the shuttle when the jet shop is
   short, however full the jigs' rack is. Without this the first Mallory came on Thursday instead of Wednesday.
+- **Measured (two automatic players, 15 days each):** first Mallory flies on Wednesday, 31 and 29 aircraft built, first Founder on day 10 and 11, no
+  aircraft order late, save 59.5K of 64K characters, 1,170-1,190 goods a day, 12.1-12.4 kWh per hundred goods (medal limits `MEDALS` in endless16.js).
 - **Evening:** `evening()` in valley16.js: lit front windows and lamplight before the doors, two draw calls, only when it is dark, out while the
   owner stands inside a hall.
 - **Endless upgrades** (crate machine, fuel saver, quick hands, bigger pallet): every step past Level 15 counts for a quarter (a third for
