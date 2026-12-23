@@ -2333,6 +2333,68 @@
       "ok": true
     },
     {
+      "bytes": 399052,
+      "kib": 389.7,
+      "triangles": 18832,
+      "vertices": 30057,
+      "draw_calls": 15,
+      "materials": 2,
+      "nodes": [
+        "pw_base",
+        "pw_board",
+        "pw_lampG",
+        "pw_lampR",
+        "pw_lever_m",
+        "pw_lever",
+        "pw_line",
+        "pw_pylon",
+        "pw_roof",
+        "pw_sets",
+        "pw_shaftA_m",
+        "pw_shaftA",
+        "pw_shaftB_m",
+        "pw_shaftB",
+        "pw_sign",
+        "pw_smokeA",
+        "pw_smokeB",
+        "pw_south",
+        "pw_yard",
+        "tn_body",
+        "tn_side",
+        "tn_smoke",
+        "tn_wheels",
+        "p15power_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1300.0,
+      "validator": {
+        "errors": 0,
+        "warnings": 12
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 73
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 48.1
+        }
+      ],
+      "name": "p15power_hd",
+      "kind": "building",
+      "budget_kib": 395,
+      "seconds": 330.0,
+      "renders": [
+        "renders/p15power_hd.png",
+        "renders/p15power_hd_inside.png"
+      ],
+      "ok": true
+    },
+    {
       "bytes": 265740,
       "kib": 259.5,
       "triangles": 8756,
@@ -2391,5 +2453,5 @@
       "ok": true
     }
   ],
-  "total_kib": 8835.6
+  "total_kib": 9225.3
 }
