@@ -3497,12 +3497,15 @@ function signOrder(by){
    ===================================================================== */
 const joy = { on:false, id:null, sx:0, sy:0, x:0, y:0 }, keys = new Set();
 const JR = 52;
-cv.addEventListener('pointerdown', e => { if (joy.on) return; joy.on = true; joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.x = joy.y = 0; cv.setPointerCapture(e.pointerId);
+// 0.68 (a player: after a look at another tab the game no longer answers): the finger that was down when the page was left is never seen to
+// lift, and the joystick it held took no other finger. Leaving the page lets go of everything, and the first finger of a new touch always counts
+function letGo(){ joy.on = false; joy.id = null; joy.x = joy.y = 0; $('joy').hidden = true; keys.clear(); }
+cv.addEventListener('pointerdown', e => { if (joy.on && !e.isPrimary) return; joy.on = true; joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.x = joy.y = 0; try { cv.setPointerCapture(e.pointerId); } catch(er){}
   $('joy').hidden = false; $('joy').style.transform = `translate(${e.clientX}px,${e.clientY}px)`; $('knob').style.transform = ''; audioOn(); });
 cv.addEventListener('pointermove', e => { if (!joy.on || e.pointerId !== joy.id) return; let dx = e.clientX - joy.sx, dy = e.clientY - joy.sy; const d = Math.hypot(dx, dy); if (d > JR) { dx *= JR / d; dy *= JR / d; }
   joy.x = dx / JR; joy.y = dy / JR; $('knob').style.transform = `translate(${dx}px,${dy}px)`; });
 const endJoy = e => { if (e.pointerId !== joy.id) return; joy.on = false; joy.x = joy.y = 0; $('joy').hidden = true; };
-cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
+cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy); cv.addEventListener('lostpointercapture', endJoy); addEventListener('blur', letGo);
 addEventListener('keydown', e => { if (PRO && !cardOpen) { audioOn(); if (e.key === 'Escape') proSkip(); else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); proTap(); } return; }   // the opening film: Esc skips it, Enter or Space hurries a line
   if ($('office').hidden && $('levelup').hidden && !PRO) keys.add(e.key.toLowerCase()); audioOn();
   if (e.key === 'Escape') { closeOffice(); if (cardOpen) { const nx = $('storyBody').querySelector('[data-next]'); if (nx) nx.click(); } }
@@ -10042,7 +10045,7 @@ function setYtAudio(on){ ytMuted = !on; if (!AC) return; if (audioAllowed()) AC.
 window.__ivAudio = () => AC ? AC.state : null;   // test hook: the audio state
 // any first tap or click wakes the sound (a button in the office as well as the joystick)
 addEventListener('pointerdown', () => audioOn(), { capture:true }); addEventListener('touchend', () => audioOn(), { capture:true, passive:true });
-function audioOn(){ if (!audioAllowed()) return; if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+function audioOn(){ if (!audioAllowed()) return; if (AC) { if (AC.state !== 'running' && AC.state !== 'closed') AC.resume().catch(() => {}); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
 function tone(f, d, type = 'square', v = .04, delay = 0, slide){ if (!AC || !audioAllowed()) return; const t0 = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + d);
   g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(g).connect(OUT || master()); o.start(t0); o.stop(t0 + d + .02); }
 function noiseS(d, f, v, type = 'lowpass'){ if (!AC || !audioAllowed()) return; const t0 = AC.currentTime, s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
@@ -13321,7 +13324,8 @@ function placeCam(dt){
 const clock = new THREE.Clock(); let paused = false, hold = !!window.__ivQuiet, T = 0, saveT = 0, chartT = 0, SPEED = 1, frames = 0;
 function frame(){
   // YouTube paused the game: no simulation, no rendering, no audio until onResume
-  if (hold || pageHidden) { requestAnimationFrame(frame); return; }   /* hidden page: the game stands still */
+  if (pageHidden && !document.hidden && pageSeen) pageSeen();   /* a page on the screen is not hidden, whatever event went missing: frames are only asked for while it shows */
+  if (hold || pageHidden || glLost) { requestAnimationFrame(frame); if (glLost && !hold && !pageHidden) glWait(); return; }   /* hidden page: the game stands still */
   // the next frame is booked first and each phase is guarded: one faulty card or label can never freeze the
   // whole game again (build 0.9: the generator's card threw every frame and the game stopped)
   requestAnimationFrame(frame);
@@ -13349,6 +13353,16 @@ function fpsMeter(){
   FPS.n = 0; FPS.t0 = now; FPS.worst = 0;
 }
 const errSeen = new Set();
+// 0.68: a phone takes the picture away from a page in the background when it needs the room (the game came back as a white sheet with name tags
+// walking over it). The game is saved and stands still, says so, and draws everything afresh when the picture is given back; if it is
+// not within four seconds of coming back, the page is loaded again from the save, once a minute at most
+let glLost = 0, glT = 0, pageSeen = null;
+const wakeCard = t => { const w = $('wake'); w.hidden = !t; if (t) w.firstElementChild.textContent = t; };
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); glLost = 1; glT = 0; try { save(); letGo(); } catch(er){} wakeCard('Lighting the works again'); });
+cv.addEventListener('webglcontextrestored', () => { needResize = true; setTimeout(() => { try { renderer.compile(scene, cam); } catch(e){} glLost = 0; clock.getDelta(); requestAnimationFrame(() => requestAnimationFrame(() => wakeCard(''))); }, 60); });
+function glWait(){ const now = performance.now(); if (!glT) glT = now; if (now - glT < 4000) return; glT = now; let last = 0; try { last = +sessionStorage.getItem('ivWake') || 0; } catch(e){}
+  if (yt || Date.now() - last < 60000) { wakeCard('The phone has not given the picture back. Close other apps, then load the page again: your works is saved.'); return; }
+  try { sessionStorage.setItem('ivWake', String(Date.now())); } catch(e){} location.reload(); }
 function guard(where, fn){
   try { fn(); } catch(e) {
     const k = where + ':' + e.message; if (errSeen.has(k)) return; errSeen.add(k);   // report each distinct error once
@@ -13445,8 +13459,8 @@ async function boot(){
   if ((typeof __PLAYABLES__ === 'undefined' || !__PLAYABLES__) && !yt) document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });   // the phone copy builds with __PLAYABLES__ false and keeps this
   // build 0.18c: in another app or with the screen off nothing is drawn, but the machine sounds kept playing at their last
   // volume. The audio is suspended while the page is hidden and resumed when it comes back.
-  const bgAudio = () => { pageHidden = document.hidden; if (pageHidden) { save(); if (AC) AC.suspend().catch(() => {}); return; } clock.getDelta(); if (AC && audioAllowed()) AC.resume().catch(() => {}); };   // hidden: every sound off (no sound effect may wake the audio: audioAllowed) and the clock does not count the time away
-  if ((typeof __PLAYABLES__ === 'undefined' || !__PLAYABLES__) && !yt) { document.addEventListener('visibilitychange', bgAudio); addEventListener('pagehide', () => { pageHidden = true; save(); if (AC) AC.suspend().catch(() => {}); }); addEventListener('pageshow', bgAudio); }   // v2.0 21: never the Page Visibility API inside Playables
+  const bgAudio = () => { pageHidden = document.hidden; letGo(); glT = 0; if (pageHidden) { save(); if (AC) AC.suspend().catch(() => {}); return; } clock.getDelta(); if (AC && audioAllowed()) AC.resume().catch(() => {}); };   // hidden: every sound off (no sound effect may wake the audio: audioAllowed) and the clock does not count the time away
+  if ((typeof __PLAYABLES__ === 'undefined' || !__PLAYABLES__) && !yt) { document.addEventListener('visibilitychange', bgAudio); pageSeen = bgAudio; addEventListener('pagehide', () => { pageHidden = true; letGo(); save(); if (AC) AC.suspend().catch(() => {}); }); addEventListener('pageshow', bgAudio); }   // v2.0 21: never the Page Visibility API inside Playables
   // gameReady only once the loading screen is gone and the player can act
   prog(100, 'Ready');
   const ld = $('loading'); setTimeout(() => { ld.style.opacity = 0; setTimeout(() => { ld.remove(); try { yt && yt.game.gameReady(); } catch(e){} }, 600); }, 350);
