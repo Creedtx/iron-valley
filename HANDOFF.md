@@ -59,6 +59,7 @@ The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools
 - **Gus's farewell** (`FW`, `farewell`, `fwStage`): the morning's news, the call, everybody puts goods and trolleys back, forklift parked, the owner
   comes along by himself (his goods go back too), order clocks stand still, bunting, cake, song, his words, three cheers, the present, grandad's toolbox, the walk to
   the gate between two lines of the crew, then the whistle. It survives a page loaded again in the middle and every card put away.
+- **An order given up, or a rush lorry that would not wait:** the valves and the graded parts on it come back too (`unloadBed`; part back, `IV_SAVE11=<Level 11 save>`).
 - **Display:** the charter's line shortens its figures or drops "Charter" where it does not fit (`progFit`); messages move down with the
   guide's line at once; in a crowd only name tags that do not cover each other are shown.
 

@@ -5073,6 +5073,9 @@ function repChange(d, why){
 function unloadBed(){
   S.pallet += S.bed; S.pipes += S.pbed; S.tools += S.tbed; S.shipped -= S.bed; S.pshipped -= S.pbed; S.tshipped -= S.tbed;
   S.bed = 0; S.pbed = 0; S.tbed = 0; syncBed(); syncPBed(); syncTBed(); syncPallet(); syncPipes(); syncTools();
+  // 0.68: the valves back to the shed's pallet and the graded parts to their own stands (they were gone with the lorry)
+  if (S.vbed > 0) { S.l9.pal += S.vbed; S.vshipped = Math.max(0, (S.vshipped || 0) - S.vbed); S.vbed = 0; syncVBed(); syncValves(); }
+  if (S.gbed > 0) { const L = S.l11; for (let i = 0; i < S.gbed; i++) L[(L.bg || '')[i] === 'b' ? 'sb' : 'sa']++; S.gshipped = Math.max(0, (S.gshipped || 0) - S.gbed); S.gbed = 0; L.bg = ''; syncGBed(); syncParts11(); }
 }
 function giveUpOrder(){
   const o = S.order; if (!o) return;
