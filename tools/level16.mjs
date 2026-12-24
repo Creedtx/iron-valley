@@ -9,7 +9,7 @@
 //   IV_SAVE15=<file> starts from a saved finished Level 15 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
 import { watchDrive, driven, watchTouch, touched } from './drive_through.mjs';
-const [url, out, PARTS = 'abcdefghijklm'] = process.argv.slice(2), part = k => PARTS.includes(k);
+const [url, out, PARTS = 'abcdefghijklmn'] = process.argv.slice(2), part = k => PARTS.includes(k);
 const T = await openWorks(url, out, process.env.IV_SAVE15, { fast:true }), { ev, check, run, dump, load, reload, startAt, card, press, office, shot, cardLike } = T;
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 5e8); S.faults.length = 0; for (const k in S.cond) S.cond[k] = 100; S.blade = null; }); await startAt(16); const base = await dump();
 const at = (x, z) => ev(([x, z]) => { const o = window.__iv.owner; o.o.position.set(x, 0, z); o.stepTo = null; o.autoPath = null; }, [x, z]), A = 'l,q,v,X,Q,Y,S', args = '[S.l13,S.l16,v,v.L13,v.L16,v.L15,S]';
@@ -98,6 +98,12 @@ if (part('f')) {   // Mill Road: the lorries' paths keep clear of everything sol
   await run(240, '!v.trip'); { const w = await ev(() => { window.__each = null; return { ...window.__am, in:!window.__iv.trip }; }); check(w.in && w.most < 25, `the owner is in after ${w.t.toFixed(0)} seconds, and neither the car nor the shuttle stood longer than ${w.most.toFixed(0)} seconds on the way`); }
 }
 async function lookOutMill(){ await set('l.sh.at = 1;'); }
+
+if (part('n')) {
+  // a man walks along the pavement towards a lorry coming the other way, and it stops for him: he steps out of its way and it drives on (at its corner he once took it for a wall he could not get round, and the two waited for each other all morning, with the owner's car behind)
+  const bad = []; for (const [x0, z0] of [[3.53, 13.97], [3.6, 13.9], [3.52, 14.1], [3.8, 14.2], [5, 13.95], [5, 14.4]]) { await field(3, 60); await ev(([x0, z0]) => { const v = window.__iv, S = v.S, c = [...v.staffObj.values()].find(c => ['helper', 'loader', 'operator'].includes(c.st.role) && c.o.visible && !c.gone && !c.seated); S.delivery = { kind:'steel', qty:4, left:4, onLorry:4 }; v.sup.state = 'away'; v.sup.t = 99; const W = window.__cn = { on:0, t:0, off:0 }; window.__each = () => { const m = v.M.flat; if (!W.on && v.sup.state === 'arrive' && m.position.x > -9 && m.position.x < 0) { W.on = 1; c.stack.length = 0; c.need = null; c.o.position.set(m.position.x + x0, 0, z0); c.state = 'x16'; v.goTo(c, -23.2, 10); } if (!W.on || W.off) return; W.t += .05; v.walk(c, .05); W.at = [c.o.position.x.toFixed(1), c.o.position.z.toFixed(1), m.position.x.toFixed(1)].join(' '); if (m.position.x > 8 && c.o.position.x < -8) W.off = 1; }; }, [x0, z0]); await run(75, 'window.__cn.off'); const r = await ev(() => { window.__each = null; return window.__cn; }); if (!r.off || r.t > 30) bad.push(`from ${x0} m ahead at ${z0}: ${r.on ? r.off ? r.t.toFixed(0) + ' s' : 'never (' + r.at + ')' : 'no lorry'}`); else console.log(`  from ${x0} m ahead at ${z0}: past each other after ${r.t.toFixed(0)} s`); }
+  check(!bad.length, 'a man on the pavement and a lorry coming towards him get past each other, six times' + (bad.length ? ': ' + bad.join(' | ') : ''));
+}
 
 if (part('g')) {
   await field(3, 40, order('ma', 4, 1) + craft('ma', 'jig', 0) + order('as', 2)); await at(140, 11); let ok = 1; const seen = []; for (let i = 0; i < 16; i++) { await run(13 + i * 3); await cards(); const a = await ledger(); seen.push(await l('(Q.FL.st || "-") + "/" + (Q.TW.st || "-") + "/" + q.tr.st + "/" + X.shAt')); await reload(); const b = await ledger(); if (!same({ ...a, parts:b.parts }, b)) { ok = 0; console.log('  at', i, seen[i], JSON.stringify([a, b])); break; } }

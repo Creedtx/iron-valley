@@ -3726,7 +3726,7 @@ function walk(c, dt){
   if (vw === 'wait') { wd.t = 0; c.play('idle'); c.face(dx, dz, dt); return false; }
   if (vw && vw.round) { c.rnd = (c.rnd || 0) + dt; wd.t = 0;
     if (!(c.roundT > T)) { c.roundT = T + 1.5; const g = c.goal || c.path[c.path.length - 1]; COL.set('vehTmp', vw.round); c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); COL.delete('vehTmp'); c.wd = null; }
-    else if (c.rnd > .8) { const e = stepAside(c, vw.m, vw.m !== M.car); if (e) { c.path.unshift(e); c.rnd = 0; } }   // no way round: step out of its way and let it pass
+    else if (c.rnd > .8) { const e = letPast(c, vw.m) || stepAside(c, vw.m, vw.m !== M.car); if (e) { c.path.unshift(e); c.rnd = 0; } }   // no way round: step out of its way and let it pass
     c.play('idle'); c.face(dx, dz, dt); return false; }
   c.rnd = 0;
   // build 0.37: the fence and the walls hold for everybody: a step that would take a walker into one is not taken (a way
@@ -3755,6 +3755,14 @@ function inFoot(m, x, z, back, front, half){ const o = m.position, a = m.rotatio
 // across the line of a car that is backing in, so a step to its far side was a step he could never take: Pat, through
 // the works wicket beside the car's back corner, was sent across it (the wicket leaf stood in the way of the step back),
 // and he and the car waited on each other all morning (the 8 Dec watchdog, Level 7)
+// a lorry, the car or the shuttle stands because of him, and he cannot get round it: just far enough to the side to be out of the strip it is going to sweep, and there he lets it by.
+// On the pavement between the road and the fence there is no room for a full step aside, and the way back along the lorry's flank is no way: a man at its corner and the lorry once waited for each other all morning (0.67, before release)
+function letPast(c, m){
+  const V = m === M.car ? CAR : m === M.truck ? truck : m === M.flat ? sup : m === M.truck2 ? truckB : L13 && L13.sh && m === L13.sh.g ? SH16 : null; if (!V || !waitsOn(V, c)) return null;
+  const o = m.position, a = m.rotation.y, nx = Math.sin(a), nz = Math.cos(a), p = c.o.position, side = (p.x - o.x) * nx + (p.z - o.z) * nz, sg = side >= 0 ? 1 : -1, w = V === CAR ? 1.1 : 1.6;
+  for (const s of [sg, -sg]) { const k = w - side * s, e = [p.x + nx * s * k, p.z + nz * s * k]; if (k > 0 && !segBlocked(p.x, p.z, e[0], e[1], .05)) { e.hold = 1.5; return e; } }
+  return null;
+}
 function stepAside(c, m, cross = true){
   const o = m.position, a = m.rotation.y, fx = Math.cos(a), fz = -Math.sin(a), nx = -fz, nz = fx, p = c.o.position, side = (p.x - o.x) * nx + (p.z - o.z) * nz, sg = side >= 0 ? 1 : -1;
   const own = [[nx * sg, nz * sg], [(nx * sg - fx) * .7, (nz * sg - fz) * .7]], far = [[-nx * sg, -nz * sg], [(-nx * sg - fx) * .7, (-nz * sg - fz) * .7]];
