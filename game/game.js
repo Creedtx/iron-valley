@@ -2356,7 +2356,7 @@ const gateLeft = type => { const w = walkWant(type); if (!w) return 0; const hel
 // count: the operator learns of it from the boss, not by guessing (he went straight on to cut it the moment it was taken)
 const briefedNeed = f => S.order && S.order.briefed ? f() : 0;
 const stockLeftC = () => Math.max(whMaking() ? Math.max(0, briefedNeed(needCrates) + whCapC() - siteCrates()) : 0, gateLeft('crate'));
-const stockLeftP = () => Math.max(whMaking() ? Math.max(0, briefedNeed(needPipes) + whCapP() - sitePipes()) : 0, gateLeft('pipe'), benchLeft('p'));
+const stockLeftP = () => Math.max(whMaking() ? Math.max(0, briefedNeed(needPipes) + pipes2Of1() + whCapP() - sitePipes()) : 0, gateLeft('pipe'), benchLeft('p'));
 function syncOrderCounts(){ const o = S.order; if (!o) return; o.cut = Math.min(o.qty || 0, S.bed + siteCrates()); o.pcut = Math.min(o.pq || 0, S.pbed + sitePipes()); o.tcut = Math.min(o.tq || 0, S.tbed + siteTools()); o.vcut = Math.min(o.vq || 0, S.vbed + siteValves()); if (o.gq) o.gcut = Math.min(o.gq, (S.gbed || 0) + siteParts(o)); }
 // Who runs a machine: its operator while working, otherwise the owner standing at the operator spot. The
 // owner's hands brief the order on the spot (there is nobody to tell). A broken machine still runs at half speed.
@@ -2733,7 +2733,7 @@ const timberFree = suppliesFree;
 const pipeOp = () => staffOf('operator').find(c => c.st.mach === 'pipe');
 const millReady = () => S.lv2.mill >= 2 && !!M.mill;
 const pipeBroken = () => S.faults.some(f => f.where === 'pipe' && stops(f));
-const pipeLeft = () => S.order && S.order.briefed ? Math.max(0, needPipes() - sitePipes()) : 0;
+const pipeLeft = () => Math.max(0, briefedNeed(needPipes) + pipes2Of1() - sitePipes());   // 0.68: and dock 2's, while the first mill is the only one making pipes
 const pipeCap = () => 8 + 4 * S.up.prack;
 // power factor: above the generator's rating every machine slows in proportion (the level 2 lesson)
 // a level 3 power cut leaves the hall on the back-up line: every machine at half speed until it is fixed
@@ -3362,6 +3362,7 @@ function acceptCall(terms){
   if (!S.call) return; if (terms && terms !== 'regular' && termsOk(S.call)) S.call = withTerms(S.call, terms); const c = S.call; S.call = null; if (c.dock === 2) { acceptCall2(c); return; }
   S.order = Object.assign(c, { id:++S.orderSeq, time:0, ready:false, briefed:false, met:false, cut:0, pcut:0, tcut:0, pq:c.pq || 0, tq:c.tq || 0, vq:c.vq || 0, gq:c.gq || 0, gcut:0 }); if (c.l2) S.lv2.seq++; if (c.l3) S.lv3.seq++; if (c.l4) S.lv4.seq++;
   if (c.guided4 && !hasRole('supervisor')) toast('A big mixed order: 40 crates, 20 pipes and 10 tools. Too much to watch alone: promote a worker to supervisor (office, Staff).', 'gold');
+  if (truck.state === 'away') clearBeds();
   truck.t = 0; sfx('buy'); owner.say = { text:`${c.client}: ${describe(c)}. Done.`, until:T + 2.4 }; if (!c.guided4) lateRoll(S.order);
   const sup = supervisor(), op = orderOp(S.order), where = op && op.st.mach === 'pipe' ? 'pipe mill' : op && op.st.mach === 'tool' ? 'tool press' : op && op.st.mach === 'bench' ? 'assembly bench' : op && op.st.mach === 'lathe' ? 'lathe in the lab' : 'saw';
   // nobody to brief: the owner knows the order already and works it by hand
@@ -3412,13 +3413,17 @@ function drive(V, Tr, dt, revStart, arriving){
   return V.s >= p.len;
 }
 function parkedLamps(Tr){ const N = truckNodes(Tr); setLamp(N.rev, '#ffffff', 0); setLamp(N.brake, '#ff2a1a', .5); setLamp(N.head, '#fff2c8', 0); }
+// 0.68 (a player: a fresh order for 10 crates read 16/10): the count of what is on the bed belongs to the lorry in the yard. A page loaded
+// again while the last lorry drove off kept its count, so the next order looked loaded and the crew made nothing for it until its lorry came
+function clearBeds(){ S.bed = 0; S.pbed = 0; S.tbed = 0; S.vbed = 0; S.gbed = 0; S.l11.bg = ''; syncBed(); syncPBed(); syncTBed(); syncVBed(); syncGBed(); }
+const bedsWrong = () => { const o = S.order; return !o || S.bed > (o.qty || 0) || S.pbed > (o.pq || 0) || S.tbed > (o.tq || 0) || (S.vbed || 0) > (o.vq || 0) || (S.gbed || 0) > (o.gq || 0); };
 function updateTruck(dt){
   const Tr = M.truck, tg = findNode(Tr, 'tailgate');
   if (truck.state === 'arrive' || truck.state === 'leave') {
     const done = drive(truck, Tr, dt, ARRIVE.pts.find(q => q.rev).d, truck.state === 'arrive');
-    if (done) { if (truck.state === 'arrive') { truck.state = 'docked'; sfxAt('horn', ...P.truck); addCol([P.truck[0] - 1.15, P.truck[1] - 2.45, P.truck[0] + 1.15, P.truck[1] + 2.75], 'truck'); repathAround(); parkedLamps(Tr); } else { truck.state = 'away'; truck.t = 0; callT = 0; S.bed = 0; S.pbed = 0; S.tbed = 0; S.vbed = 0; S.gbed = 0; S.l11.bg = ''; syncBed(); syncPBed(); syncTBed(); syncVBed(); syncGBed(); } }
+    if (done) { if (truck.state === 'arrive') { truck.state = 'docked'; sfxAt('horn', ...P.truck); addCol([P.truck[0] - 1.15, P.truck[1] - 2.45, P.truck[0] + 1.15, P.truck[1] + 2.75], 'truck'); repathAround(); parkedLamps(Tr); } else { truck.state = 'away'; truck.t = 0; callT = 0; clearBeds(); } }
   } else if (truck.state === 'away') { truck.t += dt; Tr.position.set(ROAD_X, 0, -45);
-    if (S.order && !closingTime() && truck.t > 9 / dockK() + (S.order.lateBy || 0) + wxLorryLate() && !(trip && M.car.visible && M.car.position.x > 12.4 && M.car.position.z > 8.4 && M.car.position.z < 18) && !['arrive', 'leave'].includes(sup.state) && !(truckB.state === 'arrive' && truckB.s < 30) && roadIn(truck)) { truck.state = 'arrive'; truck.s = 0; truck.path = ARRIVE; repathAround(); S.bed = 0; S.pbed = 0; S.tbed = 0; S.vbed = 0; S.gbed = 0; S.l11.bg = ''; syncGBed(); syncVBed(); syncTBed(); syncBed(); syncPBed(); } }
+    if (S.order && !closingTime() && truck.t > 9 / dockK() + (S.order.lateBy || 0) + wxLorryLate() && !(trip && M.car.visible && M.car.position.x > 12.4 && M.car.position.z > 8.4 && M.car.position.z < 18) && !['arrive', 'leave'].includes(sup.state) && !(truckB.state === 'arrive' && truckB.s < 30) && roadIn(truck)) { truck.state = 'arrive'; truck.s = 0; truck.path = ARRIVE; repathAround(); clearBeds(); } }
   if (tg) tg.rotation.z = lerp(tg.rotation.z, truck.state === 'docked' ? Math.PI / 2 * .96 : 0, Math.min(1, dt * 4));
   if (S.order) S.order.time += dt;
   if (S.order && S.order.terms === 'rush' && !S.order.ready && S.order.time > S.order.deadline && truck.state !== 'arrive' && truck.state !== 'leave') {
@@ -3915,21 +3920,18 @@ function loaderTask(c){
     if (f === 'coilsPress' && coilsOut() > 0 && pressReady()) return 'coilsPress';
     if ((f === 'supP' || f === 'supT') && M.l9Built) { const k = f === 'supP' ? 'p' : 't'; if (shedWant(k) > 0 && supSrc(k, true)[1] > 0) return f; } }
   if (S.power.fuel < 40 && !others.some(t => t === 'fuel' || t === 'deliverFuel')) return 'fuel';
-  const rem1 = S.order ? (S.l12 && S.l12.top === 1 ? -1e6 : S.order.deadline - S.order.time) : 1e9, rem2 = S.order2 ? (S.l12 && S.l12.top === 2 ? -1e6 : S.order2.deadline - S.order2.time) : 1e9;   // goods go to the order due first
-  if (rem2 < rem1 && S.level >= 5 && mill2Ready() && truckB.state === 'docked' && S.order2 && !S.order2.ready && need2('p') - pipes2Out() > 0 && S.l5.rack2 > 0 && others.filter(t => t === 'pipes2').length < 2) return 'pipes2';
+  // 0.68: goods go first to the order with the least time in hand, once what is still to make and to carry for it is counted off (planDocks)
+  const two = first2(), t1 = tightAt(1), feed1 = feedFirst(others); if (feed1) return feed1;
+  if (two) { const j = dock2Task(others, c); if (j) return j; }
+  if (t1) { const j = dock1Task(others, true); if (j) return j; }   // an order short of time comes before the shed's racks and plant 2's
   const low9 = supplyTask(supplyHands(c), true); if (low9) return low9;   // Level 9: a shed rack run low comes before the lorry (plain pipe and tool orders must not starve the bench)
   if (shutTask(others)) return 'shut';   // Level 13: plant 2 lives on what the shuttle brings
   const tm12 = termTask(others); if (tm12 && top12() === 3) return 'term';   // Level 12: the train's card is on top of the hooks
   // the lorry is loaded only once the boss has told the crew about its order (it can back in before that)
-  if (lorryOrder() && S.pallet > 0 && S.bed + truckCrates() < S.order.qty) return 'crates';
-  if (lorryOrder() && S.pipes > 0 && S.pbed + truckPipes() < (S.order.pq || 0) && !others.includes('pipes')) return 'pipes';
-  if (lorryOrder() && S.tools > 0 && S.tbed + truckTools() < (S.order.tq || 0) && !others.includes('tools')) return 'tools';
-  if (lorryOrder() && S.l9.pal > 0 && S.vbed + truckValves() < (S.order.vq || 0) && others.filter(t => t === 'valves').length < 2) return 'valves';   // Level 9: the valves from the shed's pallet
+  const d1 = dock1Task(others, t1); if (d1) return d1;
   if (M.l11Built && !driverOn() && partsReady() > 0 && others.filter(t => t === 'parts').length < 2) return 'parts';   // Level 11: with nobody on the yard forklift, the graded parts go by trolley
-  // Level 5: dock 2's pipes go up its ramp by hand from the second mill's rack (v2.0, Ada's corner plot)
-  if (S.level >= 5 && mill2Ready() && truckB.state === 'docked' && S.order2 && !S.order2.ready && need2('p') - pipes2Out() > 0 && S.l5.rack2 > 0 && others.filter(t => t === 'pipes2').length < 2) return 'pipes2';
-  // dock 2 from stock: the warehouse's pipes go to the white lorry when the second mill's rack cannot cover it
-  if (wh2Need(c) > 0 && !others.includes('whPipes2') && (rem2 <= rem1 || !(lorryOrder() && S.wh.p > 0 && S.pbed + truckPipes() + S.pipes < (S.order.pq || 0)))) return 'whPipes2';
+  // Level 5: dock 2's pipes go up its ramp by hand (v2.0, Ada's corner plot); its share of the warehouse waits while dock 1 needs the stock
+  const d2 = dock2Task(others, c, !(lorryOrder() && S.wh.p > 0 && S.pbed + truckPipes() + S.pipes < (S.order.pq || 0))); if (d2) return d2;
   // the line cannot cover the truck: ship from the warehouse
   if (whReady() && lorryOrder()) {
     if (S.wh.c > 0 && S.bed + truckCrates() + S.pallet < S.order.qty && !(fork.o && forkDriver() && S.level >= 4)) return 'whCrates';   // from Level 4 the forklift does this by the pallet
@@ -3951,6 +3953,26 @@ function loaderTask(c){
   if (shovelTime() && freeStint(c)) return 'shovel';   // build 0.43: snow on the lanes and nothing else to do
   return 'idle';
 }
+// what lies ready for the lorry at dock 1; pressed for time, more than one pair of hands on the same rack
+function dock1Task(others, many){
+  const o = lorryOrder(), n = t => others.filter(x => x === t).length, lim = many ? 3 : 1; if (!o) return null;
+  if (S.pallet > 0 && S.bed + truckCrates() < o.qty) return 'crates';
+  if (S.pipes > 0 && S.pbed + truckPipes() < (o.pq || 0) && n('pipes') < lim) return 'pipes';
+  if (S.tools > 0 && S.tbed + truckTools() < (o.tq || 0) && n('tools') < lim) return 'tools';
+  if (S.l9.pal > 0 && S.vbed + truckValves() < (o.vq || 0) && n('valves') < Math.max(2, lim)) return 'valves';   // Level 9: the valves from the shed's pallet
+  return null;
+}
+// and for the white lorry at dock 2: the second mill's rack beside it, then (0.68, a player's report: pipes for dock 2 went into the warehouse
+// first and out again) straight off the first mill's rack, then the warehouse
+function dock2Task(others, c, stock = true){
+  if (!(S.level >= 5 && truckB.state === 'docked' && S.order2 && !S.order2.ready) || need2('p') - pipes2Out() <= 0) return null; const n = t => others.filter(x => x === t).length, many = tightAt(2);
+  if (mill2Ready() && S.l5.rack2 > 0 && n('pipes2') < (many ? 3 : 2)) return 'pipes2';
+  if (from1For2(c) >= (pipeOn ? Math.min(2, short2P(c)) : 1) && n('pipes12') < 2) return 'pipes12';
+  if (stock && wh2Need(c) > 0 && n('whPipes2') < (many ? 2 : 1)) return 'whPipes2';
+  return null;
+}
+// a machine with an open order still to make never stands for want of planks: they come before the carrying (with a supervisor about)
+function feedFirst(others){ return supOn() && !helperOn() && S.feed < 2 && S.timber > 0 && !others.includes('planks') && orderLeft() > 2 ? 'planks' : null; }
 let trolleyBy = null;
 // the trolley's claim lasts only while its man is on the trolley job: lunch, knocking-off, the pay queue, training or a
 // forced job release it, the planks on it go back on the stock-room count and the trolley is parked (or the line starves)
@@ -3967,14 +3989,19 @@ function timberInHands(){ let n = 0; for (const o of staffObj.values()) { if (o.
 function countCrates(){ let n = 0; for (const o of carriers()) if (o.carryType === 'crate' && truckBound(o)) n += o.stack.length; return n; }
 // carried towards the truck (not to the warehouse), and carried to the warehouse
 // with loaders on the payroll the owner's arms do not count as on their way to the truck (the loaders bring the order)
-const truckBound = o => o.dest !== 'term' && o.dest !== 'shut' && (o !== owner || !loadersHired());   // goods for the container train are nobody's but the train's
-const truckCrates = () => { let n = 0; for (const o of carriers()) if (o.carryType === 'crate' && o.dest !== 'wh' && truckBound(o)) n += o.stack.length; return n; };
+// 0.68: 'dock2' is the white lorry's (its pipes used to count for dock 1 as well while they were on their way, so nobody fetched dock 1's), and
+// the owner's arms count again once they are bringing them: on the ramp or the deck of that dock, for as long as somebody loading would take
+const ownerNear = d => !!d && Math.hypot(owner.o.position.x - d[0], owner.o.position.z - d[1]) < 4;
+const ownerFor = () => { if (!owner || !owner.stack.length) return 0; if (S.level >= 5 && truckB.state === 'docked' && ownerNear(P.drop2)) return 2; if (ownerNear(P.drop)) return 1; const k = DOCK_KIND[owner.carryType]; return S.level >= 5 && k && !wants1(k) && wants2(k) ? 2 : 1; };
+const ownerBrings = d => !loadersHired() || (ownerNear(d === 2 ? P.drop2 : P.drop) && (owner.bringT || 0) < 8);
+const truckBound = o => o.dest !== 'term' && o.dest !== 'shut' && o.dest !== 'dock2' && (o !== owner || (ownerFor() === 1 && ownerBrings(1)));   // goods for the container train are nobody's but the train's
+const truckCrates = () => { let n = fork.carryType === 'crate' && fork.dest === 'truck' && ['toDrop', 'drop'].includes(fork.state) ? fork.stack.length : 0;   /* 0.68: the forklift's pallet on its way to the lorry: the loaders used to fetch the same crates over again */ for (const o of carriers()) if (o.carryType === 'crate' && o.dest !== 'wh' && truckBound(o)) n += o.stack.length; return n; };
 const truckPipes = () => { let n = 0; for (const o of carriers()) if (o.carryType === 'pipe' && o.dest !== 'wh' && !shedGoods(o) && truckBound(o)) n += o.stack.length; return n; };
 const truckTools = () => { let n = 0; for (const o of carriers()) if (o.carryType === 'toolbox' && o.dest !== 'wh' && !shedGoods(o) && truckBound(o)) n += o.stack.length; return n; };
 const whBound = t => { let n = 0; for (const o of carriers()) if (o.carryType === t && o.dest === 'wh') n += o.stack.length; return n; };
 // what the pallet and pipe rack hold beyond what the truck still needs from them: that is warehouse stock
 const surplusC = () => S.pallet - Math.max(0, needCrates() - truckCrates());
-const surplusP = () => S.pipes - Math.max(0, needPipes() - truckPipes());
+const surplusP = () => S.pipes - Math.max(0, needPipes() - truckPipes()) - hold2P();
 const surplusT = () => S.tools - Math.max(0, needTools() - truckTools());
 // build 0.41 (a player's Level 1 report: the lorry gone and its cash waiting by the dock, Wilf still pushed the last crates up
 // to the end of the dock and back): whoever is on his way to a lorry with goods turns round the moment it no longer wants
@@ -3987,10 +4014,20 @@ function lorryWants(c){
   for (const o of carriers()) if (o !== c && o.stack.length && o.carryType === t && o.dest !== 'wh' && !shedGoods(o) && !labGoods(o) && truckBound(o) && (o === owner || TRUCK_RUN.includes(o.state) || (o.gs === 'toTruck' || o.gs === 'give')) && far(o) < mine) ahead += o.stack.length;
   return need - ahead;
 }
-function lorry2Wants(c){ const o2 = S.order2; if (!o2 || o2.ready || truckB.state === 'leave' || truckB.state === 'away') return 0;
+function lorry2Wants(c){ const o2 = S.order2; if (!o2 || o2.ready || truckB.state === 'leave' || truckB.state === 'away') return 0; const mineO = owner && owner.stack.length && owner.carryType === 'pipe' && ownerFor() === 2 && ownerBrings(2) ? owner.stack.length : 0;
   const far = o => Math.hypot(o.o.position.x - P.drop2[0], o.o.position.z - P.drop2[1]), mine = far(c); let ahead = 0;
   for (const o of staffObj.values()) if (o !== c && o.carryType === 'pipe' && ['toTruck2', 'dropTruck2'].includes(o.state) && far(o) < mine) ahead += o.stack.length;
-  return (o2.pq || 0) - o2.l.p - ahead; }
+  return (o2.pq || 0) - o2.l.p - ahead - mineO; }
+// 0.68: goods on their way into the warehouse that a lorry in the yard has begun to wait for, beyond what lies ready for it on the racks: to it with them
+function lorryAsks(c){ if (nightOn() || !c.stack.length || c.cart) return 0; const k = DOCK_KIND[c.carryType], n = c.stack.length; if (!k) return 0;
+  const a = lorryOrder() ? wants1(k) - (k === 'c' ? truckCrates() + S.pallet : k === 'p' ? truckPipes() + S.pipes : truckTools() + S.tools) : 0, b = S.level >= 5 && k === 'p' && truckB.state === 'docked' ? short2P(c) - from1For2(c) : 0;
+  return b >= n && (first2() || a < n) ? 2 : a >= n ? 1 : 0; }
+// dock 2 wants no more: the pipes go to dock 1 if it is short of them, else back on the second mill's rack, into the warehouse, or on the first mill's rack
+function turnBack2(c){ S.turnBacks = (S.turnBacks || 0) + 1; c.dest = null;
+  if (lorryOrder() && needPipes() - truckPipes() > 0) { c.state = 'idle'; return; }
+  if (mill2Ready() && S.l5.rack2 + c.stack.length <= RACK2_CAP) { goTo(c, ...P.rack2Spot); c.state = 'returnPipes2'; return; }
+  if (whReady() && S.wh.p + whBound('pipe') + c.stack.length <= whCapP()) { c.dest = 'wh'; c.state = 'idle'; return; }
+  goTo(c, ...P.prackSpot); c.state = 'returnPipes'; }
 function turnBack(c){
   S.turnBacks = (S.turnBacks || 0) + 1;
   if (c.fromWh && whReady()) { c.dest = 'wh'; c.state = 'idle'; return; }   // back into the warehouse it came out of
@@ -4013,7 +4050,7 @@ function updateLoader(c, dt){
     if (breakDue(c)) { startBreak(c); return; }
     if (maybeSlack(c, dt)) return;
     if (!c.stack.length) { c.dest = null; c.fromWh = false; }
-    const task = c.stack.length ? (c.dest === 'wh' ? 'deliverWh' : c.dest === 'term' ? 'term' : c.dest === 'shut' ? 'shut' : c.dest === 'lab' ? 'lab' : c.dest === 'bench' ? 'bench' : c.dest === 'shed' ? 'deliverShed' : c.carryType === 'plank' ? (S.feed + c.stack.length > 6 && S.timber + c.stack.length <= LINE_CAP ? 'returnPlanks' : 'deliverPlanks') : c.carryType === 'timber' ? 'deliverTimber' : c.carryType === 'coil' ? (c.coilDest === 'bay' ? 'deliverCoilBay' : c.coilDest === 'press' ? 'deliverCoilPress' : c.coilDest === 'mill2' ? 'deliverCoilMill2' : 'deliverCoilMill') : c.carryType === 'fuel' ? 'deliverFuel' : 'deliverCrates') : loaderTask(c); c.task = task;
+    const task = c.stack.length ? (c.dest === 'wh' ? 'deliverWh' : c.dest === 'dock2' ? 'deliverDock2' : c.dest === 'term' ? 'term' : c.dest === 'shut' ? 'shut' : c.dest === 'lab' ? 'lab' : c.dest === 'bench' ? 'bench' : c.dest === 'shed' ? 'deliverShed' : c.carryType === 'plank' ? (S.feed + c.stack.length > 6 && S.timber + c.stack.length <= LINE_CAP ? 'returnPlanks' : 'deliverPlanks') : c.carryType === 'timber' ? 'deliverTimber' : c.carryType === 'coil' ? (c.coilDest === 'bay' ? 'deliverCoilBay' : c.coilDest === 'press' ? 'deliverCoilPress' : c.coilDest === 'mill2' ? 'deliverCoilMill2' : 'deliverCoilMill') : c.carryType === 'fuel' ? 'deliverFuel' : 'deliverCrates') : loaderTask(c); c.task = task;
     if (c.shovel && task !== 'shovel') dropShovel(c);   // a real job: the shovel is leant against the wall
     // a crate run of more than two: fetch a trolley from the bay first; an empty trolley goes back before any other job
     const crateRun = (['crates', 'stockC', 'whCrates'].includes(task) && cap >= CART_FROM) || ['supP', 'supT', 'valves', 'parts', 'term', 'shut'].includes(task) || (task === 'unload' && S.delivery && (S.delivery.kind !== 'steel' || S.level >= 9));   // 0.55: the supplier's planks go to the stock room on a trolley too (at a walk, by hand was four to six a trip)
@@ -4027,6 +4064,8 @@ function updateLoader(c, dt){
     else if (task === 'deliverCrates') { goTo(c, P.drop[0] - .3, P.drop[1] + .35); c.state = 'toTruck'; }
     else if (task === 'pipes') { goTo(c, ...P.prackSpot); c.state = 'toPRack'; }
     else if (task === 'pipes2') { goTo(c, ...P.rack2Spot); c.state = 'toRack2'; }
+    else if (task === 'pipes12') { goTo(c, ...P.prackSpot); c.state = 'toPRack2'; }
+    else if (task === 'deliverDock2') { if (lorry2Wants(c) > 0) { goTo(c, ...P.drop2); c.state = 'toTruck2'; } else turnBack2(c); }
     else if (task === 'supP' || task === 'supT') startSupply(c, task === 'supP' ? 'p' : 't');
     else if (task === 'deliverShed') { goTo(c, ...shSpot(c, c.carryType === 'pipe' ? 'p' : 't')); c.state = 'toShed'; }
     else if (task === 'valves') { goTo(c, ...shSpot(c, 'valve')); c.state = 'toValves'; }
@@ -4093,18 +4132,24 @@ function updateLoader(c, dt){
   if (c.state === 'toPRack') { if (walk(c, dt)) c.state = 'takePipes'; return; }
   // dock 2 (Level 5): rack 2 -> up dock 2's ramp -> over the white lorry's side boards
   if (c.state === 'toRack2') { if (walk(c, dt)) c.state = 'takeRack2'; return; }
-  if (c.state === 'takeRack2') { c.faceTo(P.rack2, dt); c.play('idle'); if (c.wait > 0) return; const need = nightOn() ? cap : need2('p') - pipes2Out(c);
-    if (c.stack.length >= cap || S.l5.rack2 === 0 || need <= 0) { if (nightOn()) { if (c.stack.length) c.dest = 'wh'; c.state = 'idle'; } else if (c.stack.length) { goTo(c, ...P.drop2); c.state = 'toTruck2'; } else c.state = 'idle'; return; }
+  if (c.state === 'takeRack2') { c.faceTo(P.rack2, dt); c.play('idle'); if (c.wait > 0) return; const need = nightOn() ? cap : need2('p') - pipes2Out(c) - c.stack.length;
+    if (c.stack.length >= cap || S.l5.rack2 === 0 || need <= 0) { if (nightOn()) { if (c.stack.length) c.dest = 'wh'; c.state = 'idle'; } else if (c.stack.length) { c.dest = 'dock2'; goTo(c, ...P.drop2); c.state = 'toTruck2'; } else c.state = 'idle'; return; }
     if (takeFrom('rack2', c, 'pipe')) { S.l5.rack2--; syncRack2(); c.wait = .3; } return; }
-  if (c.state === 'toTruck2') { if (!(c.lwT > T)) { c.lwT = T + .25; if (c.stack.length && lorry2Wants(c) <= 0) { S.turnBacks = (S.turnBacks || 0) + 1; goTo(c, ...P.rack2Spot); c.state = 'returnPipes2'; return; } } if (walk(c, dt)) c.state = 'dropTruck2'; return; }
+  if (c.state === 'toTruck2') { if (!(c.lwT > T)) { c.lwT = T + .25; if (c.stack.length && lorry2Wants(c) <= 0) { turnBack2(c); return; } } if (walk(c, dt)) c.state = 'dropTruck2'; return; }
   if (c.state === 'dropTruck2') { c.faceTo(P.truck2, dt); c.play('carry', 0); if (c.wait > 0) return; if (!c.stack.length) { c.state = 'idle'; return; }
-    const o2 = S.order2; if (truckB.state !== 'docked' || !o2 || o2.ready || o2.l.p >= (o2.pq || 0)) { goTo(c, ...P.rack2Spot); c.state = 'returnPipes2'; return; }
+    const o2 = S.order2; if (truckB.state !== 'docked' || !o2 || o2.ready || o2.l.p >= (o2.pq || 0)) { turnBack2(c); return; }
     if (giveTo(c, 'bed2', M.truck2, pipeBedPos, () => syncBed2())) { o2.l.p++; S.pshipped++; sfxAt('drop', c.o.position.x, c.o.position.z); giveXp(c.st, 5); checkLoaded2(); c.wait = .3; } return; }
   if (c.state === 'returnPipes2') { if (!walk(c, dt)) return; while (c.stack.length && giveTo(c, 'rack2', world, rack2Pos, () => syncRack2())) S.l5.rack2++; c.state = 'idle'; return; }
+  // 0.68: dock 2's pipes straight off the first mill's rack; with the mill forming the next ones he waits a moment for a full armful
+  if (c.state === 'toPRack2') { if (walk(c, dt)) { c.state = 'takePRack2'; c.rackW = 0; } return; }
+  if (c.state === 'takePRack2') { c.faceTo(P.prack, dt); c.play('idle'); if (c.wait > 0) return; const n = c.stack.length, more = truckB.state === 'docked' && short2P(c) - n > 0;
+    if (more && n < cap && from1For2(c, n) > 0) { if (takeFrom('rack', c, 'pipe')) { S.pipes--; syncPipes(); c.wait = .3; c.rackW = 0; } return; }
+    if (more && n < cap && pipeOn && !tightAt(2) && (c.rackW = (c.rackW || 0) + dt) < 9) return;
+    if (n) { c.dest = 'dock2'; goTo(c, ...P.drop2); c.state = 'toTruck2'; } else { c.state = 'idle'; c.task = null; } return; }
   // dock 2 from the warehouse: its pipe racks -> round to the frontage -> up dock 2's ramp
   if (c.state === 'toWhTake2') { if (walk(c, dt)) c.state = 'takeWh2'; return; }
-  if (c.state === 'takeWh2') { c.faceTo(P.wh, dt); c.play('idle'); if (c.wait > 0) return; const need = need2('p') - pipes2Out(c) - S.l5.rack2 - c.stack.length;
-    if (c.stack.length >= cap || S.wh.p <= 0 || need <= 0 || truckB.state !== 'docked') { if (c.stack.length) { goTo(c, ...P.drop2); c.state = 'toTruck2'; } else c.state = 'idle'; return; }
+  if (c.state === 'takeWh2') { c.faceTo(P.wh, dt); c.play('idle'); if (c.wait > 0) return; const need = short2P(c) - c.stack.length - from1For2(c);
+    if (c.stack.length >= cap || S.wh.p <= 0 || need <= 0 || truckB.state !== 'docked') { if (c.stack.length) { c.dest = 'dock2'; goTo(c, ...P.drop2); c.state = 'toTruck2'; } else c.state = 'idle'; return; }
     if (takeFrom('wh', c, 'pipe')) { S.wh.p--; c.wait = .3; sfxAt('pick', c.o.position.x, c.o.position.z, .5); } return; }
   if (c.state === 'takePipes') { c.faceTo(P.prack, dt); c.play('idle'); if (c.wait > 0) return; const need = S.order && !S.order.ready ? (S.order.pq || 0) - S.pbed - truckPipes() : 0;
     if (c.stack.length >= cap || S.pipes === 0 || need <= 0) { c.state = 'idle'; return; } if (takeFrom('rack', c, 'pipe')) { S.pipes--; syncPipes(); c.wait = .3; } return; }
@@ -4121,7 +4166,7 @@ function updateLoader(c, dt){
   if (c.state === 'takeTRackWh') { c.faceTo(P.track, dt); c.play('idle'); if (c.wait > 0) return; const room = whCapT() - S.wh.t - whBound('toolbox');
     if (c.stack.length >= cap + 1 || surplusT() <= 0 || room <= 0 || (c.stack.length && c.carryType !== 'toolbox')) { c.state = 'idle'; return; }
     if (takeFrom('rack', c, 'toolbox')) { S.tools--; syncTools(); c.dest = 'wh'; c.wait = .25; } return; }
-  if (c.state === 'toWh') { if (walk(c, dt)) c.state = 'dropWh'; return; }
+  if (c.state === 'toWh') { if (!(c.lwT > T)) { c.lwT = T + .5; const d = lorryAsks(c); if (d) { c.dest = d === 2 ? 'dock2' : null; c.fromWh = false; if (d === 2) { goTo(c, ...P.drop2); c.state = 'toTruck2'; } else { goTo(c, P.drop[0] - .3, P.drop[1] + .35); c.state = 'toTruck'; } return; } } if (walk(c, dt)) c.state = 'dropWh'; return; }
   if (c.state === 'dropWh') { c.faceTo(P.wh, dt); c.play('carry', 0); if (c.wait > 0) return; const kind = c.carryType === 'pipe' ? 'p' : c.carryType === 'toolbox' ? 't' : 'c';
     if (!c.stack.length) { c.dest = null; c.state = 'idle'; c.task = null; giveXp(c.st, 4); return; }
     if (S.wh[kind] >= { c:whCapC, p:whCapP, t:whCapT }[kind]()) { c.dest = null; c.state = 'idle'; return; }   // full: back to the line
@@ -4249,8 +4294,22 @@ function supSend(){
   const top = coilWants([...staffObj.values()].filter(o => o.st.role === 'loader').map(o => o.task)).find(w => w.feed === 0 || (w.due < 1e9 && w.feed < 2));
   if (top && !busy(top.task) && ![...staffObj.values()].some(o => o.coilFor === top.mach && /coil/i.test(o.state || ''))) { const w = coilRunner(); if (w) return [w, top.task, top]; }
   if (wh2Need() > 0 && !busy('whPipes2')) { const w = coilRunner(true); if (w) return [w, 'whPipes2']; }
+  const j = pressJob(); if (j) { const w = coilRunner(true); if (w) return [w, j]; }   // 0.68: anybody free, a helper between feeds too, onto the order that is short of time
   return null; }
-function steelShort(){ const pipes = Math.max(0, needPipes() - sitePipes()) + pipes2Short(), tools = Math.max(0, needTools() - siteTools());
+const pressJob = () => { const lead = planDocks().lead; for (const d of [lead, 3 - lead]) { if (!tightAt(d)) continue; const o = [...staffObj.values()].filter(o => ['loader', 'helper'].includes(o.st.role)).map(o => o.forceTask || o.task), j = d === 2 ? dock2Task(o) : dock1Task(o, true); if (j) return j; } return null; };
+const SEND_SAY = { crates:'the crates off the pallet, onto the lorry', pipes:'pipes off the rack, onto the lorry', tools:'the tools, onto the lorry', valves:'the valves off the pallet, onto the lorry', pipes2:'pipes off the second rack, up dock 2\'s ramp', pipes12:'pipes straight from the mill to dock 2', whPipes2:'pipes from the warehouse up dock 2\'s ramp' };
+// 0.68: what the supervisor was on the way to is over (the owner signed the note himself, the worker is back at it, the job is done):
+// known at once, wherever they stand, and never walked to all the same
+function tgtOver(t){
+  if (t.type === 'sign') return !(S.order && S.order.ready && truck.state === 'docked') || near(owner.o, P.drop, .75);
+  if (t.type === 'sign2') return !(S.order2 && S.order2.ready && truckB.state === 'docked') || near(owner.o, P.drop2, .75);
+  if (t.type === 'fault') { const f = faultById(t.id); return !f || f.diag; }
+  const w = staffObj.get(t.id); if (!w || w.leaving || w.gone || !w.o.visible) return true;
+  if (t.type === 'slack') return w.state !== 'slack';
+  if (t.type === 'idle') return !((w.idleT || 0) > 1) || !!w.talk;
+  if (t.type === 'send') return !!w.stack.length || !(SEND_SAY[t.task] ? (t.task === 'whPipes2' ? wh2Need(w) > 0 : pressJob() === t.task) : coilWants().some(x => x.task === t.task));
+  return false; }
+function steelShort(){ const pipes = Math.max(0, needPipes() + pipes2Of1() - sitePipes()) + pipes2Short(), tools = Math.max(0, needTools() - siteTools());
   const want = Math.ceil(pipes / coilP()) + Math.ceil(tools / coilT()) - (S.coilLeft > 0 ? 1 : 0) - (S.tcoil > 0 ? 1 : 0) - S.coilFeed - S.tfeed - (S.level >= 5 ? S.l5.coil2 : 0) - coilsInHands();
   const have = S.coils + (S.delivery && S.delivery.kind === 'steel' ? S.delivery.left : 0); return want > have ? want - have : 0; }
 // build 0.43: the supervisor hears the new order (from the owner, or Gus at the phone) and goes to brief the crew
@@ -4304,6 +4363,7 @@ function updateSupervisor(c, dt){
       if (ld) { c.briefL = ld.st.id; goTo(c, ld.o.position.x + .7, ld.o.position.z + .4); c.state = 'toBriefL'; } else c.state = 'idle'; } return; }
   if (c.state === 'toBriefL') { if (walk(c, dt)) { c.state = 'briefL'; c.wait = 1.2; const ld = staffObj.get(c.briefL); c.say = { text:`Truck's coming for ${S.order ? describe(S.order) : 'the order'}.`, until:T + 1.8 }; if (ld) ld.say = { text:'On it.', until:T + 1.6 }; } return; }
   if (c.state === 'briefL') { const ld = staffObj.get(c.briefL); if (ld) c.faceTo([ld.o.position.x, ld.o.position.z], dt); c.play('point'); c.wait -= dt; if (c.wait <= 0) c.state = 'idle'; return; }
+  if (free && c === supervisor() && !(c.warnT > T)) { c.warnT = T + 3; supWarn(c); }
   if (free && c === supervisor() && S.level >= 4) { const n = steelShort(), key = `${S.order ? S.order.id : 0}:${S.order2 ? S.order2.id : 0}:${dayNo()}`;
     if (n > 0 && !S.delivery && S.lv4.steelTold !== key) { S.lv4.steelTold = key; c.say = { text:`We're ${n} coil${n > 1 ? 's' : ''} short for the open orders.`, until:T + 3 }; toast(`${c.st.name}: the coil bay will not cover the open orders, boss: ${n} coil${n > 1 ? 's' : ''} short. Order steel in the office (Stock).`, 'bad'); } }
   if (free) {
@@ -4312,14 +4372,15 @@ function updateSupervisor(c, dt){
     const reach = o => !(c.noReach && c.noReach[o.st.id] > T);   // build 0.58: somebody she could not get to (a shut gate, across the road) is let be for a while
     const f = S.faults.find(f => !f.diag && !f.supBy), slack = [...staffObj.values()].find(o => o.state === 'slack' && mine(o) && reach(o));
     if (f) { f.supBy = c.st.id; const sp = WHERE[f.where].spot(); c.tgt = { type:'fault', id:f.id, at:[sp[0] + .7, sp[1] + .2] }; }
-    else if (S.order && S.order.ready) c.tgt = { type:'sign', at:[P.drop[0] - .1, P.drop[1] + 1.05] };   // by the lorry's side, south of the forklift's turn at the ramp head
-    else if (S.level >= 5 && S.order2 && S.order2.ready && truckB.state === 'docked') c.tgt = { type:'sign2', at:[P.drop2[0] - .2, P.drop2[1] + .3] };
+    else if (S.order && S.order.ready && truck.state === 'docked' && !near(owner.o, P.drop, .75)) c.tgt = { type:'sign', at:[P.drop[0] - .1, P.drop[1] + 1.05] };   // by the lorry's side, south of the forklift's turn at the ramp head
+    else if (S.level >= 5 && S.order2 && S.order2.ready && truckB.state === 'docked' && !near(owner.o, P.drop2, .75)) c.tgt = { type:'sign2', at:[P.drop2[0] - .2, P.drop2[1] + .3] };
     else if (c === supervisor() && (c.send = supSend())) { const [w, task] = c.send; c.tgt = { type:'send', id:w.st.id, task, at:[w.o.position.x + .7, w.o.position.z + .4] }; }
     else if (slack) c.tgt = { type:'slack', id:slack.st.id, at:[slack.o.position.x + .7, slack.o.position.z + .5] };
     else { const idler = [...staffObj.values()].find(o => o !== c && (o.idleT || 0) > 6 && !(o.talkCD > 0) && !o.talk && o.st.role !== 'supervisor' && !crossZone(o.o.position.x, o.o.position.z) && dist2(c.o, [o.o.position.x, o.o.position.z]) < 9 && mine(o) && reach(o));   // somebody waiting on a zebra for the traffic is not idle
       c.tgt = idler ? { type:'idle', id:idler.st.id, at:[idler.o.position.x + .7, idler.o.position.z + .4] } : null; }
     if (c.tgt) { if (c.tgt.type !== 'sign' && c.tgt.type !== 'sign2') c.tgt.at = freeSpot(...c.tgt.at); goTo(c, ...c.tgt.at); c.state = 'toTarget'; }   /* beside the worker, on open floor (never in a rail or the coil bay) */
   }
+  if (c.state === 'toTarget' && c.tgt && !(c.ovT > T)) { c.ovT = T + .25; if (tgtOver(c.tgt)) { const t = c.tgt; c.tgt = null; c.path = null; c.state = 'idle'; if (t.type === 'fault') { const f = faultById(t.id); if (f && f.supBy === c.st.id) f.supBy = null; } if (/^sign/.test(t.type) && !(c.knewT > T)) { c.knewT = T + 60; c.say = { text:'The boss has that note. On with the next.', until:T + 2.2 }; } return; } }
   if (c.state === 'toTarget') { if (walk(c, dt)) { const t = c.tgt;
       // build 0.58 (the watchdog: Sheila on the kerb of Mill Road, checking over and over a man she could not reach behind a
       // shut gate): the way ended short of the worker, so she lets them be for 40 s and goes back to her round
@@ -4331,9 +4392,9 @@ function updateSupervisor(c, dt){
     if (t.type === 'fault') { const f = faultById(t.id); if (f) diagnose(f, c); }
     if (t.type === 'sign' && S.order && S.order.ready && truck.state === 'docked') signOrder(c);
     if (t.type === 'sign2') signOrder2(c);
-    if (t.type === 'send') { const w = staffObj.get(t.id), ok = t.task === 'whPipes2' ? wh2Need(w) > 0 : coilWants().some(x => x.task === t.task);
+    if (t.type === 'send') { const w = staffObj.get(t.id), ok = !tgtOver(t);
       if (w && !w.stack.length && ok) { w.forceTask = t.task; c.play('point'); const o2 = S.order2, o1 = S.order;
-        c.say = { text:{ coils:`${w.st.name}, a coil to the pipe mill${o1 ? `: ${o1.client}'s pipes` : ''}.`, coilsPress:`${w.st.name}, a coil to the press.`, coils2:`${w.st.name}, coils over to the second mill${o2 ? ` for ${o2.client}` : ''}. Works crossing.`, whPipes2:`${w.st.name}, pipes from the warehouse up dock 2's ramp.` }[t.task], until:T + 2.6 }; w.say = { text:'Right you are.', until:T + 2 }; } }
+        c.say = { text:{ coils:`${w.st.name}, a coil to the pipe mill${o1 ? `: ${o1.client}'s pipes` : ''}.`, coilsPress:`${w.st.name}, a coil to the press.`, coils2:`${w.st.name}, coils over to the second mill${o2 ? ` for ${o2.client}` : ''}. Works crossing.`, }[t.task] || `${w.st.name}, ${SEND_SAY[t.task]}. ${(o => o ? `${o.client} is waiting.` : '')(/2$/.test(t.task) ? o2 : o1)}`, until:T + 2.6 }; w.say = { text:'Right you are.', until:T + 2 }; } }
     // a new order always goes through the owner first: the meeting outranks a chat with an idle worker
     if (t.type === 'idle' && !(S.order && !S.order.met && !S.order.briefed)) { const w = staffObj.get(t.id); if (w && !w.talk) { startTalk(c, w); c.state = 'talking'; return; } }
     c.state = 'idle'; if (breakDue(c)) startBreak(c); return; }
@@ -4889,7 +4950,16 @@ const ownerOn = spot => !!(owner && spot && ownerStill() && near(owner.o, spot, 
 const carriers = () => { const a = [...staffObj.values()]; if (owner) a.push(owner); const g = folk.get('gus'); if (g && g.stack.length) a.push(g); return a; };
 const loadersHired = () => S.staff.some(s => s.role === 'loader' && s.posted !== false);   // a loader still waiting at the gate is not carrying yet
 let handT = 0, fuelT = 0, feedT = 0;
+// 0.68: what the owner may take of a kind, from wherever it lies: all that either lorry lacks beyond what others are already bringing it. (Dock 2
+// had rules of its own: only from the rack beside it or the warehouse, only once its lorry stood there, and not while dock 1's rack held pipes)
+const ownerNeeds = k => { const type = { c:'crate', p:'pipe', t:'toolbox' }[k], mine = owner.carryType === type ? owner.stack.length : 0, w = ownerFor(), out1 = (k === 'c' ? truckCrates() : k === 'p' ? truckPipes() : truckTools()) - (mine && w === 1 && ownerBrings(1) ? mine : 0), out2 = k === 'p' ? pipes2Out(owner) : 0;
+  return Math.max(0, wants1(k) - out1) + (S.level >= 5 ? Math.max(0, wants2(k) - out2) : 0); };
+// standing at a lorry with goods it does not want: said once a visit
+function notHere(d){ if (owner.wrongAt === d) return; owner.wrongAt = d; const k = DOCK_KIND[owner.carryType], what = { c:'crates', p:'pipes', t:'tool boxes' }[k], o = d === 2 ? S.order2 : S.order, other = d === 2 ? wants1(k) : wants2(k);
+  toast(`${!o ? 'This lorry has no order' : o.ready ? 'This lorry has all it came for' : `${o.client}'s lorry takes no more ${what}`}: ${other > 0 ? `dock ${3 - d} is waiting for ${what}` : `put the ${what} back`}.`, ''); }
 function ownerHands(dt){
+  owner.bringT = owner.stack.length && (ownerNear(P.drop) || (S.level >= 5 && ownerNear(P.drop2))) ? (owner.bringT || 0) + dt : 0;
+  if (owner.wrongAt && !near(owner.o, owner.wrongAt === 2 ? P.drop2 : P.drop, 1.4)) owner.wrongAt = 0;
   handT -= dt; if (handT > 0 || !ownerStill()) return;
   const o = owner.o, n = owner.stack.length, t = owner.carryType, docked = truck.state === 'docked';
   // build 0.58: with a trolley (solid now, it stops 1 m short of a stack or the dock's edge) goods go on and off over its bed
@@ -4898,28 +4968,30 @@ function ownerHands(dt){
   if (n && docked && reach(P.drop, .85)) { if (t === 'crate' ? loadCrate(owner) : t === 'pipe' ? loadPipe(owner) : t === 'toolbox' ? loadTool(owner) : t === 'valve' ? loadValve(owner) : t === 'part' ? loadPart(owner) : false) { handT = .2; return; } }
   // build 0.43: and dock 2's white lorry the same way (the owner stood on dock 2's deck with pipes in their arms and nothing loaded:
   // only the dock crew could load it)
-  if (n && t === 'pipe' && S.level >= 5 && truckB.state === 'docked' && reach(P.drop2, .85)) { const o2 = S.order2;
-    if (o2 && !o2.ready && o2.l.p < (o2.pq || 0) && giveTo(owner, 'bed2', M.truck2, pipeBedPos, () => syncBed2())) { o2.l.p++; S.pshipped++; sfxAt('drop', o.position.x, o.position.z); checkLoaded2(); handT = .2; return; } }
+  if (n && DOCK_KIND[t] && S.level >= 5 && truckB.state === 'docked' && reach(P.drop2, .85)) { const o2 = S.order2, k = DOCK_KIND[t];
+    if (o2 && !o2.ready && o2.l[k] < want2(o2, k) && giveTo(owner, 'bed2', M.truck2, k === 'c' ? bedPos : k === 'p' ? pipeBedPos : toolBedPos, () => syncBed2())) { owner.bringT = 0; o2.l[k]++; if (k === 'c') S.shipped++; else if (k === 'p') S.pshipped++; else S.tshipped++; sfxAt('drop', o.position.x, o.position.z); checkLoaded2(); handT = .2; return; }
+    if (!(o2 && o2.ready)) notHere(2); }
+  if (n && DOCK_KIND[t] && docked && S.order && !S.order.ready && wants1(DOCK_KIND[t]) <= 0 && reach(P.drop, .85) && !walkWant(t) && !ownerWant(DOCK_KIND[t])) notHere(1);
   if (ownerShed(reach)) return;   // Level 9: parts into the shed's racks
   if (ownerTerm(reach)) return;   // Level 12: goods onto the terminal's rack
   if (ownerLab(reach)) return;   // Level 11: the trays, the rig, the stand
   // goods jump onto the owner's back at their stack, up to the carry limit, while the truck still needs them
   const picks = [
-    ['crate', () => reach(P.pallet, 1.0), () => S.pallet, () => needCrates() - truckCrates(), () => { if (takeFrom('pallet', owner, 'crate')) { S.pallet--; syncPallet(); return true; } }, () => { if (giveTo(owner, 'pallet', world, palletPos, () => syncPallet())) { S.pallet++; return true; } }],
-    ['pipe', () => !!M.prack && reach(P.prackSpot, .8), () => S.pipes, () => needPipes() - truckPipes() + ownerWant('p'), () => { if (takeFrom('rack', owner, 'pipe')) { S.pipes--; syncPipes(); return true; } }, () => { if (giveTo(owner, 'rack', world, pipeRackPos, () => syncPipes())) { S.pipes++; return true; } }],
-    ['pipe', () => S.level >= 5 && !!M.rack2 && reach(P.rack2Spot, .8), () => S.l5.rack2, () => need2('p') - pipes2Out() - (truckBound(owner) && owner.carryType === 'pipe' ? owner.stack.length : 0), () => { if (takeFrom('rack2', owner, 'pipe')) { S.l5.rack2--; syncRack2(); return true; } }, () => { if (S.l5.rack2 < RACK2_CAP && giveTo(owner, 'rack2', world, rack2Pos, () => syncRack2())) { S.l5.rack2++; return true; } }],   // build 0.43: dock 2's rack
-    ['toolbox', () => !!M.trackRack && reach(P.trackSpot, .8), () => S.tools, () => needTools() - truckTools() + ownerWant('t'), () => { if (takeFrom('rack', owner, 'toolbox')) { S.tools--; syncTools(); return true; } }, () => { if (giveTo(owner, 'rack', world, toolRackPos, () => syncTools())) { S.tools++; return true; } }],
-    ['valve', () => !!M.l9Built && (reach(S9.valve.spot, .8) || reach(S9.valve.cart, .7)), () => S.l9.pal, () => needValves() - truckValves(), () => { if (takeFrom('pal', owner, 'valve')) { S.l9.pal--; syncValves(); return true; } }, () => { if (giveTo(owner, 'pal', world, valvePalPos, () => syncValves())) { S.l9.pal++; return true; } }],
-    ['part', () => !!M.l11Built && reach(S11.stand, .8), () => standFor(), () => needParts() - truckParts(), () => { const k = standKey(); if (k && lorryOrder() && takePart(k, owner)) { owner.labFrom = 'stand'; return true; } }, () => givePart(owner, topGrade(owner) === 'b' ? 'sb' : 'sa')],
+    ['crate', () => reach(P.pallet, 1.0), () => S.pallet, () => ownerNeeds('c'), () => { if (takeFrom('pallet', owner, 'crate')) { S.pallet--; syncPallet(); return true; } }, () => { if (giveTo(owner, 'pallet', world, palletPos, () => syncPallet())) { S.pallet++; return true; } }],
+    ['pipe', () => !!M.prack && reach(P.prackSpot, .8), () => S.pipes, () => ownerNeeds('p') + ownerWant('p'), () => { if (takeFrom('rack', owner, 'pipe')) { S.pipes--; syncPipes(); return true; } }, () => { if (giveTo(owner, 'rack', world, pipeRackPos, () => syncPipes())) { S.pipes++; return true; } }],
+    ['pipe', () => S.level >= 5 && !!M.rack2 && reach(P.rack2Spot, .8), () => S.l5.rack2, () => ownerNeeds('p'), () => { if (takeFrom('rack2', owner, 'pipe')) { S.l5.rack2--; syncRack2(); return true; } }, () => { if (S.l5.rack2 < RACK2_CAP && giveTo(owner, 'rack2', world, rack2Pos, () => syncRack2())) { S.l5.rack2++; return true; } }],   // build 0.43: dock 2's rack
+    ['toolbox', () => !!M.trackRack && reach(P.trackSpot, .8), () => S.tools, () => ownerNeeds('t') + ownerWant('t'), () => { if (takeFrom('rack', owner, 'toolbox')) { S.tools--; syncTools(); return true; } }, () => { if (giveTo(owner, 'rack', world, toolRackPos, () => syncTools())) { S.tools++; return true; } }],
+    ['valve', () => !!M.l9Built && (reach(S9.valve.spot, .8) || reach(S9.valve.cart, .7)), () => S.l9.pal, () => needValves() - truckValves() + (t === 'valve' && truckBound(owner) ? n : 0), () => { if (takeFrom('pal', owner, 'valve')) { S.l9.pal--; syncValves(); return true; } }, () => { if (giveTo(owner, 'pal', world, valvePalPos, () => syncValves())) { S.l9.pal++; return true; } }],
+    ['part', () => !!M.l11Built && reach(S11.stand, .8), () => standFor(), () => needParts() - truckParts() + (t === 'part' && truckBound(owner) ? n : 0), () => { const k = standKey(); if (k && lorryOrder() && takePart(k, owner)) { owner.labFrom = 'stand'; return true; } }, () => givePart(owner, topGrade(owner) === 'b' ? 'sb' : 'sa')],
     // the warehouse stock: what the racks and the pallet cannot cover (a gate customer, or the lorry) comes from here
-    ...[['crate', 'c', P.whSpotC, whCratePos, () => needCrates() - truckCrates() - S.pallet, whCapC], ['pipe', 'p', P.whSpotP, whPipePos, () => needPipes() - truckPipes() - S.pipes + (S.level >= 5 ? Math.max(0, need2('p') - pipes2Out() - S.l5.rack2) : 0) + (S.pipes < 4 ? ownerWant('p') : 0), whCapP], ['toolbox', 't', P.whSpotT, whToolPos, () => needTools() - truckTools() - S.tools + (S.tools < 3 ? ownerWant('t') : 0), whCapT]]
+    ...[['crate', 'c', P.whSpotC, whCratePos, () => ownerNeeds('c'), whCapC], ['pipe', 'p', P.whSpotP, whPipePos, () => ownerNeeds('p') + (S.pipes < 4 ? ownerWant('p') : 0), whCapP], ['toolbox', 't', P.whSpotT, whToolPos, () => ownerNeeds('t') + (S.tools < 3 ? ownerWant('t') : 0), whCapT]]
       .map(([type, k, spot, pos, need, cap]) => [type, () => whReady() && !!spot && reach(spot, .8), () => S.wh[k], need, () => { if (takeFrom('wh', owner, type)) { S.wh[k]--; syncWh(); return true; } }, () => { if (S.wh[k] < cap() && giveTo(owner, 'wh', world, pos, () => syncWh())) { S.wh[k]++; return true; } }]),
   ];
   for (const [type, at, have, need, take, back] of picks) {
     if (!at()) continue;
     const gate = walkWant(type) - (t === type ? n : 0);   // a walk-in customer at the gate waiting for these
     // what the lorry still needs not counting the owner's own load (with loaders on, their loads count but his did not)
-    const held = t === type ? n : 0, excl = need() + (truckBound(owner) ? held : 0);
+    const held = t === type ? n : 0, excl = need();
     if (!closingTime() && (!t || t === type) && n < (type === 'crate' && !owner.cart ? HAND_CRATES : ownerCarry()) && have() > 0 && (excl - held > 0 || gate > 0) && take()) { handT = .16; sfx('pick', .5); return; }   // build 0.19: you lend a hand loading, loaders or not
     if (held && n > walkWant(type) + Math.max(0, excl) && back()) { handT = .16; return; }   // more than the lorry and the gate want: back where it came from
   }
@@ -4942,11 +5014,11 @@ const coilHelper = mach => staffOf('helper').some(c => c.st.posted !== false && 
 // the order its goods are for; the one due soonest is fed first, an empty in-feed before a second coil, and a machine
 // making only for stock waits its turn. Until now the first pipe mill always came first and the press second, so with
 // steel short the second mill starved and dock 2's order ran late however early it was due.
-function pipes2Short(){ const o = S.order2; if (!o || o.ready) return 0; return Math.max(0, want2(o, 'p') - o.l.p - S.l5.rack2 - S.wh.p - pipes2Out() - (S.l5.coilLeft2 > 0 ? S.l5.coilLeft2 : 0)); }
+function pipes2Short(){ const o = S.order2; if (!o || o.ready || !mill2Makes()) return 0; return Math.max(0, want2(o, 'p') - o.l.p - S.l5.rack2 - S.wh.p - pipes2Out() - (S.l5.coilLeft2 > 0 ? S.l5.coilLeft2 : 0)); }
 function coilWants(others = []){
   if (coilsOut() <= 0) return [];
-  const rem1 = S.order && !S.order.ready ? S.order.deadline - S.order.time : 1e9, rem2 = S.order2 && !S.order2.ready ? S.order2.deadline - S.order2.time : 1e9, out = [];
-  if (millReady() && !coilHelper('mill') && S.coilFeed + coilsFor('mill') < 2 && !others.includes('coils') && (pipeLeft() > 0 || stockLeftP() > 0 || S.coilFeed === 0)) out.push({ task:'coils', mach:'mill', feed:S.coilFeed + coilsFor('mill') + (S.coilLeft > 0 ? 1 : 0), due:pipeLeft() > 0 ? rem1 : 1e9 });
+  const pl = planDocks(), rem1 = pl[1] ? pl[1].slack : 1e9, rem2 = pl[2] ? pl[2].slack : 1e9, out = [];   // 0.68: the minutes in hand, not only the hour it is due
+  if (millReady() && !coilHelper('mill') && S.coilFeed + coilsFor('mill') < 2 && !others.includes('coils') && (pipeLeft() > 0 || stockLeftP() > 0 || S.coilFeed === 0)) out.push({ task:'coils', mach:'mill', feed:S.coilFeed + coilsFor('mill') + (S.coilLeft > 0 ? 1 : 0), due:pipeLeft() > 0 ? Math.min(briefedNeed(needPipes) > 0 ? rem1 : 1e9, pipes2Of1() > 0 ? rem2 : 1e9) : 1e9 });
   if (pressReady() && !coilHelper('press') && S.tfeed + coilsFor('press') < 2 && !others.includes('coilsPress') && (toolWork() || S.tfeed === 0)) out.push({ task:'coilsPress', mach:'press', feed:S.tfeed + coilsFor('press') + (S.tcoil > 0 ? 1 : 0), due:toolLeft() > 0 ? rem1 : 1e9 });
   if (S.level >= 5 && mill2Ready() && !coilHelper('mill2') && S.l5.coil2 + coilsFor('mill2') < 2 && !others.includes('coils2') && (S.l5.rack2 < RACK2_CAP || S.l5.coil2 === 0)) out.push({ task:'coils2', mach:'mill2', feed:S.l5.coil2 + coilsFor('mill2') + (S.l5.coilLeft2 > 0 ? 1 : 0), due:pipes2Short() > 0 ? rem2 : 1e9 });
   // wanted for an order before stock; then the emptier machine; then the order due first
@@ -6247,13 +6319,53 @@ function signOrder2(by){
   if (by && by !== owner) giveXp(by.st, 6);
   save(); checkCharter();
 }
+// ---- 0.68: the supervisor's reckoning ---------------------------------------------------------------------------------
+// For the lorry at either dock: what is still to make, how long the machines take over it, how many trips the hands there are have still to
+// walk, and so how much of the time to the deadline is really in hand. Goods, steel and people go to the order with the least of it; one that
+// runs short of it gets more hands on the same rack, and the owner is told in good time when it cannot be done as things stand.
+let plan68 = { t:-9, sig:'', lead:1 };
+const supOn = () => S.staff.some(s => s.role === 'supervisor' && s.posted !== false);
+const minsFor = { c:n => n * SAW_CYCLE / ((1 + .2 * upE('saw')) * tierK('saw')) / (saw2Ready() ? 2 : 1), p:(n, k = 'pipe') => n * PIPE_CYCLE / ((1 + .2 * S.up.pipe) * tierK(k)), t:n => n * TOOL_CYCLE / ((1 + .2 * S.up.press) * tierK('tool')), v:n => n * VALVE_CYCLE / assemblyK(), g:n => n * PART_T / latheK() };
+const LOAD_N = { c:() => HAND_CRATES + 2, p:() => 3 + S.up.back, t:() => 4 + S.up.back, v:() => 6, g:() => 6 };
+function planFor(d){
+  const o = d === 2 ? S.order2 : S.order; if (!o || o.ready) return null; const tr = d === 2 ? truckB : truck, slow = Math.max(.3, pf() * rx().cycle) * .85, up = v => Math.max(0, v);
+  const want = d === 2 ? { p:up(wants2('p') - pipes2Out()) } : { c:up(needCrates() - truckCrates()), p:up(needPipes() - truckPipes()), t:up(needTools() - truckTools()), v:up(needValves() - truckValves()), g:up(needParts() - truckParts()) };
+  const make = d === 2 ? { p:up(wants2('p') - pipes2Out() - S.l5.rack2 - up(sitePipes() - needPipes())) } : { c:up(needCrates() - siteCrates()), p:up(needPipes() - sitePipes()), t:up(needTools() - siteTools()), v:o.vq ? up(needValves() - siteValves() - truckValves()) : 0, g:o.gq ? up(needParts() - siteParts(o) - truckParts()) : 0 };
+  let makeT = 0, by = ''; for (const k in make) { if (!(make[k] > 0)) continue; const t = minsFor[k](make[k], d === 2 && mill2Makes() ? 'mill2' : 'pipe') / slow; if (t > makeT) { makeT = t; by = k; } }
+  const men = Math.max(1, staffOf('loader').filter(c => c.st.posted !== false).length), far = d === 2 ? { p:S.l5.rack2 >= want.p ? 9 : 38 } : { c:12, p:16, t:22, v:26, g:34 };
+  let carryT = 0; for (const k in want) if (want[k] > 0) carryT += Math.ceil(want[k] / LOAD_N[k]()) * (2 * far[k] / CREW_V + 2 + .6 * LOAD_N[k]()); carryT /= men;
+  const left = o.nodl ? 1e6 : o.deadline - o.time, lorry = tr.state === 'docked' ? 0 : tr.state === 'arrive' ? 10 : 10 + truckWait(tr, o), est = Math.max(lorry, makeT) + carryT + 6 - Math.min(makeT, carryT) * .6;
+  return { left, est, slack:left - est, makeT, carryT, by, make }; }
+function planDocks(){ const o1 = S.order, o2 = S.level >= 5 ? S.order2 : null, sig = `${o1 ? o1.id + ':' + o1.ready : ''}|${o2 ? o2.id + ':' + o2.ready : ''}`; if (T - plan68.t < 1 && T >= plan68.t && plan68.sig === sig) return plan68;
+  const was = plan68.lead, top = S.l12 && S.l12.top, a = o1 && planFor(1), b = o2 && planFor(2); plan68 = { t:T, sig, 1:a || null, 2:b || null, lead:1 };
+  plan68.lead = !b ? 1 : top === 1 ? 1 : top === 2 || !a ? 2 : b.slack < a.slack + (was === 2 ? 8 : -8) ? 2 : 1; return plan68; }   // eight minutes one way or the other before the hands change docks
+const first2 = () => S.level >= 5 && !!S.order2 && !S.order2.ready && planDocks().lead === 2;
+const tightAt = d => { if (!supOn() || nightOn()) return false; const p = planDocks()[d]; return !!p && p.left < 1e5 && p.slack < Math.max(25, p.left * .15); };
+// what the supervisor says to the owner about an order that cannot be ready in time as things stand, and what would help: once an order
+function supWarn(c){ if (closingTime() || nightOn()) return false;
+  for (const d of [1, 2]) { const p = planDocks()[d], o = d === 2 ? S.order2 : S.order; if (!p || p.slack > -12 || p.left < 15 || o.warned || (d === 1 && !o.briefed) || (o.lateBy && (d === 2 ? truckB : truck).state === 'away')) continue; o.warned = true;
+    const mach = { c:'crate machine', p:d === 2 && mill2Makes() ? 'second pipe mill' : 'pipe mill', t:'tool press', v:'bench', g:'lathe' }[p.by], how = p.makeT > p.carryT ? overloaded() ? 'the generator is overloaded and slows every machine' : `the ${mach} has ${Math.ceil(p.makeT)} minutes of work left on it` : `there are ${Math.ceil(p.carryT)} minutes of carrying in it for the hands we have`;
+    c.say = { text:`${o.client}'s order will run late, boss.`, until:T + 3.4 }; toast(`${c.st.name}: ${o.client}'s order (dock ${d}) needs ${Math.ceil(p.est)} minutes and has ${Math.max(0, Math.floor(p.left))}: ${how}. Lend a hand there and we may still make it.`, 'bad'); return true; }
+  return false; }
 // what dock 2 still needs of a kind, not counting what is on the forks already
 function need2(k){ const o = S.order2; if (nightOn() || !o || o.ready || truckB.state !== 'docked') return 0;
   return Math.max(0, want2(o, k) - o.l[k] - (fork.task === 'dock2' && fork.carryType === TYPE2[k] ? fork.stack.length : 0)); }
-const avail2 = k => k === 'p' ? S.l5.rack2 + S.wh.p : 0;   // v2.0 Level 5: dock 2 ships the second mill's pipes, and stock from the warehouse (build 0.40: the card always said "from stock")
-const pipes2Out = ex => [...staffObj.values()].filter(o => o !== ex && o.carryType === 'pipe' && ['toTruck2', 'dropTruck2', 'takeRack2', 'takeWh2'].includes(o.state)).reduce((a, o) => a + o.stack.length, 0);
+const avail2 = k => k === 'p' ? S.l5.rack2 + S.wh.p + Math.max(0, S.pipes - keep1P()) : 0;   // v2.0 Level 5: dock 2 ships the second mill's pipes, and stock from the warehouse (build 0.40: the card always said "from stock")
+const pipes2Out = ex => [...staffObj.values()].filter(o => o !== ex && o.carryType === 'pipe' && (o.dest === 'dock2' || ['toTruck2', 'dropTruck2', 'takeRack2', 'takeWh2', 'takePRack2'].includes(o.state))).reduce((a, o) => a + o.stack.length, 0) + (ex !== owner && owner && owner.carryType === 'pipe' && ownerFor() === 2 && ownerBrings(2) ? owner.stack.length : 0);
+// 0.68: what each lorry still lacks of a kind, in the yard already or not
+const DOCK_KIND = { crate:'c', pipe:'p', toolbox:'t' };
+const wants1 = k => k === 'c' ? needCrates() : k === 'p' ? needPipes() : needTools();
+const wants2 = k => { const o = S.order2; return o && !o.ready && !nightOn() ? Math.max(0, want2(o, k) - o.l[k]) : 0; };
+// dock 2's pipes: what neither the hands nor the second mill's rack cover; what of the first mill's rack is dock 1's; what may go to dock 2 from it
+const short2P = ex => Math.max(0, need2('p') - pipes2Out(ex) - S.l5.rack2);
+const keep1P = () => !mill2Ready() && first2() ? 0 : Math.max(0, needPipes() - truckPipes());
+const from1For2 = (ex, held = 0) => Math.max(0, Math.min(S.pipes - keep1P(), short2P(ex) - held));
+// the first mill makes dock 2's pipes too as long as no second mill with a man at it does; and what lies on its rack for dock 2 is not put away
+const mill2Makes = () => mill2Ready() && !!pipe2Op();
+const pipes2Of1 = () => S.level < 5 || mill2Makes() ? 0 : Math.max(0, wants2('p') - pipes2Out() - S.l5.rack2);
+const hold2P = () => { if (S.level < 5) return 0; const n = Math.max(0, wants2('p') - pipes2Out() - S.l5.rack2); return mill2Ready() && truckB.state !== 'docked' ? Math.min(n, pipeCap() - 3) : n; };   // its lorry still on the road and two mills at work: what the rack holds without stopping the first
 // dock 2's pipes still to find once the second mill's rack is counted: the warehouse covers them (one loader at a time on it)
-const wh2Need = ex => { if (!(S.level >= 5 && truckB.state === 'docked' && S.order2 && !S.order2.ready && whReady() && S.wh.p > 0)) return 0; return Math.max(0, need2('p') - pipes2Out(ex) - S.l5.rack2 - [...staffObj.values()].filter(o => o !== ex && o.state === 'toWhTake2').length * 4); };
+const wh2Need = ex => { if (!(S.level >= 5 && truckB.state === 'docked' && S.order2 && !S.order2.ready && whReady() && S.wh.p > 0)) return 0; return Math.max(0, short2P(ex) - from1For2(ex) - [...staffObj.values()].filter(o => o !== ex && o.state === 'toWhTake2').length * 4); };
 // short of stock for dock 2: the ticket names it so the owner knows which machine to watch
 function short2(){ const o = S.order2; if (!o) return ''; const out = [];
   for (const k of ['c', 'p', 't']) { const n = want2(o, k) - o.l[k] - avail2(k) - (fork.carryType === TYPE2[k] && fork.task === 'dock2' ? fork.stack.length : 0); if (n > 0) out.push(`${n} ${{ c:'crate', p:'pipe', t:'tool' }[k]}${n === 1 ? '' : 's'}`); }
@@ -7835,7 +7947,7 @@ function benchLeft(k){ if (!M.l9Built) return 0; const free = k === 'p' ? S.pipe
 // where the next load comes from: [place, how many may go]. Low on the shed's rack, any stock may; else only what no order wants
 function supSrc(k, low){
   const rack = k === 'p' ? S.pipes : S.tools, wh = whReady() ? S.wh[k] : 0; if (low) return rack >= wh ? ['rack', rack] : ['wh', wh];
-  const due = Math.max(0, k === 'p' ? needPipes() - truckPipes() : needTools() - truckTools()), r = Math.max(0, rack - due), w = Math.max(0, wh - Math.max(0, due - rack));
+  const due = Math.max(0, k === 'p' ? needPipes() - truckPipes() + hold2P() : needTools() - truckTools()), r = Math.max(0, rack - due), w = Math.max(0, wh - Math.max(0, due - rack));
   return r >= w ? ['rack', r] : ['wh', w];
 }
 const supplyHands = c => { const a = []; for (const o of staffObj.values()) { if (o === c || !['loader', 'helper'].includes(o.st.role)) continue; if (o.dest === 'shed' && o.stack.length) a.push(o.carryType === 'pipe' ? 'p' : 't'); else if (o.task === 'supP' && /^sup|^toCart$/.test(o.state)) a.push('p'); else if (o.task === 'supT' && /^sup|^toCart$/.test(o.state)) a.push('t'); } return a; };
@@ -8116,7 +8228,7 @@ function l9Html(){ if (!M.l9Built) return ''; const L = S.l9, r = benchOn ? null
   return h; }
 function quillHtml(){ const L = S.l9; if (!S.l9 || !L.quill) return ''; return `<div class="dept"><div class="dept-h"><span class="ic">${icon('clip')}</span><div><b>Works insurance</b><small>Mr. Quill, Severn & General · ${L.insured ? `insured: pays ${Math.round(coverK() * 100)}% of storm repairs` : 'not insured'}${L.claims ? ` · ${fmt(L.claims)} paid out so far` : ''}</small></div></div><div class="call-b" style="padding:0 11px 11px">${L.insured ? `<button class="btn" data-uninsure type="button">Cancel the policy (saves ${fmt(PREMIUM9)} a week)</button>` : `<button class="btn primary" data-insure9 type="button">Ring Mr. Quill: insure for ${fmt(PREMIUM9)} a week</button>`}</div></div>`; }
 // the owner lends a hand: pipes and tools into the shed's racks; and, with no helper, across to the bench, the valves off it
-const ownerWant = k => M.l9Built && shedLow(k) ? shedWant(k) : 0;
+const ownerWant = k => M.l9Built && k !== 'c' && shedLow(k) ? shedWant(k) : 0;
 function ownerShed(reach){
   if (!M.l9Built) return false; const L = S.l9, n = owner.stack.length, t = owner.carryType, k0 = owner.shedFrom; if (k0 && !near(owner.o, S9[k0].spot, 1.1)) owner.shedFrom = null;
   for (const k of ['p', 't']) { const R9 = RACK9[k], at = reach(S9[k].spot, .7) || reach(S9[k].cart, .7); if (!at) continue;
@@ -11228,8 +11340,7 @@ function updateWalkin(dt){
 // the owner is holding goods that neither the lorry nor a gate customer wants: say where they go back
 function ownerSurplus(){
   const t = owner.carryType, n = owner.stack.length; if (!n || !['crate', 'pipe', 'toolbox'].includes(t) || trip) return null;
-  const need = t === 'crate' ? needCrates() - truckCrates() : t === 'pipe' ? needPipes() - truckPipes() : needTools() - truckTools();
-  const excl = need + (truckBound(owner) ? n : 0); if (n <= walkWant(t) + Math.max(0, excl)) return null;
+  const excl = ownerNeeds(DOCK_KIND[t]) + ownerWant(DOCK_KIND[t]); if (n <= walkWant(t) + Math.max(0, excl)) return null;
   const name = t === 'crate' ? 'crates' : t === 'pipe' ? 'pipes' : 'tools', at = t === 'crate' ? P.pallet : t === 'pipe' ? P.prackSpot : P.trackSpot;
   return { t:`Nobody needs the ${n} ${name} you are holding${S.order && !S.order.ready ? ' (the lorry has enough)' : ''}: put them back on the ${t === 'crate' ? 'pallet' : t === 'pipe' ? 'pipe rack' : 'tool rack'}${whReady() ? ' or in the warehouse' : ''}`, at };
 }
@@ -13320,6 +13431,7 @@ async function boot(){
     d.o.children.filter(x => x.isMesh && x.geometry.type === 'PlaneGeometry').forEach(x => x.removeFromParent()); Tr.add(d.o); if (d.hd) { d.o.position.set(LORRY_HD[0], LORRY_HD[1], .42); d.o.scale.setScalar(LORRY_HD[2]); } else d.o.position.set(1.42, .56, .42); d.faceNow(Math.PI / 2); d.play(driveClip(d)); }
   parkedLamps(M.truck); parkedLamps(M.flat);
   applyUpgradeVisuals();
+  if (bedsWrong()) clearBeds();
   if (S.order) { truck.state = 'docked'; const q = pathAt(ARRIVE, ARRIVE.len); M.truck.position.set(q.x, 0, q.z); M.truck.rotation.y = q.yaw; addCol([P.truck[0] - 1.15, P.truck[1] - 2.45, P.truck[0] + 1.15, P.truck[1] + 2.75], 'truck'); syncBed(); syncPBed(); syncTBed(); syncVBed(); syncGBed(); }
   camPos.set(owner.o.position.x, 0, owner.o.position.z); cashShown = S.cash; resize();
   const proOn = !S.letter && proWanted(); if (proOn) proBuildSafe();   // the opening film's set, built before the shaders are warmed
@@ -13342,7 +13454,7 @@ async function boot(){
   // (build 0.42: a new game opens on the film, which shows the letter in the office desk and ends with the phone ringing)
   if (!S.letter) { if (!(proOn && proStart(false))) { if (PROB) { scene.remove(PROB.root); proDispose(PROB.root); PROB = null; } S.letter = true; story({ kind:'letter' }); meet('gus'); save(); } }
   else { loginCalendar(); restoreNight(); }
-  window.__iv = { nightMorning, get L13(){ return L13; }, get C13(){ return C13; }, get L14(){ return L14; }, get C14(){ return C14; }, get L15(){ return L15; }, get C15(){ return C15; }, get L16(){ return L16; }, get C16(){ return C16; }, MR, roadPaths:() => ({ ARRIVE, LEAVE, SUP_ARRIVE, SUP_LEAVE, ARRIVE2, LEAVE2, CAR_OUT, CAR_BACK, CAR_REV }), placesMenu, upE, rx, own15, rail15:() => rail, peg15, tommyOver, arm11, renderOffice, NAV12, showSub, delivered12, syncBoxes, syncRack12, supplyKW, load12:() => load(), CHARTERS,  S12, LANE12, BOX_AT, PER_BOX, RACK12, EXPORT_Z, SUB_PRICE, cr12, tr12, fork12, pack12, boxObj, boxOf, packed12, want12, spare12, rackN, rackRoom, top12, putTop, packOp, hank12, termDriver, nextGood, nextLift, packReason, craneSay, packedAll, sealedOf, aboardOf, exportSpec, acceptExport, signExport, callTrain12, trainCan, trackThree, orderSub, subLive, hooksTex, tags12, pick12, termTask, updateLevel12, buildLevel12, objective12, nightPack12, snap12, back12, inYard12, cardLine, craneBlock, towers12, packK, craneK, termCard, hooksHtml, l12Html, gale12, get packOn(){ return packOn; }, LAB11, S11, NAV11, RACK11, STAND_A, STAND_B, latheOp, rigOp, labHelperOn, takePart, givePart, partsHome, needParts, truckParts, siteParts, siteA, siteB, standFor, loadPart, syncParts11, syncBeams11, syncGBed, latheReason, rigReason, gradeNext, badShare, shareA, trayCap, latheK, rigK, calS, labWants, labRoute8, partCall, partSpec, bookWhitlow, whitOpen, nextVisit, INSPECT11, buildLevel11, objective11, labCard, standIn, partsReady, l11DayEnd, rejectShare, PART_PRICE, TEST_T, PART_T, LAB_L, forkTask, wcSites, get latheOn(){ return latheOn; }, get rigOn(){ return rigOn; }, get whit11(){ return whit11; }, NL10, putTower, t3Cabinet, S10, LINES10, MACH10, offShift:() => offShift, nightOut, otOut, nightLines, nightRota, nightReady, nightPay, nightK, tierK, t3Price, t3Open, orderT3, toggleLine, takeNightCrew, signRosa, raiseTowers, choose10, endWalk, handOver, handBack, ns10, nightOn, towersUp, dayCap, SHED, CABIN9, S9, NAV9, RACK9, LEGS, BELT, beltIt, beltOn, syncShed, syncValves, benchOp, benchReason, benchLeg, shedWant, shedLow, supplyTask, supSrc, siteValves, valveCap, palletRoom, valveCall, bigValveOrder, hireDoris, insure, dropInsurance, stormHit, callTom, coilOpen, coilsOut, stormFixT, ownerShed, layConveyor, wcAt, TAPS, get benchOn(){ return benchOn; }, A, makeChar, freeSpot, forkLanes, forkRoute, fly, handsFree, cartPen, CART_PTS, CART_R, engineOn, flights:() => flights, handCornets, personModel, get peopleHD(){ return peopleHD; }, tagLift, sitDY, carriedHD, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, pressAsset, pressNodes, genAsset, genSpots, genCols, placeGen2, genFeed, swapWorkshop, wsGlass, genTurn, genActive, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, get uploadsN(){ return uploadsN; }, warmUploads, fitShadow, shadowSquare, updateFade, crewSpeed, walkK, get shadowBox(){ const c = sun.shadow.camera; return [c.left, c.right, c.bottom, c.top, sun.shadow.mapSize.x, sun.shadow.mapSize.y]; }, screenFlash, FOOT_AT, footAt, HD_GAIT, gaitRate, gaitTick, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, MS, MS_OPS, MS_NAV, msY, msTarget, get msA(){ return msA; }, buildMeltShop, furnOps, FURN, BED, FURN_DOOR, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, stockWh:() => ({ c:crates.wh, p:pipesArr.wh, t:toolsArr.wh }), swapWh, swapCanopy, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, get CAR_OUT(){ return CAR_OUT; }, get CAR_BACK(){ return CAR_BACK; }, get CAR_REV(){ return CAR_REV; }, get CAR_YAW(){ return CAR_YAW; }, carHomeOffice, openOffices, openOfficePlot, startOfficeBuild, updateOfficeBuild, ofSt, ofOpen, OF_SEATS, OF_BOX, OF_TEA, OF_SAL, fieldNav, ofCols, ofFolkSpawn, updateOfficeFolk, SLEEP_AT, buildWorkshopBay, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, walkerGone, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, wcBy, get tapBy(){ return tapUse[0]; }, tapUse, buildLevel9, BOLT_HIDE, roomAt, stepOut, get MESS9(){ return MESS9; }, cardHtml, welToday, startNeed, endNeed, updateNeeds, hasNeeds, needsMorning, wcEngaged, wcDoorOpen, welDay, tiredK, breakDue, startBreak, swapWC, WC_FRONT, WC_Q, TAP_SPOT, TAP_Q, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
+  window.__iv = { plan68:planDocks, nightMorning, get L13(){ return L13; }, get C13(){ return C13; }, get L14(){ return L14; }, get C14(){ return C14; }, get L15(){ return L15; }, get C15(){ return C15; }, get L16(){ return L16; }, get C16(){ return C16; }, MR, roadPaths:() => ({ ARRIVE, LEAVE, SUP_ARRIVE, SUP_LEAVE, ARRIVE2, LEAVE2, CAR_OUT, CAR_BACK, CAR_REV }), placesMenu, upE, rx, own15, rail15:() => rail, peg15, tommyOver, arm11, renderOffice, NAV12, showSub, delivered12, syncBoxes, syncRack12, supplyKW, load12:() => load(), CHARTERS,  S12, LANE12, BOX_AT, PER_BOX, RACK12, EXPORT_Z, SUB_PRICE, cr12, tr12, fork12, pack12, boxObj, boxOf, packed12, want12, spare12, rackN, rackRoom, top12, putTop, packOp, hank12, termDriver, nextGood, nextLift, packReason, craneSay, packedAll, sealedOf, aboardOf, exportSpec, acceptExport, signExport, callTrain12, trainCan, trackThree, orderSub, subLive, hooksTex, tags12, pick12, termTask, updateLevel12, buildLevel12, objective12, nightPack12, snap12, back12, inYard12, cardLine, craneBlock, towers12, packK, craneK, termCard, hooksHtml, l12Html, gale12, get packOn(){ return packOn; }, LAB11, S11, NAV11, RACK11, STAND_A, STAND_B, latheOp, rigOp, labHelperOn, takePart, givePart, partsHome, needParts, truckParts, siteParts, siteA, siteB, standFor, loadPart, syncParts11, syncBeams11, syncGBed, latheReason, rigReason, gradeNext, badShare, shareA, trayCap, latheK, rigK, calS, labWants, labRoute8, partCall, partSpec, bookWhitlow, whitOpen, nextVisit, INSPECT11, buildLevel11, objective11, labCard, standIn, partsReady, l11DayEnd, rejectShare, PART_PRICE, TEST_T, PART_T, LAB_L, forkTask, wcSites, get latheOn(){ return latheOn; }, get rigOn(){ return rigOn; }, get whit11(){ return whit11; }, NL10, putTower, t3Cabinet, S10, LINES10, MACH10, offShift:() => offShift, nightOut, otOut, nightLines, nightRota, nightReady, nightPay, nightK, tierK, t3Price, t3Open, orderT3, toggleLine, takeNightCrew, signRosa, raiseTowers, choose10, endWalk, handOver, handBack, ns10, nightOn, towersUp, dayCap, SHED, CABIN9, S9, NAV9, RACK9, LEGS, BELT, beltIt, beltOn, syncShed, syncValves, benchOp, benchReason, benchLeg, shedWant, shedLow, supplyTask, supSrc, siteValves, valveCap, palletRoom, valveCall, bigValveOrder, hireDoris, insure, dropInsurance, stormHit, callTom, coilOpen, coilsOut, stormFixT, ownerShed, layConveyor, wcAt, TAPS, get benchOn(){ return benchOn; }, A, makeChar, freeSpot, forkLanes, forkRoute, fly, handsFree, cartPen, CART_PTS, CART_R, engineOn, flights:() => flights, handCornets, personModel, get peopleHD(){ return peopleHD; }, tagLift, sitDY, carriedHD, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, pressAsset, pressNodes, genAsset, genSpots, genCols, placeGen2, genFeed, swapWorkshop, wsGlass, genTurn, genActive, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, get uploadsN(){ return uploadsN; }, warmUploads, fitShadow, shadowSquare, updateFade, crewSpeed, walkK, get shadowBox(){ const c = sun.shadow.camera; return [c.left, c.right, c.bottom, c.top, sun.shadow.mapSize.x, sun.shadow.mapSize.y]; }, screenFlash, FOOT_AT, footAt, HD_GAIT, gaitRate, gaitTick, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, MS, MS_OPS, MS_NAV, msY, msTarget, get msA(){ return msA; }, buildMeltShop, furnOps, FURN, BED, FURN_DOOR, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, stockWh:() => ({ c:crates.wh, p:pipesArr.wh, t:toolsArr.wh }), swapWh, swapCanopy, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, get CAR_OUT(){ return CAR_OUT; }, get CAR_BACK(){ return CAR_BACK; }, get CAR_REV(){ return CAR_REV; }, get CAR_YAW(){ return CAR_YAW; }, carHomeOffice, openOffices, openOfficePlot, startOfficeBuild, updateOfficeBuild, ofSt, ofOpen, OF_SEATS, OF_BOX, OF_TEA, OF_SAL, fieldNav, ofCols, ofFolkSpawn, updateOfficeFolk, SLEEP_AT, buildWorkshopBay, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, walkerGone, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, wcBy, get tapBy(){ return tapUse[0]; }, tapUse, buildLevel9, BOLT_HIDE, roomAt, stepOut, get MESS9(){ return MESS9; }, cardHtml, welToday, startNeed, endNeed, updateNeeds, hasNeeds, needsMorning, wcEngaged, wcDoorOpen, welDay, tiredK, breakDue, startBreak, swapWC, WC_FRONT, WC_Q, TAP_SPOT, TAP_Q, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
     COL, NAV, findPath, get PRO(){ return PRO; }, get PROB(){ return PROB; }, get proTail(){ return proTail; }, proStart, proSkip, proTap, proWanted, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
 }
 boot().catch(e => { $('loading').innerHTML = `<div style="padding:24px;color:#aab0b7">The workshop could not load: ${e.message}</div>`; console.error(e); });
