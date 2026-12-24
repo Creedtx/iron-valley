@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (23 Dec 2026, build 0.67: Level 16, Iron Valley Corporation; all 16 levels are built)
+# Handover: where Iron Valley stands (24 Dec 2026, build 0.68: eight bugs from the owner's phone play; all 16 levels are built)
 
 Read this first when continuing in a new session.
 
@@ -40,6 +40,27 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.68: eight bugs from the owner's play on the phone (test: `IV_SAVES=<folder with save_l3..l7.json> node tools/player068.mjs <url> <outDir> <parts>`, parts crane dock2 own2 sup card tab ice gus gus2 hud; `IV_PICS=1` pictures)
+The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools` before naming a new test.
+- **Dock 2 without a second pipe mill:** pipes made at mill 1 for a dock 2 order stay on mill 1's own rack and go straight to the lorry at dock 2
+  (`plan68`, `hold2P`, `S.l5.rack2`, `syncRack2`). Only what does not fit on the rack while the lorry is away goes to the warehouse.
+- **Supervisors plan by need and deadline** (`plan68`, for every level): what each order still lacks, minus what is in hands and on the way, the
+  order with the nearest deadline first. They know at the moment of signing that the owner has signed. Nobody fetches goods for a complete order.
+- **The owner loads dock 2 by the rules of dock 1:** from the rack, the warehouse, either mill, the crate racks.
+- **The order card** counts only the lorry that belongs to the order ("16 / 10" was the last lorry driving off).
+- **Back from another tab:** `letGo()` drops the joystick and keys, a new finger always takes the stick, sound resumes, a visible page is never
+  taken for a hidden one; a lost WebGL picture (Android takes it from tabs in the background) is waited for, then the page loads itself again from the save (`glWait`, `#wake`).
+- **The ice-cream van (Level 4):** the owner carries the tray, walks up to each worker, hands a cornet over, the worker eats it on the spot.
+  Trolley holders too. What is left after 100 s or at the whistle is put by (`iceRound`, `treatStep`).
+- **The crate machine's exchange:** the crane waits for the hail 20 s at the most, nothing hangs on the hook meanwhile, the lifts clear the canopy.
+  **The freeze** was a light entering and leaving the scene: every shader is built again each time. Lights are made once and dimmed to 0, never
+  added, removed or hidden during play (Level 14's two lights as well: `lamp14`).
+- **Gus's farewell** (`FW`, `farewell`, `fwStage`): the morning's news, the call, everybody puts goods and trolleys back, forklift parked, the owner
+  comes along by himself (his goods go back too), order clocks stand still, bunting, cake, song, his words, three cheers, the present, grandad's toolbox, the walk to
+  the gate between two lines of the crew, then the whistle. It survives a page loaded again in the middle and every card put away.
+- **Display:** the charter's line shortens its figures or drops "Charter" where it does not fit (`progFit`); messages move down with the
+  guide's line at once; in a crowd only name tags that do not cover each other are shown.
 
 ## Build 0.67: Level 16, Iron Valley Corporation (test: `IV_SAVE15=<Level 15 save> node tools/level16.mjs <url> [outDir] [parts a-n]`; pacing `SIMSAVE=<Level 15 save> SIMDAYS=15 tools/sim.mjs <url> <outDir> 16 16`; rules alone `node tools/endless16.mjs`)
 From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last level of the story. Same spec and maps as Levels 13 to 15.
