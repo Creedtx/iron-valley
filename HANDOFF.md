@@ -80,6 +80,19 @@ From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last leve
   coming down sweeps 1.1 m over it. The way up runs at x -49.7. Test: part n of `tools/level15.mjs`, eleven moments for each of the two.
 - **Thirst and the toilet:** below 18 a drink comes before dinner; whoever needs both goes to the toilet first and drinks at its tap; a wait far
   from the taps ends while there is enough left for the walk (22 at the test cell: the walk costs 12).
+- **Nothing at plant 2 stands still for good** (0.66 had this fault; a player reached it when a Dunmore contract was open together with a Tarn contract
+  in Level 15 or 16). A finished machine in the hall with no place outside shuts the hall for everybody. The Tarns waited for the fifth, and the fifth
+  was the one in the hall. `shutIn()` in level14.js sees that for a Tarn, a Dunmore and an Abel; after 12 s the Tarns that are there go to the ford,
+  however few. And a new tank contract counted tanks that had passed on the last one and still stood on the wagons (`made` 10, `ok` 8 for good):
+  it counts `unpassed()` now, and `recount()` puts saves right. Test: part q of `tools/level15.mjs`; `tools/sim.mjs` watches that every open army
+  contract gets on (40 minutes at most), because "no department stands dead" had only watched the old works.
+- **The owner's drive in at seven** asks for Mill Road like every other drive (`trip.phase = 'home'`, then `roadIn`). It drove in without, and stood
+  nose to nose with the shuttle coming home from the airfield. Test: last lines of part f of `tools/level16.mjs`.
+- **An offer is made once, whatever triggers it:** Doris Kemp asked for the training bench twice when the timer at the start of Level 9 went off after
+  she had already asked (1 in 10, since 0.59). The offer sets `S.l9.doris` before anything can ask again. Test: part c of `tools/level9.mjs`.
+- **Contract series ask only for what can be made now** (`endless16.js`): `E.ago` counts the days a thing was not made (3 days: not offered), `Q.owed(t)`
+  is what open contracts still want, `swap` only takes things made within two days with something owed, and `settle()` changes an order that has become
+  impossible when it opens. A series once asked for tanks for eight days after the last tank contract had run out. Test: `node tools/endless16.mjs`.
 - **Darkness:** lamps of the new sites ask `G.darkK()` (`M.duskK`, `updateDusk`), not `M.lampK`, which only lives once the old yard lamps are mended.
 - **Grade A parts are shared by three:** customers' lorries, plant 2's engine line and the airfield. `Q.keepA()` is what the lorries leave on the
   lab's shelf for the airfield (up to three crates of eight); part cards are sized by `freeA()`. `dry()` sends the shuttle when the jet shop is
@@ -92,7 +105,7 @@ From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last leve
   the pallet) and costs 15% more than the last (`PG.eff`, `PG.stepCost`). Read them through `upE(id)`, never `S.up[id]`. People stay at a
   walk: 2.4 m/s at most, on every site.
 
-## Build 0.66: Level 15, the Industrial Group (test: `IV_SAVE14=<Level 14 save> node tools/level15.mjs <url> [outDir] [parts a-p]`; pacing `SIMSAVE=<Level 14 save> tools/sim.mjs <url> <outDir> 15 15`)
+## Build 0.66: Level 15, the Industrial Group (test: `IV_SAVE14=<Level 14 save> node tools/level15.mjs <url> [outDir] [parts a-q]`; pacing `SIMSAVE=<Level 14 save> tools/sim.mjs <url> <outDir> 15 15`)
 Monday 14 to Monday 21 April 1980, $600M, 60 minutes. Same spec and maps as Levels 13 and 14.
 - **Files:** `game/level15.js` (the plant's part), `game/hill15.js` (Ironhill, the low-loaders, the course, the tank train), `game/valley15.js`
   (the ground and the buildings), `game/cards15.js`, `game/research15.js` (the research tree, plain numbers and rules only); models
