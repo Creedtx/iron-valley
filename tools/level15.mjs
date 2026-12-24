@@ -4,11 +4,12 @@
 //   built, tested, one to the hall, one to the hill, the rest sold · c tracks, turrets, hulls and the first Ironhill, her turret
 //   lowered by hand · d over the bridge, up the lane, a lap, the wagon · e the owner drives · f a thrown track · g the level crossing ·
 //   h reloads in the middle of everything · i a whole day: needs, dinner, home, nobody stuck · j the office, the upgrades, Peg ·
-//   k what the projects bring · l the power station · m the first train of tanks · n nothing drives through anything, no two touch.
+//   k what the projects bring · l the power station · m the first train of tanks · n nothing drives through anything, no two touch ·
+//   q nothing of plant 2 stands still for good.
 //   Parts do not depend on each other. IV_SAVE14=<file> starts from a saved finished Level 14 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
 import { watchDrive, driven, watchTouch, touched } from './drive_through.mjs';
-const [url, out, PARTS = 'abcdefghijklmnop'] = process.argv.slice(2), part = k => PARTS.includes(k);
+const [url, out, PARTS = 'abcdefghijklmnopq'] = process.argv.slice(2), part = k => PARTS.includes(k);
 const T = await openWorks(url, out, process.env.IV_SAVE14, { fast:true }), { ev, check, run, dump, load, reload, startAt, card, press, office, shot, cardLike } = T;
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 2e8); S.faults.length = 0; for (const k in S.cond) S.cond[k] = 100; S.blade = null; }); await startAt(15); const base = await dump();
 const at = (x, z) => ev(([x, z]) => { const o = window.__iv.owner; o.o.position.set(x, 0, z); o.stepTo = null; o.autoPath = null; }, [x, z]), A = 'l,m,q,v,X,Y,S', args = '[S.l13,S.l14,S.l15,v,v.L13,v.L15,S]';
@@ -100,6 +101,17 @@ if (part('l')) {
 
 if (part('m')) {
   await plant(5, 40, 'q.irons = q.hulls = q.turrets = q.tracks = 10; q.ok = 9; q.ct.ok = 9; q.ct.made = 10; q.away = 6; q.hill.t = ["wag", "wag", "wag", "wait"]; q.pw.st = 1; q.pw.on = 1; q.pw.oil = 90;'); await at(-52, -40); await until(80, 'q.ok >= 10'); check(await l('q.ok === 10 && !q.ct'), 'the tenth passes, and the contract is complete'); await cards(); await until(140, 'q.trains >= 1'); check(await l('q.trains === 1 && q.away === 10 && q.hill.t.length === 0'), 'four on, chained, and away by rail'); await until(9, '0'); await shot('l15_train', 0, -26, 1.9); const L1 = await ledger(); check(zero(L1), 'counted: ' + JSON.stringify(L1)); await until(120, 'Y.tr.st === "here"'); check(await l('Y.tr.st === "here"'), 'the empties come back');
+}
+
+if (part('q')) {   // nothing of plant 2 stands still for good (0.66: from the fourth day of Level 16 on, only the engines went on)
+  // a finished machine in the hall, and no place outside: the Tarns wait for the fifth, and the fifth is the one that cannot get out
+  const tarns = (s, made) => `m.solo = 1; m.told = Object.assign(m.told || {}, { swum14:1 }); m.park = [${s}].map(s => ({ s, ok:0 })); m.ct = { n:20, pay:2e8, ok:0, made:${made}, away:0, due:v.dayNo() + 5, no:3 }; m.hu = 0;`, army = (bays, made) => `l.bays = ${bays}; l.ct = { n:10, pay:5e7, ok:${bays}, made:${made}, away:0, due:v.dayNo() + 5, no:3 };`;
+  for (const [name, k, more] of [['a Tarn, with an army lorry contract open and four Tarns outside', 'tarn', tarns('10, 5, 6, 7', 5) + army(2, 2)], ['an army lorry, with two Tarns in the last bays', 'dun', tarns('0, 1', 2) + army(3, 4)], ['a bulldozer, with Tarns on its three spots', 'abel', tarns('5, 6, 7', 3)]]) {
+    await plant(5, 20, `q.told.winter = 1; q.irons = q.hulls = q.turrets = q.tracks = 10; q.ok = 10; q.ct = null; q.offer = v.dayNo() + 3; q.away = 10; ${more} l.hl.k = l.hl.o = '${k}'; l.hl.t = 60;`); await at(-30, 70); const L0 = await ledger(), ok0 = await l('m.ok'); await until(300, 'l.hl.t < 0 || l.hl.k !== "' + k + '" || l.hl.t < 50'); const out = await l('l.hl.t < 50 || l.hl.k !== "' + k + '"'), t = await l('Math.round(v.dayMin() - 20)'); await until(200, `m.ok >= ${ok0} + 2`); void L0;
+    check(out && await l(`m.ok >= ${ok0} + 2`), `${name}: out of the hall after ${t} minutes, and ${await l('m.ok') - ok0} Tarns over the ford`); }
+  // the first ten tanks are passed, the last two still stand on the wagons, and the Board signs for ten more: ten more are built
+  await plant(6, 40, 'q.irons = q.hulls = q.turrets = q.tracks = 10; q.ok = 10; q.ct = null; q.offer = 0; q.away = 8; q.hill.t = ["wag", "wag"];'); await set('Y.sign(10);'); check(await l('q.ct.made === 0 && q.ct.ok === 0'), 'tanks that were passed on the last contract do not count for the next one: ' + await l('q.ct.made') + ' made');
+  await plant(6, 40, 'q.irons = q.hulls = q.turrets = q.tracks = 18; q.ok = 18; q.ct = { n:10, pay:3.6e8, ok:8, made:10, due:v.dayNo() + 3, no:2 }; q.offer = 0; q.away = 16; q.hill.t = ["wag", "wag"];'); await run(12); check(await l('q.ct && q.ct.made - (q.th.k ? 1 : 0) === 8'), 'and a contract of 0.66 that waits for two tanks nobody ever builds is put right: ' + await l('q.ct && q.ct.made') + ' made, 8 passed'); await until(560, 'q.irons > 18'); check(await l('q.irons > 18'), `the next one is built: ${await l('q.irons')} in all`);
 }
 
 if (part('n')) {   // a Friday with everything moving

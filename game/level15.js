@@ -109,6 +109,7 @@ export function makeLevel15(G, K, V, X, Y14){
   const spot13b = spotH, tomsLeft = () => { const t = L().tom; return Math.max(0, t.n - t.made - (t.mv === 'pad' ? 1 : 0) - (L3().hl.k === 'tom' ? 1 : 0)); };
   // tanks still to be begun: what the Board has ordered; without an order the works builds two ahead and stops
   const held = () => { const l = L(), h = l.hill; return (l.th.k ? 1 : 0) + h.t.length; };   // tanks that are ours still, built or being built
+  const unpassed = () => { const l = L(), h = l.hill; return (l.th.k ? 1 : 0) + h.t.filter(s => s !== 'done' && s !== 'wag').length; };   // and those that have not been round the course yet
   const tanksLeft = () => { const c = L().ct; return Math.max(0, c ? c.n - c.made : 2 - held()); };
 
   /* ------------------------------------------------------------- the people */
@@ -197,7 +198,7 @@ export function makeLevel15(G, K, V, X, Y14){
     else if (t.st === 'out' && X.lock === 'tk' && t.v.g.position.z < 58) X.freeTrack('tk'); }
 
   /* ------------------------------------------------------------- the Board's order */
-  function sign(n = 10){ const q = L(); q.ct = { n, pay:Math.round(n * PRICE15.iron * G.dunK()), ok:0, made:Math.min(n, held()), due:G.dayNo() + 7, no:q.cts + 1 }; const dep = Math.round(q.ct.pay * .2); X.money(dep, `Ironhill contract ${q.ct.no}: a fifth on signing`, 'You'); G.toast(`Signed: ${n} Ironhill tanks for ${G.fmt(q.ct.pay)}. ${G.fmt(dep)} is in the bank already.`, 'gold'); q.offer = 0; for (let k = Math.min(n, q.free); k > 0; k--) accepted(); q.free = 0; G.save(); }
+  function sign(n = 10){ const q = L(); q.ct = { n, pay:Math.round(n * PRICE15.iron * G.dunK()), ok:0, made:Math.min(n, unpassed() + q.free), /* the ones chained down on the wagons were passed on the last contract: counted as made for this one too, it stayed two short for good (0.66) */ due:G.dayNo() + 7, no:q.cts + 1 }; const dep = Math.round(q.ct.pay * .2); X.money(dep, `Ironhill contract ${q.ct.no}: a fifth on signing`, 'You'); G.toast(`Signed: ${n} Ironhill tanks for ${G.fmt(q.ct.pay)}. ${G.fmt(dep)} is in the bank already.`, 'gold'); q.offer = 0; for (let k = Math.min(n, q.free); k > 0; k--) accepted(); q.free = 0; G.save(); }
   // one more has been round the course clean: every second one is a batch, the last one closes the order. What passed before the
   // Board had signed counts from the day it signs
   function passed(){ const q = L(); q.ok++; X.count('ik'); if (has('grandstand')) G.rep(1, 'the town cheered a tank home'); if (q.ct) accepted(); else q.free++; G.checkCharter(); G.save(); }
@@ -231,7 +232,9 @@ export function makeLevel15(G, K, V, X, Y14){
   Y.tankEta = () => { const m = L().th, n = X.at('th'); if (m.k === 2) return 0; if (m.k !== 1 || !n || X.off()) return 999; return (m.low ? 0 : Math.max(0, HANG - (Y.hang || 0))) + (T15.iron - m.t) / (cyc() * fx().assembly * slow('th') * n / 4); };   // with the time the first turret may hang: the low-loader once came a minute too soon, stood in the road's way and went home empty
   Y.takeTank = () => { const m = L().th; m.k = 0; m.t = -1; if (Y.standG) Y.standG.visible = false; const g = Y.iron.clone(true); g.position.set(DOOR[0], 0, DOOR[1]); g.rotation.y = -Math.PI / 2; V.p2.add(g); return g; };
 
-  let tick = 0; function step(dt){ if (!Y.built) return; Y.near = X.p2.near; events(dt); machines(dt); liftTest(dt); runTanker(dt); hands(dt); visuals(dt); if (Y.hillStep) Y.hillStep(dt); tick += dt; if (tick > .2) { tick = 0; see(); } }
+  let tick = 0; function step(dt){ if (!Y.built) return; Y.near = X.p2.near; events(dt); machines(dt); liftTest(dt); runTanker(dt); hands(dt); visuals(dt); if (Y.hillStep) Y.hillStep(dt); tick += dt; if (tick > .2) { recount(tick); tick = 0; see(); } }
+  // the contract's count against what there is to see: if it speaks of tanks under way that nobody can find, it is put right, so that they are built (saves from 0.66)
+  function recount(dt){ const c = L().ct, n = c ? c.ok + unpassed() : 0; if (!c || c.made <= n || (Y.LL || []).some(u => u.tank || u.coming)) { Y.offT = 0; return; } Y.offT = (Y.offT || 0) + dt; if (Y.offT > 5) { c.made = n; Y.offT = 0; G.save(); } }
 
   /* ------------------------------------------------------------- labels and what to do next */
   const pc = (t, T) => `${Math.round(t / T * 100)}%`;
