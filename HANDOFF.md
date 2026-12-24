@@ -41,7 +41,7 @@ Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAi
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
 
-## Build 0.67: Level 16, Iron Valley Corporation (test: `IV_SAVE15=<Level 15 save> node tools/level16.mjs <url> [outDir] [parts a-m]`; pacing `SIMSAVE=<Level 15 save> SIMDAYS=15 tools/sim.mjs <url> <outDir> 16 16`; rules alone `node tools/endless16.mjs`)
+## Build 0.67: Level 16, Iron Valley Corporation (test: `IV_SAVE15=<Level 15 save> node tools/level16.mjs <url> [outDir] [parts a-n]`; pacing `SIMSAVE=<Level 15 save> SIMDAYS=15 tools/sim.mjs <url> <outDir> 16 16`; rules alone `node tools/endless16.mjs`)
 From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last level of the story. Same spec and maps as Levels 13 to 15.
 - **Files:** `game/level16.js` (the airfield's people, stocks, orders, the aluminium train, the shuttle's round), `game/air16.js` (the tractor, the
   hangar, every flight), `game/square16.js` (the headquarters, the town, the weekend shows, the contract board), `game/endless16.js` (series,
@@ -85,7 +85,13 @@ From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last leve
   was the one in the hall. `shutIn()` in level14.js sees that for a Tarn, a Dunmore and an Abel; after 12 s the Tarns that are there go to the ford,
   however few. And a new tank contract counted tanks that had passed on the last one and still stood on the wagons (`made` 10, `ok` 8 for good):
   it counts `unpassed()` now, and `recount()` puts saves right. Test: part q of `tools/level15.mjs`; `tools/sim.mjs` watches that every open army
-  contract gets on (40 minutes at most), because "no department stands dead" had only watched the old works.
+  contract gets on (40 minutes at most), because "no department stands dead" had only watched the old works. That check found one more: the weld
+  cell made a third tank hull while the tank hall already held two, the hull lay in the cell for half an hour, and the Tarns got no hulls
+  (`X.hullKind`: a tank's hull only while the hall has a place for it).
+- **A man at a lorry's corner (`letPast`):** the lorry stops for whoever is within 1.45 m of its middle line, but he may not come nearer than 1.65 m
+  to a standing one, so at its corner neither could go on (all levels with traffic on Mill Road; it stood all morning, six days out of ten, once
+  the owner's car waited behind the lorry). Whoever a vehicle waits for and who cannot get round it steps just out of the strip it will sweep and
+  stands there for 1.5 s. Test: part n of `tools/level16.mjs`. When a run jams, `tools/sim.mjs` now says whom each lorry waits for (`waitsFor`).
 - **The owner's drive in at seven** asks for Mill Road like every other drive (`trip.phase = 'home'`, then `roadIn`). It drove in without, and stood
   nose to nose with the shuttle coming home from the airfield. Test: last lines of part f of `tools/level16.mjs`.
 - **An offer is made once, whatever triggers it:** Doris Kemp asked for the training bench twice when the timer at the start of Level 9 went off after
