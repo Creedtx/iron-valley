@@ -88,6 +88,10 @@ From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last leve
   contract gets on (40 minutes at most), because "no department stands dead" had only watched the old works. That check found one more: the weld
   cell made a third tank hull while the tank hall already held two, the hull lay in the cell for half an hour, and the Tarns got no hulls
   (`X.hullKind`: a tank's hull only while the hall has a place for it).
+- **Who gets plant 2's hall (`X.nextHall`, `army`):** the first dozen Big Toms went before everything, and four army lorries once stood in the bays for
+  forty minutes waiting for the fifth. The army fetches five and pays for five, so the machine that makes five full is built next; otherwise every
+  fourth machine is the army's while a contract is open. `Y.row` counts the Big Toms in a row (not saved, a reload starts at 0).
+- **The oil tanker's turn (`gives`):** it let every machine at the ring's west side go first and stood for a hundred seconds; now for 40 at most.
 - **A man at a lorry's corner (`letPast`):** the lorry stops for whoever is within 1.45 m of its middle line, but he may not come nearer than 1.65 m
   to a standing one, so at its corner neither could go on (all levels with traffic on Mill Road; it stood all morning, six days out of ten, once
   the owner's car waited behind the lorry). Whoever a vehicle waits for and who cannot get round it steps just out of the strip it will sweep and
