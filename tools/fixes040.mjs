@@ -78,8 +78,11 @@ const box = await ev(() => window.__iv.iceBox()), inBox = q => q[0] > box[0] && 
 check(roam.at[0] <= 6.65 && !inBox(roam2.at) && roam2.at[0] >= box[2] + .2, `the far verge ends at the gate's crossing and the van is solid (${JSON.stringify([roam.at, roam2.at, box])})`);
 await walkTo([[5.0, 21.0]], 10);
 const w2 = await walkTo([[5.0, 18.0], [5.0, 13.0], [5.0, 11.2]], 30);
-const hand = await ev(() => { const v = window.__iv, S = v.S; for (let i = 0; i < 20; i++) v.step(.05); const crew = [...v.staffObj.values()].filter(c => c.o.visible); return { tray:!!S.day.ice.tray, held:!!v.owner.iceTray, cornets:crew.filter(c => c.cornet).length, crew:crew.length, own:!!v.owner.cornet }; });
-check(w2.reached && !hand.tray && !hand.held && hand.cornets >= Math.max(1, hand.crew - 2) && hand.own, `in through the gate with the tray: a cornet for each of the crew and the owner (${JSON.stringify([w2.at, hand])})`);
+// 0.68: the tray stays in his hands and he serves them: everybody gets his from the owner, those at their machines when he stops beside them
+const hand = await ev(() => { const v = window.__iv, S = v.S, ic = S.day.ice, o = v.owner.o; for (let i = 0; i < 20; i++) v.step(.05); const atGate = !!v.owner.iceTray; let t = 0;
+  for (; t < 120 && ic.tray; t += .05) { if (v.cardOpen) v.nextCard(); const h = v.iceHint(); if (h && h.at && Math.round(t * 20) % 60 === 0) { let b = null, bd = 1e9; for (let a = 0; a < 12; a++) { const x = h.at[0] + Math.cos(a / 12 * 6.283) * 1.3, z = h.at[1] + Math.sin(a / 12 * 6.283) * 1.3, d = Math.hypot(x - o.position.x, z - o.position.z); if (v.kerbFree(x, z) && d < bd) { bd = d; b = [x, z]; } } if (b) o.position.set(b[0], 0, b[1]); } v.step(.05); }
+  return { atGate, tray:!!ic.tray, held:!!v.owner.iceTray, served:Object.keys(ic.got).length, crew:v.staffObj.size, own:!!v.owner.cornet, t:Math.round(t) }; });
+check(w2.reached && hand.atGate && !hand.tray && !hand.held && hand.served >= hand.crew && hand.own, `in through the gate with the tray and round with it: a cornet for each of the crew from the owner's hands, the last one his (${JSON.stringify([w2.at, hand])})`);
 const gone = await ev(() => { const v = window.__iv; for (let i = 0; i < 1600; i++) { v.step(.05); if (v.S.day.ice.left) break; } return { left:!!v.S.day.ice.left, vis:v.M.iceVan.visible, col:v.COLKEYS().includes('iceVan') }; });
 check(gone.left && !gone.vis && !gone.col, `the van pulls off the verge and drives away (${JSON.stringify(gone)})`);
 const back = await walkTo([[5.0, 15.0]], 6);
