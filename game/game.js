@@ -534,6 +534,7 @@ const renderer = new THREE.WebGLRenderer({ canvas:cv, antialias:(devicePixelRati
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#2c3a2c');
+const FOG_OFF = [1e5, 2e5]; scene.fog = new THREE.Fog('#bfc3c2', ...FOG_OFF);
 const hemi = new THREE.HemisphereLight('#d6e2ee', '#4a3d2e', 1.0); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffe6c4', 2.0), SUN_COL = new THREE.Color('#ffe6c4');
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -1057,12 +1058,13 @@ const NAVOUT = [[13.95, 9.97, 22.45, 12.45]];   // from the end of the dock and 
 // build 0.41i: only the boxes the segment's own extent can touch are tested at each sample (the same answer: a sample lies
 // between the ends). The crew clocking in at 07:00 ask their way from the pavement, where no way point is in sight, and
 // every way point's sight line was tested against all the yard's boxes: a 0.4 s step on a Level 4 morning (the watchdog)
+const SEG_HIT = [];
 function segBlocked(ax, az, bx, bz, pad){
   const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.15); if (n < 2) return false;   // no sample between the ends
-  const lx = Math.min(ax, bx), hx = Math.max(ax, bx), lz = Math.min(az, bz), hz = Math.max(az, bz), bs = [];
-  for (const [k, b] of COL) { if (k === 'truck' || k === 'supply') continue; if (b[2] + pad > lx && b[0] - pad < hx && b[3] + pad > lz && b[1] - pad < hz) bs.push(b); }
+  const lx = Math.min(ax, bx), hx = Math.max(ax, bx), lz = Math.min(az, bz), hz = Math.max(az, bz), B = COL.row(), bs = SEG_HIT; let m = 0;
+  for (let q = 0; q < B.length; q += 4) if (B[q + 2] + pad > lx && B[q] - pad < hx && B[q + 3] + pad > lz && B[q + 1] - pad < hz) bs[m++] = q;
   for (let i = 1; i < n; i++) { const t = i / n, x = lerp(ax, bx, t), z = lerp(az, bz, t);
-    for (const [x0, z0, x1, z1] of bs) { if (x > x0 - pad && x < x1 + pad && z > z0 - pad && z < z1 + pad) return true; }
+    for (let j = 0; j < m; j++) { const q = bs[j]; if (x > B[q] - pad && x < B[q + 2] + pad && z > B[q + 1] - pad && z < B[q + 3] + pad) return true; }
     for (const [x0, z0, x1, z1] of NAVOUT) if (x > x0 && x < x1 && z > z0 && z < z1 && !(ax > x0 && ax < x1 && az > z0 && az < z1)) return true; }
   return false;
 }
@@ -3671,10 +3673,15 @@ function wallBetween(ax, az, bx, bz){ const n = Math.max(1, Math.ceil(Math.hypot
 function wallAt(x, z){ for (const { k, b, thru } of COL.at(x, z)) { if (thru) continue; if (x > b[0] + .03 && x < b[2] - .03 && z > b[1] + .03 && z < b[3] - .03) return k; } return null; }
 // room to stand: no box within m of the spot
 const roomAt = (x, z, m) => { for (const { b, thru } of COL.at(x, z)) if (!thru && x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) return false; return true; };
-function stepOut(c){ const x = c.o.position.x, z = c.o.position.z, g = c.goal || c.path[c.path.length - 1];
-  for (let r = .3; r < 1.6; r += .15) for (let a = 0; a < 16; a++) { const nx = x + Math.cos(a * Math.PI / 8) * r, nz = z + Math.sin(a * Math.PI / 8) * r; if (!roomAt(nx, nz, .2)) continue;
-    const np = findPath(nx, nz, g[0], g[1]); if (!np || np.cut || !np.length || wallCrossKey(nx, nz, np[0][0], np[0][1])) continue; c.o.position.set(nx, groundY(nx, nz), nz); c.path = np; c.wd = null; c.outStep = true; /* the step's safety net lets this one move stand */ return true; }
-  return false; }
+// 0.68: three ways are asked for in a frame, not all 144 at once (a player's video: Kevin on his tea round stood where the crane had just put its
+// feet down, there was no way through the gateway, and every two and a half seconds the game stood still for the whole search). With no way
+// on from anywhere he still steps out of the box, on his own side of any wall, and waits there; nothing at all: asked again after six seconds
+function stepOut(c){ const x = c.o.position.x, z = c.o.position.z, g = c.goal || c.path[c.path.length - 1], O = c.outQ && Math.hypot(c.outQ.x - x, c.outQ.z - z) < .05 ? c.outQ : { x, z, i:0, alt:null }; if (c.outT > T) return false; c.outQ = null;
+  const put = (nx, nz, np) => { c.o.position.set(nx, groundY(nx, nz), nz); c.path = np; c.wd = null; c.outStep = true; /* the step's safety net lets this one move stand */ return true; };
+  for (let n = 0; O.i < 144; O.i++) { const r = .3 + .15 * (O.i >> 4), a = O.i & 15, nx = x + Math.cos(a * Math.PI / 8) * r, nz = z + Math.sin(a * Math.PI / 8) * r; if (!roomAt(nx, nz, .2)) continue;
+    if (n++ >= 3) { c.outQ = O; return false; }
+    const np = findPath(nx, nz, g[0], g[1]); if (!np || !np.length || wallCrossKey(nx, nz, np[0][0], np[0][1])) continue; if (np.cut) { if (!O.alt && !wallCrossKey(x, z, nx, nz)) O.alt = [nx, nz, np]; continue; } return put(nx, nz, np); }
+  if (O.alt) return put(...O.alt); c.outT = T + 6; return false; }
 // round a box by its nearest clear corner (an open gate leaf on the pavement, a post): the way a person steps round it
 function detourRound(px, pz, tx, tz, k){ const b = COL.get(k); if (!b) return null; const m = .34; let best = null, bd = 1e9;
   for (const q of [[b[0] - m, b[1] - m], [b[2] + m, b[1] - m], [b[2] + m, b[3] + m], [b[0] - m, b[3] + m]]) { if (wallAt(q[0], q[1]) || segHitsBox(px, pz, q[0], q[1], b[0], b[1], b[2], b[3])) continue;
@@ -3688,6 +3695,7 @@ function walk(c, dt){
   if (c.ofSat) ofUp(c);   // up out of an office chair first (build 0.58)
   if (c.msAt != null && !msLeave(c, dt)) return false;   /* out of the melt shop's pulpit or off its slag-door platform the way he came in (build 0.58) */
   if (c.pauseUntil > T) { c.play('idle'); return false; }   /* stepped out of a vehicle's line: waits there while it goes by */
+  if (c.outQ) { c.play('idle'); if (stepOut(c)) c.wallN = 0; if (c.outQ) return false; if (!c.path.length) return true; }   /* still looking for the way out of a box he stands in */
   if (c.path.cut && c.path.length === 1 && segBlocked(c.o.position.x, c.o.position.z, c.path[0][0], c.path[0][1], .05)) {   // no way through yet (a lorry in the bay, a stopped vehicle): wait here and ask again
     c.play('idle'); c.cutW = (c.cutW || 0) + dt;
     if (!(c.cutT > T)) { c.cutT = T + 2; const g = c.path[0], x = c.o.position.x, z = c.o.position.z;
@@ -6743,7 +6751,7 @@ function updateOfficeFolk(dt){
     if (R.st === 'in') { R.t += dt; if (walk(c, dt) || R.t > 60) { if (R.t > 60) c.o.position.set(s.door[0], 0, s.door[1]); R.pts = s.via.map(p => p.slice()).concat([s.seat.slice()]); R.st = 'sit'; } continue; }
     if (R.st === 'sit') { if (ofSlide(c, R.pts, dt)) { ofSitNow(c, s); R.st = 'seat'; } continue; }
     if (R.st === 'seat') { c.o.position.set(s.seat[0], OF_SIT(c), s.seat[1]); c.ofSat = true; c.faceNow(s.face); c.play('sit');
-      if (id === 'kevin') for (const at of [210, 480]) if (m >= at && m < at + 60 && R.tea !== day * 1000 + at) { R.tea = day * 1000 + at; ofUp(c); R.pts = [...s.via].reverse().concat([s.door]).map(p => p.slice()); R.st = 'rise'; R.after = 'tea'; }
+      if (id === 'kevin') for (const at of [210, 480]) if (m >= at && m < at + 60 && R.tea !== day * 1000 + at && !craneInGate()) {   /* with the crane in the gateway the tea waits */ R.tea = day * 1000 + at; ofUp(c); R.pts = [...s.via].reverse().concat([s.door]).map(p => p.slice()); R.st = 'rise'; R.after = 'tea'; }
       continue; }
     if (R.st === 'rise') { if (ofSlide(c, R.pts, dt)) { if (R.after === 'tea') { R.st = 'tea'; R.i = 0; R.wait = 0; R.t = 0; (c.tray ||= kevinTray(c)).visible = true; goTo(c, ...OF_TEA[0].at); } else { R.st = 'out'; R.t = 0; goTo(c, ...P.frontOut); } } continue; }
     if (R.st === 'tea') { if (R.wait > 0) { R.wait -= dt; c.play('idle'); if (R.look) c.faceTo(R.look, dt);
@@ -6999,8 +7007,9 @@ function updateCrane(dt){
   // hail stops the lift (and on its first lift at Level 6 the forecast hail arrives on cue)
   if (['lift1', 'lift2', 'lift3'].includes(c.st) && !S.l6.hailCue && S.level === 6) { S.l6.hailCue = true; c.cueAt = T + 9; }
   if (c.cueAt && T > c.cueAt) { c.cueAt = 0; wxForce = 'hail'; wxForceT = 50; }
-  if (craneHail() && c.st.startsWith('lift')) { if (!c.hailTold) { c.hailTold = true; toast('Hail! The crane driver stops the lift and waits for it to pass.', 'bad'); } craneDraw(c); return; }
-  if (c.hailTold && !craneHail()) { c.hailTold = false; toast('The hail has passed. The lift goes on.', ''); }
+  // 0.68: what hangs on the hook is set down first (it used to stop where it hung, grandad's machine over the canopy, a player's video), and he waits twenty seconds at most
+  if (!craneHail()) c.hailW = 0; else if (c.st.startsWith('lift') && !c.load && (c.hailW = (c.hailW || 0) + dt) < 20) { if (!c.hailTold) { c.hailTold = true; toast('Hail! The hook is empty, and the crane driver waits for the worst to pass.', 'bad'); } craneDraw(c); return; }
+  if (c.hailTold) { c.hailTold = false; toast('The worst of the hail is over. The lift goes on.', ''); }
   if (c.st === 'flatIn') { c.fd = Math.min(FLAT_IN.len, c.fd + dt * (c.fd > FLAT_IN.len - 10 ? 2.2 : 6) * vehSnowK()); const f = pathAt(FLAT_IN, c.fd); c.flat.position.set(f.x, 0, f.z); c.flat.rotation.y = f.yaw; onBed(c, c.newSaw);
     if (c.fd >= FLAT_IN.len) { c.st = 'in'; c.g.visible = true; addCol([FLAT_AT[0] - 2.8, FLAT_AT[1] - 1.2, FLAT_AT[0] + 2.8, FLAT_AT[1] + 1.2], 'flatbed'); } }
   else if (c.st === 'in') { if (craneBlocked(c, 1)) { if (Math.random() < dt * .6) sfxAt('horn', c.g.position.x, c.g.position.z, .4); } else c.d = Math.min(CRANE_IN.len, c.d + dt * (c.d > CRANE_IN.len - 8 ? 1.6 : 4.5) * vehSnowK());
@@ -9717,7 +9726,7 @@ function objective(){
     const s2 = staffOf('supervisor')[1]; if (s2 && !s2.st.post && s2.state === 'follow') return { t:`Walk to where the second zone should be and stand still: ${s2.st.name} takes post there`, at:null }; }
   if (S.level >= 6 && M.l6Built) { const L = S.l6, R = L.refit;
     if (!S.staff.some(x => x.role === 'clerk') && capOf('clerk') > 0) return { t:`Take June Finch on as your clerk (Staff${hireCost('clerk') ? ', ' + fmt(hireCost('clerk')) : ', no fee'})`, at:P.deskRing, alert:S.cash >= hireCost('clerk') };
-    if (R && R.k === 'saw' && crane) return { t:crane.st === 'in' ? 'The mobile crane is turning in at the main gate' : craneHail() ? 'Hail: the crane waits for it to pass' : 'The crane is swapping in the tier 2 crate machine', at:CRANE_AT };
+    if (R && R.k === 'saw' && crane) return { t:crane.st === 'in' ? 'The mobile crane is turning in at the main gate' : crane.hailTold ? 'Hail: the crane waits for the worst to pass' : 'The crane is swapping in the tier 2 crate machine', at:CRANE_AT };
     if (R && R.k === 'saw' && R.st === 'book') return { t:'The crane is booked from Valley Plant Hire', at:null };
     if (R && R.st === 'fit') return { t:`Big Tom's crew is refitting the ${REFIT[R.k].name.toLowerCase()}: ${Math.floor((R.t || 0) / REFIT_T * 100)}%`, at:REFIT[R.k].at() };
     const due = Object.keys(REFIT).find(k => REFIT[k].has() && svcDue(k)); if (due && !hasRole('mechanic')) return { t:`Service due on the ${REFIT[due].name.toLowerCase()}: stand in its amber ring (16 s, one spare part)`, at:REFIT[due].fix() };
@@ -11912,7 +11921,8 @@ function applyWeather(dt){
   wx.light = { hemi:wxK('hemi'), sun:wxK('sun'), exp:wxK('exp'), tint };
   const r = wxRain(); if (r > .02 && !rain) { rain = { wx:true }; buildRainFx(); } if (rain && rain.wx && r <= .02) { rain = null; rainFxTick(dt, 0); }
   // fog: the scene's own fog, tinted by the time of day, thick at the far side of the view
-  const f = wxFog(); if (f > .02) { if (!scene.fog) scene.fog = new THREE.Fog('#bfc3c2', 40, 120); scene.fog.color.set(tint).multiplyScalar(.82); scene.fog.near = 52 - 26 * f; scene.fog.far = 118 - 52 * f; } else if (scene.fog) scene.fog = null;
+  // 0.68: the scene always has its fog, in clear weather too far off to be seen: fog that came and went with the rain had every shader in the works built anew in one frame (a player's video: seconds of standstill as the hail began)
+  const f = wxFog(), F = scene.fog; if (f > .02) { F.color.set(tint).multiplyScalar(.82); F.near = 52 - 26 * f; F.far = 118 - 52 * f; } else { F.near = FOG_OFF[0]; F.far = FOG_OFF[1]; }
   // lightning: a brief light flash (never over three a second, dimmed with reduced motion), thunder delayed by distance
   if (stormOn() && !paused) { wx.flashT -= dt; if (wx.flashT <= 0) { wx.flashT = rand(5, 14); const km = rand(.6, 5); wx.flash = REDUCED ? .35 : 1; wx.thunder.push({ at:T + km * 3, km }); } }
   wx.flash = Math.max(0, wx.flash - dt * 6);
