@@ -3247,7 +3247,7 @@ function updateFaults(dt){
   // part or a power cut about every 3 minutes, never during the guided order or a story card
   scheduleIssue(dt);
 }
-function addFault(kind, opt = {}){ if (FAULTS[kind] && FAULTS[kind].trade === 'mechanic') { sfx('clank', .8); noiseS(.6, 3500, .03, 'highpass'); }
+function addFault(kind, opt = {}){ if (S.gus.party) return;   /* nothing breaks down during Gus's farewell */ if (FAULTS[kind] && FAULTS[kind].trade === 'mechanic') { sfx('clank', .8); noiseS(.6, 3500, .03, 'highpass'); }
   const def = FAULTS[kind]; if (kind === 'breaker' && !S.power.breakers[opt.circuit]) return;
   // issues are known the moment they happen (Master Design Doc): the card names the trade that fixes it
   const f = { id:++S.faultSeq, kind, where:def.where, circuit:opt.circuit || null, diag:true, prog:0, by:null, supBy:null, t:0, diagT:0, contractor:false, guided:!!opt.guided, ...(opt.soon ? { soon:opt.soon } : {}) };
@@ -3425,7 +3425,7 @@ function updateTruck(dt){
   } else if (truck.state === 'away') { truck.t += dt; Tr.position.set(ROAD_X, 0, -45);
     if (S.order && !closingTime() && truck.t > 9 / dockK() + (S.order.lateBy || 0) + wxLorryLate() && !(trip && M.car.visible && M.car.position.x > 12.4 && M.car.position.z > 8.4 && M.car.position.z < 18) && !['arrive', 'leave'].includes(sup.state) && !(truckB.state === 'arrive' && truckB.s < 30) && roadIn(truck)) { truck.state = 'arrive'; truck.s = 0; truck.path = ARRIVE; repathAround(); clearBeds(); } }
   if (tg) tg.rotation.z = lerp(tg.rotation.z, truck.state === 'docked' ? Math.PI / 2 * .96 : 0, Math.min(1, dt * 4));
-  if (S.order) S.order.time += dt;
+  if (S.order && !S.gus.party) S.order.time += dt;   // no order runs late over Gus's farewell
   if (S.order && S.order.terms === 'rush' && !S.order.ready && S.order.time > S.order.deadline && truck.state !== 'arrive' && truck.state !== 'leave') {
     const o = S.order; unloadBed();
     S.order = null; repChange(-4); toast(`The rush lorry for ${o.client} would not wait: order lost, reputation −4. What was loaded is back on the pallet.`, 'bad');
@@ -3512,6 +3512,7 @@ addEventListener('keydown', e => { if (PRO && !cardOpen) { audioOn(); if (e.key 
   if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { const b = !$('levelup').hidden ? $('luOk') : cardOpen ? $('storyBody').querySelector('.btn.primary:not([disabled])') : null; if (b) { e.preventDefault(); b.click(); } } });   // v2.0 20.5
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 function inputDir(){
+  if (fwStage()) return [0, 0, 0];   // Gus's farewell: he stands with him and walks him to the gate
   let x = joy.x, z = joy.y;
   if (keys.has('a') || keys.has('arrowleft')) x -= 1; if (keys.has('d') || keys.has('arrowright')) x += 1;
   if (keys.has('w') || keys.has('arrowup')) z -= 1; if (keys.has('s') || keys.has('arrowdown')) z += 1;
@@ -3597,11 +3598,12 @@ function updateOwner(dt){
     if (Math.random() < dt * 2.5) sfx('clank', .4);
     if (handFix.prog >= 1 && FAULTS[handFix.kind].svc) svcDone(handFix, owner); else if (handFix.prog >= 1) { clearFault(handFix, owner); toast(handFix.guided ? 'Fixed by hand. A mechanic does that twice as fast: hire one in the office.' : 'Fixed it yourself.', 'good'); } }
   const working = owner.working && T - owner.working < .2;
-  if (owner.lock > 0) {} else if (k > 0) owner.play(owner.stack.length || owner.cart || owner.iceTray || owner.shovel ? 'carry' : 'walk', sp * k / 2.72);   // (the HD legs follow the ground speed; the old walk covers 2.72 m a cycle)
-  else if (owner.stepV > .2) owner.play(owner.stack.length || owner.cart || owner.iceTray || owner.shovel ? 'carry' : 'walk', owner.stepV / 2.72);   // on a route (out of the car, the night round): the legs walk at the pace they move, 2.72 m a cycle like the joystick's
+  if (owner.lock > 0) {} else if (k > 0) owner.play(owner.stack.length || owner.cart || owner.iceTray || owner.prop || owner.shovel ? 'carry' : 'walk', sp * k / 2.72);   // (the HD legs follow the ground speed; the old walk covers 2.72 m a cycle)
+  else if (owner.stepV > .2) owner.play(owner.stack.length || owner.cart || owner.iceTray || owner.prop || owner.shovel ? 'carry' : 'walk', owner.stepV / 2.72);   // on a route (out of the car, the night round): the legs walk at the pace they move, 2.72 m a cycle like the joystick's
   else if (working) { owner.play('work'); if (owner.workAt) owner.faceTo(owner.workAt, dt); }
   else if (handFix) { owner.play(FAULTS[handFix.kind].anim); owner.faceTo(jobFace(handFix), dt); }
-  else if (owner.stack.length || owner.iceTray) owner.play('carry', 0);
+  else if (owner.stack.length || owner.iceTray || owner.prop) owner.play('carry', 0);
+  else if (fwStage()) owner.play(T < FW.cheerT ? 'cheer' : 'idle');
   else if (target) { owner.play('inspect'); const p = target.type === 'staff' ? [target.c.o.position.x, target.c.o.position.z] : target.type === 'fault' ? [WHERE[target.f.where].mark[0], WHERE[target.f.where].mark[2]] : MACHINES.find(m => m.id === target.id).at(); owner.faceTo(p, dt); }
   else owner.play('idle');
   // people of the valley and land for sale: walk up to them
@@ -3625,7 +3627,7 @@ function updateOwner(dt){
     pile.splice(0).forEach((b, i) => fly(b, o, new THREE.Vector3(0, 1.1, 0), .22 + i * .025, () => b.removeFromParent(), .35 + (i % 3) * .12));
     floatText(`+${fmt(amt)}`, o.position.x, 2.1, o.position.z); sfx('coin'); setTimeout(() => sfx('coin'), 110); setTimeout(() => sfx('coin'), 230); actT = .4; checkCharter(); return; }
   // pads
-  for (const p of visiblePads()) { if (!near(o, p.at, .7) || S.cash <= 0 || !ownerStill() || owner.stepTo || (owner.autoPath && owner.autoPath.length)) continue;   /* paying in is meant: standing on the pad, not walking across it (a pass over the pipe-mill pad by the crate machine used to buy it) */ const paid = S.padPaid[p.id] || 0, step = Math.max(1, Math.ceil(p.price / 30)), d = Math.min(step, p.price - paid, S.cash);
+  for (const p of visiblePads()) { if (fwStage() || !near(o, p.at, .7) || S.cash <= 0 || !ownerStill() || owner.stepTo || (owner.autoPath && owner.autoPath.length)) continue;   /* paying in is meant: standing on the pad, not walking across it (a pass over the pipe-mill pad by the crate machine used to buy it) */ const paid = S.padPaid[p.id] || 0, step = Math.max(1, Math.ceil(p.price / 30)), d = Math.min(step, p.price - paid, S.cash);
     S.cash -= d; S.padPaid[p.id] = paid + d; if (S.padPaid[p.id] >= p.price) { if (p.id === 'mill') startMillBuild(true); else if (p.id === 'wh') startWhBuild(true); else if (p.id === 'press') startPressBuild(true); else if (p.id === 'saw2') startSaw2Build(true); else if (p.id === 'fork') buyForklift(true); else if (p.id === 'mill2') startMill2Build(true); else if (p.id === 'offices') startOfficeBuild(true); else { applyRestore(p.id, true); toast(`${p.label}: done.`, 'good'); save(); checkCharter(); } } else sfx('tick'); actT = .045; return; }
 }
 function setArc(r, f){ f = clamp(f, 0, 1); if (r.prog.userData.f === f) return; r.prog.userData.f = f; r.prog.geometry.dispose(); r.prog.geometry = new THREE.RingGeometry(r.r + .02, r.r + .14, 48, 1, Math.PI / 2, Math.max(.001, f * Math.PI * 2)); }
@@ -4518,13 +4520,14 @@ function updateStaff(dt){
   for (const c of staffObj.values()) { const r = c.st.role;
     c.talkCD = Math.max(0, (c.talkCD || 0) - dt); if (c.lock > 0) c.lock = Math.max(0, c.lock - dt);   // a pose held for a moment (a joke, the photograph, a briefing): it wears off, as the owner's and Gus's do
     if (c.talk) continue;
-    if (c.party) { try { partyStep(c, dt); } catch(e) { c.party = null; } continue; }
+    if (c.party) { if (!FW) c.party = null; else { try { partyStep(c, dt); } catch(e) { c.party = null; } c.idleT = 0; continue; } }
     if (c.treat) { try { if (treatStep(c, dt)) { c.idleT = 0; continue; } } catch(e) { c.treat = null; } }   // an ice from the owner's tray
     if (c.st.posted === false) { try { leadStep(c, dt); } catch(e) { recoverChar(c, e); } continue; }
     if (c.aside) { try { if (asideStep(c, dt)) { c.idleT = 0; continue; } } catch(e) { c.aside = null; } }   // out of a forklift's way first (build 0.58)
     try {
       if (c.holdUntil) { if (T < c.holdUntil || gateSwinging()) { c.play('idle'); c.faceTo(P.frontIn, dt); continue; } c.holdUntil = 0; }   // the gate leaves are still swinging open
       if (r === 'forklift' && S.day && S.day.closing && !c.seated && !c.seated8 && closingStep(c, dt)) { c.idleT = 0; continue; }   // off the forklift after the whistle: home like everybody else
+      if (r === 'forklift' && FW && !c.seated && !c.seated8 && partyStep(c, dt)) { c.idleT = 0; continue; }   // Gus's farewell: parked up, and over with the rest
       if (r === 'forklift' && !c.seated && !c.seated8 && lunchStep(c, dt)) { c.idleT = 0; continue; }   // parked up at the lunch whistle: in to the mess with the rest
       if (r === 'forklift' && c.st.mach === 'term' && M.l12Built && !nightOn()) { fork12Driver(c, dt); continue; }   // Level 12: the third has the terminal's
       if (r === 'forklift' && (c !== forkDriver() || (nightOn() && S.l10.lines.q && fork8.o)) && S.level >= 8) { fork8Driver(c, dt); continue; }   // the second driver runs the beam forklift
@@ -4535,6 +4538,7 @@ function updateStaff(dt){
         c.st.trainUntil = 0; c.o.visible = true; c.state = 'idle'; c.path = null; c.say = { text:'Learnt a thing or two, boss.', until:T + 2.2 }; }
       if (c.hideTillClear) { if (carAtGate()) { c.play('idle'); continue; } c.hideTillClear = false; c.o.visible = true; }
       if (closingStep(c, dt)) { c.idleT = 0; continue; }
+      if (FW && partyStep(c, dt)) { c.idleT = 0; continue; }   // Gus's farewell: hands free first
       if (lunchStep(c, dt)) { c.idleT = 0; continue; }
       if (payStep(c, dt)) { c.idleT = 0; continue; }
       if (r !== 'clerk' && typeof hailShelter === 'function' && hailShelter() && !['fixing', 'arrive'].includes(c.state) && !c.stack.length) { c.play('idle'); continue; }   // hail: everyone outdoors stands in under cover for 15 s
@@ -4945,7 +4949,7 @@ const OWNER_CARRY = 5;
 // trolley whose handle it passed 0.5 m from, and the trolley, solid now, wedged beside the crate machine for good
 const ownerStill = () => inputDir()[2] === 0 && !officeOpen && !owner.stepTo && !(owner.autoPath && owner.autoPath.length);
 // build 0.58: nothing in his hands (no goods, no trolley, no tray, no shovel): a machine, the in-feed and a repair need both
-const handsFree = c => !!c && !c.stack.length && !c.cart && !c.iceTray && !c.shovel;
+const handsFree = c => !!c && !c.stack.length && !c.cart && !c.iceTray && !c.shovel && !fwStage();
 let fullNoteAt = null;   // told once per visit to a machine with his hands full
 function handsFullNote(spot){ if (fullNoteAt === spot) return; fullNoteAt = spot;
   toast(owner.cart ? 'Park the trolley first: you need both hands to run a machine.' : 'Put down what you are carrying first: you need both hands to run a machine.', ''); }
@@ -5320,16 +5324,16 @@ function nextCard(){
   else if (c.kind === 'gusnews') { B.innerHTML = `<div class="who"><img alt="" src="${portrait('gus')}"><div><b>Gus Mallory</b><small>Old foreman · 52 years at the gates</small></div></div>
       <div class="say">Boss, a word. Your grandad gave me a broom in this yard when I was fourteen.</div><div class="say" style="animation-delay:.45s">Fifty-two years. The place is in good hands now: yours. Friday is my last day.</div><div class="say" style="animation-delay:.9s">No fuss, mind. Well... maybe a little fuss.</div>
       <button class="btn primary" data-party type="button" style="width:100%;margin-top:8px;min-height:44px">Throw him a farewell party</button>`;
-    B.querySelector('[data-party]').onclick = () => { sfx('tap'); S.gus.partyDue = true; toast('The farewell party is set for Friday afternoon, at the knocking-off whistle.', 'gold'); save(); nextCard(); }; S.met.gus = true; }   // v2.0 Level 5: the party is on Friday
+    B.querySelector('[data-party]').onclick = () => { sfx('tap'); S.gus.partyDue = true; toast('The farewell is set for Friday, 16:40, by the main gate: the whole crew, and you.', 'gold'); save(); nextCard(); }; S.met.gus = true; }   // v2.0 Level 5: the party is on Friday
   else if (c.kind === 'farewell') { const cost = k => GIFTS[k].cost;
     B.innerHTML = S.gus.gift ? `<div class="who"><img alt="" src="${portrait('gus')}"><div><b>Gus's gift to the works</b><small>Wrapped in an old flour sack</small></div></div>
       <div class="say">"This was your grandad's toolbox. Every spanner in it has fixed something in this yard. Now it's yours."</div>
       <div class="kv"><span>Grandad's toolbox</span><span>Repairs 15% faster, for good</span><span>Gus's pension</span><span>$35 a week on the Friday accounts</span><span>Your gift</span><span>${GIFTS[S.gus.gift].name}</span></div>
       <button class="btn primary" data-bye type="button" style="width:100%;margin-top:10px;min-height:44px">See him to the gate</button>`
-      : `<div class="note" style="letter-spacing:.2em;text-transform:uppercase">Farewell party · in front of the workshop</div><div class="who"><img alt="" src="${portrait('gus')}"><div><b>Gus Mallory retires</b><small>The crew signed a card. What do you give him?</small></div></div>
+      : `<div class="note" style="letter-spacing:.2em;text-transform:uppercase">Gus's farewell · by the main gate</div><div class="who"><img alt="" src="${portrait('gus')}"><div><b>Gus Mallory retires</b><small>The crew signed a card. What do you give him?</small></div></div>
       ${Object.entries(GIFTS).map(([k, G]) => `<div class="offer"><b>${G.name}</b><button class="btn ${S.cash >= G.cost ? 'primary' : ''}" data-gift="${k}" type="button" ${S.cash >= G.cost ? '' : 'disabled'}>${G.cost ? fmt(G.cost) : 'Free'}</button><p>${G.txt}</p></div>`).join('')}`;
-    B.querySelectorAll('[data-gift]').forEach(b => b.onclick = () => { giveGift(b.dataset.gift); cardQueue.unshift(c); nextCard(); });
-    const bye = B.querySelector('[data-bye]'); if (bye) bye.onclick = () => { sfx('tap'); nextCard(); gusFarewellDone(); }; }
+    B.querySelectorAll('[data-gift]').forEach(b => b.onclick = () => { giveGift(b.dataset.gift); nextCard(); });
+    const bye = B.querySelector('[data-bye]'); if (bye) bye.onclick = () => { sfx('tap'); nextCard(); const g = folk.get('gus'); if (g) fwToGate(g); }; }
   else if (c.kind === 'licence') B.innerHTML = licenceHtml();
   else if (c.kind === 'inspect6') B.innerHTML = inspect6Html(c);
   else if (c.kind === 'siding') B.innerHTML = sidingHtml(c);
@@ -5507,12 +5511,13 @@ function gusPutBack(g){
   return { at:[P.pallet[0] + .55, P.pallet[1] + .5], give:() => giveTo(g, 'pallet', world, palletPos, () => syncPallet()) && (S.pallet++, true) };
 }
 function updateGus(dt){
-  gusVisitTick(); const g = folk.get('gus'); if (!g || !S.tutDone) return;
+  gusVisitTick(); if (M.party && !S.gus.party && ((S.day.closing && S.day.closing.shut) || dayNo() !== M.party.userData.day)) partyDecor(false); farewellDay(); if (farewellWaits()) { S.gus.lateT = (S.gus.lateT || 0) + dt; S.time = Math.min(S.time, dayNo() * DAY_S + 599.5); }
+  const g = folk.get('gus'); if (!g || !S.tutDone) return;
   g.old = true; g.wait = Math.max(0, (g.wait || 0) - dt);
   if (S.gus.retired) { gusVisit(g, dt); return; }
-  if (S.level >= 5 && S.gus.partyDue && !S.gus.retired && !S.gus.party && isFriday() && dayMin() >= 578 && (dayMin() >= 594 || !payQueueBusy()) && !(S.day && S.day.closing) && !cardOpen) {   /* the packets first: the line at the hatch is let finish, to 16:54 at the latest (build 0.58: 16:42 cut a crew of thirteen short after three packets; the clock waits at 16:59 for the goodbye) */ S.gus.party = 1; toast('Friday, the last afternoon: the crew downs tools for Gus Mallory\'s farewell.', 'gold'); }
-  if (S.level >= 5 && !S.gus.told && !cardOpen && S.time - (S.l5.t0 || 0) > 40) { S.gus.told = true; story({ kind:'gusnews' }); return; }
-  if (S.gus.party) { gusParty(g, dt); return; }
+  if (farewellToday() && !S.gus.party && dayMin() >= 578 && (dayMin() >= 594 || (!payQueueBusy() && !craneInGate())) && !(S.day && S.day.closing) && !cardOpen && !trip) S.gus.party = 1;   // the packets first: the line at the hatch is let finish, to 16:54 at the latest
+  if (S.level >= 5 && !S.gus.told && !cardOpen && S.time - (S.l5.t0 || 0) > 40) { S.gus.told = true; S.gus.from = dayNo() + (isFriday() && dayMin() > 300 ? 1 : 0); story({ kind:'gusnews' }); return; }   // told on a Friday afternoon: the Friday after
+  if (S.gus.party) { farewell(g, dt); if (!S.gus.party || !g.stack.length) return; }
   if (S.order && !S.order.briefed && S.order.qty && gusOnSaw() === g && owner && owner.o.visible && dist2(owner.o, [g.o.position.x, g.o.position.z]) < 1.9) { briefOrder(owner); gusSay(g, 'Right you are. I\'ll get cutting.', 2.4); }   // the owner walks over and tells him
   // milestones he is proud of
   for (const [n, msg] of GUS_MILES) if (S.gus.shipped < n && S.shipped >= n) { S.gus.shipped = n; toast(msg, 'gold'); milestonePhoto(`${n} crates shipped`); gusSay(g, pick(GUS_CHEERS)); g.play('cheer'); g.lock = 1.6; }
@@ -5552,47 +5557,117 @@ function updateGus(dt){
 }
 function gusCheer(){ const g = gusChar(); if (!g || S.gus.party) return; gusSay(g, pick(GUS_CHEERS), 2.6); g.play('cheer'); g.lock = 1.6;
   for (let i = 0; i < 14; i++) sprite(pick(['#e8ab2c', '#d9534f', '#3f8fd0', '#f4efe2']), g.o.position.x + rand(-.3, .3), 1.9, g.o.position.z + rand(-.3, .3), rand(-.8, .8), rand(1, 2.2), rand(-.8, .8), 1.3, .07, 3); }
-// --- the farewell party (level 5) ---------------------------------------------------------------------
-const partySpot = () => [P.wsDoor[0], P.wsDoor[1] + 2.4];
-let partyT = 0;
+// --- Gus's farewell (level 5) ---------------------------------------------------------------------------
+// Build 0.68 (a player's Friday: men stood round him with goods in their arms, on top of each other before the workshop, and the
+// owner was not there). It is arranged now, from the morning to the gate:
+//   the morning    the day's news: his last day, 16:40 by the main gate he kept for fifty-two years. No long drives that afternoon
+//   the call       from 16:38, the packets paid out: nobody takes up anything new; what is in hand is finished or put down, trolleys go to
+//                  the bay, forklifts are parked, and whoever has his hands free walks over to a place of his own in the half ring
+//   the owner      has a place too, facing Gus: a gold ring and the guide call him; if he does not come he walks over by himself, and
+//                  whatever he carries goes back on its stack first. Nothing starts until he stands there
+//   the farewell   the song, a word from Gus, three cheers, the present from the owner's hands, grandad's toolbox from his
+//   to the gate    the crew line the way, the owner walks at his side, and the whistle waits until he is off along the pavement
+let FW = null, partyT = 0;
+const farewellToday = () => S.level >= 5 && S.tutDone && (S.gus.partyDue || S.gus.told) && !S.gus.retired && isFriday() && dayNo() >= (S.gus.from || 0);
+const farewellWaits = () => farewellToday() && !S.gus.party && dayMin() > 599.3 && (S.gus.lateT || 0) < 120;   // the owner still on the road at 16:59: the day does not end without it
+const fwStage = () => !!(FW && FW.hold);   // from the song to the gate the owner has his part: the stick is off
+const partySpot = () => FW ? [FW.x, FW.z] : [-3.0, 10.1];
+const fwFree = (x, z) => inYard({ x, z }, -.35) && kerbFree(x, z) && !visiblePads().some(p => near2(x, z, p.at, .8));
+const near2 = (x, z, q, d) => Math.hypot(x - q[0], z - q[1]) < d;
+// a place for everybody: two or three rows in a half ring open to the south, nobody behind a post or on top of his neighbour
+function partyPlan(n){ let best = null;
+  for (const [x, z] of [[-3.0, 10.1], [-1.8, 10.1], [-4.4, 10.1], [0.6, 9.8], [P.wsDoor[0], P.wsDoor[1] + 2.4]]) { const own = [x + .62, z + .1], gus = [x - .62, z], tb = [x - 3.25, z + .35]; if (!kerbFree(...own) || !kerbFree(...gus)) continue;
+    const at = []; for (const rr of [1.95, 2.7, 3.45, 4.2]) { const m = Math.max(1, Math.floor(rr * 3.7 / .74)), row = []; for (let i = 0; i <= m; i++) { const a = -1.85 + 3.7 * i / m, px = x + Math.sin(a) * rr, pz = z - Math.cos(a) * rr; if (fwFree(px, pz) && (Math.abs(px - tb[0]) > 1.05 || Math.abs(pz - tb[1]) > .7) && !segBlocked(px, pz, x, z, .1) && at.every(q => !near2(px, pz, q, .62))) row.push([px, pz, Math.abs(a)]); } row.sort((p, q) => p[2] - q[2]); at.push(...row); }
+    if (!best || Math.min(n, at.length) > Math.min(n, best.at.length)) best = { x, z, own, gus, at }; if (best.at.length >= n) break; }
+  return best || { x:-3.0, z:10.1, own:[-2.38, 10.2], gus:[-3.62, 10.1], at:[] }; }
+// the way to the gate: two rows along its north side, the front one an arm's length from the two who walk by
+function partyLine(n){ const [gx] = P.frontIn, at = []; for (const [z, x0] of [[8.7, gx + 1.3], [7.95, gx + .94], [7.2, gx + 1.3]]) for (let x = x0; x > gx - 6.6; x -= .74) if (fwFree(x, z)) at.push([x, z]); at.sort((p, q) => Math.abs(p[0] - gx) + (8.7 - p[1]) * 1.2 - Math.abs(q[0] - gx) - (8.7 - q[1]) * 1.2); return at.slice(0, n); }
 function partyDecor(on){
   if (!on) { if (M.party) { M.party.removeFromParent(); M.party = null; } return; }
-  if (M.party) return; const g = new THREE.Group(), [x, z] = partySpot();
-  const post = (px) => { const m = new THREE.Mesh(CY(.035, 2.6, 6), std('#6b5136')); m.position.set(px, 1.3, z - 1.1); g.add(m); };
-  post(x - 2.6); post(x + 2.6);
-  const cols = ['#d9534f', '#e8ab2c', '#3f8fd0', '#f4efe2', '#4f9a5a'];
-  for (let i = 0; i < 17; i++) { const t = i / 16, fx = x - 2.5 + t * 5, fy = 2.45 - Math.sin(t * Math.PI) * .35;
-    const f = new THREE.Mesh(new THREE.ConeGeometry(.09, .22, 3), std(cols[i % cols.length], .9)); f.rotation.z = Math.PI; f.position.set(fx, fy - .1, z - 1.1); g.add(f); }
-  const top = new THREE.Mesh(BX(1.5, .06, .7), std('#8a6a44')); top.position.set(x + 2.0, .78, z + .1); g.add(top);
-  for (const [dx, dz] of [[-.65, -.28], [.65, -.28], [-.65, .28], [.65, .28]]) { const l = new THREE.Mesh(BX(.06, .76, .06), std('#6b5136')); l.position.set(x + 2.0 + dx, .38, z + .1 + dz); g.add(l); }
-  const cloth = new THREE.Mesh(BX(1.56, .02, .76), std('#f2ede0', .95)); cloth.position.set(x + 2.0, .82, z + .1); g.add(cloth);
-  const cake = new THREE.Mesh(CY(.2, .18, 18), std('#f6efe4', .7)); cake.position.set(x + 1.8, .92, z + .1); g.add(cake);
-  const icing = new THREE.Mesh(CY(.205, .04, 18), std('#d97a8a', .6)); icing.position.set(x + 1.8, 1.02, z + .1); g.add(icing);
-  for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(CY(.035, .24, 8), std('#3d5a2e', .3)); b.position.set(x + 2.35 + (i % 2) * .12, .95, z + (i < 2 ? -.12 : .1)); g.add(b); }
-  world.add(g); M.party = g;
+  if (M.party) return; const g = new THREE.Group(), [x, z] = partySpot(), zb = z - 2.8, wood = std('#6b5136'), cols = ['#d9534f', '#e8ab2c', '#3f8fd0', '#f4efe2', '#4f9a5a']; g.userData.dyn = true;
+  for (const px of [x - 3.9, x + 3.9]) { const m = new THREE.Mesh(CY(.04, 2.9, 8), wood); m.position.set(px, 1.45, zb); g.add(m); }
+  for (const [y0, sag] of [[2.85, .5], [2.75, .22]]) for (let i = 0; i < 27; i++) { const t = (i + .5) / 27, f = new THREE.Mesh(new THREE.ConeGeometry(.085, .2, 3), std(cols[(i + (sag > .3 ? 2 : 0)) % cols.length], .9)); f.rotation.z = Math.PI; f.position.set(x - 3.9 + t * 7.8, y0 - Math.sin(t * Math.PI) * sag - .1, zb); g.add(f); }
+  const cloth = board(textTex([['THANK YOU, GUS', 74, 62], ['52 YEARS AT THE GATES  ·  1921 WORKS', 30, 112, 500]], 720, 144, { bg:'#efe6cf', fg:'#31402a', border:'#9a2f28', bw:9 }), 3.5, .7); cloth.position.set(x, 1.98, zb + .04); cloth.rotation.x = -.22; g.add(cloth);
+  const tx = x - 3.25, tz = z + .35, T1 = [[tx - .7, tz - .3], [tx + .7, tz + .3], [tx, tz]].every(q => inYard({ x:q[0], z:q[1] }, -.2) && kerbFree(...q, .05));
+  if (T1) { const add = (m, px, py, pz) => { m.position.set(px, py, pz); g.add(m); return m; }; add(new THREE.Mesh(BX(1.4, .05, .62), std('#8a6a44')), tx, .6, tz); add(new THREE.Mesh(BX(1.46, .02, .68), std('#f2ede0', .95)), tx, .635, tz);
+    for (const [dx, dz] of [[-.6, -.24], [.6, -.24], [-.6, .24], [.6, .24]]) add(new THREE.Mesh(BX(.055, .58, .055), wood), tx + dx, .29, tz + dz);
+    add(new THREE.Mesh(CY(.19, .16, 20), std('#f6efe4', .7)), tx - .2, .725, tz); add(new THREE.Mesh(CY(.195, .035, 20), std('#d97a8a', .6)), tx - .2, .815, tz); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; add(new THREE.Mesh(CY(.01, .08, 6), std('#f3d23a', .6)), tx - .2 + Math.cos(a) * .11, .87, tz + Math.sin(a) * .11); }
+    for (let i = 0; i < 6; i++) add(new THREE.Mesh(CY(.032, .2, 8), std('#3d5a2e', .3)), tx + .22 + (i % 3) * .11, .745, tz - .1 + (i > 2 ? .18 : 0)); add(new THREE.Mesh(CY(.05, .05, 10), std('#e9e4d6', .5)), tx - .52, .67, tz + .1); g.userData.table = [tx, tz]; }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.noSnow = true; } }); g.userData.day = dayNo(); world.add(g); M.party = g;
 }
-function partySlots(n){ const [x, z] = partySpot(), out = []; for (let i = 0; i < n; i++) { const a = n === 1 ? 0 : -1.1 + 2.2 * i / (n - 1); out.push([x + Math.sin(a) * 1.7, z + Math.cos(a) * 1.7]); } return out; }
-function gusParty(g, dt){
-  const [x, z] = partySpot();
-  if (S.gus.party === 1) { S.gus.party = 2; partyT = 0; partyDecor(true); gusStart(g, null); goTo(g, x, z); g.gs = 'toParty';
-    const crew = [...staffObj.values()]; partySlots(crew.length).forEach((sp, i) => { const c = crew[i]; c.party = { at:sp, gs:'go' }; c.path = null; goTo(c, ...sp); });
-    toast('Everyone downs tools: Gus Mallory\'s farewell, in front of the workshop.', 'gold'); }
-  partyT += dt;
-  if (g.gs === 'toParty') { if (walk(g, dt)) { g.gs = 'at'; g.faceNow(0); } } else { g.play(partyT % 6 < 1.6 ? 'cheer' : 'idle'); }
-  if (Math.random() < dt * 6) sprite(pick(['#e8ab2c', '#d9534f', '#3f8fd0', '#f4efe2', '#4f9a5a']), x + rand(-2.4, 2.4), 2.6, z + rand(-1.2, .6), rand(-.3, .3), rand(-.2, .4), rand(-.3, .3), 2.4, .06, 1.2);
-  if (partyT > 1 && !g.sang) { g.sang = true; partyTune(); }
-  if (partyT > 3 && partyT < 14 && Math.random() < dt * 1.2) { tone(2600 + Math.random() * 600, .08, 'sine', .015); tone(3300, .06, 'sine', .01, .03); }   // bottles of ale clink
-  if (partyT > 5 && !g.toast1) { g.toast1 = true; gusSay(g, 'Fifty-two years. I was fourteen when your grandad gave me a broom.', 5); }
-  if (partyT > 11 && !g.toast2) { g.toast2 = true; const c = [...staffObj.values()][0]; if (c) c.say = { text:'Speech! Speech!', until:T + 2.5 }; }
-  if (partyT > 16 && S.gus.party === 2) { S.gus.party = 3; story({ kind:'farewell' }); }
-  else if (S.gus.party === 3 && !cardOpen && !cardQueue.some(c => c.kind === 'farewell')) { if (S.gus.gift) gusFarewellDone(); else story({ kind:'farewell' }); }   // the card was put away: a chosen gift sees him off; no gift yet, the card comes back (the clock is free)
+// something carried in both arms: the present, the toolbox
+function fwProp(kind){ const g = new THREE.Group(), add = (geo, m, x = 0, y = 0, z = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = true; g.add(q); return q; }, brass = std('#c79a3b', .35, .75);
+  if (kind === 'toolbox') { add(BX(.4, .17, .2), std('#9a2f28', .5, .35)); add(BX(.405, .02, .205), std('#5d1d18', .5, .35), 0, .06, 0); add(BX(.2, .025, .025), std('#2b2b2b', .5, .5), 0, .15, 0); for (const x of [-.1, .1]) add(BX(.02, .07, .025), std('#2b2b2b', .5, .5), x, .115, 0); }
+  else if (kind === 'rod') { const m = add(CY(.012, 1.5, 6), std('#7a5230', .6), .2, .28, 0); m.rotation.z = -1.05; const q = add(CY(.045, .05, 14), brass, -.24, .02, .04); q.rotation.x = Math.PI / 2; add(BX(.05, .1, .02), std('#d9534f', .8), -.12, .1, .02); }
+  else if (kind === 'clock') { const c = add(CY(.17, .07, 24), brass, 0, .06, 0); c.rotation.x = Math.PI / 2; const f = add(CY(.14, .075, 24), std('#f4efe2', .7), 0, .06, .002); f.rotation.x = Math.PI / 2; add(BX(.012, .1, .01), std('#222', .7), 0, .1, .044); add(BX(.07, .012, .01), std('#222', .7), .03, .06, .044); }
+  else { add(BX(.2, .1, .2), std('#31402a', .6)); add(BX(.205, .03, .05), std('#e8ab2c', .5), 0, .02, 0); const d = add(CY(.06, .015, 20), brass, 0, .06, 0); d.name = 'dial'; }
+  return g; }
+const fwHold = (c, g) => { if (c.prop) c.prop.removeFromParent(); c.prop = g; if (g) { g.position.set(0, c.hd ? 1.0 : .62, c.hd ? .38 : .31); g.rotation.set(0, 0, 0); c.o.add(g); } };
+function fwPass(a, b){ const g = a.prop; if (!g) return; a.prop = null; b.prop = g; fly(g, b.o, new THREE.Vector3(0, b.hd ? 1.0 : .62, b.hd ? .38 : .31), .45, null, .12); sfx('pick'); }
+const fwCrew = () => [...staffObj.values()].filter(c => c.st.posted !== false && !c.gone && !c.st.night);
+// nothing in his arms, not up a ladder, not in the WC, not at the wheel: free to come
+const fwBusy = c => !!(c.stack.length || c.trolley || (c.tplanks && c.tplanks.length) || c.seated || c.seated8 || c.need || !c.o.visible || ['fixing', 'arrive', 'pour', 'fill', 'servicing', 'service', 'cleaning', 'training'].includes(c.state));
+// one of the crew at the farewell; true while he is at it, false while he still has something to finish
+function partyStep(c, dt){
+  if (!FW) return false; const q = c.party;
+  if (!q) { if (c.st.posted === false || c.gone || c.leaving || c.st.night) return false;
+    if (c.stack.length && c.carryType === 'crate' && !c.fromWh && ['takePallet', 'idle', 'toTruck'].includes(c.state) && Math.hypot(c.o.position.x - P.pallet[0] - .55, c.o.position.z - P.pallet[1] - .5) < 1.4) turnBack(c);   // still at the pallet: back on it
+    if (fwBusy(c)) return false; if (c.lunch) { leaveSeat(c); c.lunch = null; c.lunchI = undefined; } releaseCart(c); c.state = 'party'; c.treat = null; c.pay = null; if (cartHome(c, dt)) return true;
+    const p = c.o.position, at = FW.at.length ? FW.at.splice(FW.at.map((s, i) => [Math.hypot(s[0] - p.x, s[1] - p.z), i]).sort((a, b) => a[0] - b[0])[0][1], 1)[0] : [FW.x + rand(-3, 3), FW.z - 2]; c.task = null; c.path = null; c.party = { gs:'go', at, t:0 }; goTo(c, at[0], at[1]); return true; }
+  if (q.gs === 'go') { q.t += dt; if (walk(c, dt) || q.t > 40) { q.gs = 'at'; c.path = null; } return true; }
+  const g = folk.get('gus'); c.faceTo(g ? [g.o.position.x, g.o.position.z] : [FW.x, FW.z], dt); c.play(T < FW.cheerT || (FW.st > 1 && (partyT + c.st.id * 1.7) % 9 < 1.1) ? 'cheer' : 'idle'); return true;
 }
-function partyStep(c, dt){   // a crew member at the party: walk to a place in the ring, face Gus, cheer now and then
-  const pa = c.party, [x, z] = partySpot();
-  if (pa.gs === 'go') { if (walk(c, dt)) pa.gs = 'at'; return; }
-  c.faceTo([x, z], dt); c.play((partyT + c.st.id) % 5 < 1.3 ? 'cheer' : 'idle');
+const fwSay = (i, text, k = 2.6) => { const l = fwCrew().filter(c => c.party && c.party.gs === 'at'); if (l.length) l[i % l.length].say = { text, until:T + k }; };
+function fwCheer(k = 1.8){ FW.cheerT = T + k; sfx('buy'); const [x, z] = FW.st === 4 ? P.frontIn : partySpot(); for (let i = 0; i < 40; i++) sprite(pick(['#e8ab2c', '#d9534f', '#3f8fd0', '#f4efe2', '#4f9a5a']), x + rand(-2.8, 2.8), 2.5, z + rand(-2, .8), rand(-.4, .4), rand(-.1, .6), rand(-.4, .4), 2.6, .06, 1.1); }
+// the owner to his place: by himself if the player lets him; what he carries goes back first
+function fwOwner(dt){ const o = owner.o, d = dist2(o, FW.own);
+  if (M.ring && !(M.rings && M.rings.farewell)) M.ring('farewell', ...FW.own, '#e2a72c', .55); const ring = M.rings && M.rings.farewell; if (ring) { ring.g.position.set(FW.own[0], .034, FW.own[1]); ring.g.visible = !FW.hold; }
+  if (trip) return false; if (L13 && L13.siteOf && L13.siteOf(o.position) !== 'plant1') L13.travel('plant1', true);
+  if (d < .75) { returnHeld(); if (owner.cart) { parkCart(owner, parkSlotNear(owner)); owner.cartArm = false; } if (d > .08 && T - (owner.inputAt || -9) > .25) { owner.autoPath = null; owner.stepTo = FW.own.slice(); } if (d < .3) { owner.stepTo = null; owner.autoPath = null; return true; } return false; }
+  if (!FW.crewIn && partyT < 12) return false; FW.wait += dt; if (officeOpen) { if (FW.wait > 10) closeOffice(); return false; } if (cardOpen) return false;
+  const idle = T - (owner.inputAt || -9) > 3; if (FW.wait > 28) FW.lead = true;
+  if ((idle && FW.wait > 4) || FW.lead) { if (owner.cart) { parkCart(owner, parkSlotNear(owner)); owner.cartArm = false; } if (owner.stack.length) returnHeld(); if (!owner.stepTo && !(owner.autoPath && owner.autoPath.length)) ownerRoute(FW.own); if (!FW.toldOwn) { FW.toldOwn = true; toast('Everybody is there but you: over to the gate, to see Gus off.', 'gold'); } }
+  if (FW.wait > 60) { o.position.set(FW.own[0], 0, FW.own[1]); owner.autoPath = null; owner.stepTo = null; } return false; }
+function farewell(g, dt){
+  if (S.gus.party === 1 || !FW) { const crew = fwCrew(), pl = partyPlan(crew.length); FW = { ...pl, at:pl.at.slice(0, Math.max(crew.length, 1)), st:0, t:0, wait:0, cheerT:0, hold:false, i:0 }; S.gus.party = 2; partyT = 0; partyDecor(true); g.sang = false; whistle(.6, .7); for (const c of crew) c.party = null;
+    toast('16:40. Everybody downs tools: Gus Mallory\'s farewell, by the main gate. Put down what you carry and come over.', 'gold'); }
+  partyT += dt; FW.t += dt; const crew = fwCrew(), o = owner.o.position; if (T < FW.cheerT) g.play('cheer');
+  // Gus: what he carries down first (updateGus), then his place
+  if (!g.stack.length && FW.st < 4) { if (g.job !== 'farewell') { if (g.job === 'lunch') leaveSeat(g); g.job = 'farewell'; g.gs = 'go'; g.path = null; goTo(g, ...FW.gus); } if (g.gs === 'go') { if (walk(g, dt)) g.gs = 'at'; } else if (!(T < FW.cheerT)) { if (g.prop) g.play('carry', 0); else g.play('idle'); g.faceTo(FW.hold ? [o.x, o.z] : FW.own, dt); } }
+  if (FW.st === 0) {   // everybody on the way
+    FW.crewIn = crew.every(c => c.party && c.party.gs === 'at'); const in1 = fwOwner(dt), late = partyT > 45; if (partyT > 24 && !FW.crewIn && !FW.told2) { FW.told2 = true; const w = crew.filter(c => !(c.party && c.party.gs === 'at')); if (w.length) fwSay(0, `Where's ${w[0].st.name}? Finish up, we're waiting!`, 3); }
+    if (in1 && !g.stack.length && g.gs === 'at' && !cardOpen && (FW.crewIn || late)) { FW.st = 1; FW.t = 0; FW.hold = true; owner.stepTo = null; owner.autoPath = null; if (M.rings && M.rings.farewell) M.rings.farewell.g.visible = false; } return; }
+  owner.stepV = owner.stepV || 0; if (FW.st < 4) owner.o.rotation.y = lerpAng(owner.o.rotation.y, Math.atan2(g.o.position.x - o.x, g.o.position.z - o.z), dt * 6);
+  const cue = (t, fn) => { if (FW.i === FW.n && FW.t > t) { FW.i++; fn(); } FW.n++; }; FW.n = 0;
+  if (FW.st === 1) {
+    cue(.4, () => { partyTune(); fwSay(0, '♪ For he\'s a jolly good fellow... ♪', 3.4); fwSay(4, '♪ ...and so say all of us! ♪', 3.4); }); cue(4.6, () => { fwSay(2, 'Speech! Speech!', 2.4); });
+    cue(6.4, () => gusSay(g, 'Fifty-two years. I was fourteen when your grandad gave me a broom.', 4.6)); cue(11.4, () => gusSay(g, 'I\'ve opened these gates every morning since. They\'re in good hands now.', 4.4));
+    cue(16.2, () => { fwSay(1, 'Three cheers for Gus! Hip hip...', 2.2); }); cue(18, () => { fwCheer(2.4); fwSay(3, 'Hooray!', 2); fwSay(5, 'Hooray!', 2); fwSay(0, 'Hooray!', 2); });
+    if (FW.t > 20.6) { FW.st = S.gus.gift ? 3 : 2; FW.i = 0; FW.t = 0; S.gus.party = 3; if (S.gus.gift) fwHold(owner, fwProp(S.gus.gift)); if (!S.gus.gift) story({ kind:'farewell' }); } return; }
+  if (FW.st === 2) { if (S.gus.gift) { FW.st = 3; FW.i = 0; FW.t = 0; fwHold(owner, fwProp(S.gus.gift)); } else if (!cardOpen && !cardQueue.some(c => c.kind === 'farewell')) story({ kind:'farewell' }); return; }   // put away without a present chosen: it comes back
+  if (FW.st === 3) { if (cardOpen) { FW.t -= dt; return; }
+    cue(.6, () => { owner.say = { text:'From all of us, Gus.', until:T + 2 }; }); cue(1.5, () => { fwPass(owner, g); }); cue(2.2, () => gusSay(g, { watch:'Engraved... Well, I never. I\'ll not be late for anything now.', rod:'Lake Tarn! Those fish won\'t know what hit them.', clock:'My old clock. Fifty years it hung over my bench.' }[S.gus.gift] || 'You shouldn\'t have.', 3.4)); cue(5.6, () => { fwHold(g, fwProp('toolbox')); gusSay(g, 'And this is yours. It was your grandad\'s.', 2.6); }); cue(7, () => fwPass(g, owner)); cue(8, () => { FW.box = true; story({ kind:'farewell' }); });
+    if (FW.box && FW.t > 8.1 && !cardQueue.some(c => c.kind === 'farewell')) fwToGate(g); return; }
+  if (FW.st === 4) { const gate = [P.frontIn[0], 10.2];
+    if (FW.t > 1.6 && g.gs === 'gate') { const d = dist2(g.o, gate); if (d > .12) { const v = Math.min(d, 1.05 * dt), p = g.o.position, ux = (gate[0] - p.x) / d, uz = (gate[1] - p.z) / d; p.x += ux * v; p.z += uz * v; g.faceTo(gate, dt); g.play('walk', 1.05 / 2.72); } else { g.gs = 'bye'; FW.t = 0; FW.i = 0; }
+      const q = [g.o.position.x + .05, g.o.position.z - .72]; if (FW.t > 1.6 && Math.hypot(o.x - q[0], o.z - q[1]) > .12) { owner.autoPath = null; owner.stepTo = q; } if (d < 5 && !FW.wave) { FW.wave = true; fwSay(1, 'Mind how you go, Gus!', 2.6); fwSay(4, 'Come and see us!', 2.6); FW.cheerT = T + .01; } return; }
+    if (g.gs === 'bye') { owner.stepTo = null; owner.o.rotation.y = lerpAng(owner.o.rotation.y, Math.atan2(g.o.position.x - o.x, g.o.position.z - o.z), dt * 6); if (!(T < FW.cheerT)) { g.play('idle'); g.faceTo([o.x, o.z], dt); }
+      cue(.3, () => gusSay(g, 'Look after her. She\'ll look after you.', 3.4)); cue(1.6, () => { owner.say = { text:'Goodbye, Gus. Thank you for everything.', until:T + 2.8 }; }); cue(4.2, () => { fwCheer(2.6); fwSay(0, 'Good old Gus!', 2.6); fwSay(3, 'Goodbye, Gus!', 2.6); });
+      if (FW.t > 6.4) { g.gs = 'out'; g.path = [[P.frontIn[0], 12.2], [P.frontOut[0], 13.55], [P.frontOut[0] + 7.9, 13.55]]; g.goal = g.path[2]; } return; }
+    if (g.gs === 'out') { const gone = walk(g, dt); if (!FW.last && g.o.position.z > 13.3) { FW.last = true; partyTune(); FW.cheerT = T + 1.6; } if (gone || g.o.position.x > P.frontOut[0] + 5) gusFarewellDone(); } }
 }
+const lerpAng = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * clamp(k, 0, 1);
+// the presents given: the crew line the way to the gate, and the owner walks him down it
+function fwToGate(g){ if (!FW || FW.st === 4) return; S.gus.party = 4; FW.st = 4; FW.t = 0; FW.i = 0; const crew = fwCrew().filter(c => c.party), at = partyLine(crew.length); g.gs = 'gate'; g.job = 'farewell'; owner.stepTo = null; owner.autoPath = null;
+  for (const c of [...crew].sort((a, b) => b.o.position.x - a.o.position.x)) { if (!at.length) break; const p = c.o.position, i = at.map((s, i) => [Math.hypot(s[0] - p.x, s[1] - p.z), i]).sort((a, b) => a[0] - b[0])[0][1]; c.party = { gs:'go', at:at.splice(i, 1)[0], t:0 }; goTo(c, ...c.party.at); }
+  gusSay(g, 'Right, then. Walk me to the gate, boss?', 2.8); const tb = M.party && M.party.userData.table, box = owner.prop; if (box) { owner.prop = null; if (tb) { M.party.attach(box); box.position.set(tb[0] + .5, .73, tb[1] + .02); box.rotation.set(0, .3, 0); } else box.removeFromParent(); } }
 function partyTune(){ if (!AC) return; const n = [392, 392, 440, 392, 523, 494, 392, 392, 440, 392, 587, 523]; n.forEach((f, i) => tone(f, .26, 'triangle', .05, i * .3)); }
+// the afternoon's reminders and the line the guide shows
+function farewellDay(){ if (!farewellToday() || S.gus.party) return; const m = dayMin(), k = m >= 555 ? 2 : m >= 6 ? 1 : 0; if (S.gus.sayDay !== dayNo()) { S.gus.sayDay = dayNo(); S.gus.saidK = 0; S.gus.lateT = 0; } if (k <= (S.gus.saidK || 0) || cardOpen) return; S.gus.saidK = k;
+  toast(k === 1 ? 'Friday: Gus Mallory\'s last day. The farewell is at 16:40 by the main gate, everybody there, you too.' : 'Gus\'s farewell at 16:40, by the main gate. Finish what you have begun, and nothing new.', 'gold'); }
+function farewellLine(){ if (S.gus.retired) return null;
+  if (FW && S.gus.party) { if (FW.st === 0) return dist2(owner.o, FW.own) < .5 ? { t:'Gus\'s farewell: the crew are putting down their work and coming over', at:null } : { t:owner.stack.length || owner.cart ? 'Gus\'s farewell: put down what you carry and come to the gold ring by the gate' : 'Gus\'s farewell: come to the gold ring by the gate, to see him off', at:FW.own, alert:true }; return { t:FW.st === 4 ? 'You walk Gus to the gate he kept for fifty-two years' : 'Gus Mallory\'s farewell, after fifty-two years at the works', at:null }; }
+  return farewellToday() && dayMin() >= 555 && !(S.day && S.day.closing) ? { t:'Gus\'s farewell is at 16:40 by the main gate: finish what is in hand', at:null } : null; }
 const GIFTS = {
   watch:{ name:'An engraved gold watch', cost:1200, txt:'"For fifty-two years at the gates." The whole valley hears about it: reputation +6.' },
   rod:{ name:'A fishing rod and a week at Lake Tarn', cost:500, txt:'He always talked about the lake. The crew is in high spirits: everyone works 10% faster for 5 minutes.' },
@@ -5600,12 +5675,11 @@ const GIFTS = {
 };
 function giveGift(k){ const G = GIFTS[k]; if (!G || S.gus.gift || S.cash < G.cost) return; S.cash -= G.cost; S.gus.gift = k;
   if (k === 'watch') repChange(6); else if (k === 'clock') repChange(2); else S.gus.cheerUntil = S.time + 300; sfx('buy'); save(); }
-function gusFarewellDone(){
-  const g = folk.get('gus'); S.gus.retired = true; S.gus.party = 0; S.gus.toolbox = true; S.gus.visitAt = S.time + 480;
+function gusFarewellDone(){   // off along the pavement; now the whistle may go
+  S.gus.retired = true; S.gus.party = 0; S.gus.toolbox = true; S.gus.visitAt = S.time + 480; for (const c of [owner, folk.get('gus')]) if (c) fwHold(c, null); despawnFolk('gus'); FW = null; if (M.rings && M.rings.farewell) M.rings.farewell.g.visible = false;
   for (const c of staffObj.values()) if (c.party) { c.party = null; c.path = null; c.state = 'idle'; }
-  if (g) { g.job = 'leave'; g.gs = 'go'; goTo(g, ...P.frontOut); gusSay(g, 'Look after her. She\'ll look after you.', 4); }
-  setTimeout(() => partyDecor(false), 12000);
-  toast('Gus has retired. His pension, $150 a month, is on Priya\'s wage bill from now on.', 'gold'); save(); renderOffice();
+  S.time = Math.max(S.time, dayNo() * DAY_S + 598);   // the crew stand at the gate: nobody goes back in for the last minutes
+  toast('Gus has retired. His pension, $150 a month, is on Priya\'s wage bill from now on, and grandad\'s toolbox is yours: repairs 15% faster.', 'gold'); save(); renderOffice(); checkCharter();
 }
 // after he retires: he walks out of the gate, and drops by now and then to see how the yard is doing
 function gusVisit(g, dt){
@@ -5918,7 +5992,7 @@ const forkSpeed = () => 3.0 * (1 + [0, .15, .3, .5][Math.min(3, S.up.fork || 0)]
 const forkDriver = () => staffOf('forklift').find(c => c.st.mach !== 'term');
 // the forklifts stand down at knocking-off and over lunch (build 0.41c): an empty one turns for its bay, a loaded one
 // finishes its drop first, and parked the driver climbs down
-const forkStandDown = () => !!(S.day && ((S.day.closing && !nightOn()) || lunchTime()));
+const forkStandDown = () => !!(S.day && ((S.day.closing && !nightOn()) || lunchTime() || (S.gus && S.gus.party)));
 function forkLoadPos(i){ const t = fork.carryType; if (t === 'plank') return new THREE.Vector3(.5, .1 + Math.floor(i / 3) * .065, -.21 + (i % 3) * .21);
   if (t === 'pipe') return new THREE.Vector3(.55, .12 + Math.floor(i / 6) * .09, -.25 + (i % 6) * .1);
   if (t === 'toolbox') { const layer = Math.floor(i / 6), k = i % 6; return new THREE.Vector3(.3 + (k % 3) * .25, .17 + layer * .17, -.17 + Math.floor(k / 3) * .34); }
@@ -6037,7 +6111,7 @@ function updateForklift(dt){
   // the whistle: an empty forklift on its way to fetch something turns for its bay; a loaded one finishes the drop first
   if (forkStandDown() && !fork.stack.length && /^to/.test(fork.state) && fork.state !== 'toPark') { forkRoute(P.forkPark, 'toPark'); fork.liftTo = 0; fork.task = null; }
   // parked after the whistle: the driver switches off and climbs down, and goes home with the rest
-  if (forkStandDown() && fork.state === 'park' && !(fork.wait > 0)) { c.seated = false; c.state = 'idle'; c.path = null; const w = fork.seat.getWorldPosition(new THREE.Vector3()); c.o.position.set(w.x + .7, 0, w.z); c.say = { text:closingTime() ? 'Parked up for the night.' : 'Parked up. Dinner time.', until:T + 2 }; return; }
+  if (forkStandDown() && fork.state === 'park' && !(fork.wait > 0)) { c.seated = false; c.state = 'idle'; c.path = null; const w = fork.seat.getWorldPosition(new THREE.Vector3()); c.o.position.set(w.x + .7, 0, w.z); c.say = { text:closingTime() ? 'Parked up for the night.' : FW ? 'Parked up. Coming!' : 'Parked up. Dinner time.', until:T + 2 }; return; }
   fork.wait -= dt * multiK(); if (fork.wait > 0) return;
   if (fork.state === 'park' || fork.state === 'idle') { const t = forkTask(); fork.task = t;
     if (t && t.startsWith('dock2:')) { const k = t.slice(6); fork.task = 'dock2'; fork.k2 = k; fork.liftTo = 0; if (k === 'p' && S.l5.rack2 > 0) forkRoute(P.forkRack2, 'toRack2'); else forkRoute(P.forkWh, 'toWh2'); return; }
@@ -6942,7 +7016,7 @@ function updateLevel5(dt){
   if (M.beacons) for (const b of M.beacons) b.material.emissiveIntensity = (T % 1.1) < .6 ? 1.4 : .15;
   runBuilder('mill2Builder', P.mill2, S.l5, 'mill2T', MILL2_BUILD, finishMill2, dt); updateOfficeBuild(dt);
   meterDiesel(dt); roadTick(dt); updateTruckB(dt); updateMill2(dt);
-  if (S.order2) S.order2.time += dt;
+  if (S.order2 && !S.gus.party) S.order2.time += dt;
   // dock 2's phone line opens once the first bill is behind the owner (or two minutes in)
   if (M.dock2 && !S.order2 && !S.call && truckB.state === 'away' && officeHours() && (S.l5.paid > 0 || S.time - S.l5.t0 > 120) && !cardOpen) { call2T += dt;
     if (call2T > 7) { call2T = 0; S.call = dock2Spec(); toast(`${S.call.rush ? 'A rush order on the line' : 'The office phone is ringing'}: ${S.call.client}, for dock 2.`, S.call.rush ? 'bad' : 'gold'); save(); } }
@@ -9790,6 +9864,7 @@ function objective(){
   if (trip) { const d = trip.kind === 'ad' ? ADS[trip.key] : PLACES[trip.key], left = Math.max(0, Math.ceil(trip.min * .8 - trip.t));
     return { t:trip.phase === 'wait' ? 'Waiting for the lorry to clear the gateway' : trip.phase === 'away' ? `On the road to ${d.name} (${left} s). Gus is minding the yard` : trip.phase === 'home' ? `Driving back from ${d.name} (${left} s)` : trip.phase === 'out' ? `Driving out to ${d.name}` : 'Back at the works: parking the car', at:null }; }
   { const o = nightLine10(); if (o) return o; }
+  { const o = farewellLine(); if (o) return o; }
   if (S.tutDone && S.day && S.day.closing) { const N = S.day.closing.night || {}; return { t:S.day.closing.shut ? (N.kind === 'office' ? `Night: you sleep in the office. ${nightWatch()}` : `Night: you have gone home. ${nightWatch()}`) : N.st === 'walk' || N.st === 'cart' ? (N.kind === 'office' ? '17:00: off to the office to sleep' : '17:00: off home in the car') : '17:00: the crew is clocking off. Finish what is in your hands: no new work after the whistle', at:null }; }
   if (!S.tutDone) { const s = TUT[Math.min(S.tut, TUT.length - 1)]; return { t:s.text ? s.text() : s.t, at:s.atFn ? s.atFn() : s.at && s.at(), alert:s.alert }; }
   const und = S.faults.find(f => !f.diag);
@@ -10187,6 +10262,7 @@ window.__ivSound = () => Object.fromEntries([..._snd].map(([k, s]) => [k, +s.out
    ===================================================================== */
 const labs = new Map(), v3 = new THREE.Vector3();
 function lab(key, html, x, y, z){
+  if (fwStage() && !html.startsWith('<div class="bubble')) return;   // Gus's farewell: what is said, and nothing else over their heads
   let e = labs.get(key); if (!e) { e = document.createElement('div'); e.className = 'lab'; e.appendChild(document.createElement('div')); $('labels').appendChild(e); labs.set(key, e); }
   if (e._h !== html) { e.firstChild.outerHTML = html; e._h = html; }
   v3.set(x, y, z).project(cam); e.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px)`; e._seen = true;
@@ -10218,7 +10294,9 @@ function updateLabels(){
     for (const id of Object.keys(PLOTS)) { const p = S.plots[id], pl = PLOTS[id];
       if (p.st === 1 || p.st === 2) lab('plot' + id, `<div class="mtag"><b>${pl.name}: ${p.st === 1 ? 'council permit' : 'site work'}</b>${p.st === 1 ? `${Math.max(0, Math.ceil(p.permit - p.t))} s` : `${Math.floor(p.t / ACT_TIMERS.site * 100)}%`}</div>`, pl.sign[0], 2.3, pl.sign[1]);
       else if (p.st === 0 && S.level >= pl.lv && S.tutDone) { if (pl.ring) lab('plot' + id, `<div class="pad"><b>For sale</b>${fmt(pl.price)} · stand here</div>`, pl.ring[0], .35, pl.ring[1] + .5); else lab('plot' + id, `<div class="mtag"><b>For sale: ${pl.name}</b>${fmt(pl.price)} · offers in the office</div>`, pl.sign[0], 2.3, pl.sign[1]); } }
-    for (const c of [...staffObj.values(), ...temps]) { if (!c.o.visible) continue; const [i] = statusOf(c), st = c.st, ready = st.id > 0 && xpReady(st);
+    const crowd = [...staffObj.values(), ...temps].filter(c => c.o.visible).sort((a, b) => (b.state === 'slack') - (a.state === 'slack') || dist2(a.o, [owner.o.position.x, owner.o.position.z]) - dist2(b.o, [owner.o.position.x, owner.o.position.z])), tags = [];
+    for (const c of crowd) { const [i] = statusOf(c), st = c.st, ready = st.id > 0 && xpReady(st);
+      v3.set(c.o.position.x, 1.62 + tagLift() + carryTop(c), c.o.position.z).project(cam); const px = (v3.x + 1) / 2 * innerWidth, py = (1 - v3.y) / 2 * innerHeight, hw = (58 + st.name.length * 6.6 + (c.zone ? 30 : 0)) / 2; if (tags.some(q => Math.abs(q[1] - py) < 13 && Math.abs(q[0] - px) < (q[2] + hw) * .8)) continue; tags.push([px, py, hw]);   // 0.68: names piled on each other in a crowd: the nearest to the owner is shown, the one under it waits
       lab('s' + st.id, `<div class="tagw ${c.state === 'slack' ? 'bad' : ''}"><span class="lv ${ready ? 'ready' : ''}"${ready ? '' : ` style="background:${ROLE[st.role].col.suit};color:#ece6d9"`}>${st.id > 0 ? 'LV' + st.lv : 'HIRE'}</span>${icon(i, STATUS_COL[i] || '#e8ab2c')}<span>${st.name}</span>${c.zone ? '<span class="zone">+15%</span>' : ''}</div>`,
         c.o.position.x, 1.62 + tagLift() + carryTop(c), c.o.position.z); }
     if (M.car && S.tutDone && !trip && M.car.visible) lab('car', `<div class="pad"><b>Grandad's car</b>Find work in town · stand here</div>`, P.carDoor[0], .35, P.carDoor[1] - .3);
@@ -10277,6 +10355,7 @@ function placeToasts(){ const box = $('toasts'), ob = $('obj'); if (!box) return
   if (!(r && r.height)) return; let right = innerWidth - 12;   // never under the cards down the right (the incoming call, the order slips)
   for (const id of ['callc', 'ticket', 'ticket2', 'ticket3']) { const e = $(id); if (e && !e.hidden && e.offsetParent !== null) { const q = e.getBoundingClientRect(); if (q.width) right = Math.min(right, q.left - 8); } }
   box.style.top = (r.bottom - par.top + 6) + 'px'; box.style.left = (r.left - par.left) + 'px'; box.style.maxWidth = Math.max(150, Math.min(Math.max(r.width, 200), right - r.left)) + 'px'; }
+try { new ResizeObserver(() => { if ($('toasts').children.length) placeToasts(); }).observe($('obj')); } catch(e){}   // 0.68: the guide's line grew a row and lay under the messages for up to a second
 function toast(t, cls = ''){ if (cls === 'gold' || cls === 'good' || cls === 'bad') beat('toast'); const e = document.createElement('div'); e.className = 'toast ' + cls; e.textContent = t; placeToasts(); $('toasts').appendChild(e); while ($('toasts').children.length > 2) $('toasts').firstChild.remove();
   setTimeout(() => { e.style.opacity = 0; setTimeout(() => e.remove(), 450); }, 3600); }
 // the inspection card: what the owner is looking at right now
@@ -11713,7 +11792,7 @@ const carTail = new THREE.Vector3();
 const lorryMoving = () => truck.state === 'arrive' || truck.state === 'leave' || sup.state === 'arrive' || sup.state === 'leave';
 const canDrive = () => S.tutDone && !trip && !owner.stack.length && !owner.cart && !S.gus.party && !(S.day && S.day.closing) && !!M.car;
 function startTrip(kind, key){
-  if (!canDrive()) return; const d = kind === 'ad' ? ADS[key] : PLACES[key]; if (tooLate(d)) { toast(`Too late for ${d.name} today: you would not be back by 17:00.`, ''); return; }
+  if (!canDrive()) return; const d = kind === 'ad' ? ADS[key] : PLACES[key]; if (tooLate(d)) { toast(`Too late for ${d.name} today: ${farewellToday() ? 'Gus\'s farewell is at 16:40' : 'you would not be back by 17:00'}.`, ''); return; }
   trip = { kind, key, phase:'wait', t:0, min:d.min }; CAR.s = 0; CAR.v = 0; COL.delete('car');
   owner.o.visible = false; owner.o.position.set(...P.carDoor); sfxAt('drop', ...P.carSpot, .6); sales().trips++;
   toast(`Off to ${d.name}. Gus is minding the yard.`, 'gold'); const g = gusChar(); if (g && !S.gus.retired) gusSay(g, pick(['Go on, I\'ll mind the phone.', 'Bring us back some work, boss.', 'I\'ll keep the kettle and the phone warm.']));
@@ -11783,7 +11862,7 @@ const TOWN_SVG = () => { const pin = (d, col) => `<g transform="translate(${d.x}
   ${Object.values(PLACES).filter(p => !p.lv || S.level >= p.lv).map(p => pin(p, '#e2a72c')).join('')}${Object.values(ADS).map(a => pin(a, '#6fa6d6')).join('')}</svg>`; };
 // a round trip in clock minutes: there and back (the away time is one game minute a minute) plus the drive through the yard
 const tripMin = d => 2 * d.min * (S.restored.car ? .8 : 1) + 25;
-const tooLate = d => !!d.min && dayMin() + tripMin(d) > SHIFT_MIN;
+const tooLate = d => !!d.min && dayMin() + tripMin(d) > SHIFT_MIN - (farewellToday() ? 35 : 0);   // back in good time for Gus's farewell
 function townHtml(){
   const s = sales(), row = (k, d, ad) => { const acc = !ad && s.acc[k], seen = !ad && s.visited[k] === dayNo(), on = ad && adOn(k), fri = !ad || !d.friday || isFriday(), lock = !ad && d.lv && S.level < d.lv, late = !lock && tooLate(d);
     const note = lock ? `opens at level ${d.lv}` : late ? 'back after 17:00' : ad ? (on ? 'running' : !fri ? 'Fridays only' : fmt(d.cost)) : acc ? 'account ★' : seen ? 'visited today' : (d.mix === 'tool' ? 'tools' : d.mix === 'pipe' ? (S.level >= 3 && k === 'kerr' ? 'pipes, tools' : 'pipes') : d.mix === 'mix' ? (S.level >= 3 ? 'crates, pipes, tools' : 'crates, pipes') : 'crates');
@@ -12192,7 +12271,7 @@ const ICE_EAT = 13;
 const iceName = c => c.st.id;
 const iceIn = () => owner.o.position.z < SITE.z1 - .45 && inYard(owner.o.position);
 const iceWants = ic => [...staffObj.values(), gusChar()].filter(c => c && !ic.got[iceName(c)] && c.o.visible && !c.gone && !c.leaving && c.st.posted !== false && c.state !== 'arrive');
-const iceHands = c => !c.stack.length && !c.trolley && !c.cart && !(c.tplanks && c.tplanks.length) && !c.talk && !(c.need && c.need.stage !== 'go') && c.state !== 'fixing' && !c.cornet;
+const iceHands = c => !c.stack.length && !c.trolley && !(c.tplanks && c.tplanks.length) && !c.talk && !(c.need && c.need.stage !== 'go') && c.state !== 'fixing' && !c.cornet;
 function iceTray(ic, dt){
   const want = !!(ic && ic.tray); if (want) ic.got ||= {};
   if (want && !owner.iceTray) { const t = trayMesh(); t.position.set(0, owner.hd ? .98 : .6, owner.hd ? .36 : .3); owner.o.add(t); owner.iceTray = t; }
@@ -12204,6 +12283,7 @@ function iceRound(ic, dt){ const o = owner.o.position, left = iceWants(ic), t = 
   if (!iceIn()) return;
   const all = left.length + Object.keys(ic.got).length; t.children.forEach((k, i) => { if (i) k.visible = i <= left.length + 1; });   // one for everybody still to come, and his own
   if (!ic.brought) { ic.brought = true; toast('Ices for the crew! Those with free hands come to you. Stop beside the ones at their machines.', 'good'); for (const c of left.slice(0, 2)) c.say = { text:pick(['Ices!', 'Oh, you beauty.', 'Save me a strawberry one!']), until:T + 2.2 }; }
+  ic.in = (ic.in || 0) + dt; if (ic.in > 100 && left.length) { for (const c of left) ic.got[iceName(c)] = 1; toast(`${left.map(c => c.st.name.split(' ')[0]).slice(0, 3).join(', ')} still ${left.length === 1 ? 'has' : 'have'} no hand free: the last ${left.length === 1 ? 'ice is' : 'ices are'} put by for them.`, ''); return; }   // his own hands are wanted too: never a tray he cannot put down
   ic.still = ownerStill() ? (ic.still || 0) + dt : 0; let n = left.filter(c => c.treat && c.treat.st === 'come').length;
   if (!lunchTime()) for (const c of left) { if (n >= 4) break; if (c.treat || c.st.role === 'folk' || !canPause(c, true) || (c.st.role === 'operator' && ic.still < 9)) continue; releaseCart(c); c.task = null; c.path = null; c.state = 'treat'; c.treat = { st:'come', t:0, a:n }; n++; }
   if ((ic.gap = (ic.gap || 0) - dt) <= 0) { const c = left.filter(c => iceHands(c) && dist2(c.o, [o.x, o.z]) < (c.treat ? 1.6 : 2.1)).sort((a, b) => dist2(a.o, [o.x, o.z]) - dist2(b.o, [o.x, o.z]))[0]; if (c) { iceGive(ic, c); ic.gap = .8; } }
@@ -12211,7 +12291,7 @@ function iceRound(ic, dt){ const o = owner.o.position, left = iceWants(ic), t = 
 }
 function iceGive(ic, c){ ic.got[iceName(c)] = 1; if (ownerStill()) owner.faceNow(Math.atan2(c.o.position.x - owner.o.position.x, c.o.position.z - owner.o.position.z));
   cornetTo(c, owner.iceTray, Object.keys(ic.got).length); c.say = { text:pick(['Cheers, boss!', 'Lovely.', 'Strawberry for me!', 'Ta very much.', 'You\'re a gent, boss.']), until:T + 2.4 };
-  if (c.st.role !== 'folk') { c.st.thirst = Math.min(100, (c.st.thirst ?? 100) + 30); if (c.treat || (canPause(c, true) && c.st.role !== 'operator')) c.treat = { st:'eat', t:c.st.role === 'operator' ? 4 : 8 }; } sfx('pick'); save(); }
+  if (c.st.role !== 'folk') { c.st.thirst = Math.min(100, (c.st.thirst ?? 100) + 30); if (c.treat || (canPause(c, true, true) && c.st.role !== 'operator')) c.treat = { st:'eat', t:c.st.role === 'operator' ? 4 : 8 }; } sfx('pick'); save(); }
 // one of the crew and the tray: over to the owner, his turn, and a few quiet licks before he goes back to work; true while he is at it
 function treatStep(c, dt){ const q = c.treat, ic = S.day && S.day.ice, o = owner.o.position, d = dist2(c.o, [o.x, o.z]), done = () => { c.treat = null; c.state = 'idle'; c.path = null; c.task = null; return false; };
   if (closingTime()) return done(); q.t += q.st === 'come' ? dt : -dt;
@@ -12325,16 +12405,21 @@ function updateHud2(){
   $('issC').innerHTML = `${icon('alert', S.faults.length ? '#ff8f80' : '#8d939a')}<span>${S.faults.length}</span>`; $('issC').classList.toggle('bad', S.faults.length > 0);
   [...$('dock').children].forEach((b, i) => { const bd = b.querySelector('.bd'), n = badges[i]; bd.hidden = !n; bd.textContent = i === 0 ? '!' : n; bd.classList.toggle('g', i === 1); });
 }
+// the charter card's line: whole dollars where they fit, thousands or millions where they do not (0.68: it was cut off on a phone). Measured only
+// when the line changes its length or the window its width
+let progShort = false, progKey = '';
+function progFit(e, t){ const k = innerWidth + ':' + t(false).length; if (k !== progKey) { progKey = k; e.textContent = t(false); progShort = e.offsetWidth > e.parentElement.clientWidth; } const x = t(progShort); if (e.textContent !== x) e.textContent = x; }
+const shortCash = (n, short) => !short || n < 10000 ? fmt(n) : `$${n >= 1e8 ? Math.floor(n / 1e6) + 'M' : n >= 1e6 ? (Math.floor(n / 1e4) / 100) + 'M' : (n < 1e5 ? Math.floor(n / 100) / 10 : Math.floor(n / 1000)) + 'k'}`;
 function updateHud(dt){
   cashShown += (S.cash - cashShown) * Math.min(1, dt * 6); if (Math.abs(S.cash - cashShown) < 1) cashShown = S.cash; drums($('cash'), fmt(Math.round(cashShown)));
   hudT -= dt; if (hudT > 0) return; hudT = .15; updateHud2();
   const band = repBand(); $('rep').textContent = Math.round(S.rep) + '%'; $('repBox').title = `Reputation: ${band[1]}`; repDial($('repDial'), S.rep); $('repBand').textContent = band[1].toUpperCase(); $('repBand').style.color = band[2];
   const done = charterDone(), ch = charter(), money = ch.find(c => c.money); $('lvFill').style.width = (S.levelUp || !ch.length ? 100 : done / ch.length * 100) + '%';
-  $('lvProg').textContent = S.levelUp ? 'Charter complete' : !ch.length ? S.l16.E.s ? `${titleOf16(S.l16.E.s)}: ${sayN16(...S.l16.E.s.o[S.l16.E.s.at])}` : 'All 16 levels complete' : `Charter ${done} of ${ch.length}${money ? ` · ${fmt(lineVal(money))} / ${fmt(money.need)}` : ''}`;
+  progFit($('lvProg'), sh => S.levelUp ? 'Charter complete' : !ch.length ? S.l16.E.s ? `${titleOf16(S.l16.E.s)}: ${sayN16(...S.l16.E.s.o[S.l16.E.s.at])}` : 'All 16 levels complete' : `${sh ? '' : 'Charter '}${done} of ${ch.length}${money ? ` · ${shortCash(lineVal(money), sh)} / ${shortCash(money.need, sh)}` : ''}`);
   const L = LEVELS[S.level]; if ($('lvName')._l !== S.level) { $('lvName')._l = S.level; $('lvN').textContent = 'LEVEL ' + String(S.level).padStart(2, '0'); $('lvName').textContent = L.name; $('lvNext').textContent = L.next ? 'Next: ' + L.next : 'Contracts continue'; }
   const o = objective(); $('objT').textContent = o.t; $('obj').classList.toggle('alert', !!o.alert); curObj = o; const ot = obTab(o); $('obj').classList.toggle('tap', !!ot); $('obj').title = ot ? 'Tap to open the office there' : '';
   const tk = $('ticket'), od = S.order;
-  if (od) { tk.hidden = false; const left = od.deadline - od.time, late = !od.nodl && left < 0; tk.classList.toggle('late', late);
+  if (od && !fwStage()) { tk.hidden = false; const left = od.deadline - od.time, late = !od.nodl && left < 0; tk.classList.toggle('late', late);
     // the ticket names what is holding the order up right now, so a stall is never a mystery
     const short = od.qty - od.cut - (S.store + S.timber + S.feed + timberInHands()) - (S.delivery && S.delivery.kind !== 'steel' ? S.delivery.left : 0);
     const shortP = (od.pq || 0) - (od.pcut || 0) - steelPipes();
@@ -12353,7 +12438,7 @@ function updateHud(dt){
     tk.style.top = (rightColTop() + 8) + 'px';
   } else tk.hidden = true;
   const tk2 = $('ticket2'), o2 = S.level >= 5 ? S.order2 : null;
-  if (o2) { tk2.hidden = false; const left = o2.deadline - o2.time, late = left < 0, sh = short2(); tk2.classList.toggle('late', late);
+  if (o2 && !fwStage()) { tk2.hidden = false; const left = o2.deadline - o2.time, late = left < 0, sh = short2(); tk2.classList.toggle('late', late);
     const hold = o2.ready ? (hasRole('supervisor') ? 'Ready: supervisor signs' : 'Ready: sign at dock 2') : truckB.state !== 'docked' ? (o2.lateBy && truckB.state === 'away' ? `Truck held up: ${truckWait(truckB, o2)} s` : 'Truck on its way') : !staffOf('loader').length ? 'Hire a loader' : sh ? `Waiting for stock: ${sh}${mill2On ? ' (second mill forming)' : S.l5.coil2 + S.l5.coilLeft2 <= 0 ? (S.coils > 0 ? ' (a coil on its way)' : ' (no steel: order coils)') : ''}` : [...staffObj.values()].some(c => ['toWhTake2', 'takeWh2'].includes(c.state)) ? 'Loading from the warehouse' : 'Loading up the ramp';
     tk2.innerHTML = `<div class="h"><span>${o2.rush ? '<b class="rush">RUSH</b> ' : ''}DOCK 2 · #${o2.id}</span><span>${late ? 'LATE' : 'DUE ' + dueAt(left).toUpperCase()}</span></div><div class="q">${[o2.qty ? `${o2.l.c}/${o2.qty} crates` : '', o2.pq ? `${o2.l.p}/${o2.pq} pipes` : '', o2.tq ? `${o2.l.t}/${o2.tq} tools` : ''].filter(Boolean).join(' · ')}</div><div class="pay">${fmt(o2.pay)}${late ? ' · half pay' : ''}</div><div class="st">From stock · ${hold}</div><div class="tb"><i style="width:${clamp(left / o2.deadline, 0, 1) * 100}%"></i></div>`;
     if (!(T - (tk2._t || -9) < .5)) { tk2._t = T; tk2.style.top = ((tk.hidden ? rightColTop() : tk.getBoundingClientRect().bottom) + 8) + 'px'; }
@@ -13339,7 +13424,7 @@ function shadowSquare(){ if (!shKey) return; shKey = ''; setShadowBox(-SH, SH, -
 let camLock = null, camZoom = 1;  // test hooks: pin the camera (flicker scan), pull back for overview shots
 function placeCam(dt){
   const w = innerWidth, h = innerHeight, aspect = w / h, eye = L16 && L16.built && L13.eye ? L13.eye() : null;   // Level 16: the camera may follow a flight
-  { const a = placeCam.air ||= 1; placeCam.air = eye || a > 1.002 ? a + ((eye ? 1.7 : 1) - a) * Math.min(1, dt * 1.6) : 1; }   // wider, the higher life gets
+  { const a = placeCam.air ||= 1; const to = eye ? 1.7 : fwStage() ? .84 : 1; placeCam.air = Math.abs(a - to) > .002 ? a + (to - a) * Math.min(1, dt * 1.6) : to; }   // wider, the higher life gets
   const viewW = (aspect < 1 ? VIEW_W : VIEW_H * aspect) * camZoom * placeCam.air, viewH = (aspect < 1 ? VIEW_W / aspect : VIEW_H) * camZoom * placeCam.air;
   const reach = viewH / 2 / Math.sin(CAM_EL) * Math.cos(CAM_EL) + viewH / 2 * Math.cos(CAM_EL) + 12 + (eye ? L13.sky || 0 : 0);   // ground plus the tallest chimney
   Object.assign(cam, { left:-viewW / 2, right:viewW / 2, top:viewH / 2, bottom:-viewH / 2, near:Math.max(1, CAM_DIST - reach), far:CAM_DIST + reach }); cam.updateProjectionMatrix();
@@ -13347,7 +13432,7 @@ function placeCam(dt){
   const D = viewH / Math.sin(CAM_EL), span = (lo, hi, v, half) => { const a = lo + half, b = hi - half; return a > b ? (a + b) / 2 : clamp(v, a, b); };
   const sb = siteBounds(); if (S.l8 && S.l8.zonesShown && !S.l8.pad) sb[0] = Math.min(sb[0], PADS8.C[0] - 2);
   if ((M.iceVan && M.iceVan.visible) || ownerOutside()) sb[3] = Math.max(sb[3], ICE_AT[1] + 1.4);   // the ice-cream van on the far verge stays in view   // choosing the beam store's zone: all three in view
-  const tx = span(Math.min(M.scrapOpen ? -27 : SITE.x0 - 1.5, sb[0] - 1.5), Math.max(SITE.x1 + 3, sb[1] + 3), S.gus.party >= 2 ? partySpot()[0] : owner.o.position.x, viewW / 2), tz = span(Math.min(S.lv3.field ? -22.5 : SITE.z0 - 2.5, sb[2] - 2.5) - placeCam.hud[0] * D, Math.max(ROAD_Z + 2.6, sb[3] + 2.5) + placeCam.hud[1] * D, (S.gus.party >= 2 ? partySpot()[1] : owner.o.position.z) - (aspect < 1 ? 1.1 : .6), D / 2);   // the farewell party holds the camera   // the North field extends the site northwards
+  const tx = span(Math.min(M.scrapOpen ? -27 : SITE.x0 - 1.5, sb[0] - 1.5), Math.max(SITE.x1 + 3, sb[1] + 3), fwStage() && FW.st < 4 ? partySpot()[0] : owner.o.position.x, viewW / 2), tz = span(Math.min(S.lv3.field ? -22.5 : SITE.z0 - 2.5, sb[2] - 2.5) - placeCam.hud[0] * D, Math.max(ROAD_Z + 2.6, sb[3] + 2.5) + placeCam.hud[1] * D, (fwStage() ? (FW.st < 4 ? partySpot()[1] : owner.o.position.z) - (aspect < 1 ? 2.2 : 1.0) : owner.o.position.z) - (aspect < 1 ? 1.1 : .6), D / 2);   // the farewell holds the camera   // the North field extends the site northwards
   const q13 = L13 && L13.camBox(owner.o.position);
   if (camLock) { camPos.x = camLock[0]; camPos.z = camLock[1]; } else if (eye) { camPos.x += (eye[0] - camPos.x) * Math.min(1, dt * 8); camPos.z += (eye[1] - camPos.z) * Math.min(1, dt * 8); } else if (q13) { const x = span(q13[0], q13[1], owner.o.position.x, viewW / 2), z = span(q13[2] - placeCam.hud[0] * D, q13[3] + placeCam.hud[1] * D, owner.o.position.z - (aspect < 1 ? 1.1 : .6), D / 2); camPos.x += (x - camPos.x) * Math.min(1, dt * 5); camPos.z += (z - camPos.z) * Math.min(1, dt * 5); } else { camPos.x += (tx - camPos.x) * Math.min(1, dt * 5); camPos.z += (tz - camPos.z) * Math.min(1, dt * 5); }
   const qk = typeof quake === 'number' && quake > 0 && !REDUCED ? quake : 0, qx = qk ? Math.sin(T * 47) * qk * .05 : 0, qz = qk ? Math.cos(T * 53) * qk * .04 : 0;   // the crane's thud shakes the view a little
@@ -13506,7 +13591,7 @@ async function boot(){
   // (build 0.42: a new game opens on the film, which shows the letter in the office desk and ends with the phone ringing)
   if (!S.letter) { if (!(proOn && proStart(false))) { if (PROB) { scene.remove(PROB.root); proDispose(PROB.root); PROB = null; } S.letter = true; story({ kind:'letter' }); meet('gus'); save(); } }
   else { loginCalendar(); restoreNight(); }
-  window.__iv = { plan68:planDocks, kerbFree, nightMorning, get L13(){ return L13; }, get C13(){ return C13; }, get L14(){ return L14; }, get C14(){ return C14; }, get L15(){ return L15; }, get C15(){ return C15; }, get L16(){ return L16; }, get C16(){ return C16; }, MR, roadPaths:() => ({ ARRIVE, LEAVE, SUP_ARRIVE, SUP_LEAVE, ARRIVE2, LEAVE2, CAR_OUT, CAR_BACK, CAR_REV }), placesMenu, upE, rx, own15, rail15:() => rail, peg15, tommyOver, arm11, renderOffice, NAV12, showSub, delivered12, syncBoxes, syncRack12, supplyKW, load12:() => load(), CHARTERS,  S12, LANE12, BOX_AT, PER_BOX, RACK12, EXPORT_Z, SUB_PRICE, cr12, tr12, fork12, pack12, boxObj, boxOf, packed12, want12, spare12, rackN, rackRoom, top12, putTop, packOp, hank12, termDriver, nextGood, nextLift, packReason, craneSay, packedAll, sealedOf, aboardOf, exportSpec, acceptExport, signExport, callTrain12, trainCan, trackThree, orderSub, subLive, hooksTex, tags12, pick12, termTask, updateLevel12, buildLevel12, objective12, nightPack12, snap12, back12, inYard12, cardLine, craneBlock, towers12, packK, craneK, termCard, hooksHtml, l12Html, gale12, get packOn(){ return packOn; }, LAB11, S11, NAV11, RACK11, STAND_A, STAND_B, latheOp, rigOp, labHelperOn, takePart, givePart, partsHome, needParts, truckParts, siteParts, siteA, siteB, standFor, loadPart, syncParts11, syncBeams11, syncGBed, latheReason, rigReason, gradeNext, badShare, shareA, trayCap, latheK, rigK, calS, labWants, labRoute8, partCall, partSpec, bookWhitlow, whitOpen, nextVisit, INSPECT11, buildLevel11, objective11, labCard, standIn, partsReady, l11DayEnd, rejectShare, PART_PRICE, TEST_T, PART_T, LAB_L, forkTask, wcSites, get latheOn(){ return latheOn; }, get rigOn(){ return rigOn; }, get whit11(){ return whit11; }, NL10, putTower, t3Cabinet, S10, LINES10, MACH10, offShift:() => offShift, nightOut, otOut, nightLines, nightRota, nightReady, nightPay, nightK, tierK, t3Price, t3Open, orderT3, toggleLine, takeNightCrew, signRosa, raiseTowers, choose10, endWalk, handOver, handBack, ns10, nightOn, towersUp, dayCap, SHED, CABIN9, S9, NAV9, RACK9, LEGS, BELT, beltIt, beltOn, syncShed, syncValves, benchOp, benchReason, benchLeg, shedWant, shedLow, supplyTask, supSrc, siteValves, valveCap, palletRoom, valveCall, bigValveOrder, hireDoris, insure, dropInsurance, stormHit, callTom, coilOpen, coilsOut, stormFixT, ownerShed, layConveyor, wcAt, TAPS, get benchOn(){ return benchOn; }, A, makeChar, freeSpot, forkLanes, forkRoute, fly, handsFree, cartPen, CART_PTS, CART_R, engineOn, flights:() => flights, personModel, get peopleHD(){ return peopleHD; }, tagLift, sitDY, carriedHD, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, pressAsset, pressNodes, genAsset, genSpots, genCols, placeGen2, genFeed, swapWorkshop, wsGlass, genTurn, genActive, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, get uploadsN(){ return uploadsN; }, warmUploads, fitShadow, shadowSquare, updateFade, crewSpeed, walkK, get shadowBox(){ const c = sun.shadow.camera; return [c.left, c.right, c.bottom, c.top, sun.shadow.mapSize.x, sun.shadow.mapSize.y]; }, screenFlash, FOOT_AT, footAt, HD_GAIT, gaitRate, gaitTick, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, MS, MS_OPS, MS_NAV, msY, msTarget, get msA(){ return msA; }, buildMeltShop, furnOps, FURN, BED, FURN_DOOR, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, stockWh:() => ({ c:crates.wh, p:pipesArr.wh, t:toolsArr.wh }), swapWh, swapCanopy, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, get CAR_OUT(){ return CAR_OUT; }, get CAR_BACK(){ return CAR_BACK; }, get CAR_REV(){ return CAR_REV; }, get CAR_YAW(){ return CAR_YAW; }, carHomeOffice, openOffices, openOfficePlot, startOfficeBuild, updateOfficeBuild, ofSt, ofOpen, OF_SEATS, OF_BOX, OF_TEA, OF_SAL, fieldNav, ofCols, ofFolkSpawn, updateOfficeFolk, SLEEP_AT, buildWorkshopBay, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, walkerGone, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, wcBy, get tapBy(){ return tapUse[0]; }, tapUse, buildLevel9, BOLT_HIDE, roomAt, stepOut, get MESS9(){ return MESS9; }, cardHtml, welToday, startNeed, endNeed, updateNeeds, hasNeeds, needsMorning, wcEngaged, wcDoorOpen, welDay, tiredK, breakDue, startBreak, swapWC, WC_FRONT, WC_Q, TAP_SPOT, TAP_Q, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
+  window.__iv = { plan68:planDocks, get FW(){ return FW; }, partyPlan,  kerbFree, nightMorning, get L13(){ return L13; }, get C13(){ return C13; }, get L14(){ return L14; }, get C14(){ return C14; }, get L15(){ return L15; }, get C15(){ return C15; }, get L16(){ return L16; }, get C16(){ return C16; }, MR, roadPaths:() => ({ ARRIVE, LEAVE, SUP_ARRIVE, SUP_LEAVE, ARRIVE2, LEAVE2, CAR_OUT, CAR_BACK, CAR_REV }), placesMenu, upE, rx, own15, rail15:() => rail, peg15, tommyOver, arm11, renderOffice, NAV12, showSub, delivered12, syncBoxes, syncRack12, supplyKW, load12:() => load(), CHARTERS,  S12, LANE12, BOX_AT, PER_BOX, RACK12, EXPORT_Z, SUB_PRICE, cr12, tr12, fork12, pack12, boxObj, boxOf, packed12, want12, spare12, rackN, rackRoom, top12, putTop, packOp, hank12, termDriver, nextGood, nextLift, packReason, craneSay, packedAll, sealedOf, aboardOf, exportSpec, acceptExport, signExport, callTrain12, trainCan, trackThree, orderSub, subLive, hooksTex, tags12, pick12, termTask, updateLevel12, buildLevel12, objective12, nightPack12, snap12, back12, inYard12, cardLine, craneBlock, towers12, packK, craneK, termCard, hooksHtml, l12Html, gale12, get packOn(){ return packOn; }, LAB11, S11, NAV11, RACK11, STAND_A, STAND_B, latheOp, rigOp, labHelperOn, takePart, givePart, partsHome, needParts, truckParts, siteParts, siteA, siteB, standFor, loadPart, syncParts11, syncBeams11, syncGBed, latheReason, rigReason, gradeNext, badShare, shareA, trayCap, latheK, rigK, calS, labWants, labRoute8, partCall, partSpec, bookWhitlow, whitOpen, nextVisit, INSPECT11, buildLevel11, objective11, labCard, standIn, partsReady, l11DayEnd, rejectShare, PART_PRICE, TEST_T, PART_T, LAB_L, forkTask, wcSites, get latheOn(){ return latheOn; }, get rigOn(){ return rigOn; }, get whit11(){ return whit11; }, NL10, putTower, t3Cabinet, S10, LINES10, MACH10, offShift:() => offShift, nightOut, otOut, nightLines, nightRota, nightReady, nightPay, nightK, tierK, t3Price, t3Open, orderT3, toggleLine, takeNightCrew, signRosa, raiseTowers, choose10, endWalk, handOver, handBack, ns10, nightOn, towersUp, dayCap, SHED, CABIN9, S9, NAV9, RACK9, LEGS, BELT, beltIt, beltOn, syncShed, syncValves, benchOp, benchReason, benchLeg, shedWant, shedLow, supplyTask, supSrc, siteValves, valveCap, palletRoom, valveCall, bigValveOrder, hireDoris, insure, dropInsurance, stormHit, callTom, coilOpen, coilsOut, stormFixT, ownerShed, layConveyor, wcAt, TAPS, get benchOn(){ return benchOn; }, A, makeChar, freeSpot, forkLanes, forkRoute, fly, handsFree, cartPen, CART_PTS, CART_R, engineOn, flights:() => flights, personModel, get peopleHD(){ return peopleHD; }, tagLift, sitDY, carriedHD, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, pressAsset, pressNodes, genAsset, genSpots, genCols, placeGen2, genFeed, swapWorkshop, wsGlass, genTurn, genActive, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, get uploadsN(){ return uploadsN; }, warmUploads, fitShadow, shadowSquare, updateFade, crewSpeed, walkK, get shadowBox(){ const c = sun.shadow.camera; return [c.left, c.right, c.bottom, c.top, sun.shadow.mapSize.x, sun.shadow.mapSize.y]; }, screenFlash, FOOT_AT, footAt, HD_GAIT, gaitRate, gaitTick, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, MS, MS_OPS, MS_NAV, msY, msTarget, get msA(){ return msA; }, buildMeltShop, furnOps, FURN, BED, FURN_DOOR, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, stockWh:() => ({ c:crates.wh, p:pipesArr.wh, t:toolsArr.wh }), swapWh, swapCanopy, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, get CAR_OUT(){ return CAR_OUT; }, get CAR_BACK(){ return CAR_BACK; }, get CAR_REV(){ return CAR_REV; }, get CAR_YAW(){ return CAR_YAW; }, carHomeOffice, openOffices, openOfficePlot, startOfficeBuild, updateOfficeBuild, ofSt, ofOpen, OF_SEATS, OF_BOX, OF_TEA, OF_SAL, fieldNav, ofCols, ofFolkSpawn, updateOfficeFolk, SLEEP_AT, buildWorkshopBay, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, walkerGone, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, wcBy, get tapBy(){ return tapUse[0]; }, tapUse, buildLevel9, BOLT_HIDE, roomAt, stepOut, get MESS9(){ return MESS9; }, cardHtml, welToday, startNeed, endNeed, updateNeeds, hasNeeds, needsMorning, wcEngaged, wcDoorOpen, welDay, tiredK, breakDue, startBreak, swapWC, WC_FRONT, WC_Q, TAP_SPOT, TAP_Q, acceptCall, declineCall, orderTimber, orderSteel, startLevel, showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
     COL, NAV, findPath, get PRO(){ return PRO; }, get PROB(){ return PROB; }, get proTail(){ return proTail; }, proStart, proSkip, proTap, proWanted, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
 }
 boot().catch(e => { $('loading').innerHTML = `<div style="padding:24px;color:#aab0b7">The workshop could not load: ${e.message}</div>`; console.error(e); });
