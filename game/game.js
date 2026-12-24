@@ -3948,6 +3948,10 @@ function loaderTask(c){
   if (!helperOn() && S.feed < 2 && S.timber > 0 && !others.includes('planks')) return 'planks';
   if (goodsIn() > 0 && (S.delivery.kind === 'steel' ? S.coils + coilsInHands() < coilCap() : S.store + carriedTimber() < storeCap()) && others.filter(t => t === 'unload' || t === 'deliverTimber' || t === 'deliverCoilBay').length < (others.length >= 3 ? 3 : 2)) return 'unload';   // three hands on the supplier's lorry once there are four loaders
   if (nightOn() && whReady() && mill2Ready() && S.l5.rack2 >= 4 && S.wh.p + whBound('pipe') < whCapP() && !others.includes('stockP2')) return 'stockP2';
+  // 0.68: with a lorry at a dock and its goods lying ready, nobody puts stock away: every free pair of hands loads. Until now one man walked seventy minutes a
+  // trip for dock 2's pipes while the others tidied. From Level 9 the shed and the export hall live on the stock, so there
+  // a rack so full that its machine would stop is cleared first
+  if (whReady() && (S.level < 9 || (S.pallet < palletCap() - 2 && S.pipes < pipeCap() - 1 && S.tools < toolCap() - 1))) { const j = dock1Task(others, true) || dock2Task(others, c, !(lorryOrder() && S.wh.p > 0 && S.pbed + truckPipes() + S.pipes < (S.order.pq || 0)), true); if (j) return j; }
   if (whReady()) {  // clear the pallet and the pipe rack of stock so the machines never wait for space
     if (surplusC() > 0 && S.wh.c + whBound('crate') < whCapC() && (S.pallet >= palletCap() - 2 || !others.includes('stockC'))) return 'stockC';
     if (surplusP() > 0 && S.wh.p + whBound('pipe') < whCapP() && !others.includes('stockP')) return 'stockP';
@@ -3969,11 +3973,11 @@ function dock1Task(others, many){
 }
 // and for the white lorry at dock 2: the second mill's rack beside it, then (0.68, a player's report: pipes for dock 2 went into the warehouse
 // first and out again) straight off the first mill's rack, then the warehouse
-function dock2Task(others, c, stock = true){
-  if (!(S.level >= 5 && truckB.state === 'docked' && S.order2 && !S.order2.ready) || need2('p') - pipes2Out() <= 0) return null; const n = t => others.filter(x => x === t).length, many = tightAt(2);
+function dock2Task(others, c, stock = true, spare = false){
+  if (!(S.level >= 5 && truckB.state === 'docked' && S.order2 && !S.order2.ready) || need2('p') - pipes2Out() <= 0) return null; const n = t => others.filter(x => x === t).length, many = spare || tightAt(2);
   if (mill2Ready() && S.l5.rack2 > 0 && n('pipes2') < (many ? 3 : 2)) return 'pipes2';
   if (from1For2(c) >= (pipeOn ? Math.min(2, short2P(c)) : 1) && n('pipes12') < 2) return 'pipes12';
-  if (stock && wh2Need(c) > 0 && n('whPipes2') < (many ? 2 : 1)) return 'whPipes2';
+  if (stock && wh2Need(c) > 0 && n('whPipes2') < (many ? 3 : 1)) return 'whPipes2';
   return null;
 }
 // a machine with an open order still to make never stands for want of planks: they come before the carrying (with a supervisor about)
@@ -6407,7 +6411,7 @@ function signOrder2(by){
 let plan68 = { t:-9, sig:'', lead:1 };
 const supOn = () => S.staff.some(s => s.role === 'supervisor' && s.posted !== false);
 const minsFor = { c:n => n * SAW_CYCLE / ((1 + .2 * upE('saw')) * tierK('saw')) / (saw2Ready() ? 2 : 1), p:(n, k = 'pipe') => n * PIPE_CYCLE / ((1 + .2 * S.up.pipe) * tierK(k)), t:n => n * TOOL_CYCLE / ((1 + .2 * S.up.press) * tierK('tool')), v:n => n * VALVE_CYCLE / assemblyK(), g:n => n * PART_T / latheK() };
-const LOAD_N = { c:() => HAND_CRATES + 2, p:() => 3 + S.up.back, t:() => 4 + S.up.back, v:() => 6, g:() => 6 };
+const LOAD_N = { c:() => HAND_CRATES + 2, p:() => 2 + S.up.back, t:() => 3 + S.up.back, v:() => 6, g:() => 6 };
 function planFor(d){
   const o = d === 2 ? S.order2 : S.order; if (!o || o.ready) return null; const tr = d === 2 ? truckB : truck, slow = Math.max(.3, pf() * rx().cycle) * .85, up = v => Math.max(0, v);
   const want = d === 2 ? { p:up(wants2('p') - pipes2Out()) } : { c:up(needCrates() - truckCrates()), p:up(needPipes() - truckPipes()), t:up(needTools() - truckTools()), v:up(needValves() - truckValves()), g:up(needParts() - truckParts()) };
@@ -6417,7 +6421,7 @@ function planFor(d){
   let carryT = 0; for (const k in want) if (want[k] > 0) carryT += Math.ceil(want[k] / LOAD_N[k]()) * (2 * far[k] / CREW_V + 2 + .6 * LOAD_N[k]()); carryT /= men;
   const left = o.nodl ? 1e6 : o.deadline - o.time, lorry = tr.state === 'docked' ? 0 : tr.state === 'arrive' ? 10 : 10 + truckWait(tr, o), est = Math.max(lorry, makeT) + carryT + 6 - Math.min(makeT, carryT) * .6;
   return { left, est, slack:left - est, makeT, carryT, by, make }; }
-function planDocks(){ const o1 = S.order, o2 = S.level >= 5 ? S.order2 : null, sig = `${o1 ? o1.id + ':' + o1.ready : ''}|${o2 ? o2.id + ':' + o2.ready : ''}`; if (T - plan68.t < 1 && T >= plan68.t && plan68.sig === sig) return plan68;
+function planDocks(){ const o1 = S.order, o2 = S.level >= 5 ? S.order2 : null, sig = `${o1 ? o1.id + ':' + o1.ready + ':' + o1.deadline : ''}|${o2 ? o2.id + ':' + o2.ready + ':' + o2.deadline : ''}`; if (T - plan68.t < 1 && T >= plan68.t && plan68.sig === sig) return plan68;
   const was = plan68.lead, top = S.l12 && S.l12.top, a = o1 && planFor(1), b = o2 && planFor(2); plan68 = { t:T, sig, 1:a || null, 2:b || null, lead:1 };
   plan68.lead = !b ? 1 : top === 1 ? 1 : top === 2 || !a ? 2 : b.slack < a.slack + (was === 2 ? 8 : -8) ? 2 : 1; return plan68; }   // eight minutes one way or the other before the hands change docks
 const first2 = () => S.level >= 5 && !!S.order2 && !S.order2.ready && planDocks().lead === 2;
@@ -6446,7 +6450,8 @@ const mill2Makes = () => mill2Ready() && !!pipe2Op();
 const pipes2Of1 = () => S.level < 5 || mill2Makes() ? 0 : Math.max(0, wants2('p') - pipes2Out() - S.l5.rack2);
 const hold2P = () => { if (S.level < 5) return 0; const n = Math.max(0, wants2('p') - pipes2Out() - S.l5.rack2); return mill2Ready() && truckB.state !== 'docked' ? Math.min(n, pipeCap() - 3) : n; };   // its lorry still on the road and two mills at work: what the rack holds without stopping the first
 // dock 2's pipes still to find once the second mill's rack is counted: the warehouse covers them (one loader at a time on it)
-const wh2Need = ex => { if (!(S.level >= 5 && truckB.state === 'docked' && S.order2 && !S.order2.ready && whReady() && S.wh.p > 0)) return 0; return Math.max(0, short2P(ex) - from1For2(ex) - [...staffObj.values()].filter(o => o !== ex && o.state === 'toWhTake2').length * 4); };
+const handCap = st => (S.level === 1 ? 6 : 2) + Math.floor(((st.lv || 1) - 1) / 2) + S.up.back;   // pipes in one armful
+const wh2Need = ex => { if (!(S.level >= 5 && truckB.state === 'docked' && S.order2 && !S.order2.ready && whReady() && S.wh.p > 0)) return 0; return Math.max(0, short2P(ex) - from1For2(ex) - [...staffObj.values()].filter(o => o !== ex && o.state === 'toWhTake2').reduce((a, o) => a + handCap(o.st), 0)); };
 // short of stock for dock 2: the ticket names it so the owner knows which machine to watch
 function short2(){ const o = S.order2; if (!o) return ''; const out = [];
   for (const k of ['c', 'p', 't']) { const n = want2(o, k) - o.l[k] - avail2(k) - (fork.carryType === TYPE2[k] && fork.task === 'dock2' ? fork.stack.length : 0); if (n > 0) out.push(`${n} ${{ c:'crate', p:'pipe', t:'tool' }[k]}${n === 1 ? '' : 's'}`); }
@@ -6992,7 +6997,8 @@ function buildFrontageGates(cz0, GW, GL){ if (M.frontGates) return; M.frontGates
   const span = (GL[1] - GL[0]) - .44, wl = 1.0; gateLeaf(GL[0] + .22, cz0, wl, -Math.PI / 2, 0, gw, true); gateLeaf(GL[1] - .22, cz0, span - wl, Math.PI * 1.5, Math.PI, gw, true);   // the lorry gate's pair: steel, unequal (the short west leaf folds back clear of dock 2's corner), both swung right back so the white lorry's 2.3 m body passes clear
   const sg = board(textTex([['DOCK 2', 64, 46], ['GOODS IN · LORRIES ONLY', 26, 96, 500], ['Iron Valley Works', 22, 130, 500]], 320, 150, { bg:'#2f4536', fg:'#f1ead8', border:'#d9a12e', bw:8 }), 1.5, .7);
   sg.position.set(GL[0] - 1.25, 1.35, cz0 - .14); sg.rotation.y = Math.PI; sg.userData.dyn = true; world.add(sg);   // on the fence beside the gate, facing Mill Road
-  M.frontShut = [[GW[0] + .2, cz0 - .12, GW[1] - .2, cz0 + .12], [GL[0] + .2, cz0 - .12, GL[1] - .2, cz0 + .12]]; }
+  M.frontShut = [...(M.frontShut || []), [GW[0] + .2, cz0 - .12, GW[1] - .2, cz0 + .12],   /* 0.68: added to the works wicket's bar, which was lost here: shut to look at, and anybody walked through */
+    [GL[0] + .2, cz0 - .12, GL[1] - .2, cz0 + .12]]; }
 function buildWorksCrossing(){ if (M.zebra2) return; const g = new THREE.Group(); g.userData.dyn = true; world.add(g); M.zebra2 = g; const Z1 = SITE.z1;
   // the works wicket: the west run of the front fence is rebuilt either side of it, with brick posts and a gate leaf
   if (M.frontFenceW) { for (const f of M.frontFenceW) f.visible = false; COL.delete('frontFenceW'); }
@@ -10969,6 +10975,8 @@ function boltFollow(dt, dO, flee){
   const lp = bolt.oLast || [o.x, o.z], ivx = (o.x - lp[0]) / Math.max(dt, 1e-3), ivz = (o.z - lp[1]) / Math.max(dt, 1e-3); bolt.oLast = [o.x, o.z];
   if (Math.hypot(ivx, ivz) < 8) { const k = Math.min(1, dt * 8); bolt.ovx = lerp(bolt.ovx || 0, ivx, k); bolt.ovz = lerp(bolt.ovz || 0, ivz, k); }   // the owner's walking velocity (a jump, out of the car, is not walking)
   const osp = Math.hypot(bolt.ovx || 0, bolt.ovz || 0);
+  // 0.68: the owner has turned and comes straight at him: he stands and lets him come by, instead of trotting past him to the end of the old footsteps
+  if (!flee && dO < 1.7 && osp > .4 && (b.x - o.x) * bolt.ovx + (b.z - o.z) * bolt.ovz > .5 * dO * osp) { t.length = 0; return false; }
   while (t.length > 1 && Math.hypot(t[0][0] - b.x, t[0][1] - b.z) < .22) t.shift();
   if (T - (bolt.seeT || 0) > .1 && t.length > 2) { bolt.seeT = T;   // a short cut: far round on the trail, close and clear in a straight line
     let along = Math.hypot(t[0][0] - b.x, t[0][1] - b.z); const cum = [along]; for (let i = 1; i < t.length; i++) cum.push(along += Math.hypot(t[i][0] - t[i - 1][0], t[i][1] - t[i - 1][1]));

@@ -47,6 +47,8 @@ The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools
   (`plan68`, `hold2P`, `S.l5.rack2`, `syncRack2`). Only what does not fit on the rack while the lorry is away goes to the warehouse.
 - **Supervisors plan by need and deadline** (`plan68`, for every level): what each order still lacks, minus what is in hands and on the way, the
   order with the nearest deadline first. They know at the moment of signing that the owner has signed. Nobody fetches goods for a complete order.
+  With a lorry at a dock and its goods lying ready, nobody puts stock away: every free pair of hands loads (one man used to walk 70 minutes a trip
+  while the others tidied; from Level 9 a full rack that would stop its machine is cleared first).
 - **The owner loads dock 2 by the rules of dock 1:** from the rack, the warehouse, either mill, the crate racks.
 - **The order card** counts only the lorry that belongs to the order ("16 / 10" was the last lorry driving off).
 - **Back from another tab:** `letGo()` drops the joystick and keys, a new finger always takes the stick, sound resumes, a visible page is never
@@ -60,6 +62,8 @@ The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools
   comes along by himself (his goods go back too), order clocks stand still, bunting, cake, song, his words, three cheers, the present, grandad's toolbox, the walk to
   the gate between two lines of the crew, then the whistle. It survives a page loaded again in the middle and every card put away.
 - **An order given up, or a rush lorry that would not wait:** the valves and the graded parts on it come back too (`unloadBed`; part back, `IV_SAVE11=<Level 11 save>`).
+- **Older faults found by the older tests:** the works wicket had no bar at night once dock 2's gates stood (`M.frontShut` was overwritten); Bolt trotted
+  past an owner who had turned round, on to the end of his footsteps (`boltFollow`).
 - **Display:** the charter's line shortens its figures or drops "Charter" where it does not fit (`progFit`); messages move down with the
   guide's line at once; in a crowd only name tags that do not cover each other are shown.
 

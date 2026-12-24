@@ -48,8 +48,8 @@ check(r.stops <= 2 && r.gMin > .5 && r.gMax < 2.6, `walking along he keeps at he
 const r2 = await ev(w => { const v = window.__iv, o = v.owner.o.position, b = v.bolt.o.position, along = p => (p.x - w.x) * w.u[0] + (p.z - w.z) * w.u[1];
   o.set(w.x, 0, w.z); b.set(w.x - w.u[0] * 3.5, 0, w.z - w.u[1] * 3.5); Object.assign(v.bolt, { mode:'follow', path:null, trail:[], v:0, sp:0, lastMove:v.T });
   v.keys.add('d'); let t = 0; while (along(o) < 4 && t < 10) { v.step(.05); t += .05; } v.keys.clear(); const dogAtTurn = along(b), turnAt = along(o);
-  v.keys.add('a'); let dogMax = -9; t = 0; while (along(o) > -1 && t < 10) { v.step(.05); t += .05; dogMax = Math.max(dogMax, along(b)); } v.keys.clear();
-  return { dogAtTurn, turnAt, dogMax }; }, walk);
-check(r2.dogMax < r2.turnAt - 1.5, `still catching up when the owner turns (Bolt at ${r2.dogAtTurn.toFixed(1)} m, owner at ${r2.turnAt.toFixed(1)} m): he meets him coming back and turns with him (furthest ${r2.dogMax.toFixed(1)} m), never on to the turning point`);
+  v.keys.add('a'); let dogMax = -9, meet = null, still = 0; const W = []; t = 0; while (along(o) > -1 && t < 10) { const x0 = o.x, z0 = o.z; v.step(.05); t += .05; if (Math.hypot(o.x - x0, o.z - z0) < .01) { if (++still > 6) break; continue; } still = 0; W.push([t, o.x, o.z, b.x, b.z, v.bolt.sp].map(n => +n.toFixed(2))); dogMax = Math.max(dogMax, along(b)); if (meet === null && along(b) >= along(o)) meet = along(o); } v.keys.clear();
+  return { dogAtTurn, turnAt, dogMax, meet, walked:turnAt - along(o), W:W.filter((q, i) => i % 5 === 0) }; }, walk);   // 0.68: people walk since 0.55, so he is close behind at the turn: measured from where the two meet, no longer from the turning point
+if (process.env.IV_LOG) console.log(JSON.stringify(r2)); check(r2.walked > 1.2 && r2.dogMax < r2.turnAt - .3 && (r2.meet === null || r2.dogMax < r2.meet + .6), `still catching up when the owner turns (Bolt at ${r2.dogAtTurn.toFixed(1)} m, owner at ${r2.turnAt.toFixed(1)} m): he meets him coming back and turns with him (furthest ${r2.dogMax.toFixed(1)} m, they met at ${(r2.meet ?? 0).toFixed(1)} m), never on to the turning point`);
 check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 console.log(fail.length ? `\n${fail.length} FAILED` : '\nALL PASS'); await b.close(); process.exit(fail.length ? 1 : 0);

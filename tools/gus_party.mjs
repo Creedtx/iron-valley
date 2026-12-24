@@ -26,13 +26,14 @@ await ev(() => { const v = window.__iv, S = v.S; v.hire('loader'); S.staff.forEa
 await p.waitForFunction('window.__iv.cardOpen && document.querySelector("#storyBody [data-party]")', { timeout:120000 });
 await p.screenshot({ path:path.join(out, 'p1_news.png') }); console.log('news card', await ev(() => document.querySelector('#storyBody').innerText.replace(/\n+/g, ' | ')));
 await ev(() => document.querySelector('#storyBody [data-party]').click());
+await ev(() => { const v = window.__iv, S = v.S, d = v.dayNo(); S.cal.off = Math.ceil((v.calDay(d) + 1) / 5) * 5 - 1 - d; S.time = d * v.DAY_S + 560; S.day.n = d; });   // 0.68: this Friday afternoon, not days of waiting in real time
 for (let i = 0; i < 40; i++) { await wait(2500); const r = await ev(() => ({ party:window.__iv.S.gus.party, t:window.__iv.partyT.toFixed(1), card:window.__iv.cardOpen, crew:[...window.__iv.staffObj.values()].map(c => c.party ? c.party.gs : c.state).join(',') })); console.log('PARTY', JSON.stringify(r)); if (i === 10) await p.screenshot({ path:path.join(out, 'p2_party.png') }); if (r.card) break; }
 await p.waitForFunction('window.__iv.cardOpen && document.querySelector("#storyBody [data-gift]")', { timeout:300000 });
 await p.screenshot({ path:path.join(out, 'p3_gifts.png') }); console.log('gift card', await ev(() => document.querySelector('#storyBody').innerText.replace(/\n+/g, ' | ')));
 const cash0 = await ev(() => window.__iv.S.cash); await ev(() => document.querySelector('#storyBody [data-gift="rod"]').click()); await p.waitForFunction('window.__iv.cardOpen && document.querySelector("#storyBody [data-bye]")', { timeout:300000 }); await wait(400);   /* 0.68: he unwraps it and says his thanks first */
 await p.screenshot({ path:path.join(out, 'p4_toolbox.png') }); console.log('after gift', await ev(() => document.querySelector('#storyBody').innerText.replace(/\n+/g, ' | ')), 'paid', cash0 - await ev(() => window.__iv.S.cash));
 await ev(() => document.querySelector('#storyBody [data-bye]').click()); await p.waitForFunction('window.__iv.S.gus.retired', { timeout:300000 }); await wait(3000);   /* 0.68: the owner walks him to the gate */
-console.log('retired', JSON.stringify(await ev(() => ({ gus:window.__iv.S.gus, bill:window.__iv.billParts(), crew:[...window.__iv.staffObj.values()].map(c => c.state).join(',') }))));
+console.log('retired', JSON.stringify(await ev(() => ({ gus:window.__iv.S.gus, bill:window.__iv.billParts && window.__iv.billParts(), crew:[...window.__iv.staffObj.values()].map(c => c.state).join(',') }))));
 await wait(30000); console.log('gus after', JSON.stringify(await g()));
 await ev(() => { window.__iv.openOffice('staff'); }); await wait(1000); await p.screenshot({ path:path.join(out, 'p5_staff.png') });
 console.log(errs.length ? 'ERRORS ' + JSON.stringify(errs.slice(0, 6)) : 'no errors'); await b.close();
