@@ -29,9 +29,9 @@ await ev(() => document.querySelector('#storyBody [data-party]').click());
 for (let i = 0; i < 40; i++) { await wait(2500); const r = await ev(() => ({ party:window.__iv.S.gus.party, t:window.__iv.partyT.toFixed(1), card:window.__iv.cardOpen, crew:[...window.__iv.staffObj.values()].map(c => c.party ? c.party.gs : c.state).join(',') })); console.log('PARTY', JSON.stringify(r)); if (i === 10) await p.screenshot({ path:path.join(out, 'p2_party.png') }); if (r.card) break; }
 await p.waitForFunction('window.__iv.cardOpen && document.querySelector("#storyBody [data-gift]")', { timeout:300000 });
 await p.screenshot({ path:path.join(out, 'p3_gifts.png') }); console.log('gift card', await ev(() => document.querySelector('#storyBody').innerText.replace(/\n+/g, ' | ')));
-const cash0 = await ev(() => window.__iv.S.cash); await ev(() => document.querySelector('#storyBody [data-gift="rod"]').click()); await wait(800);
+const cash0 = await ev(() => window.__iv.S.cash); await ev(() => document.querySelector('#storyBody [data-gift="rod"]').click()); await p.waitForFunction('window.__iv.cardOpen && document.querySelector("#storyBody [data-bye]")', { timeout:300000 }); await wait(400);   /* 0.68: he unwraps it and says his thanks first */
 await p.screenshot({ path:path.join(out, 'p4_toolbox.png') }); console.log('after gift', await ev(() => document.querySelector('#storyBody').innerText.replace(/\n+/g, ' | ')), 'paid', cash0 - await ev(() => window.__iv.S.cash));
-await ev(() => document.querySelector('#storyBody [data-bye]').click()); await wait(3000);
+await ev(() => document.querySelector('#storyBody [data-bye]').click()); await p.waitForFunction('window.__iv.S.gus.retired', { timeout:300000 }); await wait(3000);   /* 0.68: the owner walks him to the gate */
 console.log('retired', JSON.stringify(await ev(() => ({ gus:window.__iv.S.gus, bill:window.__iv.billParts(), crew:[...window.__iv.staffObj.values()].map(c => c.state).join(',') }))));
 await wait(30000); console.log('gus after', JSON.stringify(await g()));
 await ev(() => { window.__iv.openOffice('staff'); }); await wait(1000); await p.screenshot({ path:path.join(out, 'p5_staff.png') });
