@@ -2600,6 +2600,11 @@ function qPath(c, sp){ const p = c.o.position;
   return [...(inAlley ? [[lx, p.z]] : findPath(p.x, p.z, entry[0], entry[1])), [lx, sp[1]], [sp[0], sp[1]]]; }
 function goQ(c, sp){ goTo(c, sp[0], sp[1]); c.path = qPath(c, sp); }
 const queuedFor = (c, test) => crewNow().filter(o => o !== c && o.need && test(o.need) && (o.need.stage === 'qwait' || o.need.stage === 'qgo') && o.need.q >= 0);
+// 0.69, the errand rule for queues: on the way there one goes to the back of the queue as it is now, behind those who stand in it and those who will be there
+// first. The place used to be the one that was free at setting off: after dinner men walked past the whole queue to its head and had to turn round in an alley one man wide
+function queueTail(c, dt){ const n = c.need; if ((n.tailT = (n.tailT ?? 0) - dt) > 0) return; n.tailT = .4; const list = n.kind === 'wc' ? WC_Q[n.wc] : TAPS[n.s || 0].q, me = dist2(c.o, list[0]);
+  const k = crewNow().filter(o => { const m = o.need; return m && o !== c && m.kind === n.kind && (n.kind === 'wc' ? m.wc === n.wc : (m.s || 0) === (n.s || 0)) && (m.stage === 'qwait' || m.stage === 'qgo' || (m.stage === 'go' && dist2(o.o, list[0]) < me - .4)); }).length;
+  if (k !== n.tail) { n.tail = k; goQ(c, qSpot(list, k)); } }
 // wait your turn: the one at the head (nobody queued ahead) takes the place when it is free; the rest move up a spot
 function queueStep(c, dt, free, test, list, face){
   const n = c.need, ahead = queuedFor(c, test).filter(o => o.need.q < (n.q < 0 ? 99 : n.q)).length;
@@ -2615,7 +2620,7 @@ function runNeed(c, dt){
   // build 0.59: a place in a queue is kept, but whoever has been on the way to one spot for 90 s gives the errand up and tries again later
   const leg = n.kind + n.stage + n.q; if (n.leg !== leg) { n.leg = leg; n.legT = 0; } else if (n.stage !== 'qwait' && (n.legT += dt) > 90) { S.needGaveUp = (S.needGaveUp || 0) + 1; endNeed(c); c.needCD = 20; return true; }
   if (n.kind === 'drink') {
-    if (n.stage === 'go' || n.stage === 'qgo') { if (!walk(c, dt)) return true; n.stage = 'qwait'; }
+    if (n.stage === 'go' || n.stage === 'qgo') { if (n.stage === 'go') queueTail(c, dt); if (!walk(c, dt)) return true; n.stage = 'qwait'; }
     if (n.stage === 'qwait') { if (queueStep(c, dt, !tapUse[s] || tapUse[s] === c, m => m.kind === 'drink' && (m.s || 0) === s, TP.q, TP.at)) { tapUse[s] = c; n.stage = 'toTap'; n.q = -1; goTo(c, ...TP.spot); } return true; }
     if (n.stage === 'toTap') { if (walk(c, dt)) { n.stage = n.washFirst ? 'wash' : 'drink'; n.t = n.washFirst ? NEED.washMins : NEED.drinkMins; sfxAt('water', ...TP.at, .8); } return true; }
     if (n.stage === 'wash') { c.faceTo(TP.at, dt); c.play('fix', 1.2); n.t -= dt; if (Math.random() < dt * 4) puff(TP.at[0] + rand(-.15, .15), TP.at[1] - .1, '#cfe3e8');
@@ -2627,7 +2632,7 @@ function runNeed(c, dt){
   }
   // the WC
   const w = n.wc;
-  if (n.stage === 'go' || n.stage === 'qgo') { if (!walk(c, dt)) return true; n.stage = 'qwait'; }
+  if (n.stage === 'go' || n.stage === 'qgo') { if (n.stage === 'go') queueTail(c, dt); if (!walk(c, dt)) return true; n.stage = 'qwait'; }
   if (n.stage === 'qwait') { if (queueStep(c, dt, (!wcBy[w] || wcBy[w] === c) && !(w === 0 && wcLaneBusy(c) && (n.laneT = (n.laneT || 0) + dt) < 8), m => m.kind === 'wc' && m.wc === w, WC_Q[w], w % 2 || w > 3 ? WC_FRONT[w] : [WC_FRONT[w][0], WC_FRONT[w][1] - 2])) { wcBy[w] = c; n.stage = 'toDoor'; n.q = -1; goTo(c, ...WC_FRONT[w]); } return true; }
   if (n.stage === 'toDoor') { if (walk(c, dt)) { n.stage = 'open'; n.t = .5; wcDoor(w, 1); sfxAt('latch', WC_FRONT[w][0], WC_FRONT[w][1]); } return true; }
   if (n.stage === 'open') { c.faceTo(WC_IN[w], dt); c.play('idle'); n.t -= dt;
