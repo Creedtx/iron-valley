@@ -1248,7 +1248,7 @@ function findPath(x, z, tx, tz){
   if (P.frontOut && !inYard({ x, z }, 0) && inYard({ x:tx, z:tz }) && segBlocked(x, z, NAV[s].x, NAV[s].z, .12) && Math.hypot(x - P.frontOut[0], z - P.frontOut[1]) > .3) return [...kerbLeg([x, z], P.frontOut.slice()), [P.frontOut[0], 12.0], ...findPath(P.frontIn[0], P.frontIn[1], tx, tz)];   // round a bush or a sign on the pavement on the way
   // build 0.37: from the yard, a target outside it that no way point can see (out on the road beyond the fence) cannot be
   // walked to: the way goes to the reachable point nearest it and waits there (walk() asks again), never through the fence
-  if (inYard({ x, z }) && !inYard({ x:tx, z:tz }) && segBlocked(tx, tz, NAV[t].x, NAV[t].z, .12)) { /* a work spot tucked against a machine inside the yard is still walked to */ const near = findPath(x, z, NAV[t].x, NAV[t].z); const res = [...near, [tx, tz]]; res.cut = true; return res; }
+  if (inYard({ x, z }) && !inYard({ x:tx, z:tz }) && segBlocked(tx, tz, NAV[t].x, NAV[t].z, .12)) { /* a work spot tucked against a machine inside the yard is still walked to */ const near = findPath(x, z, NAV[t].x, NAV[t].z); if (navFree && near.cut) near.pop();   /* the dog: not even that point can be reached now */ const res = [...near, [tx, tz]]; res.cut = true; return res; }
   // the same at the far end: he may arrive by any of the few way points that can see the goal, each counted at its distance
   // to it (the way out to the pavement ran to that same point by the gate leaf, deep into the yard and back)
   // 0.70: for the dog a way point under a forklift is never the last resort either: with nothing else in sight there is no way at present (he waits, and asks again)
@@ -11010,8 +11010,8 @@ const dogSees = (ax, az, bx, bz, pad = .2) => { navFree = true; try { return !se
 function dogPath(x, z, box){ const p = bolt.o.position; navFree = true; if (box) COL.set('vehTmp', box); try { const r = findPath(p.x, p.z, x, z); if (!r || !r.length) return [[x, z]];
   // the map of ways is drawn with every gate open: each leg is looked at as it is now, and the way ends before one that is shut
   // (a way point in the middle of a gateway lies inside the gate when that is shut: only where he stands and where he is going to may be inside something, no point between)
-  const in0 = wallAt(p.x, p.z), shut = (x0, z0, x1, z1) => { const w = wallAt(x1, z1); return wallCrossKey(x0, z0, x1, z1) || (w && w !== in0 ? w : null); };
-  let ax = p.x, az = p.z; for (let i = 0; i < r.length; i++) { const k = i === r.length - 1 ? wallCrossKey(ax, az, r[i][0], r[i][1]) : shut(ax, az, r[i][0], r[i][1]); if (k && !(i === r.length - 1 && wallAt(x, z))) { let f = 0; for (let j = 1; j <= 20 && !shut(ax, az, ax + (r[i][0] - ax) * j / 20, az + (r[i][1] - az) * j / 20); j++) f = j / 20;
+  const in0 = wallAt(p.x, p.z), shut = (x0, z0, x1, z1) => { const w = wallAt(x1, z1); return wallCrossKey(x0, z0, x1, z1) || (w && w !== in0 ? w : null) || (forkInLeg(x0, z0, x1, z1) ? 'fork' : null); };
+  let ax = p.x, az = p.z; for (let i = 0; i < r.length; i++) { const k = i === r.length - 1 ? wallCrossKey(ax, az, r[i][0], r[i][1]) || (forkInLeg(ax, az, r[i][0], r[i][1]) ? 'fork' : null) : shut(ax, az, r[i][0], r[i][1]); if (k && (k === 'fork' || !(i === r.length - 1 && wallAt(x, z)))) { let f = 0; for (let j = 1; j <= 20 && !shut(ax, az, ax + (r[i][0] - ax) * j / 20, az + (r[i][1] - az) * j / 20); j++) f = j / 20;
       const d = Math.hypot(r[i][0] - ax, r[i][1] - az), g = Math.max(0, f - .45 / d), q = r.slice(0, i); if (g * d > .1) q.push([ax + (r[i][0] - ax) * g, az + (r[i][1] - az) * g]); q.push([x, z]); q.cut = true; return q; } ax = r[i][0]; az = r[i][1]; }
   return r; } finally { if (box) COL.delete('vehTmp'); navFree = false; } }
 const forkInLeg = (ax, az, bx, bz) => { for (const w of FORK_STILL.values()) if ((w.box || w.slow) && !inForkFoot(w, ax, az) && segHitsFork(w, ax, az, bx, bz)) return true; return false; };
