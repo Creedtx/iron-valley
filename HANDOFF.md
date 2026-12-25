@@ -64,6 +64,8 @@ The owner's words: "many times struck on many paths ... completely solve that st
   `onWay(kind)`. The aluminium of Level 16 orders itself at half as well. **A new good = a new line in `GOODS70`.** Timber and steel stay free on Levels 1 and 2.
 - **Never more on a lorry than was ordered** (`BED70`, `bedFull`: one gate for every good, both docks, whoever loads). Dock 1 asked only whether the whole order was ready, so while crates were missing a 33rd pipe went on (the owner and Gus; the crew asked first). A save with too much
   aboard used to lose the whole load when it was opened; now only what is too much goes back on the rack (`trimBeds`).
+- **State at release:** `dog070` 60 of 60 runs clean (Levels 2 to 16, four seeds), `stock070` and `beds070` on Levels 3 to 16, `rain070` on Levels 2 to 16, all parts of Levels 9 to 16, the older tests and the film test (114 checks) pass. Long play in game minutes, Levels 1 to 15:
+  33, 29, 40, 45, 53, 43, 51, 48, 55, 57, 46, 56, 68, 71, 72. Levels 13 to 15 sit at the upper edge (limit 72): anything that slows the works shows there first.
 
 ## Build 0.69: one rule for everybody (test: `IV_SAVES=<folder with save_l1..l14.json> node tools/rule069.mjs <url> <outDir> <parts>`, parts cash every last lists sites feed books queue tag laws7 laws11 laws14)
 The owner's words: "when owner collected cash, still clerk going to collect cash ... make rules globally, because we can't make separate rules for each one".
