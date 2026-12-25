@@ -7532,7 +7532,7 @@ function buildConductor(){
 // ---- hail (spring, Level 6+): white pellets bounce and settle for a minute; everyone outdoors shelters for 15 s ------
 const HAIL_N = 700, hailEnd = new Float32Array(HAIL_N); let hailFx = null, hailVel = null;
 // a stone lands on the first roof under it and bounces there; over a building that is drawn open it is dropped somewhere else
-function hailLand(i, a, again){ if (again) { a[i * 3] = camPos.x + rand(-14, 14); a[i * 3 + 1] = rand(8, 11); a[i * 3 + 2] = camPos.z + rand(-18, 10); hailVel[i] = -rand(7, 10); } hailEnd[i] = Math.max(0, skyTop(a[i * 3], a[i * 3 + 2])); }
+function hailLand(i, a, again){ if (again) { a[i * 3] = camPos.x + rand(-14, 14); a[i * 3 + 1] = rand(8, 11); a[i * 3 + 2] = camPos.z + rand(-18, 10); hailVel[i] = -rand(7, 10); } hailEnd[i] = Math.max(0, skyTop(a[i * 3], a[i * 3 + 2])); a[i * 3 + 1] = Math.max(a[i * 3 + 1], hailEnd[i] + .05); }   /* never begun inside a tower */
 function updateHail(dt){
   const k = wxK('hail'), W = S.wx ||= {};
   W.hailLying = clamp((W.hailLying || 0) + (k > .3 ? dt * k / 25 : -dt / 60), 0, .55);
@@ -12225,10 +12225,10 @@ function buildRainFx(){
   for (let i = 0; i < SPLASH_N; i++) rainFx.sp.push({ x:0, z:0, t:rand(0, .4), y:0 });
 }
 // a drop somewhere over the part of the yard the camera sees (the view is a box round camPos, deeper away from the camera)
-function rainDrop(i, y){ const d = rainFx.d[i]; d.x = camPos.x + rand(-16, 16); d.z = camPos.z + rand(-20, 12); d.y = y; d.len = rand(.35, .6);
-  // where it will land: the drift of the wind is the same all the way down, so the roof it comes to is known from the start
-  d.end = -1; for (const r of roofsNear()) { if (r.top <= d.end) continue; const t = Math.max(0, (y - r.top) / d.v), h = roofTopAt(r, d.x + .9 * t, d.z + .35 * t); if (h > d.end) d.end = h; } }
-function rainQuad(i){ const d = rainFx.d[i], p = rainFx.pos, j = i * 12, off = d.y < d.end || overhead.open.length && beforeOpen(d.x, d.y + d.len / 2, d.z), w = off ? 0 : .0125, tx = off ? d.x : d.x - .08 * d.len; if (off) { p.fill(-50, j, j + 12); return; }   /* landed, or in front of a floor indoors: not drawn */
+function rainDrop(i, y){ const d = rainFx.d[i]; d.x = camPos.x + rand(-16, 16); d.z = camPos.z + rand(-20, 12); d.y = y; d.len = rand(.35, .6); }
+// under something: held against what is overhead all the way down, so a drop the wind carries in under an eave ends at the wall as well
+const underRoof = (x, y, z) => y < overhead.top && y < skyTop(x, z);
+function rainQuad(i){ const d = rainFx.d[i], p = rainFx.pos, j = i * 12, off = underRoof(d.x, d.y, d.z) || overhead.open.length && beforeOpen(d.x, d.y + d.len / 2, d.z), w = off ? 0 : .0125, tx = off ? d.x : d.x - .08 * d.len; if (off) { p.fill(-50, j, j + 12); return; }   /* landed, or in front of a floor indoors: not drawn */
   p[j] = d.x - w; p[j + 1] = d.y; p[j + 2] = d.z; p[j + 3] = d.x + w; p[j + 4] = d.y; p[j + 5] = d.z;
   p[j + 6] = tx - w; p[j + 7] = d.y + d.len; p[j + 8] = d.z; p[j + 9] = tx + w; p[j + 10] = d.y + d.len; p[j + 11] = d.z; }
 const _rm = new THREE.Matrix4();
@@ -12237,7 +12237,7 @@ function rainFxTick(dt, k){
   rainFx.mesh.material.uniforms.k.value = k; rainFx.splash.material.opacity = .45 * k; rainFx.mesh.visible = rainFx.splash.visible = k > .01;
   if (k <= .01) return; readRoofs();
   for (let i = 0; i < RAIN_N; i++) { const d = rainFx.d[i]; d.y -= d.v * dt; d.x += .9 * dt; d.z += .35 * dt;   // a light wind from the west
-    if (d.y < (d.end > 0 ? d.end : groundY(d.x, d.z))) rainDrop(i, rand(11, 14)); rainQuad(i); }
+    if (underRoof(d.x, d.y, d.z) || d.y < groundY(d.x, d.z)) rainDrop(i, rand(11, 14)); rainQuad(i); }
   rainFx.mesh.geometry.attributes.position.needsUpdate = true;
   for (let i = 0; i < SPLASH_N; i++) { const sp = rainFx.sp[i]; sp.t += dt;
     if (sp.t > .35) { sp.t = 0; sp.x = camPos.x + rand(-14, 14); sp.z = camPos.z + rand(-14, 10); const top = skyTop(sp.x, sp.z), y = top > 0 ? top + .05 : groundY(sp.x, sp.z) + .02; sp.y = y; sp.off = top > 0 && roofOpen(overhead.by) || overhead.open.length > 0 && beforeOpen(sp.x, y, sp.z); }
@@ -12407,18 +12407,20 @@ function findRoofs(){
   const bb = new THREE.Box3(), out = [], over = [], had = new Map((M.overList || []).map(r => [r.o, r]));
   const sc = new THREE.Vector3();
   const fadeOf = o => (M.fade || []).find(f => f.nodes.some(n => { for (let p = o; p; p = p.parent) if (p === n) return true; return false; })), roofName = o => { for (let p = o, i = 0; p && i < 3; p = p.parent, i++) if (/roof|awning|canopy|shelter|stall|glass|gs_stand/i.test(p.name || '')) return true; return false; };
-  // 0.70: for the rain, everything overhead that stays where it is: any slab, anything named a roof however large or steep, and the merged scenery (houses, trees, stands)
-  const overhang = (o, w, d, h) => { if (bb.max.y < 1.7 || w * d < .6 || /_m$|^cr_(?!roof|sheet)|^lo_|crate|pallet/i.test(o.name || '') || skip(o) && w * d < 400) return; if (!(roofName(o) || w * d > 400 || bb.min.y > 1.55 && h < 2.6 && w > .5 && d > .5)) return;
-    const old = had.get(o); if (old && Math.abs(old[0] - .08 - bb.min.x) < .05 && Math.abs(old[1] - .08 - bb.min.z) < .05) { old.fade = fadeOf(o); over.push(old); return; } const r = [bb.min.x + .08, bb.min.z + .08, bb.max.x - .08, bb.max.z - .08]; r.o = o; r.top = bb.max.y; r.slab = bb.min.y > 1.5 && w * d < 400; r.fade = fadeOf(o); over.push(r); };
+  // 0.70: for whatever falls there are no names and no sizes to know: every solid thing over 1.7 m that is not a vehicle, a person or see-through is overhead. A list by name ("roof",
+  // "canopy") forgot the gatehouses, the control tower, the transformer yard. What turns out to move after all is taken off the list for good (roofsNear)
+  const solid = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return !!m && !(m.transparent && m.opacity < .5 && !fadeOf(o)); };
+  const overhang = (o, w, d) => { if (bb.max.y < 1.7 || w * d < .6 || o.userData.moves || !solid(o)) return; for (let p = o; p; p = p.parent) if (moving.has(p) || p.userData.char) return;
+    const old = had.get(o); if (old && Math.abs(old[0] - .08 - bb.min.x) < .05 && Math.abs(old[1] - .08 - bb.min.z) < .05) { over.push(old); return; } const r = [bb.min.x + .08, bb.min.z + .08, bb.max.x - .08, bb.max.z - .08]; r.o = o; r.top = bb.max.y; const roof = roofName(o); r.slab = roof && bb.min.y > 1.5 && w * d < 400; r.fade = roof || bb.min.y > 1.5 ? fadeOf(o) : null; r.mw0 = o.matrixWorld.elements.slice(); over.push(r); };
   world.traverse(o => { if (o.userData.roof && shown(o)) { const [rw, rd, ry] = o.userData.roof, q = o.getWorldPosition(sc), r = [q.x - rw / 2, q.z - rd / 2, q.x + rw / 2, q.z + rd / 2, ry]; r.cut = true; r.top = ry; out.push(r); over.push(r); }   // a cutaway building names the roof it stands for
-    if (!o.isMesh || o.isInstancedMesh || !shown(o) || o.userData.noSnow) return; bb.setFromObject(o); const w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - bb.min.y; overhang(o, w, d, h);
+    if (!o.isMesh || o.isInstancedMesh || !shown(o) || o.userData.noSnow) return; bb.setFromObject(o); const w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - bb.min.y; overhang(o, w, d);
     if (bb.min.y < 1.6 || h > 2.6 || w < .9 || d < .9 || w * d < 1.5 || w * d > 400) return; if (skip(o)) return;
     const g = o.geometry; if (!g) return; if (!g.boundingBox) g.computeBoundingBox(); o.getWorldScale(sc); const gb = g.boundingBox, ld = [(gb.max.x - gb.min.x) * Math.abs(sc.x), (gb.max.y - gb.min.y) * Math.abs(sc.y), (gb.max.z - gb.min.z) * Math.abs(sc.z)].sort((a, b) => b - a);
     if (ld[1] < .8) return;   // a cable or a beam running on the diagonal: long, but thin both other ways
     if (upArea(o) < .45 * w * d) return;   // a roof's top fills its footprint; cables, merged small fittings and frames do not
     out.push([bb.min.x + .08, bb.min.z + .08, bb.max.x - .08, bb.max.z - .08, bb.min.y - .05, o.name || (o.parent && o.parent.name) || '?']); });
   out.sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]));   // the biggest first, if there are ever more than the shader holds
-  M.overList = over; M.roofList = out; ROOF_N.value = Math.min(ROOF_MAX, out.length); for (let i = 0; i < ROOF_N.value; i++) { const r = out[i]; ROOF_R.value[i].set(r[0], r[1], r[2], r[3]); ROOF_Y.value[i] = r[4]; }
+  M.overList = over; overhead.ver++; M.roofList = out; ROOF_N.value = Math.min(ROOF_MAX, out.length); for (let i = 0; i < ROOF_N.value; i++) { const r = out[i]; ROOF_R.value[i].set(r[0], r[1], r[2], r[3]); ROOF_Y.value[i] = r[4]; }
 }
 // 0.70 (a player's report: the rain fell through canopies and roofs): what is overhead, for everything that falls. Rain, hail and snowflakes all stop at the roof
 // they come to first, on its real surface, so the ground under it stays dry. Where the roof is drawn away so that the owner can look in (the warehouse, a workshop he
@@ -12435,16 +12437,22 @@ function roofGrid(r, budget){ const g = r.grid ||= (() => { const st = (r[2] - r
   g.at = end; if (end >= n) { g.done = true; const e = h.slice(); for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) if (e[b * nx + a] < 0) h[b * nx + a] = Math.max(-1, a ? e[b * nx + a - 1] : -1, a < nx - 1 ? e[b * nx + a + 1] : -1, b ? e[(b - 1) * nx + a] : -1, b < nz - 1 ? e[(b + 1) * nx + a] : -1); }   // the rim: a cell only half covered belongs to the roof
   return Math.ceil((end - was) / 3); }
 const roofOpen = r => r.cut || !!(r.fade && (r.fade.a ?? 1) < .6);   // drawn away at the moment: one looks in
-function roofTopAt(r, x, z){ if (x < r[0] - .08 || x > r[2] + .08 || z < r[1] - .08 || z > r[3] + .08) return -1; if (r.cut) return r.top; const g = r.grid; if (!g || !g.done) return r.slab ? r.top : -1; const a = Math.min(g.nx - 1, Math.floor((x - g.x0) / g.st)), b = Math.min(g.nz - 1, Math.floor((z - g.z0) / g.st)); return a < 0 || b < 0 ? -1 : g.h[b * g.nx + a]; }
+function roofTopAt(r, x, z){ if (x < r[0] - .2 || x > r[2] + .2 || z < r[1] - .2 || z > r[3] + .2) return -1;   /* a spot's own 25 cm belong to the roof as soon as half of them are under it */ if (r.cut) return r.top; const g = r.grid; if (!g || !g.done) return r.slab ? r.top : -1; return g.h[clamp(Math.floor((z - g.z0) / g.st), 0, g.nz - 1) * g.nx + clamp(Math.floor((x - g.x0) / g.st), 0, g.nx - 1)]; }
 // the roofs round the view, looked up twice a second; the works' own list is made again when something has been built
-const overhead = { t:-9, find:-9, near:[], open:[], top:0 };
+const overhead = { t:-9, find:-9, near:[], open:[], top:0, ver:0 };
 function roofsNear(){ if (T - overhead.t < .5 && T >= overhead.t) return overhead.near; overhead.t = T; if (T - overhead.find > 4 || T < overhead.find || !M.roofList) { overhead.find = T; findRoofs(); }
   if (!M.overList) return overhead.near = [];
-  const x = camPos.x, z = camPos.z; overhead.near = M.overList.filter(r => r[2] > x - 20 && r[0] < x + 20 && r[3] > z - 26 && r[1] < z + 20); overhead.top = overhead.near.reduce((m, r) => Math.max(m, r.top), 0); return overhead.near; }
+  const x = camPos.x, z = camPos.z, was = overhead.near; let gone = false; overhead.near = M.overList.filter(r => { if (!(r[2] > x - 27 && r[0] < x + 27 && r[3] > z - 28 && r[1] < z + 24)) return false;   /* everything that falls starts within 16 m of the view and drifts up to 5 m on the way down: roofs beyond that as well */
+    if (r.mw0) { const e = r.o.matrixWorld.elements; for (let i = 0; i < 16; i++) if (Math.abs(e[i] - r.mw0[i]) > .02) { r.o.userData.moves = gone = true; r.gone = true; return false; } } return true; });
+  if (gone) M.overList = M.overList.filter(r => !r.gone); if (was.length !== overhead.near.length || was.some((r, i) => r !== overhead.near[i])) overhead.ver++;
+  overhead.top = overhead.near.reduce((m, r) => Math.max(m, r.top), 0); return overhead.near; }
 // the shapes are read while it rains, the real roofs first, 6000 triangles a frame
-function readRoofs(){ let left = 6000; overhead.open = roofsNear().filter(roofOpen); for (const slab of [true, false]) for (const r of roofsNear()) if (!r.cut && !!r.slab === slab && left > 0 && !(r.grid && r.grid.done)) left -= roofGrid(r, left) + 50; }
+function readRoofs(){ let left = 6000; overhead.open = roofsNear().filter(roofOpen); for (const slab of [true, false]) for (const r of roofsNear()) if (!r.cut && !!r.slab === slab && left > 0 && !(r.grid && r.grid.done)) { left -= roofGrid(r, left) + 50; if (r.grid.done) overhead.ver++; } }
 // the top of the highest roof over a spot (-1: open sky), and that roof in overhead.by
-function skyTop(x, z){ let h = -1; overhead.by = null; for (const r of roofsNear()) { const y = roofTopAt(r, x, z); if (y > h) { h = y; overhead.by = r; } } return h; }
+// the height overhead at a spot, looked up once for every 25 cm and kept until something near by changes: two thousand drops and flakes a frame ask for it
+const SKY = { h:new Float32Array(65536), k:new Float64Array(65536).fill(NaN), by:new Array(65536).fill(null) };
+function skyTop(x, z){ const near = roofsNear(), a = Math.floor(x * 4), b = Math.floor(z * 4), i = (a & 255) << 8 | b & 255, key = (overhead.ver % 4096) * 1e10 + (a + 5e4) * 1e5 + b + 5e4; if (SKY.k[i] === key) { overhead.by = SKY.by[i]; return SKY.h[i]; }
+  let h = -1, by = null; const cx = (a + .5) / 4, cz = (b + .5) / 4; for (const r of near) { if (r.top <= h) continue; const y = roofTopAt(r, cx, cz); if (y > h) { h = y; by = r; } } SKY.k[i] = key; SKY.h[i] = h; SKY.by[i] = by; overhead.by = by; return h; }
 // is this point in the air between the camera and the inside of a building that is drawn open? (the camera looks north, always at the same angle)
 const LOOK_K = Math.cos(CAM_EL) / Math.sin(CAM_EL);
 function beforeOpen(x, y, z){ for (const r of overhead.open) if (x > r[0] - .1 && x < r[2] + .1 && z - y * LOOK_K < r[3] && z - Math.max(0, y - r.top) * LOOK_K > r[1] - .1) return true; return false; }
