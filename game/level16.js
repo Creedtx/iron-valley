@@ -191,8 +191,8 @@ export function makeLevel16(G, K, V, X, Y14, Y15){
     if (t.st === 'here') { if (t.n > 0 || TR.t < 6 || inAir('sp') || !lineFree() || (Q.fkAtWagon && Q.fkAtWagon())) return; t.st = 'pull'; TR.v = 0; if (G.whistle && near) G.whistle(); return; }
     if (t.st === 'pull') { if (go(PAST, 4)) { t.st = 'out'; TR.on = 'main'; TR.v = 0; } return; }
     if (t.st === 'out' && go(330, 9)) { t.st = 'away'; TR.t = 0; place(); G.save(); } }
-  // sheets are ordered without anybody's asking, as soon as there is room for a wagon
-  function buy(){ const l = L(); if (!l.told.metal || l.tr.no || l.tr.st !== 'away' || l.st.s > 48) return; const n = 60 * PRICE16.sheet; if (G.S.cash < n) return; l.tr.no = 1; TR.t = 4; G.pay(n, 'Aluminium: 60 sheets by rail', 'Hal Penny'); }
+  // sheets are ordered without anybody's asking once the store is down to half (0.70, the rule for every material): that is room for one wagon of sixty
+  function buy(){ const l = L(); if (!l.told.metal || l.tr.no || l.tr.st !== 'away' || l.st.s > CAP16.st.s / 2) return; const n = 60 * PRICE16.sheet; if (G.S.cash < n) return; l.tr.no = 1; TR.t = 4; G.pay(n, 'Aluminium: 60 sheets by rail', 'Hal Penny'); }
   Q.fkAtWagon = () => { const v = X.trucks.fork16, o = v && v.g.position; return !!o && o.z < -16.4; };
 
   /* ------------------------------------------------------------- the orders */

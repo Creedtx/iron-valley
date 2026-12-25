@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (25 Dec 2026, build 0.69, released: one rule for everybody, nobody walks for a job that is done; all 16 levels are built)
+# Handover: where Iron Valley stands (25 Dec 2026, build 0.70, released: the dog never sticks, rain stops at every roof, material at half stock; all 16 levels are built)
 
 Read this first when continuing in a new session.
 
@@ -40,6 +40,23 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.70: the dog never sticks, rain stops at every roof, material at half stock, never 33 of 32 (tests: `dog070`, `rain070`, `stock070`, `beds070`, all `IV_SAVES=<folder with save_l<n>.json> node tools/<test>.mjs <url> <outDir> <level>`)
+The owner's words: "many times struck on many paths ... completely solve that struck issue ... globally"; "when rain come, then rain pass canopy and rooftop's"; "when warehouse stock have any good down to 50% then related production material will be available from buy".
+- **One walk for the dog everywhere** (`boltStep`, `dogPath`, `dogTo`, `boltFollow`, `boltDodge` in `game/game.js`). He used to have a walk of his own for each occasion (following, patrol, kennel, bench, night), each with its own
+  way of sticking. Now there is one: he goes by the owner's footprints while he sees them (`dogSees`), else asks the crew's way finder, whose crew-only strips do not count for him (`navFree`); every leg of a way is checked against
+  what stands there **now** (the finder's map has the gates open). Only vehicles that really drive are waited for; a parked one is walked round. Three watches (round one spot 3 s, no headway, no way at all) end in `dogSlips`, the last resort:
+  he squeezes through for a moment, counted in `S.dogSlip` so that a test can see it. The test walks him behind an owner over every path of every level, puts him in awkward places and plays the scenes of the owner's video (far kerb of Mill Road).
+- **What falls stops at whatever is overhead** (`findRoofs`, `skyTop`, `underRoof`; rain, hail, snow, splashes). **No list of names:** everything solid over 1.7 m that stands still counts, read as a height map (25 cm) from its own triangles;
+  what turns out to move (vehicles, crane, containers) is taken off for good. The first version knew roofs by name and size and passed its test: the test's view never left the owner, because a pinned camera only counts when a frame is drawn. With the
+  view really there, gatehouses, control tower, transformer yard and the eaves of the big halls leaked. **A test must prove that it looked: it now also counts how much rain came over the roofs of each place, and compares every covered spot.**
+  Drops are held against the roof all the way down (the wind carries them in under an eave). In front of the floor of a building that is drawn open nothing falls (`beforeOpen`). Costs about 0.2 ms a frame.
+- **The buying rule** (`GOODS70`, `MATS70`, `matOpen`, `lotsNow`, `noOrder`, `orderMat`): each good has one line: where it is kept, how much fits, what it is made of (crates: timber; pipes, tools, valves: coils; beams, graded parts: scrap and ore).
+  At half its rack or less its material is open: it can always be ordered, also while the lorry is out with something else (`S.delivQ`, it comes next), also on account, and when no lot fits just the room that is left is sold. Only a full bay says no.
+  The Stock page shows it at the top with a button; once a day per good a message says so (`watchHalf`), if there is too little in the works to fill the rack again. Above half everything is bought as before. Peg, the night refill, objectives and warnings count what is on the way with
+  `onWay(kind)`. The aluminium of Level 16 orders itself at half as well. **A new good = a new line in `GOODS70`.** Timber and steel stay free on Levels 1 and 2.
+- **Never more on a lorry than was ordered** (`BED70`, `bedFull`: one gate for every good, both docks, whoever loads). Dock 1 asked only whether the whole order was ready, so while crates were missing a 33rd pipe went on (the owner and Gus; the crew asked first). A save with too much
+  aboard used to lose the whole load when it was opened; now only what is too much goes back on the rack (`trimBeds`).
 
 ## Build 0.69: one rule for everybody (test: `IV_SAVES=<folder with save_l1..l14.json> node tools/rule069.mjs <url> <outDir> <parts>`, parts cash every last lists sites feed books queue tag laws7 laws11 laws14)
 The owner's words: "when owner collected cash, still clerk going to collect cash ... make rules globally, because we can't make separate rules for each one".
