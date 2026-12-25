@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (25 Dec 2026, build 0.70, released: the dog never sticks, rain stops at every roof, material at half stock; all 16 levels are built)
+# Handover: where Iron Valley stands (25 Dec 2026, build 0.71, released: a machine that is not running stands still; the dog never sticks, rain stops at every roof, material at half stock; all 16 levels are built)
 
 Read this first when continuing in a new session.
 
@@ -40,6 +40,19 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.71: a machine that is not running stands still (test: `IV_SAVES=<folder with save_l1..l15.json> [IV_SAVE16=<a save late in Level 16>] node tools/still071.mjs <url> <outDir> <level>[p|f]`)
+The owner's words: "timber are not available but some time machine showing crates animation on machine upper side without any orders or running machine ... check globally with all machines".
+- **What it was:** the crate machine's compressor stands on its far side, the upper side on the screen, and topped itself up for 2.5 seconds in every 9 whenever there was power. Meant as life in the yard, read as a machine working on nothing. The owner is right: gone.
+- **The law, at `ON_MACHINE` in `game/game.js`:**
+  1. *One word says whether a machine runs* (`sawOn`, `pipeOn`, `toolOn`, `mill2On`, ... ; `run.xx` in the later halls), and all that moves, sparks, smokes, glows or sounds follows it. Both pipe mills, the tool press and the second crate machine drew (and made!) goods by a word of their own,
+     `canRun`: they went on making pipes and crates while the mechanic serviced them or a refit was on.
+  2. *What moves runs on the machine's own time*, not on `T` (`own()` in `level13.js`, `Y.wcT`, `Y.tbT`): it stops where it is and goes on from there. The Level 13 press's ram followed the world's clock and its thump the work, so sound and blow did not belong together; both follow the work now. The plate mill (Level 14) went on
+     sparking and smoking when it stopped in the middle of a plate; now the plate goes dark on the rollers.
+  3. *Every copy starts empty*: what is on a machine only while it works on it is hidden in the loaded model itself. A fresh copy used to show plank, half-made crate and finished crate until its first step: on the crane, on the low-loader, in the headquarters' lobby (Level 16), and behind any card open after loading.
+- The research tapes (Level 15) turn only with power and somebody at the desks; the mechanic's lathe only with power; a broken machine sparks only with power. The test cell's fan (Level 13) had never turned: the model has no `ts_fan`, so a turning one is built in code and shows while an engine runs.
+- **The test** watches every part of 24 machines at every step through work, no material and no orders, a power cut in the middle of the work, a service and nobody there. It fails if a part moves, comes or goes once a machine has not run for 6 seconds, and it must also have seen the machines at work with their parts moving.
+  `13p` to `16p` put the owner at plant 2, `16f` at the airfield (those halls are only drawn while the owner is near). **A new machine = one line in its table, and its goods' names in `ON_MACHINE`.** In this game a worker's thirst and bladder run from 100 down to 0: 0 is urgent.
 
 ## Build 0.70: the dog never sticks, rain stops at every roof, material at half stock, never 33 of 32 (tests: `dog070`, `rain070`, `stock070`, `beds070`, all `IV_SAVES=<folder with save_l<n>.json> node tools/<test>.mjs <url> <outDir> <level>`)
 The owner's words: "many times struck on many paths ... completely solve that struck issue ... globally"; "when rain come, then rain pass canopy and rooftop's"; "when warehouse stock have any good down to 50% then related production material will be available from buy".
