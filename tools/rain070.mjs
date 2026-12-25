@@ -4,6 +4,8 @@
 import { openWorks } from './level_base.mjs';
 const [url, out, lv, pics] = process.argv.slice(2), T = await openWorks(url, `${out}/rain${lv}`, `${process.env.IV_SAVES}/save_l${lv - 1}.json`, { fast:true }), { ev, run, check } = T;
 await T.startAt(+lv); await run(3); await ev(() => { const v = window.__iv, S = v.S; S.bolt ||= { joined:true, at:0 }; S.faults.length = 0; v.evNext = 1e9; try { v.applyRestore('awning', false); } catch(e){} });
+// where everything stood at the start: what has moved since is a vehicle, not a roof
+await ev(() => { const v = window.__iv; v.scene.updateMatrixWorld(true); window.__m0 = new Map(); v.scene.traverse(o => { if (o.isMesh) window.__m0.set(o, o.matrixWorld.elements.slice()); }); });
 const places = [['yard', 9, 2], ['west', -10, -6], ['gate', 3, 10], ...(lv >= 6 ? [['office', -2, 24]] : []), ...(lv >= 8 ? [['melt', -20, -12]] : []), ...(lv >= 9 ? [['east', 31, 3], ['lab', -32, 5]] : []), ...(lv >= 13 ? [['plant2', -40, 98], ['north', -25, 82]] : []), ...(lv >= 15 ? [['tanks', -20, 116], ['power', 25, 76], ['hill', -25, -40]] : []), ...(lv >= 16 ? [['aircraft', 138, -4], ['hangar', 185, -4], ['jets', 212, -8]] : [])];
 const R = [];
 for (const [name, x, z] of places) {
@@ -11,7 +13,7 @@ for (const [name, x, z] of places) {
   R.push([name, await ev(([x, z]) => { const v = window.__iv, THREE = v.THREE, st = .25, N = 160, X0 = x - 20, Z0 = z - 20, H = new Float32Array(N * N).fill(-1), who = new Array(N * N), whoO = new Array(N * N), was = new Map(), M = v.M;
     // the truth: every surface over 1.7 m of everything that is drawn and stands still
     const moving = new Set([M.truck, M.truck2, M.flat, M.car, v.owner.o, v.bolt.o, v.fork && v.fork.o, v.fork8 && v.fork8.o, v.fork12 && v.fork12.o].filter(Boolean)), fades = new Set((M.fade || []).flatMap(f => f.nodes)), a = new THREE.Vector3(), b = a.clone(), c = a.clone(), bb = new THREE.Box3();
-    v.scene.updateMatrixWorld(true); v.scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position || o === v.rainFx.mesh) return; for (let p = o; p; p = p.parent) if (moving.has(p) || p.userData.char || p.isSprite || !p.visible && !fades.has(p)) return;
+    v.scene.updateMatrixWorld(true); v.scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position || o === v.rainFx.mesh) return; const m0 = window.__m0.get(o); if (m0 && o.matrixWorld.elements.some((q, i) => Math.abs(q - m0[i]) > .02)) return; for (let p = o; p; p = p.parent) if (moving.has(p) || p.userData.char || p.isSprite || !p.visible && !fades.has(p)) return;
       const nm = [o.name, o.parent && o.parent.name, o.parent && o.parent.parent && o.parent.parent.name].join('/'); if (o.userData.noSnow || /^cr_(lid|box|hoist|door)|flatbed|forklift/.test(o.name) /* containers, the hook that carries them, lorries: they come and go */ || o.material && o.material.transparent && !(() => { for (let p = o; p; p = p.parent) if (fades.has(p)) return true; })() && o.material.opacity < .5) return;
       bb.setFromObject(o); if (bb.max.y < 1.7 || bb.max.x < X0 || bb.min.x > X0 + 40 || bb.max.z < Z0 || bb.min.z > Z0 + 40) return; const pos = o.geometry.attributes.position, idx = o.geometry.index, n = idx ? idx.count : pos.count;
       for (let i = 0; i + 2 < n; i += 3) { [a, b, c].forEach((q, k) => q.fromBufferAttribute(pos, idx ? idx.getX(i + k) : i + k).applyMatrix4(o.matrixWorld)); if (Math.min(a.y, b.y, c.y) < 1.7) continue; const det = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z); if (Math.abs(det) < 1e-4) continue;
