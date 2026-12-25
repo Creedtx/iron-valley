@@ -2836,11 +2836,12 @@ const countPipes = () => { let n = 0; for (const o of carriers()) if (o.carryTyp
 const coilsInHands = () => { let n = 0; for (const o of staffObj.values()) if (o.carryType === 'coil') n += o.stack.length; return n; };
 // pipes still possible from the steel on site and on order
 const steelPipes = () => S.coilLeft + (S.coilFeed + S.coils + coilsInHands() + (S.delivery && S.delivery.kind === 'steel' ? S.delivery.left : 0)) * coilP();
+let lastLot = '';   // what the last lorry was ordered to bring
 function orderSteel(n){
   const lot = steelLots().find(l => l[0] === n); if (!lot || S.delivery || S.level < 2) return;
   if (S.coils + coilsInHands() + n > coilCap()) { toast('Not enough room in the coil bay for that much steel.', 'bad'); return; }
   const price = Math.round(lot[1] * supplyK()); if (S.cash >= price) S.cash -= price; else { S.bills += price; toast(`On account: ${fmt(price)} comes off your next delivery.`, 'gold'); }
-  S.delivery = { kind:'steel', qty:n, left:n, onLorry:n }; S.steelBought = (S.steelBought || 0) + n; sup.state = 'away'; sup.t = 0;
+  lastLot = 'steel'; S.delivery = { kind:'steel', qty:n, left:n, onLorry:n }; S.steelBought = (S.steelBought || 0) + n; sup.state = 'away'; sup.t = 0;
   sfx('buy'); toast(`Ordered ${n} steel coils. The flatbed unloads them at goods-in by bay 2.`, 'good'); save(); renderOffice();
 }
 const describe = o => [o.qty ? `${o.qty} crate${o.qty > 1 ? 's' : ''}` : '', o.pq ? `${o.pq} pipe${o.pq > 1 ? 's' : ''}` : '', o.tq ? `${o.tq} tool${o.tq > 1 ? 's' : ''}` : '', o.vq ? `${o.vq} valve${o.vq > 1 ? 's' : ''}` : '', o.gq ? `${o.gq} ${o.prem ? 'Grade A ' : 'precision '}part${o.gq > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ');
@@ -3385,7 +3386,7 @@ function orderTimber(qty){
   const lot = timberLots().find(l => l[0] === qty); if (!lot || S.delivery) return;
   if (S.store + qty > storeCap()) { toast('Not enough room in the stock room for that much timber.', 'bad'); return; }
   const price = Math.round(lot[1] * supplyK()); if (S.cash >= price) S.cash -= price; else { S.bills += price; toast(`On account: ${fmt(price)} comes off your next delivery.`, 'gold'); }
-  S.delivery = { qty, left:qty, onLorry:qty }; S.timberBought += qty; sup.state = 'away'; sup.t = 0;
+  lastLot = 'timber'; S.delivery = { qty, left:qty, onLorry:qty }; S.timberBought += qty; sup.state = 'away'; sup.t = 0;
   sfx('buy'); toast(`Ordered ${qty} planks. The timber lorry unloads at goods-in by bay 2; the loaders take them to the stock room.`, 'good'); save(); renderOffice();
 }
 const sup = { state:'away', t:0, s:0, path:null };
@@ -9345,7 +9346,8 @@ function peg15(dt){ if (!L15 || !L15.built || !S.l15.peg.on || cardOpen || offic
   pegT += dt; if (pegT < 12) return; pegT = 8; const c0 = S.cash, able = n => S.cash > n && n <= P.lim;   // a first look round after twelve seconds, then something every four
   const did = () => { if (S.call) { acceptCall(); return true; } if (S.order && S.order.ready && truck.state === 'docked') { signOrder({ st:{ name:'Peg Rourke', id:-15, lv:1, xp:0 } }); return true; } if (S.order2 && S.order2.ready && truckB.state === 'docked') { signOrder2({ st:{ name:'Peg Rourke', id:-15, lv:1, xp:0 } }); return true; }
     if (S.l7 && S.l7.board.length && !S.call) { const c = S.l7.board.filter(q => dockFree(q)).sort((a, b) => b.est / (.6 + b.hrs) - a.est / (.6 + a.hrs))[0]; if (c) { takeCard(c.cid); return true; } }
-    if (!S.delivery) { const steel = steelLots().filter(l => S.coils + coilsInHands() + l[0] <= coilCap() && able(l[1] * supplyK())).pop(), wood = timberLots().filter(l => S.store + l[0] <= storeCap() && able(l[1] * supplyK())).pop(); if (S.coils <= 2 && steel) { orderSteel(steel[0]); return true; } if (S.store + S.timber < storeCap() * .6 && wood) { orderTimber(wood[0]); return true; } if (S.coils < coilCap() - 3 && steel) { orderSteel(steel[0]); return true; } }
+    if (!S.delivery) { const steel = steelLots().filter(l => S.coils + coilsInHands() + l[0] <= coilCap() && able(l[1] * supplyK())).pop(), wood = timberLots().filter(l => S.store + l[0] <= storeCap() && able(l[1] * supplyK())).pop(); if (wood && S.store + S.timber < 6 && (S.coils > 2 || lastLot === 'steel')) { orderTimber(wood[0]); return true; }   /* both short: planks and steel by turns. Steel first every time left the saws without a plank (0.68) */
+      if (S.coils <= 2 && steel) { orderSteel(steel[0]); return true; } if (S.store + S.timber < storeCap() * .6 && wood) { orderTimber(wood[0]); return true; } if (S.coils < coilCap() - 3 && steel) { orderSteel(steel[0]); return true; } }
     const f = S.faults.find(q => FAULTS[q.kind].svc && !q.booked); if (f) { bookService(FAULTS[f.kind].svc); return true; } if (S.parts < 1 && able(PARTS_LOT[1])) { orderParts(); return true; } return false; };
   if (did()) P.spent += Math.max(0, Math.round(c0 - S.cash)); }
 // the town on the grandstand: a hundred still figures would be a hundred skeletons, so each of a dozen people is baked once, sitting, and drawn many times

@@ -7,11 +7,12 @@
 //   the upgrades, the accounts, Krane · k the whole chain from empty shelves on both sides, with no help · l a night: its spare
 //   goods on plant 2's shelves, and steel shared by need · m the second Monday's five lorries, two drivers by turns ·
 //   n nothing on wheels drives through anything solid · o the ring road shared, first in with the farthest to walk · p the test
-//   cell's door shuts on nobody who has work inside, and on no trolley. Parts do not depend on each other.
+//   cell's door shuts on nobody who has work inside, and on no trolley · q no room for tested engines: nobody stands there with
+//   the next one in hand. Parts do not depend on each other.
 //   IV_SAVE12=<file> starts from a saved finished Level 12 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
 import { watchDrive, driven, watchTouch, touched } from './drive_through.mjs';
-const [url, out, PARTS = 'abcdefghijklmnop'] = process.argv.slice(2), part = k => PARTS.includes(k);
+const [url, out, PARTS = 'abcdefghijklmnopq'] = process.argv.slice(2), part = k => PARTS.includes(k);
 const T = await openWorks(url, out, process.env.IV_SAVE12, { fast:true }), { ev, check, run, dump, load, reload, startAt, day, card, press, office, shot, cardLike } = T;
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 6e7); S.faults.length = 0; for (const k in S.cond) S.cond[k] = 100; S.blade = null; }); await startAt(13); const base = await dump();
 const at = (x, z) => ev(([x, z]) => { const o = window.__iv.owner; o.o.position.set(x, 0, z); o.stepTo = null; o.autoPath = null; }, [x, z]), l = f => ev(f => new Function('l', 'v', 'X', 'return ' + f)(window.__iv.S.l13, window.__iv, window.__iv.L13), f);
@@ -156,5 +157,12 @@ if (part('p')) {   // the test runs only while Ivor is at the window, and the ce
   const n1 = await l('l.tested'); await until(120, `l.tested > ${n1}`); check(await l(`l.tested > ${n1}`), 'a test that has begun is finished before the stand is serviced'); await until(90, 'l.cond.ts > 90'); check(await l('l.cond.ts > 90'), 'then he sees to it');
   await plant(3, 60, 'l.cond.ts = 90; l.ts.e = 0; l.ln.out = 1; l.ln.t = -1; l.ln.v = l.ln.g = 0; l.rk.v = 0;'); await ev(() => { const X = window.__iv.L13; window.__left = null; X.ext.step.push(() => { for (const p of X.crew.values()) if (p.load && p.load.raw) { window.__who = p; p.st.n[0] = 9; } }); }); await until(120, 'l.ts.e === 1'); await until(60, '(() => { const p = window.__who; if (p && p.cartAt && !window.__left) window.__left = [...p.cartAt]; return window.__left; })()');
   const left = await ev(() => window.__left); check(left && !(left[0] > -64.6 && left[0] < -57.4 && left[1] > 95.2 && left[1] < 104.3), 'who brought the engine and is thirsty leaves the trolley outside the cell: ' + JSON.stringify(left && left.map(n => +n.toFixed(1))));
+}
+if (part('q')) {   // the hall's rack and the pallet for plant 1 full: whoever brought the next engine stood beside the full stand until the thirst ran out (0.68)
+  await plant(3, 60, 'l.cond.ts = 90; l.ts.e = 2; l.ln.out = 1; l.ln.t = -1; l.eng = 6; l.out = 0; X.hallEng = () => 0;'); await cards();
+  await ev(() => { const W = window.__q = { full:0, held:0, most:0, seen:0 }; window.__each = v => { const X = v.L13, l = v.S.l13, p = [...X.crew.values()].find(q => q.load && q.load.raw); if (p) W.seen = 1; if (W.seen === 1 && p && !W.full) W.full = 1; if (W.full) { l.eng = 6; l.out = 4; l.ts.e = 2; if (l.ln.t < 0) l.ln.v = 0; } W.held = p && W.full ? W.held + .05 : 0; W.most = Math.max(W.most, W.held); }; });
+  await run(60, 'window.__q.full'); check(await l('window.__q.full === 1'), 'somebody has the next engine on the trolley when the last free place goes'); await run(90, 'l.ln.out >= 1 && ![...X.crew.values()].some(q => q.load && q.load.raw)'.replace(/\bl\./g, 'S.l13.').replace(/\bX\./g, 'v.L13.')); check(await l('l.ln.out >= 1 && ![...X.crew.values()].some(q => q.load && q.load.raw)'), `it goes back to the end of the line (${Math.round(await l('window.__q.most'))} s in hand)`);
+  await ev(() => { window.__q.most = 0; window.__q.lo = 100; const f = window.__each; window.__each = v => { f(v); for (const p of v.L13.crew.values()) if (p.here) window.__q.lo = Math.min(window.__q.lo, p.st.n[0]); }; }); await run(200); await cards(); const w = await ev(() => window.__q); check(w.most < 60, `over three hours nobody stands about with an engine (longest ${Math.round(w.most)} s)`); check(w.lo > 5, `and nobody runs dry (lowest ${Math.round(w.lo)})`);
+  await ev(() => { window.__each = null; const l = window.__iv.S.l13; l.eng = 2; l.out = 1; }); const e0 = (await ledger()).e, n0 = await l('l.tested'); await until(240, `l.tested > ${n0}`); check(await l(`l.tested > ${n0}`), 'room again: the next engine goes on the stand and is tested'); check((await ledger()).e === e0, 'and every engine is accounted for');
 }
 await T.done();
