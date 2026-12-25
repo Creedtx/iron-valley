@@ -16,6 +16,11 @@ await ev(() => { const v = window.__iv, S = v.S, B = v.bolt; S.bolt = { joined:t
   H.go = (secs, f, each) => { for (let i = 0; i < secs * 20; i++) { H.day(); each && each(); v.step(.05); if (f && f()) return i / 20; } return -1; };
   H.dog = (x, z) => { [H.b.x, H.b.z] = H.near(x, z); Object.assign(B, { path:null, goal:null, trail:[], mode:'follow', noWay:0, ghost:0, hw:null, greetT:0 }); };
   H.owner = (x, z) => { [H.o.x, H.o.z] = H.near(x, z); v.owner.autoPath = null; v.owner.stepTo = null; }; });
+// IV_TRACE=1: the recorder. The last four seconds before he squeezes through or treads on the spot, with everything near him
+if (process.env.IV_TRACE) await ev(() => { const v = window.__iv, B = v.bolt, st = v.step, L = [], ev_ = window.__ev = []; let n = v.S.dogSlip || 0, hold = 0; const f = q => (+q).toFixed(1);
+  v.step = dt => { st(dt); const b = B.o.position, o = v.owner.o.position; if (L.push([v.T.toFixed(2), b.x.toFixed(2) + ',' + b.z.toFixed(2), 'own', f(o.x) + ',' + f(o.z), B.mode, 'sp', f(B.sp || 0), JSON.stringify((B.path || []).slice(0, 4).map(q => [+f(q[0]), +f(q[1])])) + (B.path && B.path.length > 4 ? '+' + (B.path.length - 4) : ''), 'hw', B.hw ? B.hw.n + '/' + f(B.hw.t) : '-', 'blk', f(B.blocked || 0), 'gh', f(Math.max(0, (B.ghost || 0) - v.T)), 'rd', f(Math.max(0, (B.roundT || 0) - v.T)), 'nw', f(B.noWay || 0), '|', v.COL.at(b.x, b.z).filter(q => b.x > q.b[0] - .5 && b.x < q.b[2] + .5 && b.z > q.b[1] - .5 && b.z < q.b[3] + .5).map(q => q.k + ':' + q.b.map(f)).join(' '), '| crew', [...v.staffObj.values(), ...(v.folk ? v.folk.values() : [])].filter(c => c && c.o && c.o.visible && Math.hypot(c.o.position.x - b.x, c.o.position.z - b.z) < 1.4).map(c => (c.st ? c.st.name : c.folk || '?') + ':' + c.state + ':' + f(c.o.position.x) + ',' + f(c.o.position.z)).join(' '), '| cars', (v.dogCars ? v.dogCars() : []).map((q, i) => q[0] && q[0].visible && Math.hypot(q[0].position.x - b.x, q[0].position.z - b.z) < 6 ? i + ':' + f(q[0].position.x) + ',' + f(q[0].position.z) + ',' + f(q[0].rotation.y) : '').filter(q => q).join(' ')].join(' ')) > 80) L.shift();
+    const s = v.S.dogSlip || 0, tr = window.__dog && window.__dog.tread > .8; if (hold > v.T) { n = s; return; } if ((s > n || tr) && ev_.length < 6) { hold = v.T + 4; ev_.push([s > n ? 'SQUEEZE ' + JSON.stringify((v.S.dogSlipAt || []).slice(-1)[0]) : 'TREAD', ...L.filter((q, i) => i % 3 === 0 || i > 76)]); } n = s; }; });
+const trace = async () => { if (process.env.IV_TRACE) for (const e of await ev(() => window.__ev.splice(0))) console.log(e.map(q => 'TR ' + q).join('\n')); };
 const slips = async () => JSON.parse(await ev(() => { const S = window.__iv.S, r = JSON.stringify([S.dogSlip || 0, S.dogSlipAt || []]); S.dogSlip = 0; S.dogSlipAt = []; return r; }));
 if (has('walk')) {
   await ev(([seed]) => { const v = window.__iv, H = window.__h; let r = seed * 7919 + 13; const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648, { b, o } = H, K = ['w', 'a', 's', 'd'];
@@ -38,6 +43,7 @@ if (has('walk')) {
   check(D.legs >= mins * 2 && !D.late.length, `Level ${lv}: wherever the owner stops, the dog comes (${D.legs} walks) ${D.late.join(' | ')}`);
   check(D.treadMax < 1, `Level ${lv}: he never treads on the spot (${D.treadMax.toFixed(1)} s${D.treadMax ? ' at ' + D.treadAt : ''})`);
   check(D.held < 3, `Level ${lv}: he is never held up on the way (${D.held.toFixed(1)} s in all)`); check(D.inside < .5, `Level ${lv}: he never stands inside anything (${D.inside.toFixed(1)} s)`); check(!D.jumps.length, `Level ${lv}: he never jumps ${D.jumps.slice(0, 3).join(' | ')}`); check(n <= 1, `Level ${lv}: he hardly ever has to squeeze through (${n})`); }
+await trace();
 if (has('places')) {
   const R = await ev(() => { const v = window.__iv, B = v.bolt, H = window.__h, { b } = H, R = [], spots = [[2, 5], [16, 11.5], [-12, 8], [20, -10], [17, v.siteBounds()[3] > 17 ? Math.min(21, v.siteBounds()[3] - .3) : 11]];
     for (const [name, on] of [['nap', () => { H.owner(9, 8); }], ['hide', () => v.setWx('storm')], ['shade', () => v.setWx('heat')]]) for (const s of spots) { H.owner(-6, 7); H.go(.2); H.dog(...s); on(); const t = H.go(45, () => B.mode === name || B.mode === 'down' && H.dist() < 5, () => { if (name !== 'hide') B.lastMove = -1e9; }); R.push([`${name} from ${s}`, t, b.x, b.z]); v.setWx('clear'); }
@@ -46,13 +52,21 @@ if (has('places')) {
     const N = v.NIGHT(); for (let k = 0; k < N.length; k++) { H.dog(N[k][0], N[k][1]); B.mode = 'patrol'; B.pi = k + 1; let i = 0; for (; i < 1200 && B.mode !== 'patrolSniff'; i++) v.boltPatrol(.05); R.push([`night round to ${N[(k + 1) % N.length]}`, i < 1200 ? i / 20 : -1, b.x, b.z]); }
     return R; }), [n, at] = await slips(), bad = R.filter(q => q[1] < 0);
   check(!bad.length, `Level ${lv}: he gets to every place of his own, from everywhere (${R.length - bad.length} of ${R.length}) ${bad.map(q => `${q[0]}: at ${q[2].toFixed(1)},${q[3].toFixed(1)}`).join(' | ')}`); check(n <= 1, `Level ${lv}: and hardly ever squeezes (${n}) ${JSON.stringify(at.slice(0, 3))}`); }
+await trace();
 // every way point of the level in turn shut off by a gate that stands right on it: no way he is given may lead through it
 if (has('scenes')) { const R = await ev(() => { const v = window.__iv, b = v.bolt.o.position, was = [b.x, b.z], bad = []; let n = 0, cut = 0;
     for (const w of v.NAV) for (const [dx, dz] of [[1, 0], [0, 1]]) { const A = [w.x + dx * .75, w.z + dz * .75], C = [w.x - dx * 1.1, w.z - dz * 1.1]; if (!window.__h.free(...A) || !window.__h.free(...C) || v.wallAt(w.x, w.z)) continue; n++;
       v.COL.set('shutT', dx ? [w.x - .1, w.z - 1.2, w.x + .1, w.z + 1.2] : [w.x - 1.2, w.z - .1, w.x + 1.2, w.z + .1]); [b.x, b.z] = A; const r = v.dogPath(...C); let [x, z] = A, hit = false; if (r.cut) cut++;
       for (const q of r.cut ? r.slice(0, -1) : r) { const d = Math.hypot(q[0] - x, q[1] - z), m = Math.max(1, Math.ceil(d / .04)); for (let i = 1; i <= m; i++) if (v.wallAt(x + (q[0] - x) * i / m, z + (q[1] - z) * i / m) === 'shutT') hit = true; [x, z] = q; }
       if (hit) bad.push(`${w.x.toFixed(1)},${w.z.toFixed(1)}`); v.COL.delete('shutT'); }
-    [b.x, b.z] = was; return { n, cut, bad }; });
+    // and a forklift that stands on it, for the dog and for the crew: nobody is sent through it (in the yard, where forklifts drive; the pavements have their own rule)
+    const FS = v.FORK_STILL, old = new Map(FS), [fx0, fx1, fz0, fz1] = v.FORK_FOOT, thru = { dog:[], crew:[] }; let m2 = 0, alone = 0; FS.clear();
+    for (const w of v.NAV) { const A = [w.x, w.z + 1.4], C = [w.x, w.z - 1.4]; if (w.x < -26 || w.x > 31 || w.z < -11 || w.z > 12.5 || !window.__h.free(...A) || !window.__h.free(...C) || v.wallAt(w.x, w.z)) continue; m2++; FS.set('f4', { x:w.x - .4, z:w.z, r:0, t:9, slow:true, box:[w.x - 1.6, w.z - .9, w.x + 1.6, w.z + .9] });
+      const on = (x, z) => x > w.x - .4 + fx0 && x < w.x - .4 + fx1 && z > w.z + fz0 && z < w.z + fz1; [b.x, b.z] = A;
+      for (const [who, r] of [['dog', v.dogPath(...C)], ['crew', v.findPath(...A, ...C)]]) { if (who === 'crew' && r[0][0] === w.x && r[0][1] === w.z) { alone++; continue; }   /* a dead end with this one way point in sight: they wait at the forklift until it goes */ let [x, z] = A, hit = false; for (const q of r.cut ? r.slice(0, -1) : r) { for (let i = 1; i <= 40; i++) if (on(x + (q[0] - x) * i / 40, z + (q[1] - z) * i / 40)) hit = true; [x, z] = q; } if (hit) thru[who].push(`${w.x.toFixed(1)},${w.z.toFixed(1)}`); } }
+    FS.clear(); for (const [k, q] of old) FS.set(k, q);
+    [b.x, b.z] = was; return { n, cut, bad, m2, thru, alone }; });
+  for (const who of ['dog', 'crew']) check(R.m2 > 30 && !R.thru[who].length, `Level ${lv}: no way of the ${who} leads through a standing forklift (${R.m2} places${who === 'crew' ? ', ' + R.alone + ' of them dead ends' : ''}) ${R.thru[who].length ? R.thru[who].length + ' through: ' + R.thru[who].slice(0, 6).join(' | ') : ''}`);
   check(R.n > 30 && !R.bad.length, `Level ${lv}: no way he is given leads through a shut gate (${R.n} gates tried, ${R.cut} with no way round) ${R.bad.length ? R.bad.length + ' through: ' + R.bad.slice(0, 6).join(' | ') : ''}`); }
 if (has('scenes')) {
   const R = await ev(() => { const v = window.__iv, H = window.__h, { b, o } = H, R = [], far = v.siteBounds()[3] > 17;
@@ -61,6 +75,13 @@ if (has('scenes')) {
     if (far) scene('the owner back in the yard, the dog left at the far kerb', 14, [15.6, 9.5], [17, 18.8]);
     // a lorry that stands across his way
     { const m = v.M.truck, was = [m.visible, m.position.x, m.position.z, m.rotation.y, v.truck.state]; scene('a lorry stands across his way', 14, [-6, 8], [4, 8], () => { v.truck.state = 'docked'; m.visible = true; m.position.set(-1, 0, 7.6); m.rotation.y = Math.PI / 2; }, () => { m.visible = was[0]; m.position.set(was[1], 0, was[2]); m.rotation.y = was[3]; v.truck.state = was[4]; }); }
+    // a forklift that stops across his way and goes on turning on the spot; one that stops when he is right beside it
+    if (v.fork.o) for (const [n, z, d] of [['a forklift stops across his way, still turning', 7.6, [4, 8]], ['the same, and he already touches it', 7.6, [.3, 8.55]], ['from the other side', 8.2, [1, 7]]]) { const F = v.fork.o, was = [F.visible, F.position.x, F.position.z, F.rotation.y], n0 = v.S.dogSlip || 0; let k = 0; F.position.set(-1, 0, z); H.go(.1);
+      scene(n, 14, [-6, 8], d, () => { F.visible = true; F.position.set(-1, 0, z); F.rotation.y = Math.PI / 2 + (k += .012); }, () => { F.visible = was[0]; F.position.set(was[1], 0, was[2]); F.rotation.y = was[3]; }); const q = R[R.length - 1]; q[0] += `, squeezed ${(v.S.dogSlip || 0) - n0}`; if ((v.S.dogSlip || 0) > n0) q[1] = -1; }
+    // a lorry backs in past him, walls to its left and right: he goes to the side there is room on, stands there and lets it by, without going to and fro and never under it
+    for (const [n, off, w] of [['a lorry backs in, a wall on his side', .95, 2.2], ['the same with more room', .5, 3], ['right in its middle', .05, 2.3]]) { const m = v.M.flat, was = [m.visible, m.position.x, m.position.z, m.rotation.y, v.sup.state]; v.COL.set('u1', [-1 + w, 0, -.8 + w, 13]); v.COL.set('u2', [-1.2 - w, 0, -1 - w, 13]);
+      H.owner(-6, 8); H.go(.2); H.dog(-1 + off, 6.5); H.b.x = -1 + off; H.b.z = 6.5; let z = 14.5, under = 0, turns = 0, dir = 0, lx = b.x; H.go(8, null, () => { v.bolt.lastMove = v.T; z = Math.max(5, z - .075); v.sup.state = 'docked'; m.visible = true; m.position.set(-1, 0, z); m.rotation.y = -Math.PI / 2; if (Math.abs(b.x + 1) < 1.2 && Math.abs(b.z - z) < 4.1 && !(v.bolt.ghost > v.T)) under += .05; const e = b.x - lx; lx = b.x; if (z > 5 && Math.abs(e) > .02) { const g = Math.sign(e); if (dir && g !== dir) turns++; dir = g; } });
+      R.push([`${n}: under it for ${under.toFixed(1)} s, ${turns} turns to and fro`, under < .3 && turns <= 4 ? 1 : -1, b.x, b.z]); v.COL.delete('u1'); v.COL.delete('u2'); m.visible = was[0]; m.position.set(was[1], 0, was[2]); m.rotation.y = was[3]; v.sup.state = was[4]; }
     // people who stand in a narrow place for good: the works wicket, or a gap made for the test
     { const cs = [...v.staffObj.values()].slice(0, 3), at = cs.map(c => [c.o.position.x, c.o.position.z]); v.COL.set('t1', [-3.2, 6, -3, 7.5]); v.COL.set('t2', [-3.2, 8.3, -3, 9.8]); scene('three of the crew stand in a gap', 14, [-6, 8], [0, 8], () => cs.forEach((c, i) => { c.o.visible = true; c.o.position.set(-3.1 + i * .25, 0, 7.75 + (i % 2) * .3); }), () => { cs.forEach((c, i) => c.o.position.set(at[i][0], 0, at[i][1])); }); v.COL.delete('t1'); v.COL.delete('t2'); }
     // the owner stands in a corner, the last footprints a loop along its walls the dog cannot get into: beside the owner he is there, and stands
@@ -74,4 +95,5 @@ if (has('scenes')) {
     void o; return R; }), [n, at] = await slips(), bad = R.filter(q => q[1] < 0);
   for (const q of R) console.log(`   ${q[0]}: ${q[1] < 0 ? 'NOT, he is at ' + q[2].toFixed(1) + ',' + q[3].toFixed(1) : q[1].toFixed(1) + ' s'}`);
   check(!bad.length, `Level ${lv}: every scene ends with the dog beside the owner (${R.length - bad.length} of ${R.length})`); console.log(`   squeezed ${n} ${JSON.stringify(at)}`); }
+await trace();
 check(!T.errs.length, 'no errors ' + T.errs.slice(0, 2).join(' | ')); await T.done(); await T.b.close(); console.log(T.fails.length ? `${T.fails.length} FAILED` : 'ALL PASS'); process.exit(T.fails.length ? 1 : 0);
