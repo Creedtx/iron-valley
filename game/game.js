@@ -1110,6 +1110,9 @@ function forkBodies(dt){
     if (c.state === 'toFork' || c.state === 'toFork8') continue;   // the driver climbing onto his seat
     let hit = false; for (const f of fl) if (pushOffFork(c.o.position, f)) hit = true; if (hit) collide(c.o.position, c === owner); }   // the crew are never clamped to the yard (they may be out on the road)
 }
+// 0.70, for the dog: does the forklift stand in this leg? Right beside it (he is pushed off its body to a hand's breadth) the margin shrinks to where he stands instead of falling away:
+// from inside the margin every leg counted as free, the one straight through it too
+function forkBlocks(w, ax, az, bx, bz){ for (const pad of [FORK_NAV_PAD, .1, 0]) if (!inForkFoot(w, ax, az, pad)) return segHitsFork(w, ax, az, bx, bz, pad); return false; }
 function lorryBlocked(ax, az, bx, bz){
   // a bay counts as closed from the moment its lorry starts backing in; vehTmp: a stopped vehicle somebody is walking round
   const t1 = COL.get('truck') || (truck.state === 'arrive' ? TRUCK_BOX : null), t2 = COL.get('supply') || (sup.state === 'arrive' ? SUP_BOX : null), t3 = COL.get('vehTmp');
@@ -1117,7 +1120,8 @@ function lorryBlocked(ax, az, bx, bz){
     if (ax > x0 && ax < x1 && az > z0 && az < z1) continue;   // already inside one: the way out is open
     if (segHitsBox(ax, az, bx, bz, x0, z0, x1, z1)) return true; }
   for (const w of FORK_STILL.values()) { if (!w.box && !(navFree && w.slow)) continue;   // a forklift standing still: round it, unless the walk starts or ends inside it (its driver climbing on)
-    if (inForkFoot(w, ax, az) || (!navFree && inForkFoot(w, bx, bz))) continue;   // (nobody but its driver has business inside it: for the dog there is no exception)
+    if (navFree) { if (forkBlocks(w, ax, az, bx, bz)) return true; continue; }   // (nobody but its driver has business inside it: for the dog there is no exception)
+    if (inForkFoot(w, ax, az) || inForkFoot(w, bx, bz)) continue;
     if (segHitsFork(w, ax, az, bx, bz)) return true; }
   return false;
 }
@@ -11014,7 +11018,7 @@ function dogPath(x, z, box){ const p = bolt.o.position; navFree = true; if (box)
   let ax = p.x, az = p.z; for (let i = 0; i < r.length; i++) { const k = i === r.length - 1 ? wallCrossKey(ax, az, r[i][0], r[i][1]) || (forkInLeg(ax, az, r[i][0], r[i][1]) ? 'fork' : null) : shut(ax, az, r[i][0], r[i][1]); if (k && (k === 'fork' || !(i === r.length - 1 && wallAt(x, z)))) { let f = 0; for (let j = 1; j <= 20 && !shut(ax, az, ax + (r[i][0] - ax) * j / 20, az + (r[i][1] - az) * j / 20); j++) f = j / 20;
       const d = Math.hypot(r[i][0] - ax, r[i][1] - az), g = Math.max(0, f - .45 / d), q = r.slice(0, i); if (g * d > .1) q.push([ax + (r[i][0] - ax) * g, az + (r[i][1] - az) * g]); q.push([x, z]); q.cut = true; return q; } ax = r[i][0]; az = r[i][1]; }
   return r; } finally { if (box) COL.delete('vehTmp'); navFree = false; } }
-const forkInLeg = (ax, az, bx, bz) => { for (const w of FORK_STILL.values()) if ((w.box || w.slow) && !inForkFoot(w, ax, az) && segHitsFork(w, ax, az, bx, bz)) return true; return false; };
+const forkInLeg = (ax, az, bx, bz) => { for (const w of FORK_STILL.values()) if ((w.box || w.slow) && forkBlocks(w, ax, az, bx, bz)) return true; return false; };
 // the box he walks round, drawn in until he himself is outside it (from inside it no way can be found, and he was sent straight through)
 function clearBox(q){ const p = bolt.o.position, r = q.slice(); for (let i = 0; i < 8 && p.x > r[0] - .22 && p.x < r[2] + .22 && p.z > r[1] - .22 && p.z < r[3] + .22; i++) { r[0] += .06; r[1] += .06; r[2] -= .06; r[3] -= .06; } return r; }
 function boltGo(x, z){ bolt.path = dogPath(x, z); bolt.goal = [x, z]; }
@@ -11259,6 +11263,7 @@ function boltFollow(dt, dO, flee){
 // sight), comes back, and after a while lies down at the owner's feet; the owner moving off ends it all at once
 function boltIdle(dt, o, b, dO, idle){
   const face = (x, z, k = 6) => { let da = Math.atan2(-(z - b.z), x - b.x) - bolt.o.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); bolt.o.rotation.y += da * Math.min(1, dt * k); };
+  if (!(bolt.ghost > T)) collide(b, false);   // sitting or lying he is kept out of things too: something may have been put up where he is
   if (idle < 1.2) { bolt.mode = 'follow'; bolt.path = null; boltStep(dt, 0); face(o.x, o.z); return; }
   if (bolt.mode === 'sniff') { if (dO > 4.5) { bolt.mode = 'follow'; bolt.path = null; return; } if (T - (bolt.sniffAt ?? T) > 6) { bolt.mode = 'sit'; bolt.sitT = T; bolt.path = null; return; }   /* somebody in the way of the smell: he gives up and sits by the owner again */ if (boltStep(dt, 1.0)) { bolt.mode = 'sniffing'; bolt.t = 1.5 + Math.random() * 1.6; } return; }
   if (bolt.mode === 'sniffing') { bolt.t -= dt; bolt.v = 0; bolt.sp = 0; bolt.o.rotation.y += Math.sin(T * 2.3) * dt * .8; if (bolt.t <= 0) { bolt.mode = 'sit'; bolt.sitT = T; } return; }
@@ -11267,7 +11272,7 @@ function boltIdle(dt, o, b, dO, idle){
   bolt.mode = 'sit'; face(o.x, o.z);
   if (idle > 6 && (bolt.sniffs || 0) < 2 && T - (bolt.sitT || 0) > 3 + Math.random() * 3) {   // off for a sniff somewhere close and open
     for (let i = 0; i < 10; i++) { const a = Math.random() * Math.PI * 2, r = 1.3 + Math.random() * 1.4, qx = o.x + Math.cos(a) * r, qz = o.z + Math.sin(a) * r;
-      if (!boltFree(qx, qz) || !dogSees(b.x, b.z, qx, qz, RAD)) continue; bolt.path = [[qx, qz]]; bolt.goal = null; bolt.mode = 'sniff'; bolt.sniffAt = T; bolt.sniffs = (bolt.sniffs || 0) + 1; return; }
+      if (!boltFree(qx, qz) || !dogSees(b.x, b.z, qx, qz)) continue;   /* (his usual width: measured as wide as the space he is kept from things, he saw nothing at all while he lay against one, and never went) */ bolt.path = [[qx, qz]]; bolt.goal = null; bolt.mode = 'sniff'; bolt.sniffAt = T; bolt.sniffs = (bolt.sniffs || 0) + 1; return; }
     bolt.sitT = T; }
 }
 // night watch: a slow round of the yard (the gate, the dock, the back yard, Old Faithful, the stock room, the trolley bay),
