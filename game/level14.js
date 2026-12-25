@@ -32,7 +32,7 @@ export const SLOT_X = [...BAY_X].reverse().concat([-62.2, -65.4, -68.6, -10.4, -
 const freeSlot = (L, ok) => { for (const s of SLOTS) if (!L.park.some(q => q.s === s) && !(L.swim || []).some(q => q.back && q.s === s) && ok(s)) return s; return -1; };   // the one that swims alone comes back to its own place
 
 export const T14 = { plate:8, hull:40, fault:10, battery:60 }, PRICE14 = { tarn:9.2e6, plate:9600, heat:5.2e6 };
-const CAP14 = { pmb:9, table:8, plates:24, wca:12, hu:2, hg:12 }, LINES = { ln:'engine line', pm:'plate mill', lathe:'parts lathe' };
+export const CAP14 = { pmb:9, table:8, plates:24, wca:12, hu:2, hg:12 }, LINES = { ln:'engine line', pm:'plate mill', lathe:'parts lathe' };
 
 /* ================================================================= the welding robot: five jointed pieces that reach for a point */
 export function makeRobot(THREE, src, x, z, ry = 0){

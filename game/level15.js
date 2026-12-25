@@ -6,7 +6,7 @@
 import { Way } from './sitekit.js';
 import { spot13, box13 } from './valley.js';
 import { T13 } from './level13.js';
-import { PRICE14 } from './level14.js';
+import { PRICE14, CAP14 } from './level14.js';
 import { spotH, growHill } from './valley15.js';
 import * as R from './research15.js';
 
@@ -90,7 +90,9 @@ export function makeLevel15(G, K, V, X, Y14){
     // steel for the cranes, the tracks and the plates; the halls' shares of the parts
     X.ext.beams.push(() => { const l = L(), t = tomsLeft(), k = tanksLeft(); return Math.max(0, Math.min(2, t) * 6 - Math.min(L3().hl.b, 6)) + (l.tb.st ? Math.max(0, Math.min(2, k) * 4 - l.tb.b) : 0) + (l.tj.st && k ? 6 : 0); });
     // the south truck brings the tank hall its pieces before it goes the length of the aisle with a hull for a Tarn (two sets of tracks once lay eight hours in the track shop, one bay away from a tank that waited for them)
-    const pieces = () => { const q = L(), w = L4().wc, h = q.th;   /* what the tank hall has least of comes first: a set of tracks once lay in the track shop for hours behind hulls and turrets */ const J = [w.h > 0 && h.h < CAP15.th.h && [h.h, ['U', 'Z', 'h', () => Math.min(1, w.h, CAP15.th.h - h.h)]], q.tj.o > 0 && h.u < CAP15.th.u && [h.u, ['W', 'Z', 't', () => Math.min(1, q.tj.o, CAP15.th.u - h.u)]], q.tb.o > 0 && h.r < CAP15.th.r && [h.r, ['T', 'Z', 'r', () => Math.min(1, q.tb.o, CAP15.th.r - h.r)]]].filter(Boolean).sort((a, b) => a[0] - b[0])[0]; return J ? J[1] : null; };
+    const pieces = () => { const q = L(), w = L4().wc, h = q.th;   /* what the tank hall has least of comes first: a set of tracks once lay in the track shop for hours behind hulls and turrets */ const J = [w.h > 0 && h.h < CAP15.th.h && [h.h, ['U', 'Z', 'h', () => Math.min(1, w.h, CAP15.th.h - h.h)]], q.tj.o > 0 && h.u < CAP15.th.u && [h.u, ['W', 'Z', 't', () => Math.min(1, q.tj.o, CAP15.th.u - h.u)]], q.tb.o > 0 && h.r < CAP15.th.r && [h.r, ['T', 'Z', 'r', () => Math.min(1, q.tb.o, CAP15.th.r - h.r)]]].filter(Boolean).sort((a, b) => a[0] - b[0])[0]; if (!J) return null;
+      // a hull left in the weld cell stops the cell: it is lifted out before the tank hall gets a second set of anything, and before all else when that hall has no hull (0.68: a Tarn's hull stood in the cell for up to nine hours while the truck fetched spare turrets, and the tanks ran out of hulls)
+      const out = w.h > 0 && h.h < CAP15.th.h ? ['U', 'Z', 'h', () => Math.min(1, w.h, CAP15.th.h - h.h)] : w.u > 0 && L4().hu < CAP14.hu ? ['U', 'H', 'u', () => Math.min(1, w.u, CAP14.hu - L4().hu)] : null; return out && (J[0] > 0 || h.h + (L3().air.h || 0) < 1) ? out : J[1]; };
     X.ext.fork.unshift((l, south) => south && tanksLeft() > 0 ? pieces() : null); X.ext.fork.push((l, south, north) => { const q = L(), h = q.th; if (south) { const j = pieces(); if (j) return j; }
       const TB = () => ['R', 'T', 'b', () => Math.min(l.rk.b, CAP15.tb.b - q.tb.b)], tracks = north && q.tb.st && tanksLeft() > 0 && q.tb.b < 4 && l.rk.b >= 2;
       if (north && tomsLeft() > 0 && HALL.tom.want() && l.hl.b < 6 && l.rk.b >= 2) return ['R', 'H', 'b', () => Math.min(l.rk.b, 12 - l.hl.b)]; return tracks ? TB() : null; });

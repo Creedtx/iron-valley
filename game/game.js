@@ -11620,7 +11620,7 @@ function roadYield(a, path, s, look, V){
   const crossing = list => { V.yieldT = T; V.yieldFor = list; if (V.crossSince == null) V.crossSince = T; return true; };
   if (nearGate) { const w = at(2.2, 7.8); if (w.length) return crossing(w); }
   // the works zebra (level 5): anybody on it, or stepping off the kerb onto it, and the vehicle stops short of it
-  const near2 = !!M.zebra2 && a.z > 13.4 && (east ? front > XC2 - 5.5 && front < XC2 + (V === CAR ? -.7 : 1) /* the car's last metre home lies on the zebra: with its nose over the edge it drives on, or it and whoever steps on wait for each other */ : front < XC2 + 5.5 && front > XC2 - 1);
+  const near2 = !!M.zebra2 && a.z > 13.4 && (east ? front > XC2 - 5.5 && front < XC2 + (V === CAR ? -.7 : -.15) /* a lorry coming in too: with its nose over the edge it goes on (0.68: the steel lorry and a helper with a coil waited for each other at the works zebra for four minutes, and every vehicle behind them). And the car's last metre home lies on the zebra: with its nose over the edge it drives on, or it and whoever steps on wait for each other */ : front < XC2 + 5.5 && front > XC2 - 1);
   // Level 16: westward, the nose itself counts, turning out of a bay too. It stops short of the zebra for anybody on it; once the nose is over the edge it goes on, for whoever stands with his nose on a zebra blocks the people he is waiting for
   const nq = mill16() && V !== CAR && M.zebra2 && !east ? pathAt(path, s) : null, nx16 = nq ? nq.x + Math.cos(nq.yaw) * 3.4 : 0, near3 = nq ? V.state !== 'arrive' && nq.z - Math.sin(nq.yaw) * 3.4 > 13.6 && nx16 < XC2 + 5.5 && nx16 > XC2 + 1.05 : near2;
   if (near3) { const w = at(XC2 - 1, XC2 + 1); if (w.length) return crossing(w); }

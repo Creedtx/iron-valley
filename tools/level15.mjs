@@ -9,7 +9,7 @@
 //   Parts do not depend on each other. IV_SAVE14=<file> starts from a saved finished Level 14 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
 import { watchDrive, driven, watchTouch, touched } from './drive_through.mjs';
-const [url, out, PARTS = 'abcdefghijklmnopq'] = process.argv.slice(2), part = k => PARTS.includes(k);
+const [url, out, PARTS = 'abcdefghijklmnopqr'] = process.argv.slice(2), part = k => PARTS.includes(k);
 const T = await openWorks(url, out, process.env.IV_SAVE14, { fast:true }), { ev, check, run, dump, load, reload, startAt, card, press, office, shot, cardLike } = T;
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 2e8); S.faults.length = 0; for (const k in S.cond) S.cond[k] = 100; S.blade = null; }); await startAt(15); const base = await dump();
 const at = (x, z) => ev(([x, z]) => { const o = window.__iv.owner; o.o.position.set(x, 0, z); o.stepTo = null; o.autoPath = null; }, [x, z]), A = 'l,m,q,v,X,Y,S', args = '[S.l13,S.l14,S.l15,v,v.L13,v.L15,S]';
@@ -149,5 +149,11 @@ if (part('p')) {   // the test driver's bicycle: he has made up his mind to ride
   // and if ever he is held up on the way for long: he gets off, leans the bicycle at the roadside and walks the rest
   await plant(4, 60, 'l.hl.k = "";'); await at(-40.6, 77); await ev(() => { const X = window.__iv.L13, l = window.__iv.S.l13, W = window.__bk = {}; X.ext.step.push(() => { const p = X.crew.get('jos'); if (p.here && !W.on) { W.on = 1; l.hl.k = 'dun'; l.hl.t = 0; p.drop(); p.away = p.task = ''; p.q.length = 0; p.put(-14, 68.5); } if (X.bikeS === 'ride' && !W.hold) { W.hold = 1; X.bikeV.stops.push({ s:100, hold:() => true }); } if (X.bikeS === 'ride' && X.bikeV.s > 95 && X.bikeV.v < .05) W.stood = (W.stood || 0) + .05; }); });
   await until(90, 'X.bikeS === "side"'); w = await l('({ s:X.bikeS, at:[+X.bikeG.position.x.toFixed(1), +X.bikeG.position.z.toFixed(1)], w:window.__bk, left:X.p2.vehicles.some(q => q.kind === "bike") })'); check(w.s === 'side' && !w.left, 'held up for long he gets off, and the road is clear ' + JSON.stringify(w)); await until(80, '(p => Math.hypot(p.x + 48, p.z - 122) < 8)(X.crew.get("jos"))'); w = await l('(p => [+p.x.toFixed(1), +p.z.toFixed(1), p.task])(X.crew.get("jos"))'); check(Math.hypot(w[0] + 48, w[1] - 122) < 8, 'and he walks on to the hall ' + JSON.stringify(w));
+}
+if (part('r')) {   // a finished hull stops the weld cell: the south truck lifts it out before it tops up the tank hall (0.68)
+  const jobs = async (name, th, want) => { await plant(4, 60, `q.told.winter = 1; q.hulls = q.turrets = q.tracks = 6; Object.assign(q.th, ${th}); q.tj.o = q.tb.o = 1; m.wc.u = 1; m.wc.h = 0; m.wc.a = 12; m.wc.t = -1; m.hu = 0; m.ct = { n:20, pay:2e8, ok:10, made:12, away:10, due:v.dayNo() + 1, no:2 };`);
+    await ev(() => { const X = window.__iv.L13, W = window.__fj = []; X.ext.step.push(() => { const j = X.fkS && X.fkS.job, k = j ? j.slice(0, 3).join('') : ''; if (k && k !== W.last) W.push(k); W.last = k; }); });
+    await until(150, 'window.__fj.length >= 2'); const w = await ev(() => [...window.__fj]); check(w[0] === want, `${name}: first ${w.join(', then ')}`); };
+  await jobs('one of everything in the tank hall', '{ h:1, u:1, r:1 }', 'UHu'); await jobs('no hull and no tracks in it', '{ h:0, u:1, r:0 }', 'UHu'); await jobs('a hull in it, and no turret', '{ h:1, u:0, r:1 }', 'WZt');
 }
 await T.done();
