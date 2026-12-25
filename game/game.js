@@ -3906,6 +3906,7 @@ function updateOperator(c, dt){
 let coil2At = -99;
 const mill2Waits = () => M.l9Built && !!benchOp() && S.coils <= 3 && S.coilFeed + coilsFor('mill') < 2 && shedLow('p') && T - coil2At < 40;
 const lorryOrder = () => !nightOn() && truck.state === 'docked' && S.order && !S.order.ready && S.order.briefed ? S.order : null;
+const inUrgent = () => { const d = S.delivery; return !!d && !nightOn() && (d.kind === 'steel' ? S.coils + coilsInHands() <= 2 && S.coils + coilsInHands() < coilCap() && coilQueue().some(w => w.due < 1e9) : S.store + S.timber + carriedTimber() < 6 && S.store + carriedTimber() < storeCap() && orderLeft() > 0); };
 function loaderTask(c){
   if (c.forceTask) { const t = c.forceTask; c.forceTask = null; return t; }   // sent by the supervisor
   if (c.st.role === 'helper') { const mach = helperOf(c);   // v2.0 12.6: one helper per machine, keeping its in-feed full
@@ -3928,6 +3929,8 @@ function loaderTask(c){
   if (S.power.fuel < 40 && !others.some(t => t === 'fuel' || t === 'deliverFuel')) return 'fuel';
   // 0.68: goods go first to the order with the least time in hand, once what is still to make and to carry for it is counted off (planDocks)
   const two = first2(), t1 = tightAt(1), feed1 = feedFirst(others); if (feed1) return feed1;
+  // steel (or planks) at goods-in, none in the works and an order waiting for it: two hands bring it in before anything else. The next lorry cannot come before it is all in
+  if (goodsIn() > 0 && inUrgent() && others.filter(t => t === 'unload' || t === 'deliverTimber' || t === 'deliverCoilBay').length < 2) return 'unload';
   // Level 9: a shed rack run low comes before the lorries (plain pipe and tool orders must not starve the bench); only the second mill's own rack, no use to it, goes on to dock 2 first
   if (two && M.l9Built && S.l5.rack2 > 0) { const j = dock2Task(others, c); if (j === 'pipes2') return j; }
   const low9 = supplyTask(supplyHands(c), true); if (low9) return low9;
@@ -5029,16 +5032,16 @@ const coilHelper = mach => staffOf('helper').some(c => c.st.posted !== false && 
 // the order its goods are for; the one due soonest is fed first, an empty in-feed before a second coil, and a machine
 // making only for stock waits its turn. Until now the first pipe mill always came first and the press second, so with
 // steel short the second mill starved and dock 2's order ran late however early it was due.
-function pipes2Short(){ const o = S.order2; if (!o || o.ready || !mill2Makes()) return 0; return Math.max(0, want2(o, 'p') - o.l.p - S.l5.rack2 - S.wh.p - pipes2Out() - (S.l5.coilLeft2 > 0 ? S.l5.coilLeft2 : 0)); }
+function pipes2Short(){ const o = S.order2; if (!o || o.ready || !mill2Makes()) return 0; return Math.max(0, want2(o, 'p') - o.l.p - S.l5.rack2 - S.wh.p - pipes2Out() - from1For2(null) - (S.l5.coilLeft2 > 0 ? S.l5.coilLeft2 : 0)); }
 // 0.68: one queue for every machine, with a helper of its own or not. Each helper took the next coil for the own machine whatever order
 // was in a hurry, so the press and the first mill had the steel and dock 2's pipes ran late (775 s of 292). A machine whose feed is full
 // still keeps its place: what its order needs is not given to one that can wait
 function coilQueue(){
   const pl = planDocks(), rem1 = pl[1] ? pl[1].slack : 1e9, rem2 = pl[2] ? pl[2].slack : 1e9, out = [], up = v => Math.max(0, Math.ceil(v)), b9 = M.l9Built && !!benchOp() && palletRoom() > 0,
     bench = (k, have, per) => { const n = b9 && shedTopUp(k) ? up((shedWant(k) - have) / per) : 0; return n > 0 ? { due:-999, n } : { due:1e9, n:0 }; };   // Level 9: the bench's rack wants filling: the steel for it comes first, what is made and what is at the machine counted off. It works on through the hundred minutes between two steel lorries
-  if (millReady()) { const f = S.coilFeed + coilsFor('mill'), left = pipeLeft(); const b = bench('p', S.pipes + S.wh.p + S.coilLeft + f * coilP(), coilP()), due = left > 0 ? Math.min(briefedNeed(needPipes) > 0 ? rem1 : 1e9, pipes2Of1() > 0 ? rem2 : 1e9) : 1e9; if (left > 0 || stockLeftP() > 0 || S.coilFeed === 0) out.push({ task:'coils', mach:'mill', full:f >= 2, n:b.n || up((left - S.coilLeft) / coilP() - f), feed:f + (S.coilLeft > 0 ? 1 : 0), due:Math.min(due, b.due) }); }
+  if (millReady()) { const f = S.coilFeed + coilsFor('mill'), left = pipeLeft(); const b = bench('p', S.pipes + S.wh.p + S.coilLeft + f * coilP(), coilP()), due = left > 0 ? Math.min(briefedNeed(needPipes) > 0 ? rem1 : 1e9, pipes2Of1() > 0 ? rem2 : 1e9) : 1e9; const for2 = pipes2Of1() > 0; if (left > 0 || stockLeftP() > 0 || S.coilFeed === 0) out.push({ task:'coils', mach:'mill', full:f >= 2, n:b.n || Math.min(for2 ? 1 : 99, up((left - S.coilLeft) / coilP() - f)), feed:f + (S.coilLeft > 0 ? 1 : 0), due:Math.min(due, b.due) }); }
   if (pressReady()) { const f = S.tfeed + coilsFor('press'), left = toolLeft(); const b = bench('t', S.tools + S.wh.t + (S.tcoil || 0) + f * coilT(), coilT()), due = left > 0 ? rem1 : 1e9; if (toolWork() || S.tfeed === 0) out.push({ task:'coilsPress', mach:'press', full:f >= 2, n:b.n || up((left - (S.tcoil || 0)) / coilT() - f), feed:f + (S.tcoil > 0 ? 1 : 0), due:Math.min(due, b.due) }); }
-  if (S.level >= 5 && mill2Ready()) { const f = S.l5.coil2 + coilsFor('mill2'), left = pipes2Short(); if (S.l5.rack2 < RACK2_CAP || S.l5.coil2 === 0) out.push({ task:'coils2', mach:'mill2', full:f >= 2, n:up(left / coilP() - f), feed:f + (S.l5.coilLeft2 > 0 ? 1 : 0), due:left > 0 ? rem2 : 1e9 }); }
+  if (S.level >= 5 && mill2Ready()) { const f = S.l5.coil2 + coilsFor('mill2'), left = Math.max(0, pipes2Short() - (pipes2Of1() > 0 ? S.coilLeft + (S.coilFeed + coilsFor('mill')) * coilP() : 0));   /* with both mills at dock 2's pipes, what the first one has in hand is not asked for twice */ if (S.l5.rack2 < RACK2_CAP || S.l5.coil2 === 0) out.push({ task:'coils2', mach:'mill2', full:f >= 2, n:up(left / coilP() - f), feed:f + (S.l5.coilLeft2 > 0 ? 1 : 0), due:left > 0 ? rem2 : 1e9 }); }
   // wanted for an order before stock; then whose order has the less time in hand, if there is much between them (one that is running short of it, by eight minutes or more); then the emptier machine. What a more urgent order still needs stays in the bay for it, all of it
   const hot = w => w.due < 60, ahead = (a, b) => hot(a) && a.due + 8 < b.due; out.sort((a, b) => (a.due >= 1e9) - (b.due >= 1e9) || (ahead(a, b) ? -1 : ahead(b, a) ? 1 : 0) || Math.min(a.feed, 2) - Math.min(b.feed, 2) || a.due - b.due);
   const bay = coilsOut(); out.forEach((w, i) => { let kept = 0; for (const q of out.slice(0, i)) if (q.due < 1e9) kept += ahead(q, w) ? q.n : Math.min(1, q.n); w.ok = !w.full && bay > kept; });
