@@ -41,7 +41,7 @@ Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAi
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
 
-## Build 0.68: eight bugs from the owner's play on the phone (test: `IV_SAVES=<folder with save_l3..l7.json> node tools/player068.mjs <url> <outDir> <parts>`, parts crane dock2 own2 sup card tab ice gus gus2 hud; `IV_PICS=1` pictures)
+## Build 0.68: eight bugs from the owner's play on the phone (test: `IV_SAVES=<folder with save_l3..l7.json> node tools/player068.mjs <url> <outDir> <parts>`, parts crane dock2 steel own2 sup card tab ice gus gus2 hud; `IV_PICS=1` pictures)
 The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools` before naming a new test.
 - **Dock 2 without a second pipe mill:** pipes made at mill 1 for a dock 2 order stay on mill 1's own rack and go straight to the lorry at dock 2
   (`plan68`, `hold2P`, `S.l5.rack2`, `syncRack2`). Only what does not fit on the rack while the lorry is away goes to the warehouse.
@@ -49,6 +49,20 @@ The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools
   order with the nearest deadline first. They know at the moment of signing that the owner has signed. Nobody fetches goods for a complete order.
   With a lorry at a dock and its goods lying ready, nobody puts stock away: every free pair of hands loads (one man used to walk 70 minutes a trip
   while the others tidied; from Level 9 a full rack that would stop its machine is cleared first).
+- **One queue for steel** (`coilQueue`, `coilTurn`, `coilWants`; test part `steel`). Up to Level 8 steel is the real limit: one supplier lorry at a
+  time, 8 coils a load, 85 to 140 s a trip, planks by the same lorry. Each machine's helper used to take the next coil for the own machine, so
+  dock 2's 29 pipes left after 750 s of 292 while the press made stock. Now: orders before stock; an order with less than 40 s in hand
+  (`hot`) has the coils it needs kept for it; otherwise the emptiest machine first. What mill 1 has in hand for dock 2 is not asked for again
+  at mill 2. Loaders bring the coil while a machine's own helper is away (`helperOff`). Steel or planks lying at goods-in while an order waits for them are
+  carried in first by two hands (`inUrgent`): the next lorry cannot come before.
+- **The estimate is honest** (`planFor`): it counts the wait for steel (`steelT`) and the dinner hour. The supervisor's warning says whether to order
+  steel or that it is on its way. A rush of 26 pipes in 180 s with an empty rack cannot be done by anybody: the card can be declined.
+- **Level 9, the assembly bench comes first** for steel, plain pipe and the shed racks (`bench`, `keep9P`, `low9`, `shedTopUp` at seven tenths): since dock 2
+  loads faster the bench ran empty and the charter's "fed" line came an hour late.
+- **Level 13+, a full test stand:** whoever brings an engine and finds the stand and the rack behind it full takes it back to the line
+  (`noRoom`; part q of `level13.mjs`; one man stood there 200 s until his drink ran out). Peg orders planks and steel by turns when both are short (`lastLot`).
+- **The long-run player** (`tools/sim.mjs`) buys planks when the saws stand, not steel every time; `SIMCAP=<minutes>` stops a level early, `SIMDBG`
+  prints every order with its limit and the time it took. Tarns are counted as built or proven, because they are proven in fives.
 - **The owner loads dock 2 by the rules of dock 1:** from the rack, the warehouse, either mill, the crate racks.
 - **The order card** counts only the lorry that belongs to the order ("16 / 10" was the last lorry driving off).
 - **Back from another tab:** `letGo()` drops the joystick and keys, a new finger always takes the stick, sound resumes, a visible page is never
