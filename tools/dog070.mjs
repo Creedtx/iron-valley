@@ -36,7 +36,7 @@ if (has('walk')) {
   check(D.legs >= mins * 2 && !D.late.length, `Level ${lv}: wherever the owner stops, the dog comes (${D.legs} walks) ${D.late.join(' | ')}`);
   check(D.held < 3, `Level ${lv}: he is never held up on the way (${D.held.toFixed(1)} s in all)`); check(D.inside < .5, `Level ${lv}: he never stands inside anything (${D.inside.toFixed(1)} s)`); check(!D.jumps.length, `Level ${lv}: he never jumps ${D.jumps.slice(0, 3).join(' | ')}`); check(n <= 1, `Level ${lv}: he hardly ever has to squeeze through (${n})`); }
 if (has('places')) {
-  const R = await ev(() => { const v = window.__iv, B = v.bolt, H = window.__h, { b } = H, R = [], spots = [[2, 5], [16, 11.5], [-12, 8], [20, -10], [17, v.siteBounds()[3] > 17 ? 21 : 11]];
+  const R = await ev(() => { const v = window.__iv, B = v.bolt, H = window.__h, { b } = H, R = [], spots = [[2, 5], [16, 11.5], [-12, 8], [20, -10], [17, v.siteBounds()[3] > 17 ? Math.min(21, v.siteBounds()[3] - .3) : 11]];
     for (const [name, on] of [['nap', () => { H.owner(9, 8); }], ['hide', () => v.setWx('storm')], ['shade', () => v.setWx('heat')]]) for (const s of spots) { H.owner(-6, 7); H.go(.2); H.dog(...s); on(); const t = H.go(45, () => B.mode === name || B.mode === 'down' && H.dist() < 5, () => { if (name !== 'hide') B.lastMove = -1e9; }); R.push([`${name} from ${s}`, t, b.x, b.z]); v.setWx('clear'); }
     H.owner(9, 8); H.go(1); R.push(['back to the owner', H.go(30, () => H.dist() < 2.4, () => { B.lastMove = v.T; }), b.x, b.z]);
     for (const s of spots) { H.owner(4.5, 11); H.dog(...s); B.greetT = v.T + 20; B.hopped = false; R.push([`the welcome from ${s}`, H.go(25, () => B.hopped), b.x, b.z]); B.greetT = 0; }

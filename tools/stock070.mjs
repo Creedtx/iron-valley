@@ -1,0 +1,30 @@
+// Build 0.70, the owner's rule for buying: a good at half its rack or less opens what it is made of, for every good of the works; and no lorry is ever loaded with more than was ordered.
+// IV_SAVES=<folder with save_l<n>.json> node tools/stock070.mjs <url> <out> <level>
+import { openWorks } from './level_base.mjs';
+const [url, out, lv] = process.argv.slice(2), T = await openWorks(url, `${out}/stock${lv}`, `${process.env.IV_SAVES}/save_l${lv - 1}.json`, { fast:true }), { ev, run, check } = T;
+await T.startAt(+lv); await run(3); if (+lv === 8) await ev(() => { const v = window.__iv; if (!v.S.l8.lit) v.applyRestore('furnace', true); });
+const R = await ev(() => { const v = window.__iv, S = v.S, R = [], say = (ok, what) => R.push([!!ok, what]), { GOODS70:G, MATS70:M, matOpen, lotsNow, noOrder, orderMat, onWay } = v; S.tutDone = true; S.cash = 5e5; S.bills = 0; S.order = null; S.order2 = null; S.call = null;
+  const set = { c:n => S.wh.c = n, p:n => S.wh.p = n, t:n => S.wh.t = n, b:n => S.l8.store = n, v:n => S.l9.pal = n, g:n => { S.l11.sa = Math.min(24, n); S.l11.sb = Math.max(0, n - 24); } }, clear = () => { S.delivery = null; S.delivQ = []; S.store = 0; S.coils = 0; if (S.l8) { S.l8.scrap = 20; S.l8.ore = 20; } S.cash = 5e5; }, full = () => { for (const g of G) if (g.on()) set[g.k](g.cap()); };
+  const on = G.filter(g => g.on()); clear(); full();
+  say(on.length >= 3, `the works keeps ${on.map(g => `${g.name} (${g.cap()} ${g.at}, made of ${g.mat})`).join(', ')}`);
+  for (const g of on) { clear(); full(); const half = Math.floor(g.cap() / 2);
+    say(!matOpen(g.mat), `${g.name}: with a full rack ${g.mat} is not opened`); set[g.k](half + 1); say(!matOpen(g.mat), `${g.name}: ${half + 1} of ${g.cap()}, over half: not opened`);
+    set[g.k](half); say(matOpen(g.mat) && matOpen(g.mat).includes(g.name), `${g.name}: ${half} of ${g.cap()}: ${g.mat} is open ("${matOpen(g.mat)}")`); set[g.k](0); say(matOpen(g.mat), `${g.name}: none left: open`); }
+  // the owner's own example: a rack for 24 pipes, 11 left
+  { clear(); full(); const was = S.up.whcap; S.up.whcap = 2; S.wh.p = 11; S.wh.c = 48; S.wh.t = 99; say(G[1].cap() === 24 && matOpen('steel') && lotsNow('steel').length && !noOrder('steel', lotsNow('steel')[0][0]), `the example: 11 of ${G[1].cap()} pipes, coils can be ordered`); S.wh.p = 13; S.wh.t = G[2].cap(); say(!matOpen('steel'), '13 of 24: not opened'); S.up.whcap = was; }
+  // the lorry is out with the other material
+  for (const [m, other, g] of [['steel', 'timber', 'p'], ['timber', 'steel', 'c']]) { clear(); full(); orderMat(other, lotsNow(other)[0][0]); const n = lotsNow(m)[0][0]; say(/lorry is out/.test(noOrder(m, n)), `over half, the lorry out with ${other}: ${m} waits ("${noOrder(m, n)}")`); set[g](1); say(!noOrder(m, n) && orderMat(m, n) && onWay(m) === n && onWay(other) > 0, `under half: ${m} is ordered at once, on the next lorry`);
+    const cash = S.cash; say(cash < 5e5, 'and paid'); }
+  // room for less than the smallest lot: just that is sold. A full bay says so
+  { clear(); full(); S.wh.p = 1; S.wh.c = 1; S.coils = M.steel.cap() - 1; S.store = M.timber.cap() - 5; const a = lotsNow('steel'), b = lotsNow('timber'); say(a.length === 1 && a[0][0] === 1 && b.some(l => l[0] === 5), `room for 1 coil and 5 planks: they are sold (${JSON.stringify([a, b])})`); say(orderMat('steel', 1) && orderMat('timber', 5) && M.steel.room() === 0 && M.timber.room() === 0, 'ordered, and the stores are spoken for'); say(!lotsNow('steel').length && /full with the 1 on the way/.test(noOrder('steel', 2)), `then: "${noOrder('steel', 2)}"`); }
+  // no cash: on account, for every material
+  { clear(); full(); for (const g of on) set[g.k](0); S.cash = 0; S.bills = 0; const ok = orderMat('steel', lotsNow('steel')[0][0]) && orderMat('timber', lotsNow('timber')[0][0]); const b0 = S.bills; if (M.raw.on()) { const raw = S.l8.scrap + S.l8.ore; v.buyRaw(); say(S.l8.scrap + S.l8.ore === raw + 10 && S.bills > b0, 'no cash: scrap or ore on account'); } say(ok && b0 > 0 && S.cash === 0, `no cash: steel and timber on account (${b0})`); }
+  // the Stock page: the goods that are low stand at the top, each with a button that works
+  { clear(); full(); for (const g of on) set[g.k](0); S.cash = 5e5; v.openOffice('stock'); const q = document.querySelector('#offBody [data-half]'), mats = new Set(on.map(g => g.mat)); say(q && q.querySelectorAll('.up').length === mats.size && [...q.querySelectorAll('button')].every(b => !b.disabled), `the Stock page: ${mats.size} materials at the top (${q ? q.innerText.replace(/\s+/g, ' ').slice(0, 200) : 'none'})`); const b = q && q.querySelector('[data-steel]'); if (b) { const n = +b.dataset.steel; b.click(); say(onWay('steel') === n, `its button orders ${n} coils`); } v.closeOffice(); full(); v.openOffice('stock'); say(!document.querySelector('#offBody [data-half]'), 'all racks full: nothing at the top'); v.closeOffice(); }
+  clear(); full(); for (const g of on) set[g.k](0); S.wh.make = false; return R; });
+for (const [ok, what] of R) check(ok, `Level ${lv}, ${what}`);
+// both lorries really come, one after the other, and everything goes in
+await ev(() => { const v = window.__iv, S = v.S; S.delivery = null; S.delivQ = []; S.store = 0; S.coils = 0; S.cash = 5e5; S.wrong = 0; S.lastWrong = 1e9; if (S.lv3) S.lv3.wrongDone = true; v.orderMat('timber', 12); v.orderMat('steel', v.lotsNow('steel')[0][0]); window.__n = [v.onWay('timber'), v.onWay('steel')]; window.__max = { t:0, c:0 }; const nl = v.acceptCall; void nl; window.__keepCalls = true;
+  window.__each = () => { S.call = null; S.order = null; if (S.day && S.time % 600 > 440) S.time -= 200; window.__max.t = Math.max(window.__max.t, S.store); }; });
+const t = await run(400, 'v.onWay("timber") + v.onWay("steel") === 0 && !S.delivery'); check(t < 400, `Level ${lv}, both orders are brought and carried in, ${Math.round(t)} minutes after they were placed`);
+await ev(() => { window.__each = null; }); check(!T.errs.length, 'no errors ' + T.errs.slice(0, 2).join(' | ')); await T.done(); await T.b.close(); process.exit(T.fails.length ? 1 : 0);
