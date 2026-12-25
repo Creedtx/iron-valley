@@ -66,7 +66,7 @@ The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools
   The bench holds back 12 pipes at the mill, not all its rack wants (`keep9P`): loaders stood idle beside 24 of them.
 - **Works zebra, lorries coming in** (`near2` in `roadYield`): a lorry stopped for somebody at the kerb even with its nose already over the stripes, and the nose was in
   that person's way: both waited (Level 16: four minutes, with three vehicles behind). Nose over the edge = it goes on, as lorries going out have done since 0.67.
-  `player068.mjs zebra` holds the lorry at 14.3, a window of 40 cm; anything wider misses it.
+  `player068.mjs zebra` puts the lorry there at the moment a helper with a coil steps to the kerb (a window of 40 cm).
 - **Level 15, the weld cell**: a finished hull stops the cell, so the south truck lifts it out before the tank hall gets a second set of tracks or turrets
   (`pieces()` in `level15.js`, part r of `level15.mjs`). Until 0.68 a Tarn's hull could stand there for up to nine hours while the tanks waited for hulls.
 - **Level 16, a helicopter on tow at five o'clock** (`drawn` in `air16.js`; part o of `level16.mjs`): `Q.airDay` forgot the flight while the tractor was
