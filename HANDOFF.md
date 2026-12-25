@@ -64,6 +64,8 @@ The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools
 - **An order given up, or a rush lorry that would not wait:** the valves and the graded parts on it come back too (`unloadBed`; part back, `IV_SAVE11=<Level 11 save>`).
 - **Older faults found by the older tests:** the works wicket had no bar at night once dock 2's gates stood (`M.frontShut` was overwritten); Bolt trotted
   past an owner who had turned round, on to the end of his footsteps (`boltFollow`).
+- **Tests that compare two runs start both from the same saved state** (Level 10 b, Level 11 e: the walked night was played on live, the other from a
+  reload at the whistle, so the loaders' last armfuls differed). Money is compared to the dollar, with what the morning's stores cost.
 - **Display:** the charter's line shortens its figures or drops "Charter" where it does not fit (`progFit`); messages move down with the
   guide's line at once; in a crowd only name tags that do not cover each other are shown.
 
@@ -226,7 +228,7 @@ Monday 8 to Monday 15 January 1979, $260M, 60 minutes. Same spec and maps as Lev
 - **Checked:** `level14.mjs` parts a to k, m, n and `level13.mjs` parts a to o on the final code; pacing nine runs of Level 14 at 66 to 71
   minutes (limit 72; one of the nine finished just after Monday), six of Level 13 at 67 to 72, all without page errors or anybody away;
   Levels 3 to 12, workday, night, sales trip, car sweep and the older fixes; `layout_lint l14` and `solid_audit l14` list exactly what
-  they list for Level 13; `prologue.mjs all` alone, 114 checks. `level3` and `workday` watch real-time drawing: give each up to 30 minutes on a busy computer.
+  they list for Level 13; `prologue.mjs all` alone, 114 checks. `level3` and `workday` run in real time; since build 0.68 they draw only for their pictures (4 to 5 minutes each).
 - `SIMWHY=1` on `tools/sim.mjs` now also lists every job of the vehicle hall, every visit of the low-loader and every evening, step by step.
 
 ## Build 0.64: Level 13, the second plant (test: `IV_SAVE12=<Level 12 save> node tools/level13.mjs <url> [outDir] [parts a-o]`; pacing `SIMSAVE=<Level 12 save> tools/sim.mjs <url> <outDir> 13 13`)
