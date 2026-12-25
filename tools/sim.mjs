@@ -3,6 +3,7 @@
 // day, Friday's pay packets from cash and the weekly accounts, Gus's farewell, snow, a loan. Game time, then pictures.
 //   node tools/sim.mjs <url> <outDir> [fromLevel] [toLevel]      (build 0.59: SIMSAVE=<file> starts from a saved works, SIMDUMP=1 writes save_l<N>.json at each level's end)
 import { trackWaste, wasteText } from './waste.mjs';
+import { trackLaws, lawsText } from './laws.mjs';
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs'; import path from 'node:path';
 const [url, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive:true });
@@ -27,6 +28,7 @@ const run = (secs, cond) => ev(([secs, cond]) => { const v = window.__iv, S = v.
 const [, , , , L0 = '1', L1 = '8'] = process.argv; const from = +L0, to = +L1;
 if (process.env.SIMWHY) await ev(() => { window.__why13 = {}; });
 if (process.env.SIMWASTE) await ev(trackWaste);   // SIMWASTE=1: the walks for nothing, by role and errand (build 0.69)
+if (process.env.SIMLAWS) await ev(trackLaws);   // SIMLAWS=1: goods that appear or vanish, people that leap, cash without a line in the ledger (build 0.69)
 if (process.env.SIMSTATES) await ev(() => { window.__hist = {}; });   // SIMSTATES=1: where each role's time goes (walking or not, by state) at each level
 const TARGET = { 1:30, 2:30, 3:40, 4:40, 5:50, 6:40, 7:50, 8:50, 9:50, 10:55, 11:50, 12:55, 13:60, 14:60, 15:60 };
 const DAYS16 = +(process.env.SIMDAYS || 15);   // Level 16 has no charter (Bible 18.7): it is played for so many working days, then the weeks' figures are read
@@ -189,6 +191,7 @@ for (let lv = process.env.SIMSAVE ? from : 1; lv <= to; lv++) {
   if (lv === 16) console.log(`L16: played for ${mins} game min`); else console.log(`L${lv}: ${r.up ? 'charter done' : 'NOT done'} in ${mins} game min (target ${TARGET[lv]} ±20%)${r.up ? '' : ' · open: ' + r.lines.join(' · ')} · lines done at min: ${r.at.join(' ')}`); if (lv < 16) res.push({ lv, mins, up:r.up, ok });
   { const k = Object.entries(held); if (k.length) console.log('  longest wait of an open contract (min): ' + k.map(([n, m]) => `${n} ${m}`).join(' · ')); const bad = k.filter(([n, m]) => m > ({ Tarns:30, 'five Tarns ready':25 }[n] || 40)).map(([n, m]) => `${n} for ${m} min`); check(!bad.length, `L${lv}: every open army contract gets on${bad.length ? ': ' + bad.join(', ') : ''}`); }
   console.log('  longest stand (min): ' + Object.entries(dep).map(([k, d]) => `${k} ${d.most}`).join(' · ')); { const dead = Object.entries(dep).filter(([, d]) => d.v > 0 && d.most > 25).map(([k, d]) => `${k} for ${d.most} min`); check(!dead.length, `L${lv}: no department stands dead${dead.length ? ': ' + dead.join(', ') : ''}`); check(!Object.keys(old).length, `L${lv}: no order lies about at four times its deadline${Object.keys(old).length ? ': #' + Object.keys(old).join(', #') : ''}`); }
+  if (process.env.SIMLAWS) console.log(lawsText(await ev(() => { const L = window.__laws, a = structuredClone(L); for (const k of ['goods', 'moves', 'leaps', 'money']) for (const q in L[k]) delete L[k][q]; return a; })));
   if (process.env.SIMWASTE) console.log('  ' + wasteText(...await ev(() => { const a = [structuredClone(window.__waste), { ...window.__walks }]; for (const k in window.__waste) delete window.__waste[k]; window.__walks.n = window.__walks.m = 0; return a; }), total / 60));
   if (!r.up) await ev(() => { window.__iv.S.levelUp = true; });
   if (process.env.SIMDUMP) fs.writeFileSync(path.join(out, `save_l${lv}.json`), await ev(() => { window.__iv.save(); return JSON.stringify(Object.fromEntries(Object.entries(localStorage))); }));

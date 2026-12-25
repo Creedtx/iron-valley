@@ -123,7 +123,7 @@ export function makeKit(G){
     put(x, z, dir){ this.c.o.position.set(x, 0, z); if (dir !== undefined) this.c.faceNow(dir); this.path = null; this.act = null; this.fixed = false; return this; }
     // the list of things to do: go, face, work, until, sit, call
     do(...a){ this.q.push(...a.filter(Boolean)); return this; }
-    drop(){ this.q.length = 0; this.act = null; this.path = null; this.fixed = false; this.c.o.position.y = 0; return this; }
+    drop(){ this.q.length = 0; this.bk = ''; this.act = null; this.path = null; this.fixed = false; this.c.o.position.y = 0; return this; }
     say(t, s = 3){ this.c.say = { text:t, until:G.T + s }; return this; }
     get idle(){ return !this.act && !this.q.length; }
     remove(){ const i = this.site.people.indexOf(this); if (i >= 0) this.site.people.splice(i, 1); G.dropChar(this.c); }
@@ -138,17 +138,21 @@ export function makeKit(G){
     fetchCart(){ if (this.c.cart) return; if (this.cartAt && this.cartO) { const [x, z, r] = this.cartAt; this.do(this.go(x, z), { k:'call', f:() => { this.cartAt = null; this.cartO.removeFromParent(); this.c.faceNow(r); this.cartOnly(true); } }); } else this.do({ k:'call', f:() => this.cartOnly(true) }); }
     pose(clip, sp){ this.c.play(clip, sp); }
     stand(){ this.c.play(this.load || this.c.cart ? 'carry' : 'idle', this.load || this.c.cart ? 0 : 1); }
-    go(x, z){ return { k:'go', x, z }; }
+    // need: is what he goes for still there, and still wanted? Asked four times a second for as long as his hands are empty (0.69)
+    go(x, z, need){ return { k:'go', x, z, need }; }
+    // somebody else has done it: he stops where he is, and looks for the next thing
+    giveUp(){ this.drop(); this.task = ''; if (G.gaveUp) G.gaveUp(this); }
     step(dt){ const c = this.c; if (!c.o.visible && !this.act && !this.q.length) { if (this.think) this.think(this, dt); return; }
       if (this.wait > 0) { this.wait -= dt; return; }
       if (!this.act) { if (!this.q.length) { if (this.think) this.think(this, dt); if (!this.q.length) { this.stand(); return; } } this.act = this.q.shift(); this.begin(this.act); }
-      const a = this.act; if (a && this.run(a, dt) && this.act === a) { this.act = null; this.path = null; } }
+      const a = this.act; if (a && a.need && !this.load && (a.nt = (a.nt || 0) + dt) > .25) { a.nt = 0; a.no = a.need() ? 0 : (a.no || 0) + 1; if (a.no > 1) { this.giveUp(); return; } }
+      if (a && this.run(a, dt) && this.act === a) { this.act = null; this.path = null; } }
     begin(a){ a.t0 = this.site.t; if (a.k === 'go') { this.fixed = false; this.path = this.site.nav.path(this.x, this.z, a.x, a.z); this.goal = [a.x, a.z]; this.stuck = 0; this.lost = this.path ? 0 : 1; if (!this.path) this.path = [[a.x, a.z]]; } }
     run(a, dt){ const c = this.c;
       switch (a.k) {
         case 'go': return this.walk(dt);
         case 'face': c.faceTo([a.x, a.z], dt); this.stand(); a.n = (a.n || 0) + dt; return a.n > .3;
-        case 'work': { this.fixed = true; if (a.face) c.faceTo(a.face, dt); this.pose(a.clip || 'work', a.speed || 1); a.n = (a.n || 0) + dt * (a.rate || 1); if (a.tick) a.tick(a.n, dt); if (a.n >= a.t) { this.fixed = false; if (a.done) a.done(this); return true; } return false; }
+        case 'work': { this.fixed = true; if (a.face) c.faceTo(a.face, dt); this.pose(a.clip || 'work', a.speed || 1); a.n = (a.n || 0) + dt * (a.rate || 1); if (a.tick) a.tick(a.n, dt); if (a.n >= a.t) { this.fixed = false; if (a.done) a.done(this); if (a.take && !this.load) this.giveUp(); /* there was nothing left to take: he does not walk on with empty hands */ return true; } return false; }
         case 'until': { this.fixed = true; if (a.face) c.faceTo(a.face, dt); const clip = typeof a.clip === 'function' ? a.clip(this) : a.clip; if (clip) this.pose(clip, a.speed || 1); else this.stand(); if (a.f(this, dt)) { this.fixed = false; return true; } return false; }
         case 'sit': { this.fixed = true; const [x, z, dir] = a.at; if (!a.in) { a.in = true; a.from = [this.x, this.z]; c.o.position.set(x, G.sitY(c, a.h || .46), z); c.faceNow(dir); c.outStep = true; } this.pose('sit'); if (a.f(this, dt)) { c.o.position.set(a.from[0], 0, a.from[1]); c.outStep = true; this.fixed = false; return true; } return false; }
         // a few straight steps where the map has none: through a WC's door, up into a cab
