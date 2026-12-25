@@ -4107,12 +4107,17 @@ const ON_ERRAND = { toPallet:'crates', takePallet:'crates', toPRack:'pipes', tak
   toRack2:() => nightOn() ? 'stockP2' : 'pipes2', takeRack2:() => nightOn() ? 'stockP2' : 'pipes2', toWhTake:c => ({ pipe:'whPipes', toolbox:'whTools' })[c.whType] || 'whCrates', takeWh:c => ({ pipe:'whPipes', toolbox:'whTools' })[c.whType] || 'whCrates', toCoilBay:c => ({ press:'coilsPress', mill2:'coils2' })[c.coilFor] || 'coils', takeCoil:c => ({ press:'coilsPress', mill2:'coils2' })[c.coilFor] || 'coils',
   supGo:c => c.supK === 'p' ? 'supP' : 'supT', supTake:c => c.supK === 'p' ? 'supP' : 'supT', termGo:c => 'term:' + c.tk, termTake:c => 'term:' + c.tk, shutGo:c => 'shut:' + c.tk, shutTake:c => 'shut:' + c.tk,
   toCart:c => ['term', 'shut'].includes(c.task) ? `${c.task}:${c.tk}` : ERRANDS[c.task] ? c.task : null };   // to the bay for a trolley first
-const errandOf = c => { const e = ON_ERRAND[c.state]; return typeof e === 'function' ? e(c) : e || null; }, atSource = c => /^take|^(sup|shut|term|leg|lab)Take$|^fill$/.test(c.state || '');
+// the jobs done with a trolley from the bay, and what somebody can bring back from one trip when a trolley is there to be fetched
+const byTrolley = (t, c) => (['crates', 'stockC', 'whCrates'].includes(t) && (S.level === 1 ? 6 : 2) + Math.floor((c.st.lv - 1) / 2) + S.up.back >= CART_FROM) || ['supP', 'supT', 'valves', 'parts', 'term', 'shut'].includes(t) || (t === 'unload' && !!S.delivery && (S.delivery.kind !== 'steel' || S.level >= 9));
+const tripCap = (key, c) => ERRANDS[key].cap(!carted(c) && c.st.id && byTrolley(key.split(':')[0], c) && freeCart() ? Object.create(c, { cartFor:{ value:true } }) : c);
+// with the trolley just in hand he is 'idle' until his next step, and still on the job he fetched it for: without that the next man took the job
+// in that instant, the first one brought the trolley back, and the two of them went on like that for minutes
+const errandOf = c => { const e = ON_ERRAND[c.state === 'idle' && c.cart && !c.stack.length ? 'toCart' : c.state]; return typeof e === 'function' ? e(c) : e || null; }, atSource = c => /^take|^(sup|shut|term|leg|lab)Take$|^fill$/.test(c.state || '');
 // how much of it is left for me. onWay: only those nearer to it than I am come first; before setting off, everybody already on it does
 function errandLeft(key, c = NOBODY, onWay = false){ const E = ERRANDS[key]; if (!E) return 1; let want = E.want(c), have = E.have(c, onWay), out = 0; if (want <= 0) return 0;
   const at = E.at(c), far = dist2(c.o, at), min = E.made ? E.made() : 0; if (min > 0) have += Math.floor(far * 1.15 / CREW_V * Math.max(.3, pf() * rx().cycle) * .85 / min); if (have <= 0) return 0;
   for (const o of staffObj.values()) { if (o === c || o.leaving || o.gone || o.need || o.lunch || errandOf(o) !== key) continue; if (onWay && !atSource(o) && dist2(o.o, at) >= far) continue; out += Math.max(0, E.cap(o) - o.stack.length); }
-  const n = Math.min(have, want) - out; return !onWay && out && n < 2 && far > 6 && E.cap(c) > 1 ? 0 : n; }   // nobody crosses the yard for the one that others might leave
+  const n = Math.min(have, want) - out; return !onWay && out && n < 2 && far > 6 && tripCap(key, c) > 1 ? 0 : n; }   // nobody crosses the yard for the one that others might leave
 // anything else to be done over there: is it over?
 const OVER = {
   toCash:() => S.cashPile <= 0, toHatch:c => !hatchCalls(c),
@@ -4148,6 +4153,8 @@ function gaveUp13(p){ errandN.n++; errandN.by['site ' + p.post] = (errandN.by['s
 // there, and the last one was just taken: with the machine about to finish the next, a moment's wait beside it instead of a walk for nothing
 function errandHold(c, dt){ if (c.stack.length || !atSource(c)) return false; const key = errandOf(c), E = ERRANDS[key]; if (!E || !E.made || E.have(c) > 0 || E.want(c) <= 0 || !(E.made() > 0) || (c.holdT = (c.holdT || 0) + dt) > 9) { if (E && E.have(c) > 0) c.holdT = 0; return false; } c.play('idle'); return true; }
 // what somebody free is to do, and never a thing with nothing left in it for them
+// back at the bay with the trolley he fetched for a job: that job, as long as it still needs somebody. Choosing all over again there sent men back and forth
+function cartJob(c){ const t = c.forJob; c.forJob = null; if (!t || !c.cart || c.stack.length) return null; const key = ['term', 'shut'].includes(t) ? `${t}:${c.tk}` : t; return ERRANDS[key] && errandLeft(key, c, true) > 0 ? t : null; }
 function errandFor(c){ const t = loaderTask(c); if (!ERRANDS[t] || errandLeft(t, c) > 0) return t; errandN.no = (errandN.no || 0) + 1; errandN.by['no ' + t] = (errandN.by['no ' + t] || 0) + 1; return c.st.role === 'helper' ? 'helperWait' : 'idle'; }
 function updateLoader(c, dt){
   updateFocus(c, dt);
@@ -4161,11 +4168,11 @@ function updateLoader(c, dt){
     if (breakDue(c)) { startBreak(c); return; }
     if (maybeSlack(c, dt)) return;
     if (!c.stack.length) { c.dest = null; c.fromWh = false; }
-    const task = c.stack.length ? (c.dest === 'wh' ? 'deliverWh' : c.dest === 'dock2' ? 'deliverDock2' : c.dest === 'term' ? 'term' : c.dest === 'shut' ? 'shut' : c.dest === 'lab' ? 'lab' : c.dest === 'bench' ? 'bench' : c.dest === 'shed' ? 'deliverShed' : c.carryType === 'plank' ? (S.feed + c.stack.length > 6 && S.timber + c.stack.length <= LINE_CAP ? 'returnPlanks' : 'deliverPlanks') : c.carryType === 'timber' ? 'deliverTimber' : c.carryType === 'coil' ? (c.coilDest === 'bay' ? 'deliverCoilBay' : c.coilDest === 'press' ? 'deliverCoilPress' : c.coilDest === 'mill2' ? 'deliverCoilMill2' : 'deliverCoilMill') : c.carryType === 'fuel' ? 'deliverFuel' : 'deliverCrates') : errandFor(c); c.task = task; c.holdT = 0;
+    const task = c.stack.length ? (c.dest === 'wh' ? 'deliverWh' : c.dest === 'dock2' ? 'deliverDock2' : c.dest === 'term' ? 'term' : c.dest === 'shut' ? 'shut' : c.dest === 'lab' ? 'lab' : c.dest === 'bench' ? 'bench' : c.dest === 'shed' ? 'deliverShed' : c.carryType === 'plank' ? (S.feed + c.stack.length > 6 && S.timber + c.stack.length <= LINE_CAP ? 'returnPlanks' : 'deliverPlanks') : c.carryType === 'timber' ? 'deliverTimber' : c.carryType === 'coil' ? (c.coilDest === 'bay' ? 'deliverCoilBay' : c.coilDest === 'press' ? 'deliverCoilPress' : c.coilDest === 'mill2' ? 'deliverCoilMill2' : 'deliverCoilMill') : c.carryType === 'fuel' ? 'deliverFuel' : 'deliverCrates') : cartJob(c) || errandFor(c); c.task = task; c.holdT = 0;
     if (c.shovel && task !== 'shovel') dropShovel(c);   // a real job: the shovel is leant against the wall
     // a crate run of more than two: fetch a trolley from the bay first; an empty trolley goes back before any other job
-    const crateRun = (['crates', 'stockC', 'whCrates'].includes(task) && cap >= CART_FROM) || ['supP', 'supT', 'valves', 'parts', 'term', 'shut'].includes(task) || (task === 'unload' && S.delivery && (S.delivery.kind !== 'steel' || S.level >= 9));   // 0.55: the supplier's planks go to the stock room on a trolley too (at a walk, by hand was four to six a trip)
-    if (!c.stack.length && !c.cart && !c.cartFor && crateRun) { const k = freeCart(); if (k) { if (task === 'term') c.tk = termTask([], c); else if (task === 'shut') { c.tk = shutTask([], c); c.tr = c.tk === 'p' && S.wh.p <= 0; } k.by = c; c.cartFor = k; goTo(c, ...cartSpot(k.slot)); c.state = 'toCart'; return; } }
+    const crateRun = byTrolley(task, c);   // 0.55: the supplier's planks go to the stock room on a trolley too (at a walk, by hand was four to six a trip)
+    if (!c.stack.length && !c.cart && !c.cartFor && crateRun) { const k = freeCart(); if (k) { if (task === 'term') c.tk = termTask([], c); else if (task === 'shut') { c.tk = shutTask([], c); c.tr = c.tk === 'p' && S.wh.p <= 0; } k.by = c; c.cartFor = k; c.forJob = task; goTo(c, ...cartSpot(k.slot)); c.state = 'toCart'; return; } }
     if (!c.stack.length && c.cart && !crateRun) { cartBack(c); c.state = 'toCartBack'; return; }
     if (task === 'fuel') { goTo(c, ...P.pump); c.state = 'toPump'; }
     else if (task === 'crates') { goTo(c, P.pallet[0] + .55, P.pallet[1] + .5); c.state = 'toPallet'; }

@@ -12,6 +12,8 @@ export const trackWaste = () => { const v = window.__iv; if (v.__wasteOn) return
         if (w.k === 'svc' && st === 'service' && w.c0 == null) { w.c0 = S.cond[c.svc.what]; w.got = w.c0 < 99; }
         if (w.k === 'fetch' && on && st !== w.st && FETCH.test(st) && w.st !== 'toTrolley') { if (!w.got) add(`${r} ${w.st}`, w.m, w); else { A.n++; A.m += w.m; } c.__w = null; }
         else if (!on || c.need || c.lunch || c.party || c.pay) { if (w.got || c.need || c.lunch || c.party || c.pay || (S.day && S.day.closing)) { A.n++; A.m += w.m; } else add(`${r} ${w.st}`, w.m, w); c.__w = null; } }
+      // a trolley fetched from the bay and brought back without anything ever on it
+      if (c.cart || st === 'toCart') { const q = c.__k ||= { x:p.x, z:p.z, m:0, had:false }; const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < 2) q.m += d; q.x = p.x; q.z = p.z; if (c.cart) q.had = true; if (c.stack.length || c.need || c.lunch || c.party || c.pay || (S.day && S.day.closing)) q.used = true; } else if (c.__k) { if (c.__k.had && !c.__k.used) add(`${r} trolley for nothing`, c.__k.m); c.__k = null; }
       if (!c.__w) { const k = st === 'toCash' ? 'cash' : st === 'toService' ? 'svc' : FETCH.test(st) && st !== 'toLoadT' ? 'fetch' : null; if (k) c.__w = { k, st, x:p.x, z:p.z, m:0, got:false, cash }; } }
     // the people from Level 13 on work through a list: go, take, go, put. A take that got nothing, and the way on with nothing
     if (v.L13 && v.L13.crew) for (const p of v.L13.crew.values()) { const a = p.act, w = p.__w ||= { a:null, m:0, x:p.x, z:p.z }; const d = Math.hypot(p.x - w.x, p.z - w.z); if (d < 2) w.m += d; w.x = p.x; w.z = p.z;
