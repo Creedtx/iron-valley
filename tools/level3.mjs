@@ -18,6 +18,11 @@ await p.evaluateOnNewDocument(() => { try { localStorage.clear(); } catch(e){} }
 await p.goto(url, { waitUntil:'domcontentloaded' });
 await p.waitForFunction('window.__iv && window.__iv.owner && window.__iv.frames > 20', { timeout:300000 });
 const ev = (f, a) => p.evaluate(f, a), wait = ms => new Promise(r => setTimeout(r, ms));
+// the yard is drawn for the pictures only: this machine takes a second to draw one frame without a graphics card, the game's step is cut at a
+// twentieth of a second, so a drawn run crawled (25 minutes were not enough) and its waits ran out. Undrawn, the frames come sixty a second, as on a phone
+const draw = on => ev(on => { const r = window.__iv.renderer; window.__draw ??= r.render; r.render = on ? window.__draw : () => {}; }, on);
+const shot = async (name, ms) => { await wait(ms); await draw(true); const f = await ev(() => window.__iv.frames); await p.waitForFunction(f => window.__iv.frames > f + 1, { timeout:60000 }, f); await p.screenshot({ path:path.join(out, name) }); await draw(false); };
+await draw(false);
 const until = async (cond, secs, arg) => { const t0 = Date.now(); while (Date.now() - t0 < secs * 1000) { if (await ev(cond, arg)) return true; await wait(300); } return false; };
 const walkTo = async (x, z, secs = 30) => { for (let i = 0; i < secs * 4; i++) { const d = await ev(([x, z]) => { const o = window.__iv.owner.o.position, dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz), s = Math.min(d, .5); if (d > .05) o.set(o.x + dx / d * s, 0, o.z + dz / d * s); return d; }, [x, z]); if (d < .1) return; await wait(250); } };
 const st = () => ev(() => { const v = window.__iv, S = v.S, w = v.walker; return JSON.stringify({ clock:document.getElementById('clock').textContent, obj:document.getElementById('objT').textContent, lunch:v.lunchTime(), walker:w && `${w.def.name}:${w.state}:${w.got}/${w.n}:${Math.round(w.t)}s`, walk:S.walk, cash:Math.round(S.cash), rep:Math.round(S.rep), pallet:S.pallet, carry:`${v.owner.carryType}x${v.owner.stack.length}`, staff:[...v.staffObj.values()].map(c => `${c.st.name}:${c.state}${c.lunch ? '/' + c.lunch : ''}`), gus:(v.folk.get('gus') || {}).job, card:v.cardOpen }); });
@@ -42,7 +47,7 @@ check(await until(() => { const v = window.__iv, f = v.M.flat.position; if (v.su
 await ev(() => { const t = () => { const v = window.__iv, f = v.M.flat.position; if (v.sup.state === 'parked' && Math.hypot(f.x - v.P.supPark[0], f.z - v.P.supPark[1]) < .3) window.__bay2 = true; requestAnimationFrame(t); }; t(); });
 check(await until(() => window.__iv.goodsIn() > 0, 300), 'the driver unloads onto goods-in');
 check(await until(() => !!window.__bay2, 60), 'it parked in bay 2 to unload');
-await ev(() => { window.__iv.camLock = [21, 7]; }); await wait(1500); await p.screenshot({ path:path.join(out, 'l3_goodsin.png') }); await ev(() => { window.__iv.camLock = null; });
+await ev(() => { window.__iv.camLock = [21, 7]; }); await shot('l3_goodsin.png', 1500); await ev(() => { window.__iv.camLock = null; });
 check(await until(() => window.__iv.sup.state === 'leave' || window.__iv.sup.state === 'away', 120), 'the empty flatbed leaves');
 check(await until(() => !window.__iv.S.delivery, 400), 'the loaders carry the planks to the stock room');
 // 3. a steel delivery the same way, to the coil bay
@@ -53,16 +58,16 @@ check(await until(() => !window.__iv.S.delivery && window.__iv.S.coils + (window
 check(await ev(() => window.__iv.visiblePads().some(p => p.id === 'press')), 'the press pad is offered in the field');
 await walkTo(P.frontIn[0], 0); await walkTo(13.8, -10.5); await walkTo(14.0, -13.5);
 check(await until(() => window.__iv.S.lv3.press >= 1, 60), 'the press is paid for');
-await ev(() => { window.__iv.camLock = [14, -15]; }); await wait(1500); await p.screenshot({ path:path.join(out, 'l3_building.png') });
+await ev(() => { window.__iv.camLock = [14, -15]; }); await shot('l3_building.png', 1500);
 check(await until(() => window.__iv.S.lv3.press === 2, 400), 'the press is built in the North field');
-await ev(() => { window.__iv.camLock = [14, -14.5]; }); await wait(2000); await p.screenshot({ path:path.join(out, 'l3_press.png') }); await ev(() => { window.__iv.camLock = null; });
+await ev(() => { window.__iv.camLock = [14, -14.5]; }); await shot('l3_press.png', 2000); await ev(() => { window.__iv.camLock = null; });
 check(await ev(() => { const v = window.__iv, P = v.P; return P.top && P.top[1] < -12.5 && P.top[1] > -20.5; }), 'the operator spot is in the field');
 // 5. tools for the Valley Garage
 await ev(() => { const v = window.__iv; v.S.time = v.dayNo() * v.DAY_S + 60; v.hire('operator'); v.hire('mechanic'); v.closeOffice(); for (const st of v.S.staff) st.posted = true; v.S.coils = 4; v.syncCoilBay && v.syncCoilBay(); v.S.order = null; v.S.call = v.placeSpec('garage'); v.acceptCall(); v.closeOffice(); v.briefOrder(null); });
 check(await ev(() => (window.__iv.S.order || {}).tq > 0), 'the Valley Garage orders tools');
 const stamped = await until(() => window.__iv.toolOn || (window.__iv.S.tmade || 0) > 0, 900); if (!stamped) console.log('press:', await ev(() => { const v = window.__iv, S = v.S; return JSON.stringify({ why:v.toolReason().label.join('/'), tcoil:S.tcoil, tfeed:S.tfeed, coils:S.coils, op:[...v.staffObj.values()].filter(c => c.st.role === 'operator').map(c => `${c.st.mach}:${c.state}`), order:S.order && [S.order.tq, S.order.briefed], staff:[...v.staffObj.values()].map(c => `${c.st.role}:${c.state}`) }); }));
 check(stamped, 'the tool press stamps tools');
-await ev(() => { window.__iv.camLock = [14, -14.5]; }); await wait(1500); await p.screenshot({ path:path.join(out, 'l3_stamping.png') }); await ev(() => { window.__iv.camLock = null; });
+await ev(() => { window.__iv.camLock = [14, -14.5]; }); await shot('l3_stamping.png', 1500); await ev(() => { window.__iv.camLock = null; });
 check(await ev(() => window.__iv.INSPECT.map(c => c.id).join() === 'fire,guards,crew,parts'), 'the licence checks only what the game has (Bible 4.1, 8.2): wiring, machines, a mechanic, spare parts');
 console.log(errs.length ? 'ERRORS ' + JSON.stringify(errs.slice(0, 6)) : 'no errors'); await b.close();
 console.log(fail.length ? `${fail.length} FAILED` : 'ALL PASS'); process.exit(fail.length || errs.length ? 1 : 0);
