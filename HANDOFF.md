@@ -61,6 +61,9 @@ The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools
   loads faster the bench ran empty and the charter's "fed" line came an hour late.
 - **Level 13+, a full test stand:** whoever brings an engine and finds the stand and the rack behind it full takes it back to the line
   (`noRoom`; part q of `level13.mjs`; one man stood there 200 s until his drink ran out). Peg orders planks and steel by turns when both are short (`lastLot`).
+- **Plant 2's pipes come straight from the first mill's rack** when the warehouse has none (`shutRack`, `c.tr` in `shutStep`): dock 2 takes the pipes as they come
+  out, so none got as far as the warehouse and plant 2 had no pipe for seven hours (part k of `level13.mjs`). Nothing is taken from an order short of time.
+  The bench holds back 12 pipes at the mill, not all its rack wants (`keep9P`): loaders stood idle beside 24 of them.
 - **Level 16, a helicopter on tow at five o'clock** (`drawn` in `air16.js`; part o of `level16.mjs`): `Q.airDay` forgot the flight while the tractor was
   drawing her out. She stood on the pad with nobody's name on her and nothing flew until the page was loaded again (one of the 15-day runs, days 8 to 14). The
   long-run player now also reports a flight state without an aircraft.

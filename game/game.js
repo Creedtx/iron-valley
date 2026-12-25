@@ -6462,7 +6462,7 @@ const wants2 = k => { const o = S.order2; return o && !o.ready && !nightOn() ? M
 const short2P = ex => Math.max(0, need2('p') - pipes2Out(ex) - S.l5.rack2);
 const help12 = () => first2() && tightAt(2);   // dock 2's order short of time and the more urgent one: the first mill works for it too
 const keep1P = () => first2() ? 0 : Math.max(0, needPipes() - truckPipes());   // the pipes lying ready go to the lorry with less time in hand, whichever mill made them
-const keep9P = () => M.l9Built && !!benchOp() && shedTopUp('p') ? shedWant('p') : 0;   // Level 9: and what the bench's rack is waiting for
+const keep9P = () => M.l9Built && !!benchOp() && shedTopUp('p') ? Math.min(12, shedWant('p')) : 0;   // Level 9: and what the bench's rack is waiting for, three trips of it (all 24 to 48 of them held loaders idle beside a full rack)
 const from1For2 = (ex, held = 0) => Math.max(0, Math.min(S.pipes - keep1P() - keep9P(), short2P(ex) - held));
 // the first mill makes dock 2's pipes too as long as no second mill with a man at it does; and what lies on its rack for dock 2 is not put away
 const mill2Makes = () => mill2Ready() && !!pipe2Op();
@@ -9227,13 +9227,15 @@ function updateFork12(dt){ const f = fork12, L = S.l12; if (!M.l12Built) return;
 // ---- by hand: the valves from the shed's pallet, and everything else while nobody drives the terminal's forklift ------------------
 function termTask(others){ if (!M.l12Built || !S.order3 || rackRoom() < 2) return null; if (nightOn() && !S.l10.lines.x) return null; const on = others.filter(t => t === 'term').length; if (on >= 2) return null; if (want12('v') > 0 && spare12('v') > 0) return 'v'; if (termDriver() && !nightOn()) return null; for (const k of ['c', 'p', 't']) if (want12(k) >= 1 && spare12(k) > 0) return k; return null; }
 const termSrc = (c, k) => k === 'v' ? shSpot(c, 'valve') : k === 'p' ? P.whSpotP : k === 't' ? P.whSpotT : P.whSpotC;
-const shutTask = others => { if (!L13 || !L13.built || nightOn()) return null; const on = others.filter(t => t === 'shut').length; if (on >= 2) return null; const v = L13.rackWants('v'), p = L13.rackWants('p'); return v > 3 && S.l9.pal > 0 ? 'v' : p > 3 && S.wh.p > 0 ? 'p' : null; };
-function startShut(c){ if (c.stack.length) { c.tk = c.carryType === 'pipe' ? 'p' : 'v'; c.dest = 'shut'; goTo(c, ...L13.spot[c.tk]); c.state = 'shutBring'; return; } const k = shutTask([]); if (!k) { c.state = 'waiting'; return; } c.tk = k; goTo(c, ...termSrc(c, k)); c.state = 'shutGo'; }
-function shutStep(c, dt){ const st = c.state, k = c.tk, cap = c.cart ? 12 : 2, src = () => k === 'v' ? S.l9.pal : S.wh.p;
+const shutTask = others => { if (!L13 || !L13.built || nightOn()) return null; const on = others.filter(t => t === 'shut').length; if (on >= 2) return null; const v = L13.rackWants('v'), p = L13.rackWants('p'); return v > 3 && S.l9.pal > 0 ? 'v' : p > 3 && (S.wh.p > 0 || shutRack() > 1) ? 'p' : null; };
+// plant 2's pipes come off the warehouse's shelves, or straight from the first mill's rack when those are bare (0.68: dock 2 takes the pipes as they come out, so none got as far as the warehouse). Nothing goes from an order short of time; while plant 2 has pipes it gets what the orders leave over
+const shutRack = () => tightAt(1) || tightAt(2) ? 0 : Math.max(0, S.pipes - keep9P() - (L13.rackWants('p') > 11 ? 0 : needPipes() + short2P(null)));
+function startShut(c){ if (c.stack.length) { c.tk = c.carryType === 'pipe' ? 'p' : 'v'; c.dest = 'shut'; goTo(c, ...L13.spot[c.tk]); c.state = 'shutBring'; return; } const k = shutTask([]); if (!k) { c.state = 'waiting'; return; } c.tk = k; c.tr = k === 'p' && S.wh.p <= 0; goTo(c, ...(c.tr ? P.prackSpot : termSrc(c, k))); c.state = 'shutGo'; }
+function shutStep(c, dt){ const st = c.state, k = c.tk, cap = c.cart ? 12 : 2, src = () => k === 'v' ? S.l9.pal : c.tr ? shutRack() : S.wh.p;
   if (st === 'shutGo') { if (walk(c, dt)) c.state = 'shutTake'; return true; }
-  if (st === 'shutTake') { c.faceTo(k === 'v' ? S9.valve.at : P.wh, dt); c.play(c.stack.length ? 'carry' : 'idle', c.stack.length ? 0 : 1); if (c.wait > 0) return true; const done = c.stack.length >= cap || src() <= 0 || L13.rackWants(k) - c.stack.length <= 0;
+  if (st === 'shutTake') { c.faceTo(k === 'v' ? S9.valve.at : c.tr ? P.prack : P.wh, dt); c.play(c.stack.length ? 'carry' : 'idle', c.stack.length ? 0 : 1); if (c.wait > 0) return true; const done = c.stack.length >= cap || src() <= 0 || L13.rackWants(k) - c.stack.length <= 0;
     if (done) { if (c.stack.length) { c.dest = 'shut'; goTo(c, ...L13.spot[k]); c.state = 'shutBring'; } else { c.state = 'idle'; c.task = null; } return true; }
-    if (takeFrom(k === 'v' ? 'pal' : 'wh', c, k === 'v' ? 'valve' : 'pipe')) { if (k === 'v') S.l9.pal--; else S.wh.p--; c.dest = 'shut'; c.wait = .2; sfxAt('pick', c.o.position.x, c.o.position.z, .5); } else { if (k === 'v') syncValves(); else syncWh(); c.wait = .3; } return true; }
+    if (takeFrom(k === 'v' ? 'pal' : c.tr ? 'rack' : 'wh', c, k === 'v' ? 'valve' : 'pipe')) { if (k === 'v') S.l9.pal--; else if (c.tr) { S.pipes--; syncPipes(); } else S.wh.p--; c.dest = 'shut'; c.wait = .2; sfxAt('pick', c.o.position.x, c.o.position.z, .5); } else { if (k === 'v') syncValves(); else if (c.tr) syncPipes(); else syncWh(); c.wait = .3; } return true; }
   if (st === 'shutBring') { if (walk(c, dt)) c.state = 'shutDrop'; return true; }
   if (st === 'shutDrop') { c.faceTo([L13.spot[k][0], 8.5], dt); c.play('carry', 0); if (c.wait > 0) return true; const top = c.stack[c.stack.length - 1]; if (!top) { c.dest = null; c.state = 'idle'; c.task = null; giveXp(c.st, 6); return true; } if (top.userData.flying) return true;
     c.stack.pop(); S.l13.w1[k]++; if (!c.stack.length) c.carryType = null; fly(top, world, new THREE.Vector3(L13.spot[k][0], 1.2, 8.5), .22, () => top.removeFromParent()); sfxAt('drop', L13.spot[k][0], 8.5, .4); c.wait = .14; return true; }
