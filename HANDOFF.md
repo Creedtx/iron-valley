@@ -61,6 +61,9 @@ The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools
   loads faster the bench ran empty and the charter's "fed" line came an hour late.
 - **Level 13+, a full test stand:** whoever brings an engine and finds the stand and the rack behind it full takes it back to the line
   (`noRoom`; part q of `level13.mjs`; one man stood there 200 s until his drink ran out). Peg orders planks and steel by turns when both are short (`lastLot`).
+- **Level 16, a helicopter on tow at five o'clock** (`drawn` in `air16.js`; part o of `level16.mjs`): `Q.airDay` forgot the flight while the tractor was
+  drawing her out. She stood on the pad with nobody's name on her and nothing flew until the page was loaded again (one of the 15-day runs, days 8 to 14). The
+  long-run player now also reports a flight state without an aircraft.
 - **The long-run player** (`tools/sim.mjs`) buys planks when the saws stand, not steel every time; `SIMCAP=<minutes>` stops a level early, `SIMDBG`
   prints every order with its limit and the time it took. Tarns are counted as built or proven, because they are proven in fives.
 - **The owner loads dock 2 by the rules of dock 1:** from the rack, the warehouse, either mill, the crate racks.
@@ -83,7 +86,7 @@ The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools
 - **Display:** the charter's line shortens its figures or drops "Charter" where it does not fit (`progFit`); messages move down with the
   guide's line at once; in a crowd only name tags that do not cover each other are shown.
 
-## Build 0.67: Level 16, Iron Valley Corporation (test: `IV_SAVE15=<Level 15 save> node tools/level16.mjs <url> [outDir] [parts a-n]`; pacing `SIMSAVE=<Level 15 save> SIMDAYS=15 tools/sim.mjs <url> <outDir> 16 16`; rules alone `node tools/endless16.mjs`)
+## Build 0.67: Level 16, Iron Valley Corporation (test: `IV_SAVE15=<Level 15 save> node tools/level16.mjs <url> [outDir] [parts a-o]`; pacing `SIMSAVE=<Level 15 save> SIMDAYS=15 tools/sim.mjs <url> <outDir> 16 16`; rules alone `node tools/endless16.mjs`)
 From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last level of the story. Same spec and maps as Levels 13 to 15.
 - **Files:** `game/level16.js` (the airfield's people, stocks, orders, the aluminium train, the shuttle's round), `game/air16.js` (the tractor, the
   hangar, every flight), `game/square16.js` (the headquarters, the town, the weekend shows, the contract board), `game/endless16.js` (series,

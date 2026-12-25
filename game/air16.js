@@ -82,7 +82,7 @@ export function makeAir16(G, K, V, X, Q){
   const wheels = (c, k) => { const o = c.p.gear, d = c.p.doors; if (o) o.visible = k > .02; if (o) { o.scale.y = Math.max(.02, k); o.position.y = (1 - k) * .5; } if (d) d.visible = true; };
 
   /* ------------------------------------------------------------- one flight, from the chocks to the hills */
-  function step(dt){ if (!Q.tug) return; FL.t += dt; if (TW.st === 'hitch') { TW.t += dt; if (TW.t > 1.2 / quick()) TW.next(); }
+  function step(dt){ if (!Q.tug) return; FL.t += dt; if (FL.st && !FL.a) { const a = L().ac.find(q => q.w === 'pad'), p = X.crew.get('cap'); if (a && p) { FL.a = a; FL.by = p; } else if (!a) reset(); } if (TW.st === 'hitch') { TW.t += dt; if (TW.t > 1.2 / quick()) TW.next(); }
     const a = FL.a, c = a && craft.get(a.n), p = FL.by; shadow(c); haze(c, a); if (a && a.k !== 'as' && c) plane(dt, a, c, p); doors(dt); spin(dt); crowd(); noise(); if (Q.aloft && (FL.st === '' || (FL.t > 1.5 && G.inputDir()[2] > 0))) Q.follow(false); if (Q.W && Q.W.light) Q.W.light(lights(), G.darkK ? G.darkK() : 0); if (Q.W && Q.W.evening) Q.W.evening(G.darkK ? G.darkK() : 0, OX.o.position); if (Q.W && Q.W.sock) { const s = Q.W.sock; s.rotation.y = -.5 + Math.sin(G.T * .13) * .4; s.rotation.z = -.5 + (sky() === 'gale' ? .46 : .12) + Math.sin(G.T * 1.3) * .06; } }
   function plane(dt, a, c, p){ const v = c.v; c.want = ['start', 'taxi', 'line', 'flag', 'roll', 'air', 'land', 'back', 'swap', 'roll2', 'gone'].includes(FL.st) ? 1 : 0; const hp = () => { if (Math.random() < dt * 7) { const w = loc(c.g, Q.anch[a.k](a.k === 'fo' ? 'jetL' : 'jet', [-4, 1.25, 0]).x - .4, 0); G.smoke(w[0], c.g.position.y + 1.25, w[1], '#b9bcbe'); } };
     switch (FL.st) {
@@ -134,7 +134,9 @@ export function makeAir16(G, K, V, X, Q){
   Q.airLabels = tag => { const l = L(); for (const a of l.ac) { if (a.w !== 'bay') continue; const c = craft.get(a.n); if (c && a !== FL.a && a !== TW.a) tag(`ac${a.n}`, `${KIND[a.k].one} ${a.n}`, a.t < T16.check ? `Check ${Math.round(a.t / T16.check * 100)}%` : sky() ? sky() === 'gale' ? 'Checked: waits for the wind' : 'Checked: waits for the fog' : late() ? 'Checked: flies tomorrow' : a.o ? 'Checked: ready to fly' : 'Checked: in store', c.g.position.x, 3.6, c.g.position.z); }
     if (FL.st === 'flag') tag('flag16', 'The flag', 'Stand here and let it drop', ...[spotA('the owner\'s flag')[0], 2.2, spotA('the owner\'s flag')[1]], 'ready'); };
   Q.airObjective = () => FL.st === 'flag' ? { t:'Drop the flag for the first Mallory: the mark is by the runway, beyond the tower', at:spotA('the owner\'s flag'), alert:true } : null;
-  Q.airDay = () => { if (Q.ferry && (!FL.st || FL.st === 'want' || FL.st === 'board')) { Q.ferry.remove(); Q.ferry = null; }   /* one who still waits for an aeroplane that is out stays until she is handed over */ if (FL.st === 'want' || FL.st === 'board') { const p = FL.by; reset(); if (p) { p.drop(); p.task = ''; } } };
+  // a helicopter the tractor has hold of, or that stands on her spot, keeps her flight over the whistle. It was forgotten, and she stood there with nobody's name on her: nothing flew again (0.68)
+  const drawn = () => !!FL.a && (TW.a === FL.a || FL.a.w === 'pad');
+  Q.airDay = () => { if (Q.ferry && (!FL.st || FL.st === 'want' || FL.st === 'board')) { Q.ferry.remove(); Q.ferry = null; }   /* one who still waits for an aeroplane that is out stays until she is handed over */ if ((FL.st === 'want' && !drawn()) || FL.st === 'board') { const p = FL.by; reset(); if (p) { p.drop(); p.task = ''; } } };
   Q.built1 = a => { stand(a); Q.site.dirty = true; };
   return Object.assign(Q, { airBuild:build, airStep:step, FL, TW, sky, make, drop, settle, freeBay, clearAhead, wantFly, shut });
 }

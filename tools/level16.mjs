@@ -5,11 +5,12 @@
 //   d the helicopter's hover test · e the second jig, and the Founder after ten Mallorys · f crates along Mill Road, the lorries' way home,
 //   one direction at a time · g reloads in the middle of everything · h whole days: needs, dinner, home, nobody stuck · i the office, the
 //   upgrades, the names and colours · j a series picked, filled and paid; medals, records, the town's projects · k the show weekends ·
-//   l nothing drives through anything, no two touch · m the runway, fog and gale. Parts do not depend on each other.
+//   l nothing drives through anything, no two touch · m the runway, fog and gale · o the whistle
+//   while a helicopter is drawn out to her spot. Parts do not depend on each other.
 //   IV_SAVE15=<file> starts from a saved finished Level 15 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
 import { watchDrive, driven, watchTouch, touched } from './drive_through.mjs';
-const [url, out, PARTS = 'abcdefghijklmn'] = process.argv.slice(2), part = k => PARTS.includes(k);
+const [url, out, PARTS = 'abcdefghijklmno'] = process.argv.slice(2), part = k => PARTS.includes(k);
 const T = await openWorks(url, out, process.env.IV_SAVE15, { fast:true }), { ev, check, run, dump, load, reload, startAt, card, press, office, shot, cardLike } = T;
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 5e8); S.faults.length = 0; for (const k in S.cond) S.cond[k] = 100; S.blade = null; }); await startAt(16); const base = await dump();
 const at = (x, z) => ev(([x, z]) => { const o = window.__iv.owner; o.o.position.set(x, 0, z); o.stepTo = null; o.autoPath = null; }, [x, z]), A = 'l,q,v,X,Q,Y,S', args = '[S.l13,S.l16,v,v.L13,v.L16,v.L15,S]';
@@ -152,5 +153,9 @@ if (part('m')) {   // the runway is shut like a level crossing, and the weather 
   await field(3, 60, order('ma', 4, 2) + craft('ma', 'bay', 0, 20) + craft('ma', 'bay', 2, 20) + 'q.fly = 1; q.first.ma = 1; q.told.flown = 1; S.up.bay16 = 3;'); await at(150, 36.4); await until(90, 'Q.FL.st === "line" && Q.FL.t > 8'); check(await l('Q.FL.st === "line" && !Q.shutR'), 'the owner stands on the runway: she waits'); await at(150, 28); await until(20, 'Q.FL.st === "roll"'); check(await l('Q.FL.st === "roll" && !!Q.shutR'), 'once it is clear it is shut, and she goes'); check(await l('X.air.nav.free(150, 36.4)') === false, 'nobody can walk on to it');
   await until(20, 'Q.FL.st === "air"'); await at(170, 36.4); await until(60, '(Q.FL.round || 0) >= 1'); check(await l('(Q.FL.round || 0) >= 1'), 'somebody on the runway: she goes round again'); await at(170, 28); await until(90, 'Q.FL.st === "land"'); check(await l('Q.FL.st === "land"'), 'and lands when it is clear'); await until(140, '!Q.FL.st');
   await ev(() => window.__iv.setWx('fog')); await run(30, '0'); check(await l('Q.sky()') === 'fog', 'fog holds everything on the ground'); await run(40); check(await l('!Q.FL.st'), 'nobody flies'); await set('S.up.lights16 = 1;'); check(await l('Q.sky()') === '', 'the runway lights see through it'); await until(40, '!!Q.FL.st'); check(await l('!!Q.FL.st'), 'and the next one goes'); await shot('l16_lights', 175, 33, 2.2);
+}
+if (part('o')) {   // 0.68: the whistle went while the tractor drew a helicopter out; the flight was forgotten, and from the next morning nothing flew any more
+  for (const m of [562, 568, 573]) { await field(3, 440, order('as', 2, 1) + craft('as', 'bay', 0, 20)); await set('Q.lock = "test";'); await until(60, 'Q.FL.st === "want"'); const w = await l('Q.FL.st'); await until(140, `v.dayMin() >= ${m}`); await set('Q.lock = "";'); await until(60, 'S.day.closing'); const five = await l('({ tug:Q.TW.st, at:q.ac[0] && q.ac[0].w })');
+    let gone = false; for (let n = 0; n < 9 && !gone; n++) { await cards(); await until(60, 'q.out.as === 1'); gone = await l('q.out.as === 1'); } check(w === 'want' && gone, `released at ${m}, at five the tractor "${five.tug}", she "${five.at}": flown away by ${await l('`day ${v.dayNo() - q.d0}, minute ${Math.round(v.dayMin())}`')}${gone ? '' : ', NOT flown: ' + JSON.stringify(await l('({ st:Q.FL.st, a:!!Q.FL.a, w:q.ac[0] && q.ac[0].w, lock:Q.lock })'))}`); const L1 = await ledger(); check(L1.craft === 0 && L1.orders === 0, 'counted: ' + JSON.stringify(L1)); }
 }
 await T.done();
