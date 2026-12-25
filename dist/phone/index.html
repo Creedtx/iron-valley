@@ -351,6 +351,7 @@ button{font:inherit;color:inherit}
 .unl div{width:96px;background:var(--steel-700);border:1px solid var(--steel-600);border-radius:7px;padding:8px 6px;font-size:11.5px;line-height:1.25;color:var(--steel-200)}
 .unl svg{width:26px;height:26px;display:block;margin:0 auto 5px;color:var(--yellow)}
 /* splash: the valley at dusk, the works with its chimneys smoking, a riveted title and a molten-steel progress bar */
+#wake{position:fixed;inset:0;z-index:29;display:flex;align-items:center;justify-content:center;padding:24px;background:#17130f;color:#f4e2b8;text-align:center}#wake[hidden]{display:none}#wake b{font:600 18px/1.5 Oswald,Arial,sans-serif;letter-spacing:.04em;max-width:320px}
 #loading{position:fixed;inset:0;z-index:30;overflow:hidden;background:#120d14;text-align:center;transition:opacity .6s}
 #loading svg.scene{position:absolute;inset:0;width:100%;height:100%}
 #loading .smoke{fill:#d9cfc4;filter:url(#ldBlur);opacity:0;animation:smoke 5.5s linear infinite}
@@ -527,6 +528,7 @@ button{font:inherit;color:inherit}
 #lvl .t{flex-wrap:wrap;gap:4px 8px}
 #lvl .nm{white-space:normal;line-height:1.15;overflow:visible}
 #lvl .p{color:var(--wb-dim);font-family:var(--f-slab);font-weight:500}
+#lvl .p{flex-wrap:wrap;height:1.4em;line-height:1.4;overflow:hidden}   /* 0.68: "Next: ..." is shown whole or not at all */
 .bar{background:#1d2310!important;border:1px solid #12160a}
 #lvFill{background:repeating-linear-gradient(-45deg,#e2a72c 0 8px,#c98a1c 8px 16px)!important}
 #cashBox small{color:var(--wb-dim);font-family:var(--f-slab);font-weight:700;letter-spacing:.2em}
@@ -689,6 +691,7 @@ body.cineT :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#t
   <div id="vignette"></div><div id="night10"></div>
   <div id="labels"></div>
   <div id="joy" hidden><i id="knob"></i></div>
+  <div id="wake" role="status" hidden><b></b></div>
   <div id="hud">
     <div class="row">
       <button class="panel" id="lvl" type="button" aria-label="Open the company charter">
@@ -798,7 +801,7 @@ body.cineT :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#t
 })();
 </script></div>
 
-<script type="module" src="game.js?v=767afd6340"></script>
+<script type="module" src="game.js?v=898ca562d1"></script>
 
 </body>
 </html>

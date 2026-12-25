@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (24 Dec 2026, build 0.68: eight bugs from the owner's phone play; all 16 levels are built)
+# Handover: where Iron Valley stands (25 Dec 2026, build 0.68, released: eight bugs from the owner's phone play; all 16 levels are built)
 
 Read this first when continuing in a new session.
 
@@ -41,7 +41,7 @@ Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAi
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
 
-## Build 0.68: eight bugs from the owner's play on the phone (test: `IV_SAVES=<folder with save_l3..l7.json> node tools/player068.mjs <url> <outDir> <parts>`, parts crane dock2 steel own2 sup card tab ice gus gus2 hud; `IV_PICS=1` pictures)
+## Build 0.68: eight bugs from the owner's play on the phone (test: `IV_SAVES=<folder with save_l3..l7.json> node tools/player068.mjs <url> <outDir> <parts>`, parts crane dock2 steel own2 sup card tab ice gus gus2 hud back zebra; `IV_PICS=1` pictures)
 The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools` before naming a new test.
 - **Dock 2 without a second pipe mill:** pipes made at mill 1 for a dock 2 order stay on mill 1's own rack and go straight to the lorry at dock 2
   (`plan68`, `hold2P`, `S.l5.rack2`, `syncRack2`). Only what does not fit on the rack while the lorry is away goes to the warehouse.
@@ -69,6 +69,8 @@ The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools
   `player068.mjs zebra` puts the lorry there at the moment a helper with a coil steps to the kerb (a window of 40 cm).
 - **Level 15, the weld cell**: a finished hull stops the cell, so the south truck lifts it out before the tank hall gets a second set of tracks or turrets
   (`pieces()` in `level15.js`, part r of `level15.mjs`). Until 0.68 a Tarn's hull could stand there for up to nine hours while the tanks waited for hulls.
+- **Pace of the test player over the release run (Levels 4 to 16)**: 45, 50, 37, 56, 47, 52, 51, 38, 52, 67, 67, 74 minutes. Two are outside the charter's 20%, and both were in 0.67:
+  Level 11 takes 37 to 46 (target 50; 39 on 0.67 from the same save), Level 15 takes 67 to 75 (target 60). The targets are the owner's to change: ask first.
 - **Level 16, a helicopter on tow at five o'clock** (`drawn` in `air16.js`; part o of `level16.mjs`): `Q.airDay` forgot the flight while the tractor was
   drawing her out. She stood on the pad with nobody's name on her and nothing flew until the page was loaded again (one of the 15-day runs, days 8 to 14). The
   long-run player now also reports a flight state without an aircraft.
@@ -168,7 +170,7 @@ From Monday 2 March 1981, with no charter and no end (Bible 18.7): the last leve
   the pallet) and costs 15% more than the last (`PG.eff`, `PG.stepCost`). Read them through `upE(id)`, never `S.up[id]`. People stay at a
   walk: 2.4 m/s at most, on every site.
 
-## Build 0.66: Level 15, the Industrial Group (test: `IV_SAVE14=<Level 14 save> node tools/level15.mjs <url> [outDir] [parts a-q]`; pacing `SIMSAVE=<Level 14 save> tools/sim.mjs <url> <outDir> 15 15`)
+## Build 0.66: Level 15, the Industrial Group (test: `IV_SAVE14=<Level 14 save> node tools/level15.mjs <url> [outDir] [parts a-r]`; pacing `SIMSAVE=<Level 14 save> tools/sim.mjs <url> <outDir> 15 15`)
 Monday 14 to Monday 21 April 1980, $600M, 60 minutes. Same spec and maps as Levels 13 and 14.
 - **Files:** `game/level15.js` (the plant's part), `game/hill15.js` (Ironhill, the low-loaders, the course, the tank train), `game/valley15.js`
   (the ground and the buildings), `game/cards15.js`, `game/research15.js` (the research tree, plain numbers and rules only); models
