@@ -1,4 +1,4 @@
-# Handover: where Iron Valley stands (25 Dec 2026, build 0.68, released: eight bugs from the owner's phone play; all 16 levels are built)
+# Handover: where Iron Valley stands (25 Dec 2026, build 0.69, released: one rule for everybody, nobody walks for a job that is done; all 16 levels are built)
 
 Read this first when continuing in a new session.
 
@@ -40,6 +40,44 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAiqxpS8oXGe
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
+
+## Build 0.69: one rule for everybody (test: `IV_SAVES=<folder with save_l1..l14.json> node tools/rule069.mjs <url> <outDir> <parts>`, parts cash every last lists sites feed books queue tag laws7 laws11 laws14)
+The owner's words: "when owner collected cash, still clerk going to collect cash ... make rules globally, because we can't make separate rules for each one".
+- **The errand rule (law A: nobody walks for nothing).** Every walk that has a job at its end is a line in one table, `ERRANDS` (`game/game.js`): where it is
+  (`at`), what lies there (`have`), what is wanted (`want`), what one trip takes (`cap`), what a machine is just finishing (`made`). `ON_ERRAND` says
+  which walking state belongs to which line. One watcher (`errandWatch`) asks four times a second, for everybody on the way: is it still there, is it still
+  wanted, after what others who are nearer will take? Twice no = `dropErrand`: turn round at once and look for the next job. The same table is asked
+  before anybody sets off (`errandFor`), so chooser and watcher never disagree. **A new job = a new line in the table, never a check of its own.** Walks of
+  another kind stand in `OVER` (no goods, but it can be over), `REROUTE` (goods in hand, another place takes them), `POST_WALK` and `OWN_EYE`
+  (own check every step). Part `lists` reads the source and fails if a walking state is in none of them.
+- **A job belongs to somebody without a gap** (`errandOf`, `cartJob`, `byTrolley`, `tripCap`; part `last`). The first version of the rule had a hole of one step: a loader who had just
+  taken the trolley was 'idle' until his next step, the next free man took the job in that instant, the first one brought the trolley back, and so on. With every
+  loader free and one load at goods-in it lay there for an hour, no steel lorry could come and the works stood (Level 6 not finished in 88 minutes; the long play run
+  found it, the short measurements did not). Now the trolley in hand counts as being on the job, the job it was fetched for stands as long as it still needs
+  somebody, and what one trip takes is reckoned with the trolley that is there to be fetched. **A claim must hold from the choice to the last piece; test it with everybody free.**
+- **From Level 13 on** (`sitekit.js`): `p.go(x, z, need)`; `need` is the question. Whoever arrives and finds nothing in hand gives up the job (`giveUp`). Bookings
+  (`X.booked`, `X.book`) are counted from the people themselves, so none can stay behind when somebody drops a job (`resCr`, `toJ`, `resO`, `bagN` are gone).
+- **Queues follow the same rule** (`queueTail`; part `queue`): on the way to the toilet or the tap one goes to the back of the queue as it is now. The place used to be the
+  one free at setting off, so after dinner five of six walked past the queue to its head and had to turn round in an alley one man wide (the now and then "stuck" of `fixes069`, 0.68 as well).
+- **Measured** with `tools/waste.mjs` (`SIMWASTE=1 tools/sim.mjs`), 12 minutes a level, Levels 4 to 15: 477 walks for nothing, 12.9 km, in 0.68; 167 walks, 2.0 km, now, and
+  only about one in nine of them reaches the end. What is left is a real change on the way (the owner or a machine was quicker).
+- **Three more laws, measured in the same run** (`tools/laws.mjs`, `SIMLAWS=1 tools/sim.mjs`): goods neither appear nor vanish; goods change place only in
+  somebody's hands, on a belt, a truck or a hook; nobody leaps; every penny has a line in the ledger. What they found, all put right:
+  - half of the works' payments had no line (timber, steel, hiring, training, upgrades, land, adverts ...). `ledger` and `dayLedger` (one line a day
+    for things that repeat) now stand at each of them, with the name of who paid or took it; `booked` adds them up for the test;
+  - **the names in the ledger turned into "null" after a page was loaded again** (the save blanks every `by`, meant for people at work on a job; dated lines keep theirs);
+  - planks got from the stock room to the machine's rack by themselves when the owner stood at the in-feed; coils and planks that found no room went from
+    goods-in into the store by themselves after a minute (now `d.over`: the loaders carry them in and stack them in the aisle);
+  - Plant 2's sandbags grew on the wall without anybody carrying one: they are on the trolleys now (`bag13`).
+- **Timber and steel stay free on Levels 1 and 2** (the owner's rule of build 0.17): the supplier keeps stock room and rack full, so nobody has to carry planks there.
+- **The owner is never lost behind a roof** (`behindRoof`, `roofShade`): a roof lifts when the owner is under it, but the camera looks down from the south, so
+  north of a building it covered the owner completely (38 m² behind the office, 49 behind the melt shop, 97 behind the aircraft works, Plant 2's sandbags). There
+  the owner has a name tag like the crew.
+- **Display:** the round arrow at the screen's edge keeps clear of the message strip.
+- **Pace, one long play from Level 1 to Level 15 on the final code:** 36, 30, 42, 43, 52, 40, 51, 47, 51, 51, 38, 51, 73, 68, 72 minutes for targets 30, 30, 40, 40, 50, 40, 50, 50, 50, 55, 50, 55,
+  60, 60, 60 (±20%). Level 11 (38) and Level 15 (72, the limit) stand outside or at the edge as in 0.68; whether their targets change is the owner's decision, not answered yet.
+  Level 13 stands near its upper limit in both builds: from one save 0.68 took 68 and 71, 0.69 took 71 and 68; in the long plays 0.69 took 66 and 73 (limit 72). Level 9 from one save: 71 in 0.68, 53 now.
+- **Tests put right:** `player068` part `zebra` clears goods-in for its next lorry (the test keeps the steel bay full, and since `d.over` a full bay is emptied by hand, which takes minutes).
 
 ## Build 0.68: eight bugs from the owner's play on the phone (test: `IV_SAVES=<folder with save_l3..l7.json> node tools/player068.mjs <url> <outDir> <parts>`, parts crane dock2 steel own2 sup card tab ice gus gus2 hud back zebra; `IV_PICS=1` pictures)
 The name `fixes068.mjs` belongs to build 0.58 (the offices). Look with `ls tools` before naming a new test.
