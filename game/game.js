@@ -1251,7 +1251,7 @@ function siteBounds(){ const l5 = S.level >= 5 && M.l5Built, c5 = l5 && M.corner
 // while the works are put together at load the graph is only marked as due and built once at the end, not after every building
 // (build 0.64: 57 places ask for it; it was a third of the loading time)
 let navHold = false, navDue = false;
-const rebuildNav = () => { solidProps(); if (navHold) { navDue = true; return; } const held = [...COL].filter(([k]) => k.startsWith('gateShut')); for (const [k] of held) COL.delete(k); try { buildNav(); } finally { for (const [k, b] of held) COL.set(k, b); } };
+const rebuildNav = () => { M.roofAgain = true; solidProps(); if (navHold) { navDue = true; return; } const held = [...COL].filter(([k]) => k.startsWith('gateShut')); for (const [k] of held) COL.delete(k); try { buildNav(); } finally { for (const [k, b] of held) COL.set(k, b); } };
 // the nearest way point in sight, else the nearest. Build 0.41e: tried nearest first, stopping at the first in sight (the same
 // answer for a fraction of the sight tests: the whole crew leaving the mess at 12:30 froze a phone for half a second)
 // And one a standing forklift or lorry is not in the way of (a parked forklift is not in COL: the driver climbing down sent
@@ -12648,7 +12648,8 @@ function upArea(o){ o.updateWorldMatrix(true, false); const key = o.matrixWorld.
 function findRoofs(){
   const fadeNodes = new Set(); for (const f of M.fade || []) for (const n of f.nodes) fadeNodes.add(n);   // a roof faded away while the owner is under it is still a roof
   const shown = o => { for (let p = o; p; p = p.parent) if (!p.visible && !fadeNodes.has(p)) return false; return true; };   // not yet built (hidden) is not
-  let nMesh = 0; world.traverse(o => { if (o.isMesh && shown(o)) nMesh++; }); const key = nMesh + '|' + S.level; if (key === roofKey) return; roofKey = key;
+  const again = M.roofAgain; M.roofAgain = false; let nMesh = 0; world.traverse(o => { if (again && o.userData.moves) o.userData.moves = false; if (o.isMesh && shown(o)) nMesh++; }); const key = nMesh + '|' + S.level; if (key === roofKey && !again) return; roofKey = key;   // 0.73: something new stands (rebuildNav): what grew while the men built it is no vehicle, so what moves is learned anew
+  world.updateMatrixWorld();   // 0.73: a building put up in this very frame was read at the middle of the valley, "moved" to its place when the frame was drawn, and was no roof for good (Level 11's washroom)
   const moving = new Set([M.truck, M.truck2, M.flat, M.car, fork.o, fork8.o, rail && rail.g, crane && crane.g, crane && crane.flat, owner && owner.o, bolt.o].filter(Boolean));
   const skip = o => { for (let p = o; p; p = p.parent) { if (moving.has(p) || p.userData.char || /tree|pine|bush|hedge|lamp|sign|board|wire|pole|flag|sock/i.test(p.name || '')) return true; } return false; };
   const bb = new THREE.Box3(), out = [], over = [], had = new Map((M.overList || []).map(r => [r.o, r]));

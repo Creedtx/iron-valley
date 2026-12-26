@@ -29,6 +29,7 @@ https://claude.ai/artifact/HRZiBVHUvRCSEDexVex18G
 |---|---|
 | `game/` | The game as published to the preview artifact (index.html has no <head>: the artifact host wraps it) |
 | `game/game.js` | All game code (~4,700 lines); `game/progression.js` levels, upgrades, roles |
+| `game/works.js` | What the owner pays for and sees built, Levels 8 to 16 (0.73): the list (`WORKS`, `JOBS`), plots, price boards, the men, the cover over what is not there yet. A new building is a line here. |
 | `game/way.js`, `heed.js`, `tools.js` | How everybody finds a way; whoever drives and whoever walks; tools in the hand (0.72). `boxes.js`: everything solid. Rules for the whole game live here: a new vehicle, tool or thing in the way is added to them, never given a rule of its own |
 | `blender/` | Blender Python that generates every model (`python3 build.py --only <module>`), `assets/*.py` |
 | `models/*.glb` | Built models; `python3 tools/pack_viewer.py && cp viewer/models.js game/models.js` packs them for the artifact |
