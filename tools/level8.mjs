@@ -34,7 +34,7 @@ await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); c
 
 check(await ev(() => window.__iv.S.level === 8 && window.__iv.dateOf(window.__iv.calDay()) === 'Monday 7 April 1975'), 'Level 8 opens on Monday 7 April 1975');
 check(await ev(() => { const c = window.__iv.charter(); return c.length === 8 && c[0].need === 1400000 && ['lit', 'beams', 'trains', 'foreman', 'clean', 'plot', 'rep'].every(id => c.some(x => x.id === id)); }), 'the v2.0 charter: $1.4M (Bible $1.5M VERIFY), furnace lit, 150 beams, 4 trains, foreman, a clean day, the plot, 76%');
-check(await ev(() => !!window.__iv.M.l8 && window.__iv.COLKEYS().includes('furnace') && window.__iv.COLKEYS().includes('plinth')), 'the siding, raw-store bays, furnace house and 11 kV plinth stand behind the back fence');
+{ const keys = await ev(() => ({ l8:!!window.__iv.M.l8, siding:window.__iv.W.done('siding8'), furnace:window.__iv.COLKEYS().includes('furnace'), plinth:window.__iv.COLKEYS().includes('plinth') })); check(keys.l8 && keys.siding && keys.furnace && !keys.plinth, 'the siding, raw-store bays and furnace house stand behind the back fence, paid for; the 11 kV supply does not yet: ' + JSON.stringify(keys)); }
 check(await ev(() => { const v = window.__iv, path = v.findPath(-3, 0, ...v.SIGN_RING); const e = path[path.length - 1]; let x = -3, z = 0, ok = true; for (const q of path) { if ((z > -12) !== (q[1] > -12)) { const t = (-12 - z) / (q[1] - z), cx = x + (q[0] - x) * t; if (cx < -13.9 || cx > -12.2) ok = false; } x = q[0]; z = q[1]; } return ok && Math.hypot(e[0] - v.SIGN_RING[0], e[1] - v.SIGN_RING[1]) < .3; }), 'the owner walks out to the bays through the new back gate');
 const sndLvl = id => ev(id => { const v = window.__iv, s = v.SOUNDS.find(x => x.id === id), fake = { set(){}, f(){}, stop(){} }; const at = s.at(); return at ? s.tick(fake, { dt:.05 }) : 0; }, id);
 // Monday: the first train
@@ -47,6 +47,7 @@ await run(90, "v.rail.st === 'out'"); check(await ev(() => window.__iv.S.l8.trai
 await ev(() => { window.__iv.camLock = null; });
 // Tuesday: the heavy-duty supply, the furnace, two operators
 await ev(() => { const v = window.__iv, S = v.S; S.cash += 400000; v.applyRestore('hd', true); v.applyRestore('furnace', true); v.hire('operator'); v.hire('operator'); v.closeOffice(); for (const st of S.staff) st.posted = true; });
+check(await ev(() => window.__iv.COLKEYS().includes('plinth')), 'the heavy-duty supply paid for: its transformer stands on the plinth');
 check(await ev(() => window.__iv.S.l8.lit && window.__iv.S.staff.filter(s => s.mach === 'furnace').length === 2), 'the heavy-duty supply goes live, the furnace is lit, two operators hired for it');
 await run(80, 'S.l8.made >= 2'); check(await sndLvl('furnace') >= (await ev(() => window.__iv.furnOnNow ? 1 : .35)) - .01, 'the furnace roars while it runs'); check(await ev(() => window.__iv.S.l8.made >= 2 && window.__iv.S.l8.bed >= 1), 'beams slide out of the furnace onto the cooling bed (12 s each)');
 check(await ev(() => window.__iv.S.l8.letter), 'the second letter is found in the old safe');
