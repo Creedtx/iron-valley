@@ -4,6 +4,7 @@
 // square16.js; the series of contracts, the medals and the records are plain rules in endless16.js. It plugs into Levels 13 to 15
 // through X.ext, X.trip and their tables: the same people, the same shuttle and the same kind of forklift do the new work.
 // Aircraft are built, checked, flown round the valley once and flown away. None is ever armed.
+import { CAL } from './works.js';
 import { Way } from './sitekit.js';
 import { spotA, growAir, railA, AL_X, OPEN16, RUN, APRON } from './valley16.js';
 import * as E from './endless16.js';
@@ -48,13 +49,13 @@ export function makeLevel16(G, K, V, X, Y14, Y15){
   /* ------------------------------------------------------------- build it */
   // from the first day of the level the car goes to the town square, and to the flats once they are laid out
   Q.begin = () => { if (Q.begun) return; Q.begun = true; travelling(); };
-  Q.ground = () => { if (X.air || !MODELS.every(m => G.A[m])) return false; const W = Q.W = growAir(G, K, V);
+  Q.layGround = () => { if (X.air || !MODELS.every(m => G.A[m])) return false; const W = Q.W = growAir(G, K, V);
     const lane = [[[RUN[0] - 1, RUN[1] - 1, RUN[2] + 1, RUN[3] + 1], 30], [[190, 25, 204, 32], 8], [APRON, 1.7], [[109, -20, 111.4, -4], 2.4], [[109, -9.2, 120.7, -6.6], 2.4], [[118.1, -13.8, 120.7, -1.2], 2.4], [[119, -3.8, 126.8, -1.2], 2.2], [[124, -13.8, 126.8, -1.2], 2.2], [[97, 13.2, 137, 19.2], 1.6]];
     X.air = Q.site = new K.Site('air', { box:[92.2, -21, 226.5, 44.4], root:V.g16, slow:lane, gate:p => [93.4 + (p.i % 3) * .5, 13.4 + (p.i % 2) * .5] }); Q.site.wcs = W.wc; Q.site.near = false; for (const b of OPEN16) if (!X.OPEN.includes(b)) X.OPEN.push(b); return true; };
   // before the opening nobody is there but the builders
   Q.preStep = dt => { if (Q.built || !X.air) return; const o = G.owner && G.owner.o.position; X.air.near = Q.near = !!o && o.x > 80 && o.x < 400; X.air.step(dt); };
   function build(){
-    if (Q.built || !X.built || !Y15 || !Y15.built || !X.air || !G.works.ready(16)) return; Q.built = true; const l = L(); if (!l.built) { l.built = true; l.d0 = G.dayNo(); }
+    if (Q.built || !X.built || !Y15 || !Y15.built || !X.air || !G.works.ready(16)) return; Q.built = true; const l = L(); if (!l.built) { l.built = true; l.d0 = X.firstDay(); }
     { const sf = X.siteFor; X.siteFor = r => AIRMEN.has(r[0]) ? X.air : sf(r); }
     parts(); mess(); hooks(); racks(); X.trucks = { ...(X.trucks || {}), fork16:lorry() }; shuttle(); train(); if (Q.airBuild) Q.airBuild(); people(); G.ring('work16', 0, 0, '#e8ab2c', .7); G.M.rings.work16.g.visible = false; Q.site.rebuild(); see();
   }
@@ -220,7 +221,7 @@ export function makeLevel16(G, K, V, X, Y14, Y15){
     if ((d > 0 || m > 240 || lt) && l.told.hq) once('gate', () => { l.open = 1; hire(...SHIFT.mon); card('air16'); });
     if (((d >= 1 && m > 4) || lt) && l.open) once('metal', () => { hire(...SHIFT.tue); G.toast('Aluminium is on its way by rail: sixty sheets for the store.', 'gold'); l.tr.no = 1; TR.t = 6; G.pay(60 * PRICE16.sheet, 'Aluminium: 60 sheets by rail', 'Hal Penny'); offer('ma', 4, CLIENT.ma[0]); card('order16'); });
     if (((d >= 2 && m > 6) || lt) && l.told.metal) once('hale', () => { hire(...SHIFT.wed); card('hale16'); });
-    if (((d >= 2 && m > 150) || lt) && l.told.hale) once('ash', () => { const o = offer('as', 2, CLIENT.as[0]); sign(o.id, 'Rhoda Finch'); const q = l.or.find(x => x.id === o.id); if (q) q.pr = 1; G.toast('The County Rescue Service wants two Ashcombe helicopters, the first by Thursday if we can.', 'gold'); });
+    if (((d >= 2 && m > 150) || lt) && l.told.hale) once('ash', () => { const o = offer('as', 2, CLIENT.as[0]); sign(o.id, 'Rhoda Finch'); const q = l.or.find(x => x.id === o.id); if (q) q.pr = 1; G.toast(`The County Rescue Service wants two Ashcombe helicopters, the first by ${CAL.day(L(), 3)} if we can.`, 'gold'); });
     if (((d >= 3 && m > 4) || lt) && l.told.hale) once('jig2', () => { l.j2 = 1; hire(...SHIFT.thu); G.toast('The second airframe jig is open: four more pairs of hands, twice the aircraft.', 'gold'); });
     if (((d >= 4 && m > 30) || lt) && l.told.jig2) once('board', () => { offers(); if (Q.boardOpen) Q.boardOpen(); card('board16'); });
     if (l.told.board && l.auto && m > 300 && l.or.length < 2 && openWork() < 3 && l.of.length && l.autoD !== G.dayNo()) { l.autoD = G.dayNo(); const o = [...l.of].sort((a, b) => b.pay / b.n - a.pay / a.n)[0]; sign(o.id, 'Rhoda Finch'); }
@@ -254,10 +255,10 @@ export function makeLevel16(G, K, V, X, Y14, Y15){
 
   /* ------------------------------------------------------------- labels and what to do next */
   const pc = (t, T) => `${Math.round(t / T * 100)}%`;
-  function labels(tag){ if (!Q.built || !Q.near || Q.aloft) return; const l = L(), j = l.js, tr = l.tr; if (!l.open) { tag('air16', 'Ashcombe Flats', 'The gates open on Monday at noon', 99, 3, 15); return; }
+  function labels(tag){ if (!Q.built || !Q.near || Q.aloft) return; const l = L(), j = l.js, tr = l.tr; if (!l.open) { tag('air16', 'Ashcombe Flats', L().told.hq ? 'The gates open at noon' : 'The gates open when the ribbon is cut', 99, 3, 15); return; }
     tag('st16', 'Aluminium store', tr.st === 'here' && tr.n ? `${l.st.s} sheets · ${tr.n} packs on the wagon` : tr.no || tr.st === 'in' || tr.st === 'set' ? `${l.st.s} sheets · a wagon is coming` : `${l.st.s} sheets`, 110, 3.4, -13.6); tag('je16', 'Jet engines', j.t >= 0 ? `Wend engine ${pc(j.t, T16.jet)}` : j.e >= 2 ? 'Two waiting for the test cell' : jetsAhead() >= 4 ? 'Four engines ahead: enough' : `Wants ${j.g < 8 ? 'Grade A parts' : j.s < 2 ? 'aluminium' : 'a crew'}`, 108.4, 3.2, -1.7);
     tag('tc16', 'Jet test cell', l.tc.e === 1 ? Q.run.tc ? `Full power ${pc(l.tc.t, T16.cell)}` : 'Waits for Elsie Bright' : l.tc.e === 2 ? 'Passed: to the jigs' : 'Empty', 219.6, 4.6, -13.2); { const a = l.av; if (a.t >= 0 || a.r || a.a || setsWanted('ro') || setsWanted('ix')) tag('av16', 'Avionics', a.t >= 0 ? `${a.k === 'ro' ? 'Rotor set' : 'Avionics set'} ${pc(a.t, T16[a.k])}` : a.r || a.a ? 'A set is ready' : 'Wants parts', 162.9, 2.9, -15); }
-    l.jg.forEach((q, i) => { if (i && !l.j2 && !l.told.metal) return; const w = q.k ? lacks(q) : ''; tag(`jg16${i}`, `Airframe jig ${i + 1}`, i && !l.j2 ? 'Opens on Thursday' : !l.told.metal ? 'Opens on Tuesday' : jigFull(i) ? 'Finished: the tractor is coming' : q.k ? q.t >= T16[q.k] / 2 && !q.h && w ? `${KIND[q.k].one} wants ${w}` : `${KIND[q.k].one} ${pc(q.t, T16[q.k])}` : next() ? 'Wants aluminium' : 'Nothing on order', JIG[i][0], 4.6, JIG[i][1], q.k && !q.h && w && q.t >= T16[q.k] / 2 ? 'warn' : ''); }); if (Q.airLabels) Q.airLabels(tag); }
+    l.jg.forEach((q, i) => { if (i && !l.j2 && !l.told.metal) return; const w = q.k ? lacks(q) : ''; tag(`jg16${i}`, `Airframe jig ${i + 1}`, i && !l.j2 ? `Opens ${CAL.on(l, 3)}` : !l.told.metal ? `Opens ${CAL.on(l, 1)}` : jigFull(i) ? 'Finished: the tractor is coming' : q.k ? q.t >= T16[q.k] / 2 && !q.h && w ? `${KIND[q.k].one} wants ${w}` : `${KIND[q.k].one} ${pc(q.t, T16[q.k])}` : next() ? 'Wants aluminium' : 'Nothing on order', JIG[i][0], 4.6, JIG[i][1], q.k && !q.h && w && q.t >= T16[q.k] / 2 ? 'warn' : ''); }); if (Q.airLabels) Q.airLabels(tag); }
   function objective(){ if (!Q.built) return null; const l = L(); if (Q.sqObjective) { const o = Q.sqObjective(); if (o) return o; } if (Q.airObjective) { const o = Q.airObjective(); if (o) return o; } if (l.of.length && !l.or.length && l.told.metal) return { t:'An order for aircraft lies on your desk (office, Defence)', at:null, alert:true, tab:'defence' }; return null; }
   return Object.assign(Q, { goHome:home, build, step, L, hire, sign, offer, offers, giveUp, first, flownOut, next, lacks, client, sayA, founderOpen, openWork, bays, once, card, dayOf, min, late, at16, craft, jigFull, idle, wantCr, have16, jetsAhead, setsWanted, train:TR, lineFree, NAMES, WC, WD, KIND, find });
 }

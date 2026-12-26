@@ -3,6 +3,7 @@
 // she drives one lap of the course: mud, the ditch, the slope. Mickey Flynn drives, or the owner. A track may come off; the second Big
 // Tom puts it back. Then she climbs the ramp on to a flat wagon, is chained down, and goes away by rail, four to a train.
 // Machines are driven round and counted here, nothing more: no target, no shot, nobody hurt.
+import { CAL } from './works.js';
 import { Way } from './sitekit.js';
 import { HILLMEN, T15, ROSTER15 } from './level15.js';
 import { CROSS, COURSE, OPEN15, spotH, inMud, inDitch, sideZ, WET } from './valley15.js';
@@ -161,7 +162,7 @@ export function makeHill15(G, K, V, X, Y){
     for (const p of S.people) if (!p.riding && p.c.o.visible && !(p.act && p.act.k === 'sit')) p.c.o.position.y = V.groundY(p.x, p.z); };
 
   /* ------------------------------------------------------------- labels and what to do next */
-  X.ext.label.push(tag => { if (!X.hill || !X.hill.near) return; const c = onCourse(), Z = Y.tr, n = T.filter(t => t.st === 'wag').length, w = T.some(t => t.st === 'wait'); tag('co15', 'The course', !H().on ? 'Opens on Thursday' : c && c.thrown ? 'A track is off: Gil is on it' : c && c.st === 'lap' ? `Lap ${Math.round(c.v.s / COURSE.len * 100)}% · ${(X.hill.t - c.t0).toFixed(0)} s` : w ? 'A tank waits: Mickey drives, or you do' : `${l15().ok} passed`, -47.6, 2.9, -43.4, c && c.thrown ? 'warn' : ''); tag('tr15', 'Tank train', Z.st === 'here' ? `${n} of 4 aboard` : Z.st === 'out' ? 'Away' : 'The empties are coming', -20, 3.4, -28.2);
+  X.ext.label.push(tag => { if (!X.hill || !X.hill.near) return; const c = onCourse(), Z = Y.tr, n = T.filter(t => t.st === 'wag').length, w = T.some(t => t.st === 'wait'); tag('co15', 'The course', !H().on ? `Opens ${CAL.on(l15(), 3)}` : c && c.thrown ? 'A track is off: Gil is on it' : c && c.st === 'lap' ? `Lap ${Math.round(c.v.s / COURSE.len * 100)}% · ${(X.hill.t - c.t0).toFixed(0)} s` : w ? 'A tank waits: Mickey drives, or you do' : `${l15().ok} passed`, -47.6, 2.9, -43.4, c && c.thrown ? 'warn' : ''); tag('tr15', 'Tank train', Z.st === 'here' ? `${n} of 4 aboard` : Z.st === 'out' ? 'Away' : 'The empties are coming', -20, 3.4, -28.2);
     const u = LL.find(q => q.at === 'U'); if (u) tag('ll15', 'Low-loader', u.tank ? 'Unloading' : 'Empty, waiting for a call', U[0] - 3, 2.6, U[1]); if (XG.want) tag('xg15', 'Level crossing', 'Shut for the train', -58.6, 2.6, -21, 'warn'); });
   Y.hillObjective = () => { const t = T.find(q => q.st === 'wait' && !q.by); return t && courseFree() && !H().drove && !late2() ? { t:'An Ironhill waits at the line: drive the lap yourself, or leave it to Mickey', at:[W[0] + 1.6, W[1] + 2.6] } : null; };
   return Object.assign(Y, { keep, courseFree, onCourse, freeWag, placeFree, runTrain, hillSpots:{ U, Q, W, START, PARK, WAG, THROW, RESTS }, drive, pace, top, lie, high });

@@ -1,5 +1,6 @@
 // Level 15's paper: Prof. Aldous and the research page, Peg Rourke, the Ironhill contract. The watch-out of the Bible's own page:
 // research never holds anything up, and shows what it costs and when it has paid for itself before it is chosen.
+import { CAL } from './works.js';
 import * as R from './research15.js';
 import { T15, PRICE15 } from './level15.js';
 
@@ -36,13 +37,13 @@ export function makeCards15(G, Y, X, U){
   };
   const row = (a, b) => `<span>${a}</span><span>${b}</span>`, btn = (k, v, t, on, dis) => `<button class="btn ${on ? 'primary' : ''}" type="button" data-s15="${k}" data-v="${v}" ${dis ? 'disabled' : ''}>${t}</button>`;
   // the Research page: the four paths, what is running, who is at the desks
-  function research(dept){ const q = L(), r = q.res; if (!q.built) return ''; if (!q.ro) return dept('gear', 'The research office', 'Prof. Aldous arrives on Monday morning', '', ''); const n = R.next(r, r.on || 'thr');
+  function research(dept){ const q = L(), r = q.res; if (!q.built) return ''; if (!q.ro) return dept('gear', 'The research office', 'Prof. Aldous is on his way', '', ''); const n = R.next(r, r.on || 'thr');
     let h = dept('gear', 'Prof. Aldous\'s office', r.on ? `${R.PATHS[r.on].name}: ${n.t}` : R.all(r) ? 'Every project is finished' : 'Waiting for your choice', `${r.n} OF 16`, `<div class="kv">${r.on ? row(`${n.t} ${U.bar(pct(r.on))}`, `${secs(r.on)} more`) + row('It brings', n.d) : ''}${row('At the desks', 'Ruth Achebe and Ken Ishida')}${row('The middle desk', 'Is yours: sit in, and it goes half as fast again')}</div>`);
     h += `<div style="padding:0 2px 8px">${R.KEYS.map(k => pathBtn(k)).join('')}</div><p class="note">One path at a time. A path put aside keeps its points. Nothing we build or sell ever needs one.</p>`; return h; }
   // the Sites page: the new halls, the hill, the power station, and Peg at plant 1
   function sites(dept){ const q = L(); if (!q.built) return ''; const W = Y.run || {}, c = q.cond, H = q.hill, on = k => (H.t || []).filter(t => t === k).length; let h = '';
     if (q.peg.on) h += dept('people', 'Plant 1: Peg Rourke', 'She sees to it while you are elsewhere', '', `<div class="kv">${row('Spent today', f(q.peg.spent))}${row('Up to, at a time', f(q.peg.lim))}</div><div style="margin-top:8px">${[250e3, 500e3, 2e6].map(v => btn('peg', v, m1(v), q.peg.lim === v)).join(' ')}</div>`);
-    if (q.tb.st) h += dept('gear', 'Tanks', 'Tracks, turrets and the tank hall', `${q.irons} BUILT`, `<div class="kv">${row(`Track shop ${U.bar(c.tb)}`, W.tb ? 'Working' : 'Waiting')}${row(`Turret line ${U.bar(c.tj)}`, W.tj ? 'Working' : 'Waiting')}${row(`Tank hall ${U.bar(c.th)}`, !q.th.st ? 'From Thursday' : W.th ? 'Working' : 'Waiting')}${row('Hulls, turrets, tracks in the hall', `${q.th.h}, ${q.th.u}, ${q.th.r}`)}</div>`);
+    if (q.tb.st) h += dept('gear', 'Tanks', 'Tracks, turrets and the tank hall', `${q.irons} BUILT`, `<div class="kv">${row(`Track shop ${U.bar(c.tb)}`, W.tb ? 'Working' : 'Waiting')}${row(`Turret line ${U.bar(c.tj)}`, W.tj ? 'Working' : 'Waiting')}${row(`Tank hall ${U.bar(c.th)}`, !q.th.st ? `From ${CAL.day(q, 3)}` : W.th ? 'Working' : 'Waiting')}${row('Hulls, turrets, tracks in the hall', `${q.th.h}, ${q.th.u}, ${q.th.r}`)}</div>`);
     if (H.on) h += dept('boxes', 'Ironhill', `${q.ok} passed${H.best ? `, best lap ${H.best} s` : ''}`, `${q.away} AWAY`, `<div class="kv">${row('On the low-loaders', on('load'))}${row('Waiting for a lap', on('wait') + on('lap'))}${row('Passed, by the finish', on('done'))}${row('On the wagons', `${on('wag')} of 4`)}${row('Thrown tracks', H.thrown)}</div>`);
     if (q.pw.st) h += dept('bolt', 'Our own power station', q.pw.on ? 'Hugh Penrose minds it' : 'Waiting for the switch', q.pw.on ? 'LIVE' : 'READY', `<div class="kv">${row(`The turbines ${U.bar(c.pw)}`, q.pw.on ? 'Turning' : 'Standing')}${row(`Fuel oil ${U.bar(q.pw.oil)}`, `${Math.round(q.pw.oil)}%`)}</div>`); return h; }
   function defence(dept){ const q = L(); if (!q.built) return ''; const c = q.ct; if (c) { const dep = Math.round(c.pay * .2 * (1 - c.ok / c.n)); return dept('clip', `Contract ${c.no}: Ironhill tanks`, `${m1(c.pay)}, due ${G.dayDate(c.due)}`, `${c.ok} OF ${c.n}`, `<div class="kv">${row('Begun or built', c.made)}${row('Passed', c.ok)}${row('Away by rail, in all', q.away)}</div><div style="margin-top:8px">${Y.arm ? btn('drop', 1, `Give it up: reputation −6, ${f(dep)} goes back`, true) : btn('drop', 0, 'Give this contract up', false)}</div>`); }

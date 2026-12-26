@@ -13,6 +13,8 @@
    far    a site beyond the works' own ways ('p2', 'hill', 'air': its own ways are taken; 'road': straight on); come: where the men come from there
    cover  the ground of it: whatever the level's model has standing there is not seen and stops nobody until it is built (makeCover)
    name   as on the board; it: as in a sentence ('the furnace house'); up: what the owner is told when it stands */
+// the days of a level run from the day its halls opened, whatever weekday that was: on(l, 2) says 'on Wednesday', 'tomorrow' or 'today'; day(l, 2) the weekday alone (filled in by the game)
+export const CAL = { on:() => 'soon', day:() => 'soon' };
 export const WORKS = [
   // ---- Level 8, Steel Works
   { id:'siding8', lv:8, req:1, name:'Railway siding and raw bays', it:'the siding', price:30000, secs:45, kind:'track', line:[-46, -21.9, 2], box:[-12.4, -20.6, -1.6, -16.8], at:[-16.2, -2.9], from:[-13.05, -13.4], men:3, icon:'truck', note:'Lease the railway strip: scrap and ore come by train',
@@ -69,7 +71,7 @@ export const WORKS = [
   { id:'hall13', lv:13, req:1, needs:['bridge13'], name:'Vehicle hall', it:'the vehicle hall', price:4500000, secs:85, kind:'hall', wall:'brick', h:7.4, box:[-62.5, 111, -46.5, 123], at:[-55.6, 108.2], from:[-55.6, 109.8], far:'p2', come:[-55, 82], men:3, sign:[-50.4, 109.9, 0], pile:[-61.4, 109.9], icon:'truck', note:'Engines, frames and beams go in, bulldozers drive out', cover:[[-62.5, 111, -46.5, 123], [-45.6, 111.1, -43.4, 115.1]],
     up:'The vehicle hall stands, sixteen metres wide, with doors a bulldozer can drive through.' },
   // ---- Level 14, Automated Line: the kiln ground is cleared first
-  { id:'clear14', lv:14, req:1, name:'Kiln ground and the ford', it:'the clearing of the kiln ground', price:2000000, secs:50, kind:'yard', far:'p2', box:[-24.6, 94, 3.6, 105.2], at:[-10.4, 90.6], near:[-11.0, 92.9], come:[-15.8, 76.4], men:3, sign:[-6.4, 92.6, 0], icon:'truck', note:'Old brick carted away, and a concrete ford down to the Wend',
+  { id:'clear14', lv:14, req:1, name:'Kiln ground and the ford', it:'the clearing of the kiln ground', price:2000000, secs:50, kind:'yard', floor:'#5d5344', far:'p2', box:[-24.6, 94, 3.6, 105.2], at:[-10.4, 90.6], near:[-11.0, 92.9], come:[-15.8, 76.4], men:3, sign:[-6.4, 92.6, 0], icon:'truck', note:'Old brick carted away, and a concrete ford down to the Wend',
     up:'The kiln ground is clear and gravelled, and a concrete ford runs down to the Wend. Room for three buildings.' },
   { id:'plate14', lv:14, req:1, needs:['clear14'], name:'Plate mill', it:'the plate mill', price:14000000, secs:75, kind:'hall', wall:'brick', h:6.2, box:[-24.6, 94, -12, 104.2], at:[-16.0, 91.7], from:[-16.0, 92.9], far:'p2', come:[-15.8, 76.4], men:3, sign:[-13.2, 93.0, 0], pile:[-23.4, 92.8], icon:'gear', note:'Beams go in, armour plate comes out', cover:[[-24.6, 94, -12, 104.2], [-11.8, 94.2, -9.7, 98.2]],
     up:'The plate mill stands, rolls and all. Beams go in at one end, armour plate comes out at the other.' },
@@ -78,9 +80,9 @@ export const WORKS = [
   { id:'batt14', lv:14, req:1, needs:['clear14'], name:'Battery house', it:'the battery house', price:7000000, secs:40, kind:'hall', wall:'brick', h:3.2, box:[-64.4, 82.6, -59.8, 86.6], at:[-61.6, 89.4], from:[-61.6, 87.7], far:'p2', come:[-64.2, 77.2], men:2, sign:[-59.4, 87.5, 0], pile:[-64.0, 88.0], icon:'bolt', note:'Rows of cells that keep the robots alive in a power cut', cover:[[-64.4, 82.6, -59.8, 86.6]],
     up:'The battery house is filled and humming: the robots go on when the mains do not.' },
   // ---- Level 15, Industrial Group
-  { id:'land15', lv:15, req:1, name:'Ironhill, its lane and the last kiln ground', it:'the lane up to Ironhill', price:10000000, secs:60, kind:'yard', far:'road', box:[-58.4, -19.4, -52.0, -9.0], at:[-51.6, -7.0], near:[-54.6, -8.0], come:[-54.8, 9.0], men:3, sign:[-50.6, -10.6, 0], icon:'truck', note:'The hill behind the railway, a level crossing, and plant 2\'s last corner',
+  { id:'land15', lv:15, req:1, name:'Ironhill, its lane and the last kiln ground', it:'the lane up to Ironhill', price:10000000, secs:60, kind:'yard', floor:'#4b4a48', far:'road', box:[-58.4, -19.4, -52.0, -9.0], at:[-51.6, -7.0], near:[-54.6, -8.0], come:[-54.8, 9.0], men:3, sign:[-50.6, -10.6, 0], icon:'truck', note:'The hill behind the railway, a level crossing, and plant 2\'s last corner',
     up:'Ironhill is yours: a lane, a level crossing and a course through the mud. And at plant 2 the last of the old kilns is gone.' },
-  { id:'research15', lv:15, req:1, needs:['land15'], name:'Research office', it:'the research office', price:12000000, secs:50, kind:'hall', wall:'brick', h:3.4, box:[-7.5, 78, 2.0, 86], at:[-2.8, 89.4], from:[-2.8, 87.4], far:'p2', come:[-15.8, 76.4], men:2, sign:[.2, 87.4, 0], pile:[-6.6, 87.3], icon:'eye', note:'Desks, screens and a tape machine for the engineers', cover:[[-7.6, 76.8, 3.2, 87.3, .01]],
+  { id:'research15', lv:15, req:1, needs:['land15'], name:'Research office', it:'the research office', price:12000000, secs:50, kind:'hall', wall:'brick', h:3.4, box:[-7.5, 78, 2.0, 86], at:[-2.8, 89.4], from:[-2.8, 87.4], far:'p2', come:[-15.8, 76.4], men:2, sign:[.2, 87.4, 0], pile:[-6.6, 87.3], icon:'eye', note:'Desks, screens and a tape machine for the engineers', cover:[[-7.76, 76.8, 3.2, 87.3, .01]],
     up:'The research office is ready: desks, green screens and a tape machine that never sleeps.' },
   { id:'track15', lv:15, req:1, needs:['land15'], name:'Track shop', it:'the track shop', price:16000000, secs:65, kind:'hall', wall:'brick', h:7.0, box:[-41, 111, -31.6, 123], at:[-36.6, 109.6], from:[-36.6, 110.1], far:'p2', come:[-42.3, 124.3], men:3, sign:[-33.2, 110.2, 0], pile:[-40.0, 109.9], icon:'gear', note:'Beams and parts make a set of tracks', cover:[[-41, 111, -31.6, 123]],
     up:'The track shop stands, its long bench bolted down.' },
@@ -93,7 +95,7 @@ export const WORKS = [
   // ---- Level 16, Iron Valley Corporation: the headquarters on the town square, and Ashcombe Flats
   { id:'hq16', lv:16, req:1, name:'Headquarters', it:'the headquarters on the town square', price:40000000, secs:90, kind:'hall', wall:'brick', h:8.6, box:[620, 2, 644, 13], at:[632, 17.2], from:[632, 14.4], far:'square', come:[614.2, 16.6], men:3, sign:[637.6, 14.6, 0], pile:[624.4, 14.5], icon:'star', note:'A glass front on Ashford Square, the name of the works above it', cover:[[620, 2, 644, 13]], place:'square',
     up:'The headquarters stands on Ashford Square, dust sheets still over the sign. Gus is looking for his good coat.' },
-  { id:'land16', lv:16, req:1, name:'Ashcombe Flats: road, apron and runway', it:'the airfield on Ashcombe Flats', price:35000000, secs:80, kind:'yard', far:'road', box:[62.4, 14.4, 74.0, 18.2], at:[58.4, 14.2], near:[62.8, 13.6], come:[80.0, 13.7], men:3, sign:[63.6, 19.6, 0], icon:'truck', note:'Mill Road made longer, a fence, two hundred metres of concrete',
+  { id:'land16', lv:16, req:1, name:'Ashcombe Flats: road, apron and runway', it:'the airfield on Ashcombe Flats', price:35000000, secs:80, kind:'yard', floor:'#4b4a48', far:'road', box:[62.4, 14.4, 74.0, 18.2], at:[58.4, 14.2], near:[62.8, 13.6], come:[80.0, 13.7], men:3, sign:[63.6, 19.6, 0], icon:'truck', note:'Mill Road made longer, a fence, two hundred metres of concrete',
     up:'Mill Road now runs on to Ashcombe Flats: a fence, an apron and a runway, and not a building on it yet.' },
   { id:'tower16', lv:16, req:1, needs:['land16'], name:'Control tower and fire shed', it:'the control tower', price:10000000, secs:55, kind:'hall', wall:'brick', h:6.4, box:[204, .4, 209, 5.4], at:[206.5, 8.6], from:[206.5, 6.6], far:'air', come:[190.0, 9.0], men:2, sign:[210.6, 6.6, 0], pile:[202.6, 6.8], icon:'eye', note:'Eyes on the runway, a fire tender and a crew room', cover:[[204, .4, 209, 5.4], [204, -8, 210.4, -2.4], [204, -17, 210.4, -10.2], [200.2, -13.8, 202.4, -9.8]],
     up:'The control tower has its lamp, the fire tender its shed, and the pilots a crew room.' },
@@ -101,7 +103,7 @@ export const WORKS = [
     up:'The airfield mess is open, and there is a guard at the gate.' },
   { id:'alu16', lv:16, req:1, needs:['land16'], name:'Aluminium store', it:'the aluminium store', price:20000000, secs:55, kind:'hall', wall:'steel', h:5.0, box:[104, -17.6, 116, -9.6], at:[118.4, -8.0], from:[113.6, -8.7], far:'air', come:[119.6, 9.0], men:3, sign:[106.4, -8.4, 0], pile:[102.4, -9.8], icon:'boxes', note:'Sheets come by rail and are stacked under one roof', cover:[[104, -17.6, 116, -9.6]],
     up:'The aluminium store stands by the siding, dry and swept.' },
-  { id:'jets16', lv:16, req:1, needs:['land16'], name:'Jet engine shop', it:'the jet engine shop', price:45000000, secs:75, kind:'hall', wall:'steel', h:5.2, box:[103, -6.2, 117, 3.2], at:[119.4, .8], from:[118.2, .8], far:'air', come:[119.6, 12.0], men:3, sign:[118.8, 3.6, 0], pile:[101.6, 3.4], icon:'gear', note:'Eight Grade A parts and two sheets make a jet engine', cover:[[103, -6.2, 117, 3.2]],
+  { id:'jets16', lv:16, req:1, needs:['land16'], name:'Jet engine shop', it:'the jet engine shop', price:45000000, secs:75, kind:'hall', wall:'steel', h:5.2, box:[103, -6.2, 117, 3.2], at:[119.4, .8], from:[118.2, .8], far:'air', come:[119.6, 12.0], men:3, sign:[118.8, 3.6, 0], pile:[101.6, 3.4], icon:'gear', note:'Eight Grade A parts and two sheets make a jet engine', cover:[[103, -6.2, 117, 3.6]],
     up:'The jet engine shop is up, white floor and all. You could eat off it, and nobody may.' },
   { id:'planes16', lv:16, req:1, needs:['land16'], name:'Aircraft works', it:'the aircraft works', price:70000000, secs:95, kind:'hall', wall:'steel', h:8.6, box:[122, -16.6, 157, 6], at:[140.1, 9.4], from:[140.1, 7.2], far:'air', come:[120.4, 12.2], men:3, sign:[139.8, 7.0, 0], pile:[124.4, 7.6], icon:'plane', note:'Thirty-five metres of clear floor and two airframe jigs', cover:[[122, -16.6, 157, 6], [158.6, -7.4, 160.8, -3.4]],
     up:'The aircraft works stands: thirty-five metres of clear floor and two jigs under it.' },
@@ -163,6 +165,7 @@ export function makeWorks(G){
   const { THREE } = G, S = () => G.S, sites = new Map(), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HOOK = {}, X = { HOOK };
   X.cover = makeCover(G); X.veil = (lv, roots, o = {}) => { const what = {}; for (const w of WORKS) if (w.lv === lv && w.cover && !done(w.id) && (!o.only || o.only(w))) what[w.id] = w.cover; X.cover.hide(what, roots, o); };
   // a level's works are all done: the level can open
+  X.count = lv => { const l = WORKS.filter(w => w.lv === lv); return [l.filter(w => done(w.id)).length, l.length]; };
   X.ready = lv => WORKS.every(w => w.lv !== lv || done(w.id)); X.begun = id => done(id) || going(id);
   const all = () => G.PADS.filter(p => p.work), pad = id => G.PADS.find(p => p.id === id);
   // every line of the list becomes a price plate among the others
@@ -204,7 +207,7 @@ export function makeWorks(G){
     track(g, w){ const m = mat(), [a, z, b] = w.line, sl = [], ra = []; for (let x = a; x < b; x += .7) sl.push([.18, .1, 2, x, .05, z]); for (let x = a; x < b; x += 3) for (const d of [-.72, .72]) ra.push([Math.min(3, b - x), .12, .08, x + Math.min(3, b - x) / 2, .16, z + d]); const A = bars(g, m.wood, sl), B = bars(g, m.steel, ra); let c = null;
       if (w.box) { const [x0, z0, x1, z1] = w.box; c = cube(g, m.conc, x1 - x0, .07, z1 - z0, (x0 + x1) / 2, .035, (z0 + z1) / 2); c.userData.d = z1 - z0; }
       return f => { A.count = Math.ceil(sl.length * clamp(f / .55, 0, 1)); B.count = Math.ceil(ra.length * clamp((f - .2) / .6, 0, 1)); if (c) c.scale.z = c.userData.d * clamp((f - .3) / .6, .02, 1); }; },
-    yard(g, w){ const m = mat(), [x0, z0, x1, z1] = w.box, W = x1 - x0, D = z1 - z0, st = cube(g, m.conc, W, .02, D, (x0 + x1) / 2, .012, (z0 + z1) / 2), heap = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.1, 9), m.conc); heap.castShadow = true; heap.position.set(x1 - 2, .5, z1 - 1.6); g.add(heap);
+    yard(g, w){ const m = mat(), [x0, z0, x1, z1] = w.box, W = x1 - x0, D = z1 - z0, st = cube(g, w.floor ? G.std(w.floor, .95) : m.conc, W, .02, D, (x0 + x1) / 2, .012, (z0 + z1) / 2), heap = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.1, 9), m.conc); heap.castShadow = true; heap.position.set(x1 - 2, .5, z1 - 1.6); g.add(heap);
       return f => { const H = HOOK[w.id]; if (H && H.grow) H.grow(f); st.scale.x = W * clamp(f, .03, 1); st.position.x = x0 + st.scale.x / 2; const k = 1 - .7 * f; heap.scale.setScalar(k); heap.position.y = .55 * k; }; },
     // a tower or a crane goes up by itself, bolt by bolt: the level draws it (HOOK.grow)
     mast(g, w){ return f => { const H = HOOK[w.id]; if (H && H.grow) H.grow(clamp((f - .04) / .92, 0, 1)); }; },
@@ -244,7 +247,9 @@ export function makeWorks(G){
 
   /* ------------------------------------------------------------- pay, build, open */
   // the last coin is on the plate: the ground is opened (the level's own first step), the board comes down and the men are sent for
-  X.start = (id, quiet) => { const p = pad(id), w = p.work; if (done(id) || going(id)) return; S().wk[id] = 0; drop(id, 'plot'); if (HOOK[id] && HOOK[id].start) HOOK[id].start(true);
+  // no tree stands in a house: whatever grows on the plot is felled when the work begins (and stays felled)
+  X.fell = w => { if (G.fell && w && w.box) G.fell([w.box, ...(w.cover || []).filter(b => b[2] - b[0] < 60)]); };
+  X.start = (id, quiet) => { const p = pad(id), w = p.work; if (done(id) || going(id)) return; S().wk[id] = 0; X.fell(w); drop(id, 'plot'); if (HOOK[id] && HOOK[id].start) HOOK[id].start(true);
     if (!quiet) { G.toast(`Paid. Big Tom\'s men are on their way: ${w.it} will take them ${mins(w.secs)}.`, 'good'); G.sfx('buy'); for (let i = 0; i < 8; i++) G.puff(p.at[0] + (Math.random() - .5) * 1.6, p.at[1] + (Math.random() - .5) * 1.6, '#d8d2c4'); G.save(); } };
   const mins = s => s < 50 ? 'under an hour' : s < 75 ? 'about an hour' : `about ${Math.round(s / 60 * 2) / 2} hours`.replace('.5', ' and a half').replace('1 and a half hours', 'an hour and a half');   // a second of the game is a minute of the day
   function drop(id, what){ const j = sites.get(id); if (!j) return; if (j[what]) { j[what].removeFromParent(); j[what].traverse(o => { if (o.isInstancedMesh) o.dispose(); }); j[what] = null; } }
@@ -254,7 +259,7 @@ export function makeWorks(G){
   // everything at once, without the men: the tests' way, and how a level's works are looked at on their own
   X.all = lv => { let n = 1; while (n) { n = 0; for (const p of all()) if (p.lv <= lv && byId.has(p.id) && !done(p.id) && ready(p)) { S().padPaid[p.id] = p.price; if (!going(p.id)) { S().wk[p.id] = 0; if (HOOK[p.id] && HOOK[p.id].start) HOOK[p.id].start(false); } X.finish(p.id, false); n++; } } };
   // a loaded save: what is under way goes on where it stopped, the ground open as it was
-  X.load = () => { for (const id in S().wk) if (going(id) && HOOK[id] && HOOK[id].start) HOOK[id].start(false); };
+  X.load = () => { for (const w of WORKS) if (done(w.id) || going(w.id)) X.fell(w); for (const id in S().wk) if (going(id) && HOOK[id] && HOOK[id].start) HOOK[id].start(false); };
 
   let tick = 0;
   X.step = dt => { if ((tick -= dt) <= 0) { tick = .5; for (const p of all()) { const on = (byId.has(p.id) || p.work.plot) && !done(p.id) && !going(p.id) && S().tutDone && p.after(S()) && ready(p) && p.work.kind !== 'none', j = sites.get(p.id); if (on && !(j && j.plot)) sites.set(p.id, Object.assign(j || { w:p.work, men:[] }, { plot:plot(p) })); else if (!on && j && j.plot) drop(p.id, 'plot'); } }

@@ -2,6 +2,7 @@
 // Mon 8 to Mon 15 January 1979. Plant 2 gets its plate mill, its robot weld cell and a battery house; one line goes robotic, the
 // Tarn carrier is welded, built and swum over the Wend. It plugs into Level 13's rules through X.ext and the tables X.HALL,
 // X.FORK, X.JOB: the same people, forklift, shuttle and hall do the new work. Nothing here reads game.js.
+import { CAL } from './works.js';
 import { Way } from './sitekit.js';
 import { spot13, box13 } from './valley.js';
 import { BAY_X, T13 } from './level13.js';
@@ -14,7 +15,7 @@ export const CHARTER14 = [
   { id:'money', k:'Money', text:'Earn $260,000,000 at this level', need:260e6, get:s => s.earned - s.l14.e0, money:true },
   { id:'robot', k:'Output', text:'One line fully robotic', need:1, get:s => s.l14.bot, detail:s => s.l14.line ? 'Its robot is learning its first weld' : 'Dr. Cole asks which line goes first' },
   { id:'techs', k:'Crew', text:'2 technicians posted', need:2, get:s => s.l14.techs, detail:() => 'Tommy Pryce retrains first. Nobody is laid off' },
-  { id:'plates', k:'Output', text:'Roll 300 armour plates', need:300, get:s => s.l14.plates, detail:s => s.l14.pm.st ? `${s.l14.pm.a} on the rack` : 'The plate mill opens on Wednesday' },
+  { id:'plates', k:'Output', text:'Roll 300 armour plates', need:300, get:s => s.l14.plates, detail:s => s.l14.pm.st ? `${s.l14.pm.a} on the rack` : `The plate mill opens ${CAL.on(s.l14, 2)}` },
   { id:'tarns', k:'Output', text:'20 Tarn carriers accepted', need:20, get:s => s.l14.ok, detail:s => `${s.l14.tarnB} built, ${s.l14.park.length} waiting for the ford` },
   { id:'batt', k:'Power', text:'Battery bank fitted', need:1, get:s => s.l14.batt.st, detail:() => 'It keeps the robots running through a power cut' },
   { id:'clean', k:'Site', text:'A day that ends with no robot fault open', need:1, get:s => s.l14.clean, detail:s => Object.values(s.l14.f).some(v => v) ? 'A robot has a fault now' : 'Counted at the five o\'clock whistle' },
@@ -54,7 +55,7 @@ export function makeLevel14(G, K, V, X){
 
   /* ------------------------------------------------------------- build it */
   function build(){
-    if (Y.built || !X.built || !V.g14 || !G.works.ready(14) || !G.A.p14mach_hd || !G.A.p14halls_hd || !G.A.tarn_hd) return; Y.built = true; const l = L(); if (!l.built) { l.built = true; l.d0 = G.dayNo(); } mess(); lamp14('arc'); lamp14('hotL');
+    if (Y.built || !X.built || !V.g14 || !G.works.ready(14) || !G.A.p14mach_hd || !G.A.p14halls_hd || !G.A.tarn_hd) return; Y.built = true; const l = L(); if (!l.built) { l.built = true; l.d0 = X.firstDay(); } mess(); lamp14('arc'); lamp14('hotL');
     const N = Y.n, m = G.M.p14m, h = G.M.p14h; for (const k of ['pm_top', 'pm_bot', 'pm_screw', 'pm_lampG', 'pm_lampR', 'wc_lampG', 'wc_lampR', 'wc_cradle', 'bk_lamp', 'bk_bank', 'tr_hook', 'pm_base', 'wc_base', 'wc_fence', 'wc_panel']) N[k] = find(m, k); for (const k of ['rw_doorL', 'rw_doorR']) N[k] = find(h, k); for (const k in N) if (N[k]) N[k].userData.p0 = N[k].position.clone();
     for (const n of ['rb_foot', 'rb_waist', 'rb_arm', 'rb_fore', 'rb_torch']) { const o = find(m, n); if (o) o.visible = false; }
     Y.tarn = part(G.A.tarn_hd.scene, ['ta_hull', 'ta_wheels', 'ta_engine', 'ta_deck', 'ta_vane', 'ta_screwL', 'ta_screwR']); Y.hull = part(G.A.tarn_hd.scene, ['ta_hull']); const pl = find(G.A.tarn_hd.scene, 'pl_plate'); Y.plate = pl ? pl.clone(true) : new THREE.Mesh(new THREE.BoxGeometry(1.1, .05, .8), G.std('#6f7a70', .5, .5)); Y.plate.position.set(0, 0, 0); Y.plate.visible = true;
@@ -213,7 +214,7 @@ export function makeLevel14(G, K, V, X){
 
   /* ------------------------------------------------------------- the days */
   function events(dt){ const q = L(), d = dayOf(), m = min(), lt = late(); if (X.off()) return; if (q.day !== G.dayNo()) { q.day = G.dayNo(); Y.offered = false; if (Y.litter) { for (const g of Y.litter) g.removeFromParent(); Y.litter = null; } }
-    once('cole', () => { hire('ima'); card('cole14'); }); if (q.crates && (d >= 1 || m > 330 || lt)) unpack(false);
+    once('cole', () => { hire('ima'); card('cole14'); }); if (q.crates && (d >= 1 || (d === 0 && m > 330) || lt)) unpack(false);
     if (d === 1 && m > 5) once('snow', () => G.toast('A blizzard over Ashcombe. The shuttle crawls, and snow blows in at the hall doors.', 'bad'));
     if ((d >= 1 || lt) && q.line && !q.bot && !q.crates) { if (m > 40 || lt) once('pendant', () => card('teach14')); if (m > 400 || d >= 2 || lt) { if (!Y.teach) { q.weld = 1; goRobotic(); } } }
     if ((d >= 1 || lt) && !q.line) q.line = 'ln';
@@ -250,8 +251,8 @@ export function makeLevel14(G, K, V, X){
 
   /* ------------------------------------------------------------- labels and what to do next */
   function labels(tag){ if (!Y.built || G.owner.o.position.z < 56) return; const q = L(), m = q.pm, w = q.wc;
-    if (m.st === 2) tag('pm14', robotic('pm') ? 'Plate mill · robotic' : 'Plate mill', q.f.pm ? 'Robot fault: a technician is coming' : m.t >= 0 ? `Rolling · ${q.plates} plates so far` : m.o + 2 > CAP14.table || m.a >= CAP14.plates ? 'The plate rack is full' : m.b ? 'Nobody at it' : 'Wants beams', -19.7, 4, 99.4, Y.run.pm ? '' : 'warn'); else tag('pm14', 'Plate mill', 'Opens on Wednesday', -19.7, 3.4, 99.4);
-    tag('wc14', 'Robot weld cell', q.f.wc ? 'Robot fault: a technician is coming' : w.t >= 0 ? `${w.k === 'h' ? 'Tank hull' : 'Hull'} ${Math.round(w.t / hullT(w.k) * 100)}%${juice() ? '' : ' · no power'}` : !w.st ? 'On the hull jig from Thursday' : w.u || w.h ? 'Hull waiting for the forklift' : !(X.hullKind ? X.hullKind() : hullDue()) ? 'No hull wanted' : `Wants plates: ${w.a} of ${X.hullKind && X.hullKind() === 'h' ? 8 : 6}`, -2, 3.6, 99.6, q.f.wc ? 'warn' : ''); if (robotic('ln') && q.f.ln) tag('rl14', 'Engine line robot', 'Fault: a technician is coming', -50.3, 2.2, 100.4, 'warn');
+    if (m.st === 2) tag('pm14', robotic('pm') ? 'Plate mill · robotic' : 'Plate mill', q.f.pm ? 'Robot fault: a technician is coming' : m.t >= 0 ? `Rolling · ${q.plates} plates so far` : m.o + 2 > CAP14.table || m.a >= CAP14.plates ? 'The plate rack is full' : m.b ? 'Nobody at it' : 'Wants beams', -19.7, 4, 99.4, Y.run.pm ? '' : 'warn'); else tag('pm14', 'Plate mill', `Opens ${CAL.on(L(), 2)}`, -19.7, 3.4, 99.4);
+    tag('wc14', 'Robot weld cell', q.f.wc ? 'Robot fault: a technician is coming' : w.t >= 0 ? `${w.k === 'h' ? 'Tank hull' : 'Hull'} ${Math.round(w.t / hullT(w.k) * 100)}%${juice() ? '' : ' · no power'}` : !w.st ? `On the hull jig from ${CAL.day(L(), 3)}` : w.u || w.h ? 'Hull waiting for the forklift' : !(X.hullKind ? X.hullKind() : hullDue()) ? 'No hull wanted' : `Wants plates: ${w.a} of ${X.hullKind && X.hullKind() === 'h' ? 8 : 6}`, -2, 3.6, 99.6, q.f.wc ? 'warn' : ''); if (robotic('ln') && q.f.ln) tag('rl14', 'Engine line robot', 'Fault: a technician is coming', -50.3, 2.2, 100.4, 'warn');
     if (q.batt.st && !G.powerOn()) tag('bt14', 'Battery bank', `${Math.round(q.batt.q)}% left for the robots`, -62, 3, 84.6, 'warn'); if (q.crates && dayOf() < 1) tag('cr14', 'Robot crates', `${q.crates} to unpack · stand here`, CRATE[q.crates - 1][0], 1.7, CRATE[q.crates - 1][1]); }
   function objective(){ if (!Y.built) return null; const q = L(); if (Y.teach) return { t:'Lead the torch along the yellow dots', at:[-2, 99.6] }; if (q.crates && dayOf() < 1) return { t:`Unpack the robot crates in the weld cell (${q.crates} left)`, at:CRATE[q.crates - 1] }; if (!q.bot && q.line && q.told.pendant) return { t:'Teach the first robot its first weld (weld cell panel)', at:PANEL, alert:true }; if (!q.ct && q.offer && G.dayNo() >= q.offer) return { t:'The Board\'s order for Tarns is on your desk (office, Defence)', at:null, alert:true, tab:'defence' }; if (Y.fd) return { t:Y.fd.solo ? 'The first Tarn swims the Wend: watch from the river gate' : 'Tarns on the ford', at:[-4.6, 64.6] }; return null; }
   return Object.assign(Y, { stand, unstand, free:ok => freeSlot(L(), ok), build, step, L, sign, giveUp, goRobotic, hire, dayEnd, juice, robotic, driver, far, pace:() => botK(), blizzard, unpack, SEAM, CRATE, PANEL, LINES, CAP:CAP14, slotOk, ford });

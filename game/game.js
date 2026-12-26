@@ -25,7 +25,7 @@ import { effects as effects15, fresh as freshR15 } from './research15.js';
 import { makeLevel16, fresh16, mend16 } from './level16.js';
 import { makeAir16 } from './air16.js';
 import { makeSquare16 } from './square16.js';
-import { makeWorks, cutOut, WORKS } from './works.js';
+import { CAL, makeWorks, cutOut, WORKS } from './works.js';
 import { makeCards16, PEOPLE16 } from './cards16.js';
 import { NAMES as NAMES16, LIVERY as LIVERY16, titleOf as titleOf16, sayN as sayN16 } from './endless16.js';
 
@@ -7897,7 +7897,7 @@ function clearMouth(x0, x1, z){ const bb = new THREE.Box3();
 }
 // build 0.73: in three pieces, each put up when it has been paid for and built (works.js): the siding with its bays, the furnace house, the 11 kV plinth
 const kit8 = () => { const g = M.l8 ||= new THREE.Group(); if (!g.parent) { g.userData.dyn = true; world.add(g); } const box = (w, h, d, m, x, y, z, p = g) => { const b = new THREE.Mesh(BX(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; p.add(b); return b; }; return { g, box, conc:std('#a7a198', .95), brick:std('#6e3f2c', .9), steel:std('#5a5f63', .55, .5), dark:std('#2b2f33', .7, .3) }; };
-function fell8(rects){ for (const t of M.trees || []) { const { x, z } = t.position; if (rects.some(([a, b, c, d]) => x > Math.min(a, c) - 1.8 && x < Math.max(a, c) + 1.8 && z > Math.min(b, d) - 1.8 && z < Math.max(b, d) + 1.8)) t.visible = false; } }
+function fell8(rects, m = 1.8){ for (const t of M.trees || []) { const { x, z } = t.position; if (rects.some(([a, b, c, d]) => x > Math.min(a, c) - m && x < Math.max(a, c) + m && z > Math.min(b, d) - m && z < Math.max(b, d) + m)) t.visible = false; } }
 const gapOnce = (k, f) => { const G8 = M.gaps8 ||= {}; if (!G8[k]) { G8[k] = true; f(); } };
 // the ground made ready while the men are still walking over: the gateway cut, the trees in the way felled
 function open8(k){ if (k === 'siding8') { gapOnce('back', () => openGap(...BACK_GATE, SITE.z0)); fell8([BAYS.scrap, BAYS.ore, [-46, SIDING_Z - 1.6, BUFFER_X + 1, SIDING_Z + 1.4], [-13, -19, -14.8, -13.5], ...['A', 'B'].map(q => PADS8[q]).map(([x, z]) => [x - 2.2, z - 1.6, x + 2.2, z + 1.6])]); }
@@ -9626,7 +9626,9 @@ function buildLevel13(){ if (!A.bridge_hd) return; if (!L13) site13(); L13.build
    the lab's lathe and Tommy Pryce's change of trade, the two things that happen at plant 1.
    ===================================================================== */
 // a level's ground is laid out with its first work; the buildings on it, new since a moment ago, stay covered until each is paid for and built
-function layOut(lv, lay){ const V = L13.V, all = () => [...V.p2.children, ...V.root.children, ...(V.hill ? [V.hill] : []), ...(V.g16 ? [V.g16] : [])], had = new Set(all()); if (lay() === false) return false; W.veil(lv, all().filter(g => !had.has(g)), { cols:/^(p2|air|hill):/, only:w => w.place !== 'square' }); for (const s of [L13.west, L13.p2, L13.hill, L13.air]) if (s) s.dirty = true; return true; }
+// machine parts that the opening puts in their places lie loose in the models: nobody sees them before
+const LOOSE = { 14:['rb_foot', 'rb_waist', 'rb_arm', 'rb_fore', 'rb_torch'], 15:['st_hulls', 'st_turrets', 'rk_tracks'], 16:['we_engine', 'we_stand', 'al_pack', 'ro_set', 'av_set', 'jig_base', 'jig_gantry', 'jig_lamp', 'ab_set', 'jb_eng', 'tc_eng'] };
+function layOut(lv, lay){ const V = L13.V, all = () => [...V.p2.children, ...V.root.children, ...(V.hill ? [V.hill] : []), ...(V.g16 ? [V.g16] : [])], had = new Set(all()); if (lay() === false) return false; for (const k in M) if (k.startsWith('p' + lv) && M[k] && M[k].traverse) M[k].traverse(o => { if (LOOSE[lv].includes(o.name)) o.visible = false; }); W.veil(lv, all().filter(g => !had.has(g)), { cols:/^(p2|air|hill):/, only:w => w.place !== 'square' }); for (const s of [L13.west, L13.p2, L13.hill, L13.air]) if (s) s.dirty = true; return true; }
 function buildLevel14(){ if (!L13 || !L13.built || !A.tarn_hd) return; if (!L14) { L14 = makeLevel14(L13.G, L13.K, L13.V, L13); C14 = makeCards14(L13.G, L14, L13, C13.U); } if (W.done('clear14') && !L13.V.g14) layOut(14, () => { L13.V.grow(14); }); L14.build(); }
 /* =====================================================================
    LEVEL 15: INDUSTRIAL GROUP (build 0.66). The rules are in level15.js, hill15.js, research15.js and cards15.js; here is what reaches
@@ -9649,7 +9651,7 @@ const more16 = () => ({ mill:{ hold:v => mill16() && hold16(v), ask:d => roadAsk
   tally:() => ({ crate:S.shipped || 0, pipe:S.pshipped || 0, tool:S.tshipped || 0, valve:S.vshipped || 0, part:S.l11.gradedA || 0, box:S.l12.sealed || 0, eng:S.l13.tested || 0, abel:S.l13.abels || 0, dun:S.l13.duns || 0, tarn:S.l14.ok || 0, tom:S.l15.tom.made || 0, iron:S.l15.ok || 0, ma:S.l16.out.ma, as:S.l16.out.as, ok:S.ontime || 0, lorries:S.delivered || 0, cash:S.earned || 0, tested:S.l11.tested || 0, gradedA:S.l11.gradedA || 0 }),
   lately:() => { const B = ((S.day && S.day.book) || []).slice(0, 5), n = B.length; if (!n) return {}; const a = f => Math.round(B.reduce((q, b) => q + (f(b) || 0), 0) / n * 100) / 100, p = k => a(b => b.p2 && b.p2[k]); return { crate:a(b => b.shipped), pipe:a(b => b.pshipped), tool:a(b => b.tshipped), valve:a(b => b.vshipped), part:a(b => b.lab && b.lab.a), box:a(b => b.boxes12), eng:p('eng'), abel:p('ab'), dun:p('du'), tarn:p('tok'), tom:p('tm'), iron:p('ik'), ok:a(b => b.lorries - b.late), lorries:a(b => b.lorries), cash:a(b => b.takings) }; } });
 function buildLevel16(){ if (!L15 || !L15.built || !A.mallory_hd || !A.p16hq_hd) return; if (!L16) { L16 = makeLevel16(L13.G, L13.K, L13.V, L13, L14, L15); makeAir16(L13.G, L13.K, L13.V, L13, L16); makeSquare16(L13.G, L13.K, L13.V, L13, L16); C16 = makeCards16(L13.G, L16, L13, C13.U); L16.paint = () => { for (const [k, c] of [['ma', '#b3261e'], ['as', '#1f5f63'], ['fo', '#23395b']]) if (L16.proto && L16.proto[k]) L13.G.livery(L16.proto[k], c); }; }
-  if (!L16.begun) M.signNow = signName(); L16.begin(); if (W.done('land16') && !L13.air) layOut(16, L16.ground); if (L16.built) return; L16.build(); if (!L16.built) return; roads16(); L16.paint(); }
+  if (!L16.begun) M.signNow = signName(); L16.begin(); if (W.done('land16') && !L13.air) layOut(16, L16.layGround); if (L16.built) return; L16.build(); if (!L16.built) return; roads16(); L16.paint(); }
 // an average working day out of the day book's own pages, for the paybacks on the research page
 function week15(){ const B = ((S.day && S.day.book) || []).filter(b => b.takings >= 0).slice(0, 5), n = Math.max(1, B.length), a = S.level >= 5 ? weekAccounts() : {}, lab = B.map(b => b.lab).filter(Boolean), rej = lab.reduce((x, l) => x + (l.r || 0), 0) / Math.max(1, lab.length), sales = B.reduce((x, b) => x + b.takings, 0) / n;
   return { sales, power:(a.power || 0) / 5, diesel:(a.diesel || 0) / 5, service:3 * 90e3 / 5, repairs:sales * .002, idle:sales * .01, rejects:rej * 900, waits:sales * .01, premium:lab.reduce((x, l) => x + (l.a || 0), 0) / Math.max(1, lab.length) * 300 }; }
@@ -10772,6 +10774,7 @@ const calDay = (i = dayNo()) => i + ((S.cal && S.cal.off) || 0);
 const calDate = w => new Date(CAL0 + (Math.floor(w / 5) * 7 + w % 5) * 864e5);   // working day -> real date
 const weekday = (i = dayNo()) => calDay(i) % 5;          // 0 Monday .. 4 Friday
 const isFriday = (i = dayNo()) => weekday(i) === 4;
+CAL.day = (l, n) => WEEKDAYS[weekday((l.d0 || dayNo()) + n)]; CAL.on = (l, n) => { const k = (l.d0 || dayNo()) + n - dayNo(); return k <= 0 ? 'today' : k === 1 ? 'tomorrow' : `on ${CAL.day(l, n)}`; };
 function dateOf(w){ const d = calDate(w); return `${WEEKDAYS[w % 5]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
 function dayDate(i){ return dateOf(calDay(i)); }
 // the season of a calendar day (v2.0 17): spring Mar-May, summer Jun-Aug, autumn Sep-Nov, winter Dec-Feb
@@ -12945,7 +12948,7 @@ function updateHud(dt){
   hudT -= dt; if (hudT > 0) return; hudT = .15; updateHud2();
   const band = repBand(); $('rep').textContent = Math.round(S.rep) + '%'; $('repBox').title = `Reputation: ${band[1]}`; repDial($('repDial'), S.rep); $('repBand').textContent = band[1].toUpperCase(); $('repBand').style.color = band[2];
   const done = charterDone(), ch = charter(), money = ch.find(c => c.money); $('lvFill').style.width = (S.levelUp || !ch.length ? 100 : done / ch.length * 100) + '%';
-  progFit($('lvProg'), sh => S.levelUp ? 'Charter complete' : !ch.length ? S.l16.E.s ? `${titleOf16(S.l16.E.s)}: ${sayN16(...S.l16.E.s.o[S.l16.E.s.at])}` : 'All 16 levels complete' : `${sh ? '' : 'Charter '}${done} of ${ch.length}${money ? ` · ${shortCash(lineVal(money), sh)} / ${shortCash(money.need, sh)}` : ''}`);
+  progFit($('lvProg'), sh => S.levelUp ? 'Charter complete' : !ch.length ? S.l16.E.s ? `${titleOf16(S.l16.E.s)}: ${sayN16(...S.l16.E.s.o[S.l16.E.s.at])}` : !W.ready(16) ? `${W.count(16)[0]} of ${W.count(16)[1]} built` : 'All 16 levels complete' : `${sh ? '' : 'Charter '}${done} of ${ch.length}${money ? ` · ${shortCash(lineVal(money), sh)} / ${shortCash(money.need, sh)}` : ''}`);
   const L = LEVELS[S.level]; if ($('lvName')._l !== S.level) { $('lvName')._l = S.level; $('lvN').textContent = 'LEVEL ' + String(S.level).padStart(2, '0'); $('lvName').textContent = L.name; $('lvNext').textContent = L.next ? 'Next: ' + L.next : 'Contracts continue'; }
   const o = objective(); $('objT').textContent = o.t; $('obj').classList.toggle('alert', !!o.alert); curObj = o; const ot = obTab(o); $('obj').classList.toggle('tap', !!ot); $('obj').title = ot ? 'Tap to open the office there' : '';
   const tk = $('ticket'), od = S.order;
@@ -14065,7 +14068,7 @@ addEventListener('resize', () => { needResize = true; placeToasts(); });
 function homeOf(st, i){ return M.l12Built && st.role === 'dispatcher' ? S12.hank : M.l12Built && st.role === 'forklift' && st.mach === 'term' ? [34.4, -12.4] : M.l12Built && st.mach === 'packer' ? S12.packer : st.role === 'forklift' ? P.forkHome : st.role === 'operator' ? (st.mach === 'pipe' ? (P.pop || [12.9, 5.0]) : st.mach === 'tool' ? (P.top || [17.6, .3]) : st.mach === 'saw2' ? (P.op2 || P.forkHome) : st.mach === 'pipe2' ? (P.pop2 || [13.3, 15.9]) : st.mach === 'bench' ? P.bop : (st.mach === 'lathe' || st.mach === 'rig') && M.l11Built ? S11[st.mach] : P.op) : st.role === 'loader' ? [P.loaderHome[0] + (i % 6) * .7, P.loaderHome[1] + Math.floor(i / 6) * .6]   /* i: the how-manieth of the role. Build 0.59: it was the place in the whole crew list, so the twelfth hand, if a loader, loaded a save standing in the dock's back rail (15.7, 4.8) and stood there for good */ : st.role === 'helper' ? [P.feedRing[0] + .9, P.feedRing[1] + .2] : st.role === 'mechanic' ? P.mechHome : st.role === 'electrician' ? P.elecHome : P.patrol[0]; }
 // ---- build 0.73: nothing stands that the owner has not paid for and seen built (works.js has the list and the rule) ----
 const W = makeWorks({ THREE, PADS, get S(){ return S; }, get T(){ return T; }, get world(){ return world; }, COL, std, board, textTex, fmt, toast, sfx, sfxAt, buzz, spark, puff, addCol, solidAppeared, makeChar, goTo, walk, goHome, save, checkCharter, applyRestore,
-  site:k => L13 && L13[k] || null, placeOf:() => L13 ? L13.siteOf(owner.o.position) : 'plant1', get K(){ return L13.K; },
+  fell:r => { fell8(r, .7); if (L13 && L13.V.fell) L13.V.fell(r, 1); }, site:k => L13 && L13[k] || null, placeOf:() => L13 ? L13.siteOf(owner.o.position) : 'plant1', get K(){ return L13.K; },
   gate:() => P.frontOut, settle:() => { rebuildNav(); repathAround(); }, dropChar:c => { c.o.removeFromParent(); const i = mixers.indexOf(c.mixer); if (i >= 0) mixers.splice(i, 1); } });
 for (const id of ['siding8', 'melt8', 'hd']) W.HOOK[id] = { start:() => open8(id), done:() => buildLevel8() };
 for (const id of ['shed9', 'bench9', 'cabin9', 'roof9']) W.HOOK[id] = { start:() => id === 'shed9' && ground9(), done:() => buildLevel9() };
@@ -14074,7 +14077,7 @@ W.HOOK.clock10 = { done:() => clockOn10() };
 for (const id of ['lab11', 'lathe11', 'rig11']) W.HOOK[id] = { start:() => id === 'lab11' && ground11(), done:() => buildLevel11() };
 for (const id of ['meadow12', 'pack12', 'hut12', 'crane12']) W.HOOK[id] = { start:() => id === 'meadow12' && ground12(), done:() => buildLevel12() }; W.HOOK.crane12.grow = f => raiseCrane12(f); W.HOOK.bridge13 = { grow:f => L13 && L13.bridgeGrow(f), done:() => { if (L13) L13.bridgeGrow(1); dirty13(); } }; for (const w of WORKS) if (w.lv >= 13 && !W.HOOK[w.id]) W.HOOK[w.id] = { done:() => dirty13() };
 // the old kilns' brick is carted away piece by piece
-W.HOOK.clear14.grow = f => { const k = L13 && (L13.V.kilns || {})['kiln ground, not open yet']; if (!k) return; const L = k.userData.brick ||= k.children.filter(o => o.isMesh && !o.isInstancedMesh && ['8f4c39', '7f4333', '96523d'].includes(o.material.color.getHexString())); L.forEach((o, i) => { o.visible = i / L.length >= f; }); };
+W.HOOK.clear14.grow = f => { const k = L13 && (L13.V.kilns || {})['kiln ground, not open yet']; if (!k) return; const L = k.userData.brick ||= k.children.filter(o => o.isMesh && !o.isInstancedMesh && ['8f4c39', '7f4333', '96523d'].includes(o.material.color.getHexString())); L.forEach((o, i) => { o.visible = i / L.length >= f; }); for (const o of k.children) if (o.isInstancedMesh) { o.userData.n0 ??= o.count; o.count = Math.ceil(o.userData.n0 * (1 - f)); } };
 W.HOOK.tflood = { grow:f => { for (const i of [4, 5]) growTower(i, f); } };
 // something stands that did not before: the sites' ways round it are found anew, and the level opens with its last hall
 function dirty13(){ if (!L13) return; for (const s of [L13.west, L13.p2, L13.hill, L13.air]) if (s) s.dirty = true; if (S.level >= 13) buildLevel13(); if (S.level >= 14) buildLevel14(); if (S.level >= 15) buildLevel15(); if (S.level >= 16) buildLevel16(); }
