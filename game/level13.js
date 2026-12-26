@@ -86,7 +86,7 @@ export function makeLevel13(G, K, V){
     X.p2 = new K.Site('p2', { box:[-72, 39.4, 12, 132], root:p2, slow:[...laneBoxes()] });
     // the test track's three crossings, shut while something drives on it
     X.cross = [[-57.2, 70, -42.7, 75.05], [2, 70, 4, 75.05], [-55, 125.9, -48, 131]].map(box => ({ box, down:false })); X.p2.barriers.push(...X.cross);
-    parts(); signs(); showPress(l.pr.st === 2); G.works.veil(13, [V.root, p2], { cols:/^(p2:|standFence|standPost)/ }); if (!G.works.done('bridge13')) bridgeGrow(0); X.west.rebuild(); X.p2.rebuild(); }
+    parts(); signs(); for (const k of ['tc_red', 'tc_lamp']) if (X.n[k] && !X.built) X.n[k].visible = false; showPress(l.pr.st === 2); G.works.veil(13, [V.root, p2], { cols:/^(p2:|standFence|standPost)/ }); if (!G.works.done('bridge13')) bridgeGrow(0); X.west.rebuild(); X.p2.rebuild(); }
   // the bridge, as far as the men have got: out from the near bank
   function bridgeGrow(f){ const b = V.bridge; if (!b) return; const on = f < 1, id = 'p2:noBridge'; b.visible = f > .01; b.scale.z = Math.max(.02, f); b.position.z = 39.6 + 10.4 * f; if (on !== G.COL.has(id)) { if (on) G.addCol([-51.8, 39.5, -43.2, 60.4], id); else G.COL.delete(id); X.p2.dirty = true; } }
   X.bridgeGrow = bridgeGrow;

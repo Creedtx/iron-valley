@@ -9219,9 +9219,9 @@ function shell11(){
   fadeGroup(m, ['lb_roof', 'lb_south'], LAB11); M.labFade = M.fade[M.fade.length - 1];
   const sp = at('sign_spot'); if (sp) { const b = board(textTex([['QUALITY LAB', 46, 34], ['IRON VALLEY INDUSTRIES · TESTED, GRADED AND STAMPED', 18, 68, 500]], 512, 88, { bg:'#eceee9', fg:'#23455c', border:'#23455c', bw:6 }), 2.8, .48); b.position.copy(sp); b.position.z += .03; b.userData.dyn = true; world.add(b); fadeAdd(M.labFade, b); }
   if (!['lathe11', 'rig11'].every(W.done)) { M.cut11 = {}; for (const k in CUT11) M.cut11[k] = cutOut(THREE, m, CUT11[k]); for (const k in CUT11) for (const o of M.cut11[k]) o.visible = false; }
-  hdApply(m); buildWelfare11(); rebuildNav(); repathAround(); }
+  hdApply(m); buildWelfare11(); fitLab11(); rebuildNav(); repathAround(); }
 // the lathe or the rig bolted down: seen, solid, but nothing runs until both are in
-function fit11(k){ if ((M.fit11 ||= {})[k] || !M.lab) return; M.fit11[k] = true; for (const o of (M.cut11 || {})[k] || []) o.visible = true; const B = k === 'lathe' ? { lathe:[-35.3, 2.0, -31.9, 3.1], swarfBin:[-35.25, 3.1, -34.84, 3.62] } : { testRig:[-31.1, 2.0, -29.5, 2.8], calibration:[-37.35, 1.6, -36.6, 3.4] };
+function fit11(k){ if ((M.fit11 ||= {})[k] || !M.lab) return; M.fit11[k] = true; for (const o of (M.cut11 || {})[k] || []) o.visible = true; fitLab11(); const B = k === 'lathe' ? { lathe:[-35.3, 2.0, -31.9, 3.1], swarfBin:[-35.25, 3.1, -34.84, 3.62] } : { testRig:[-31.1, 2.0, -29.5, 2.8], calibration:[-37.35, 1.6, -36.6, 3.4] };
   for (const q in B) { addCol(B[q], 'lb_' + q); if (owner) solidAppeared(B[q]); } hdApply(M.lab); rebuildNav(); repathAround(); }
 function openLab11(){
   if (M.l11Built || !M.lab) return; M.l11Built = true; const L = S.l11, m = M.lab, at = n => at9(m, n); L.beams = Math.max(0, L.beams || 0);
@@ -9627,7 +9627,7 @@ function buildLevel13(){ if (!A.bridge_hd) return; if (!L13) site13(); L13.build
    ===================================================================== */
 // a level's ground is laid out with its first work; the buildings on it, new since a moment ago, stay covered until each is paid for and built
 // machine parts that the opening puts in their places lie loose in the models: nobody sees them before
-const LOOSE = { 14:['rb_foot', 'rb_waist', 'rb_arm', 'rb_fore', 'rb_torch'], 15:['st_hulls', 'st_turrets', 'rk_tracks'], 16:['we_engine', 'we_stand', 'al_pack', 'ro_set', 'av_set', 'jig_base', 'jig_gantry', 'jig_lamp', 'ab_set', 'jb_eng', 'tc_eng'] };
+const LOOSE = { 14:['rb_foot', 'rb_waist', 'rb_arm', 'rb_fore', 'rb_torch', 'pm_lampG', 'pm_lampR', 'wc_lampG', 'wc_lampR', 'bk_lamp'], 15:['st_hulls', 'st_turrets', 'rk_tracks', 'tb_lamp', 'tj_lamp', 'ts_lamp'], 16:['we_engine', 'we_stand', 'al_pack', 'ro_set', 'av_set', 'jig_base', 'jig_gantry', 'jig_lamp', 'ab_set', 'jb_eng', 'tc_eng', 'jet_lamp', 'jb_lamp', 'ab_lamp', 'ab_screen'] };
 function layOut(lv, lay){ const V = L13.V, all = () => [...V.p2.children, ...V.root.children, ...(V.hill ? [V.hill] : []), ...(V.g16 ? [V.g16] : [])], had = new Set(all()); if (lay() === false) return false; for (const k in M) if (k.startsWith('p' + lv) && M[k] && M[k].traverse) M[k].traverse(o => { if (LOOSE[lv].includes(o.name)) o.visible = false; }); W.veil(lv, all().filter(g => !had.has(g)), { cols:/^(p2|air|hill):/, only:w => w.place !== 'square' }); for (const s of [L13.west, L13.p2, L13.hill, L13.air]) if (s) s.dirty = true; return true; }
 function buildLevel14(){ if (!L13 || !L13.built || !A.tarn_hd) return; if (!L14) { L14 = makeLevel14(L13.G, L13.K, L13.V, L13); C14 = makeCards14(L13.G, L14, L13, C13.U); } if (W.done('clear14') && !L13.V.g14) layOut(14, () => { L13.V.grow(14); }); L14.build(); }
 /* =====================================================================
@@ -9753,11 +9753,10 @@ function yard12(){
   if (M.depot) return; ground12();
   const m = A.depot_hd.scene.clone(true); m.position.set(45, 0, -14); m.userData.dyn = true; world.add(m); M.depot = m; m.updateMatrixWorld(true);
   const at = n => at9(m, n), sub = m.getObjectByName('dp_sub'); if (sub) sub.visible = false;
-  for (const k of Object.keys({ stack1:1, stack2:1 })) addCol({ stack1:[45.3, -17.92, 51.4, -15.48], stack2:[52.2, -17.92, 58.3, -15.48] }[k], 'dp_' + k);
   fadeGroup(m, ['dp_roof'], [29.4, -19, 37.6, -12.6]); M.depFade = M.fade[M.fade.length - 1];
   if (!['pack12', 'hut12'].every(W.done)) { M.cut12 = {}; for (const k in CUT12) M.cut12[k] = cutOut(THREE, m, CUT12[k]); for (const k in CUT12) for (const o of M.cut12[k]) o.visible = false; }
-  exportTrack(); hdApply(m); rebuildNav(); repathAround(); }
-function fit12(k){ if ((M.fit12 ||= {})[k] || !M.depot) return; M.fit12[k] = true; for (const o of (M.cut12 || {})[k] || []) o.visible = true; for (const q in PART12[k]) { addCol(PART12[k][q], 'dp_' + q); if (owner) solidAppeared(PART12[k][q]); } const m = M.depot, at = n => at9(m, n);
+  exportTrack(); fitDepot12(); hdApply(m); rebuildNav(); repathAround(); }
+function fit12(k){ if ((M.fit12 ||= {})[k] || !M.depot) return; M.fit12[k] = true; for (const o of (M.cut12 || {})[k] || []) o.visible = true; fitDepot12(); for (const q in PART12[k]) { addCol(PART12[k][q], 'dp_' + q); if (owner) solidAppeared(PART12[k][q]); } const m = M.depot, at = n => at9(m, n);
   if (k === 'hut') buildWelfare12();
   if (k === 'pack') { const sp = at('sign_spot'); if (sp) { const b = board(textTex([['FREIGHT TERMINAL', 46, 34], ['IRON VALLEY INDUSTRIES · EXPORT BY RAIL AND SEA', 18, 68, 500]], 512, 88, { bg:'#1f3d5a', fg:'#f1e8d2', border:'#c9a24a', bw:6 }), 3.4, .58); b.position.copy(sp); b.position.z += .03; b.userData.dyn = true; world.add(b); fadeAdd(M.depFade, b); } }
   if (k === 'hut') { const hs = at('hut_sign'); if (hs) { const b = board(textTex([['DISPATCH', 34, 26]], 256, 48, { bg:'#1f3d5a', fg:'#f1e8d2', border:'#c9a24a', bw:4 }), 1.2, .22); b.position.copy(hs); b.position.z += .02; b.userData.dyn = true; world.add(b); } }
@@ -9765,7 +9764,8 @@ function fit12(k){ if ((M.fit12 ||= {})[k] || !M.depot) return; M.fit12[k] = tru
 // the crane: its bridge rolls along the meadow, its trolley across from the boxes to the train
 function raiseCrane12(f){ if (!cr12.g) { const R = A.crane_hd.scene, g = new THREE.Group(); g.userData.dyn = true; g.position.set(cr12.gx, 0, CRANE_Z); for (const n of ['cr_gantry', 'cr_trolley', 'cr_lampA', 'cr_lampB', 'c2_lamps', 'c3_cab']) { const o = R.getObjectByName(n); if (!o) continue; const c = o.clone(true); c.traverse(q => { if (q.isMesh) q.castShadow = q.receiveShadow = true; }); g.add(c); } world.add(g); cr12.g = g; M.crane12 = g;
     const f = n => g.getObjectByName(n), tr = f('cr_trolley'), ho = f('cr_hoist'); cr12.N = { trolley:tr, tz0:tr.position.z, hoist:ho, hy0:ho.position.y, lamps:[f('cr_lampA'), f('cr_lampB')].filter(Boolean), ropes:['rope_a', 'rope_b', 'rope_c', 'rope_d'].map(f).filter(Boolean).map(a => { const r = new THREE.Mesh(CY(.018, 1, 6), std('#2a2c2e', .5, .6)); r.position.copy(a.position); r.userData.dyn = true; r.castShadow = false; tr.add(r); return r; }), rope0:.88, ropeY:.14 }; poseCrane(); }
-  cr12.g.scale.y = clamp(f, .04, 1); if (f >= 1) { hdApply(M.crane12); rebuildNav(); repathAround(); } }
+  if (cr12.fit !== (f >= 1)) { cr12.fit = f >= 1; fitDepot12(); }
+  cr12.g.scale.y = clamp(f, .04, 1); if (f >= 1) { /* the bays the boxes stand in, under the crane */ for (const [k, q] of [['stack1', [45.3, -17.92, 51.4, -15.48]], ['stack2', [52.2, -17.92, 58.3, -15.48]]]) if (!COL.has('dp_' + k)) { addCol(q, 'dp_' + k); if (owner) solidAppeared(q); } hdApply(M.crane12); rebuildNav(); repathAround(); } }
 function openTerm12(){
   if (M.l12Built || !M.depot || !cr12.g) return; M.l12Built = true; const L = S.l12, m = M.depot; kits12();
   const at = n => { const o = m.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; }, N = M.dpN = { ram:m.getObjectByName('dp_ram'), lamp:m.getObjectByName('dp_lamp'), sub:m.getObjectByName('dp_sub'), fans:m.getObjectByName('s1_fans') }; N.ram0 = N.ram ? N.ram.position.x : 0;
