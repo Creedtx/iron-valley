@@ -53,6 +53,6 @@
 | p16hq_hd | 361.6 KiB | 395 KiB | 14956 | 9 | 0 | OK |
 | p16town_hd | 393.0 KiB | 395 KiB | 17290 | 14 | 0 | OK |
 | bus_hd | 356.1 KiB | 370 KiB | 17972 | 18 | 0 | OK |
-| trust_hd | 325.0 KiB | 390 KiB | 13314 | 7 | 0 | OK |
+| trust_hd | 323.3 KiB | 390 KiB | 13154 | 7 | 0 | OK |
 
-Total: 12542.3 KiB (level 1 first download target: under 5 MiB including code)
+Total: 12540.6 KiB (level 1 first download target: under 5 MiB including code)

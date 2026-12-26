@@ -301,9 +301,6 @@ def build(mats):
     w.cyl(p, 41.0, 37.2, 0.03, 0.15, 0.36, WHITE, PAINT, segs=16, radius2=0.18)                                          # the WC's pan, its cistern and a basin
     bx(p, 40.64, 36.98, 40.84, 37.42, 0.75, 1.1, WHITE, bevel=0.02)
     bx(p, 41.3, 36.57, 41.7, 36.85, 0.72, 0.86, WHITE, bevel=0.03)
-    # bracket lamps under the ceiling, seen when the roof is off
-    for x, z in ((47.3, 31.6), (47.6, 36.0), (43.6, 32.2), (43.4, 36.0)):
-        w.cyl(lit, x, z, 2.3, 0.11, 0.09, "lamp", LAMP, segs=14)
 
     # ============================================================================ the roof, the chimney, the clock turret
     hip(roof, L, HT + 0.09, 1.55, 0.36)

@@ -63,15 +63,18 @@ export function makeBus(D){
     return left < .04; }
 
   /* ------------------------------------------------------------- the crew */
-  // the places where they wait for it, two deep along the pavement across the road from the gate
-  function places(){ if (slots) return slots; slots = []; for (let i = 0; i < 26; i++) for (const z of [18.58, 19.02]) { const x = DOOR_S[0] + i * .58; if (D.free(x, z)) slots.push([x, z]); } return slots; }
-  B.slot = i => { const L = places(); return L[Math.min(i, L.length - 1)] || DOOR_S; };
+  // the places where they wait for it, two deep along the pavement across the road from the gate: one line on each side of its door. The eastern one ends
+  // before the zebra: a line of thirty-six stood across the foot of both, and the bus could not get through the people who were waiting for it
+  function places(){ if (slots) return slots; slots = [[], []]; for (let i = 0; i < 26; i++) for (const z of [18.58, 19.02]) for (const k of [0, 1]) { const x = DOOR_S[0] + (k ? -.58 - i * .58 : i * .58); if (x < 1.9 && D.free(x, z)) slots[k].push([x, z]); } return slots; }
+  const armOf = k => B.q.reduce((n, c) => n + (c.busArm === k), 0), due = k => D.crew().filter(c => c.bus && c.busArm === k && c.leaving && !c.gone && !B.q.includes(c)).length;
+  B.slot = (k, i) => { const L = places()[k]; return L[Math.min(i, L.length - 1)] || DOOR_S; };
+  B.room = () => places().map(l => l.length);
   // somebody going home: over the zebra to the stop, up in the queue, and in; true while the bus has him
   B.ride = (c, dt) => { if (!c.bus) return false; if (!B.takes()) { c.bus = false; const i = B.q.indexOf(c); if (i >= 0) B.q.splice(i, 1); D.walkHome(c); return false; }
     const i = B.q.indexOf(c), p = c.o.position;
-    if (i < 0) { const t = B.slot(B.q.length), d = Math.hypot(p.x - t[0], p.z - t[1]); if (D.walk(c, dt) || d < 1.3 && p.z > 18.1) { B.q.push(c); c.path = null; } return true; }
-    const s = B.slot(i), d = Math.hypot(p.x - s[0], p.z - s[1]); if (d > .14) { if (!c.path || !c.path.length) c.path = [s.slice()]; D.walk(c, dt); } else { c.path = null; c.play('idle'); c.faceTo([s[0] - .8, 17], dt); } return true; };
-  B.join = c => { if (!B.takes()) return false; c.bus = true; D.goTo(c, ...B.slot(Math.min(places().length - 1, B.q.length + B.coming()))); return true; };
+    if (i < 0) { const t = B.slot(c.busArm, armOf(c.busArm)), d = Math.hypot(p.x - t[0], p.z - t[1]); if (D.walk(c, dt) || d < 1.3 && p.z > 18.1) { B.q.push(c); c.path = null; } return true; }
+    let at = 0; for (let j = 0; j < i; j++) if (B.q[j].busArm === c.busArm) at++; const s = B.slot(c.busArm, at), d = Math.hypot(p.x - s[0], p.z - s[1]); if (d > .14) { if (!c.path || !c.path.length) c.path = [s.slice()]; D.walk(c, dt); } else { c.path = null; c.play('idle'); c.faceTo([s[0] + (c.busArm ? .8 : -.8), 17], dt); } return true; };
+  B.join = c => { if (!B.takes()) return false; c.bus = true; const n = [0, 1].map(k => armOf(k) + due(k)), L = places(); c.busArm = n[0] < L[0].length ? 0 : 1; D.goTo(c, ...B.slot(c.busArm, n[c.busArm])); return true; };
   B.coming = () => D.crew().filter(c => c.bus && c.leaving && !c.gone && !B.q.includes(c)).length;
   // the morning: who has just got off waits by the gate, as ever; the last of them step off while the owner looks on
   B.morning = L => { if (!B.on || !build()) return; B.come = false; B.go('stopN'); B.q.length = 0; doors(1); doorTo = 1; pax(1); const k = Math.min(L.length, Math.max(3, Math.ceil(L.length * .45))); L.slice(L.length - k).forEach((c, i) => { c.gone = true; c.o.visible = false; c.comeAt = D.T + .9 + i * .42; c.comeBy = 'bus'; }); B.offN = k; };
@@ -84,7 +87,7 @@ export function makeBus(D){
     if (st === 'away') { if (B.come && !c && m < 560 && D.lorryIn(B, IN)) { B.come = false; B.go('east', 0); pax(0); D.sfxAt('horn', -60, E, .5); } return; }
     if (st === 'stopN') { const left = D.crew().some(q => q.comeAt && q.comeBy === 'bus'); if (B.t > 2 && !left && !D.crew().some(q => !q.gone && q.o.visible && q.o.position.z > 13.1 && q.o.position.z < 14.6 && q.o.position.x > 1.6 && q.o.position.x < 2.9) || B.t > 25) { doorTo = 0; if (door < .1) to('east'); } return; }
     if (st === 'east') { if (drive(dt, IN.len)) { put(OUT, 0); to('stand'); openDoor(1); D.sfxAt('horn', 45, 27.6, .4); D.arrived(); pax(0); } return; }
-    if (st === 'stand') { if (B.t > 9) doorTo = 0; if (c ? c.t < 20 : m >= 576 && m < 600) { B.left = D.aboard(); to('board'); openDoor(1); } return; }
+    if (st === 'stand') { if (B.t > 9) doorTo = 0; if (c ? c.t < 20 : m >= 566 && m < 600) { B.left = D.aboard(); to('board'); openDoor(1); } return; }
     if (st === 'board') { B.left = D.aboard(); if (B.left <= 0 && B.t > 1.5 || B.t > 12) { doorTo = 0; if (door < .1) { to('ask'); pax(.17); } } return; }
     if (st === 'ask') { if (c && c.t > 45) return; if (D.roadFree(B)) to('west'); return; }
     if (st === 'west') { if (B.s > gate - .25 && B.s < gate + .6 && !D.clear()) { B.v = 0; return; } if (drive(dt, outStop)) { to('stopS'); openDoor(1); B.boardT = .3; } return; }

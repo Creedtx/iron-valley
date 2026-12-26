@@ -3045,10 +3045,10 @@
       "ok": true
     },
     {
-      "bytes": 332772,
-      "kib": 325.0,
-      "triangles": 13314,
-      "vertices": 22299,
+      "bytes": 331012,
+      "kib": 323.3,
+      "triangles": 13154,
+      "vertices": 22111,
       "draw_calls": 7,
       "materials": 2,
       "nodes": [
@@ -3074,7 +3074,7 @@
       ],
       "animations": [],
       "images": 2,
-      "raw_kib": 957.3,
+      "raw_kib": 949.0,
       "validator": {
         "errors": 0,
         "warnings": 6
@@ -3088,13 +3088,13 @@
         {
           "name": "hd_normal",
           "px": 512,
-          "kib": 42.7
+          "kib": 42.4
         }
       ],
       "name": "trust_hd",
       "kind": "building",
       "budget_kib": 390,
-      "seconds": 278.9,
+      "seconds": 305.6,
       "renders": [
         "renders/trust_hd.png",
         "renders/trust_hd_open.png"
@@ -3102,5 +3102,5 @@
       "ok": true
     }
   ],
-  "total_kib": 12542.3
+  "total_kib": 12540.6
 }
