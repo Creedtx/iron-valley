@@ -6,7 +6,7 @@
 import { openWorks } from './level_base.mjs';
 const [url, out, lvS] = process.argv.slice(2), lv = parseInt(lvS), place = lvS.slice(String(lv).length);   // 13p: the owner at plant 2 (what is there is drawn only while the owner is near), 16f: at the airfield
 const full = lv === 16 && process.env.IV_SAVE16;   // the airfield with everything built: a works well on in Level 16
-const T = await openWorks(url, `${out}/v${lvS}`, full || (lv > 1 ? `${process.env.IV_SAVES}/save_l${lv - 1}.json` : undefined), { fast:true }), { ev, run, check } = T;
+const T = await openWorks(url, `${out}/v${lvS}`, full || (lv > 1 ? `${process.env.IV_SAVES}/save_l${lv - 1}.json` : 'new'), { fast:true }), { ev, run, check } = T;
 const empty = await ev(() => { const v = window.__iv, bad = []; let n = 0; if (!v.machineCopies) return { n:0, bad:['no list'] }; for (const s of v.machineCopies()) s.traverse(o => { if (v.ON_MACHINE.test(o.name)) { n++; if (o.visible) bad.push(o.name); } }); return { n, bad }; });
 check(empty.n >= 3 && !empty.bad.length, `Level ${lv}: every copy of a machine starts empty (${empty.n} goods in the models${empty.bad.length ? ', showing: ' + empty.bad.join(', ') : ''})`);
 await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); }); if (!full) await T.startAt(lv); else await ev(() => { const v = window.__iv; v.S.time = v.dayNo() * 600 + 2; }); await run(1);
