@@ -43,9 +43,10 @@ export function makeWay(G){
   // through something that has stopped there for a while (a lorry, a forklift)
   const onto = (x, z, p) => { for (const e of p) { if (G.stoodIn(x, z, e[0], e[1]) || e !== p[p.length - 1] && G.under(e[0], e[1])) return true; x = e[0]; z = e[1]; } return false; };
   // the answer: the net's way when it is a good one, else the shortest there is
-  function best(x, z, tx, tz, net){ stat.asked++; const free = G.free(), D = Math.hypot(tx - x, tz - z), L = len(x, z, net), bad = !!net.cut || through(x, z, net) || onto(x, z, net); if (!bad && L <= D * 1.08 + .5) return net;
+  function best(x, z, tx, tz, net, guess = false){ stat.asked++; const free = G.free(), D = Math.hypot(tx - x, tz - z), L = len(x, z, net), bad = !!net.cut || through(x, z, net) || onto(x, z, net); if (!bad && L <= D * 1.08 + .5) return net;
     stat.held++; if (sum !== G.ver()) build(); const things = G.standing(x, z, tx, tz), key = `${Math.round(x / .6)},${Math.round(z / .6)},${Math.round(tx / .3)},${Math.round(tz / .3)},${free ? 1 : 0}|${things.key}`, m = memo.get(key);
     if (m) { if (m.none) return net; const w = [...m.via.map(e => e.slice()), [tx, tz]], l = len(x, z, w), a = w[0], b = w.length > 1 ? w[w.length - 2] : [x, z]; if (!bad && L <= l * 1.05 + .3) return net; if (G.clear(x, z, a[0], a[1], 1) && G.clear(b[0], b[1], tx, tz, 1) && !onto(x, z, w)) return w; }   // (a remembered way only when nothing has come to stand on it since)
+    if (guess) return net;   // only how far it would be, to choose between places: what is known already will do, no search for it
     if (!stat.all && !G.turn()) { net.todo = true; return net; }   // enough searches for this moment: the net's way to set off on, and asked again at once
     const t0 = G.now(); dynN++; for (const f of things.list) f(markDyn); stat.searched++; const s = snap(x, z, free), e = snap(tx, tz, free); let w = null;
     if (s >= 0 && e >= 0) { const r = search(s, e, free, bad ? 1e9 : L * 1.02 + 1); if (r) { w = pull(x, z, tx, tz, r); if (through(x, z, w, !!strip[e])) { stat.lost = [x, z, tx, tz, w]; w = null; } } }
