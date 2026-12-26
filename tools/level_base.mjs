@@ -14,7 +14,7 @@ export async function openWorks(url, out, save9 = process.env.IV_SAVE9, { fast =
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await p.evaluateOnNewDocument(s => { try { if (sessionStorage.seeded) return; sessionStorage.seeded = 1; localStorage.clear(); if (s) for (const [k, q] of Object.entries(JSON.parse(s))) localStorage.setItem(k, q); } catch(e){} }, save9 && save9 !== 'new' ? fs.readFileSync(save9, 'utf8') : null);
   if (fast) await p.evaluateOnNewDocument(() => { window.__ivQuiet = true; });
-  const ready = () => p.waitForFunction(fast ? 'window.__iv && window.__iv.owner' : 'window.__iv && window.__iv.owner && window.__iv.frames > 5', { timeout:300000, polling:fast ? 50 : 'raf' });
+  const ready = () => Promise.race([new Promise((_, no) => p.once('pageerror', e => no(new Error('the page does not load: ' + e.message)))), p.waitForFunction(fast ? 'window.__iv && window.__iv.owner' : 'window.__iv && window.__iv.owner && window.__iv.frames > 5', { timeout:300000, polling:fast ? 50 : 'raf' })]);
   await p.goto(url, { waitUntil:'domcontentloaded' }); await ready();
   const ev = (f, a) => p.evaluate(f, a), wait = ms => new Promise(r => setTimeout(r, ms));
   const fail = [], t0 = Date.now(); const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what + (process.env.IV_TIME ? `   [${Math.round((Date.now() - t0) / 1000)} s]` : '')); if (!ok) fail.push(what); };

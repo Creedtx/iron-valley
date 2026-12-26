@@ -3381,17 +3381,26 @@ function clearFault(f, by, passed){ if (!passed && FAULTS[f.kind] && FAULTS[f.ki
    ===================================================================== */
 const truck = { state:'away', t:0, s:0, path:null };
 function bez(p0, c, p1, t){ const u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; }
-function samplePath(segs){
-  const pts = []; for (const s of segs) { const N = s.bez ? 24 : 2; for (let i = 0; i <= N; i++) { const t = i / N; const p = s.bez ? bez(s.p[0], s.p[1], s.p[2], t) : [lerp(s.p[0][0], s.p[1][0], t), lerp(s.p[0][1], s.p[1][1], t)]; pts.push({ x:p[0], z:p[1], rev:!!s.rev }); } }
-  let L = 0; pts.forEach((p, i) => { if (i) L += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.d = L; }); return { pts, len:L };
+// build 0.72 (a player's picture: the lorries through the wall and the gate pillar): a vehicle turns round its REAR AXLE, as a real one does: that axle runs along the line, the body lies in
+// front of it. Before, the middle of the lorry ran along the line, so it turned on the spot and its tail and flanks swept through whatever stood beside it. ax: how far the axle is behind
+// the middle. A piece of a way is a line (p), a round bend it can really steer (arc: centre, radius, from angle, to angle), a change of lane (sh: from x z to x z) or a loose curve (bez)
+const AX_LORRY = 1.2, AX_CAR = 1.09;
+function samplePath(segs, ax = 0){
+  const pts = []; for (const s of segs) { const P0 = s.p, k = s.rev ? -1 : 1, N = P0 && !s.bez ? 2 : 24;
+    const at = s.arc ? t => { const [cx, cz, r, a0, a1] = s.arc, a = lerp(a0, a1, t); return [cx + r * Math.cos(a), cz + r * Math.sin(a)]; } : s.sh ? t => [lerp(s.sh[0], s.sh[2], t), lerp(s.sh[1], s.sh[3], t * t * (3 - 2 * t))] : s.bez ? t => bez(P0[0], P0[1], P0[2], t) : t => [lerp(P0[0][0], P0[1][0], t), lerp(P0[0][1], P0[1][1], t)];
+    for (let i = 0; i <= N; i++) { const t = i / N, [x, z] = at(t), a = at(Math.max(0, t - .004)), b = at(Math.min(1, t + .004)); pts.push({ x, z, rev:!!s.rev, yaw:Math.atan2(-(b[1] - a[1]) * k, (b[0] - a[0]) * k) }); } }
+  let L = 0; pts.forEach((p, i) => { if (i) L += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.d = L; }); if (!(L > 0)) throw new Error('a way without numbers'); if (ax) for (const p of pts) { p.x += ax * Math.cos(p.yaw); p.z -= ax * Math.sin(p.yaw); } return { pts, len:L };
 }
 function pathAt(path, d){
   const pts = path.pts; d = clamp(d, 0, path.len); let i = 1; while (i < pts.length - 1 && pts[i].d < d) i++;
-  const a = pts[i - 1], b = pts[i], t = (d - a.d) / Math.max(1e-6, b.d - a.d); const x = lerp(a.x, b.x, t), z = lerp(a.z, b.z, t);
-  let hx = b.x - a.x, hz = b.z - a.z; if (b.rev) { hx = -hx; hz = -hz; } return { x, z, yaw:Math.atan2(-hz, hx) };
+  const a = pts[i - 1], b = pts[i], t = (d - a.d) / Math.max(1e-6, b.d - a.d), dy = b.yaw - a.yaw; return { x:lerp(a.x, b.x, t), z:lerp(a.z, b.z, t), yaw:a.yaw + Math.atan2(Math.sin(dy), Math.cos(dy)) * t };
 }
-let ARRIVE = samplePath([{ p:[[-70, ROAD_Z - .9], [P.truck[0] + 6.5, ROAD_Z - .9]] }, { bez:true, rev:true, p:[[P.truck[0] + 6.5, ROAD_Z - .9], [P.truck[0], ROAD_Z - .9], P.truck] }]);
-let LEAVE = samplePath([{ bez:true, p:[P.truck, [P.truck[0], ROAD_Z - .9], [P.truck[0] + 5, ROAD_Z - .9]] }, { p:[[P.truck[0] + 5, ROAD_Z - .9], [80, ROAD_Z - .9]] }]);   // keep left: out of the bay and into the near lane, eastbound
+// the yard's two bays (nose to the road): past the gateway in the near lane, then backed in round a 3.3 m bend; and out the same way: straight on till the tail is clear of the dock and the pillar, then round
+const YB = { R:3.3, E:ROAD_Z - .9, z:ROAD_Z - 4.2 };
+const bayIn = (p, road) => samplePath([...road, { rev:true, arc:[p[0] + YB.R, YB.z, YB.R, Math.PI / 2, Math.PI] }, { rev:true, p:[[p[0], YB.z], [p[0], p[1] - AX_LORRY]] }], AX_LORRY);
+const bayOut = p => samplePath([{ p:[[p[0], p[1] - AX_LORRY], [p[0], YB.z]] }, { arc:[p[0] + YB.R, YB.z, YB.R, Math.PI, Math.PI / 2] }, { p:[[p[0] + YB.R, YB.E], [90, YB.E]] }], AX_LORRY);
+let ARRIVE = bayIn(P.truck, [{ p:[[-70, YB.E], [P.truck[0] + YB.R, YB.E]] }]);
+let LEAVE = bayOut(P.truck);   // keep left: out of the bay and into the near lane, eastbound
 // Orders come in by phone. The owner takes the call in the office; the manager
 // (or, without one, the owner) briefs the operator; only then is anything cut.
 let callT = 0, ringT = 0;
@@ -3471,8 +3480,8 @@ function briefOrder(by){
 const orderTimber = n => orderMat('timber', n);
 const sup = { state:'away', t:0, s:0, path:null };
 const TRUCK_BOX = [P.truck[0] - 1.15, P.truck[1] - 2.45, P.truck[0] + 1.15, P.truck[1] + 2.75], SUP_BOX = [P.supPark[0] - 1.15, P.supPark[1] - 2.45, P.supPark[0] + 1.15, P.supPark[1] + 2.75];
-let SUP_ARRIVE = samplePath([{ p:[[-80, ROAD_Z - .9], [P.supPark[0] + 6.5, ROAD_Z - .9]] }, { bez:true, rev:true, p:[[P.supPark[0] + 6.5, ROAD_Z - .9], [P.supPark[0], ROAD_Z - .9], P.supPark] }]);
-let SUP_LEAVE = samplePath([{ bez:true, p:[P.supPark, [P.supPark[0], ROAD_Z - .9], [P.supPark[0] + 5, ROAD_Z - .9]] }, { p:[[P.supPark[0] + 5, ROAD_Z - .9], [90, ROAD_Z - .9]] }]);
+let SUP_ARRIVE = bayIn(P.supPark, [{ p:[[-80, YB.E], [P.supPark[0] + YB.R, YB.E]] }]);
+let SUP_LEAVE = bayOut(P.supPark);
 // shared driving: speed profile, wheel spin and steering, lamps, reverse beeper
 function truckNodes(Tr){ return Tr.userData.n || (Tr.userData.n = { wheel_fl:findNode(Tr, 'wheel_fl'), wheel_fr:findNode(Tr, 'wheel_fr'), wheel_rl:findNode(Tr, 'wheel_rl'), wheel_rr:findNode(Tr, 'wheel_rr'), rev:findNode(Tr, 'lamp_rev'), brake:findNode(Tr, 'lamp_brake'), head:findNode(Tr, 'lamp_head') }); }
 function drive(V, Tr, dt, revStart, arriving){
@@ -6527,15 +6536,19 @@ const RUSH_CLIENTS = ['County Hospital', 'Dunmore Docks', 'Valley Rail', 'Ashby 
 // and Ada Finch's corner plot with the second pipe mill and dock 2. Dock 2 is the same raised side dock as dock 1, with its
 // ramp; the white lorry comes along the westbound lane, reverses through the plot's road gate and stands cab-north beside it.
 const DK2 = [24.0, 22.8], CORNER = [13.5, 19.2, 28.2, 26.6];
-P.dock2 = DK2; P.truck2 = [DK2[0] + 2.25, DK2[1] + .05]; P.drop2 = [DK2[0] + .57, DK2[1] - 1.15]; P.forkDock2 = [DK2[0] - .5, DK2[1] - 1.2];
+P.dock2 = DK2; P.truck2 = [DK2[0] + 2.47, DK2[1] + .05]; P.drop2 = [DK2[0] + .57, DK2[1] - 1.15]; P.forkDock2 = [DK2[0] - .5, DK2[1] - 1.2];
 // build 0.43: mill 2 stands 1.1 m further back from the road, so its goods gate opens onto a clear apron (it stood against the old
 // 0.6 m wicket, and the crew carried pipes through its posts); rack 2 stands 0.35 m east to keep the walk round the mill a body wide
 P.mill2 = [15.5, 22.0]; P.coil2 = [14.25, 23.95]; P.coil2Ring = [14.3, 25.5]; P.mill2Fix = [15.5, 23.35];
 P.rack2 = [17.7, 24.6]; P.rack2Spot = [17.7, 23.55]; P.forkRack2 = P.rack2Spot;
 const GATE5 = [13.95, 16.95];   // the corner plot's goods gate: brick pillars 3 m apart, two steel leaves, 2.6 m clear
 P.priya = [-10.45, -8.15]; /* Priya: beside the owner's desk in the works office when she comes down */ P.crossN = [5.0, 13.9]; P.crossS = [5.0, 18.5];
-let ARRIVE2 = samplePath([{ p:[[74, ROAD_Z + .9], [P.truck2[0] - 3.0, ROAD_Z + .9]] }, { bez:true, rev:true, p:[[P.truck2[0] - 3.0, ROAD_Z + .9], [P.truck2[0], ROAD_Z + 1.1], P.truck2] }]);
-let LEAVE2 = samplePath([{ bez:true, p:[P.truck2, [P.truck2[0], ROAD_Z - .2], [P.truck2[0] + 4.5, ROAD_Z - .9]] }, { p:[[P.truck2[0] + 4.5, ROAD_Z - .9], [80, ROAD_Z - .9]] }]);
+// dock 2 (nose to the road, the gateway as wide as the bay): from the west side (w) or the east side of it, the same bend in and out
+const BAY2 = { R:3.4, z:20.05 }, bay2In = (w, road) => { const s = w ? 1 : -1, x = P.truck2[0]; return samplePath([...road, { rev:true, arc:[x + s * BAY2.R, BAY2.z, BAY2.R, w ? Math.PI * 1.5 : -Math.PI / 2, w ? Math.PI : 0] }, { rev:true, p:[[x, BAY2.z], [x, P.truck2[1] + AX_LORRY]] }], AX_LORRY); };
+const bay2Out = (w, road) => { const s = w ? -1 : 1, x = P.truck2[0]; return samplePath([{ p:[[x, P.truck2[1] + AX_LORRY], [x, BAY2.z]] }, { arc:[x + s * BAY2.R, BAY2.z, BAY2.R, w ? 0 : Math.PI, w ? -Math.PI / 2 : Math.PI * 1.5] }, ...road], AX_LORRY); };
+const Y2 = BAY2.z - BAY2.R, X2W = P.truck2[0] - BAY2.R, X2E = P.truck2[0] + BAY2.R;
+let ARRIVE2 = bay2In(false, [{ p:[[74, ROAD_Z + .9], [34, ROAD_Z + .9]] }, { sh:[34, ROAD_Z + .9, 28, Y2] }, { p:[[28, Y2], [X2W, Y2]] }]);
+let LEAVE2 = bay2Out(false, [{ sh:[X2E, Y2, X2E + 14, ROAD_Z - .9] }, { p:[[X2E + 14, ROAD_Z - .9], [80, ROAD_Z - .9]] }]);
 const truckB = { state:'away', t:0, s:0, path:null };   // the white truck at dock 2 (S.up.truck2 is an unrelated upgrade)
 crates.bed2 = []; pipesArr.bed2 = []; pipesArr.rack2 = []; toolsArr.bed2 = []; coilsArr.feed2 = [];
 const dock2Ready = () => S.level >= 5 && !!M.dock2;
@@ -6906,15 +6919,15 @@ function buildCornerPlot(){
   const [cx0, cz0, cx1, cz1] = CORNER;
   for (const f of [...(M.cornerFence || []), ...(M.frontEast || [])]) f.visible = false; if (M.cornerTree) M.cornerTree.visible = false; for (const k of ['cornerN', 'cornerW', 'cornerS', 'cornerS2', 'frontEast']) COL.delete(k);
   const run = (x0, z0, x1, z1, k) => { fenceRun(x0, z0, x1, z1); addCol([Math.min(x0, x1) - .1, Math.min(z0, z1) - .1, Math.max(x0, x1) + .1, Math.max(z0, z1) + .1], k); };
-  const GW = GATE5, GL = [24.75, 27.85];   // the goods gate (crew, coils, pipes) and the lorry gate in the north fence
-  run(cx0, cz0, GW[0], cz0, 'c5n1'); run(GW[1], cz0, GL[0], cz0, 'c5n2'); run(GL[1], cz0, cx1, cz0, 'c5n3'); run(cx0, cz0, cx0, cz1, 'c5w'); run(cx0, cz1, cx1, cz1, 'c5s'); run(cx1, cz0, cx1, cz1, 'c5e');
+  const GW = GATE5, GL = [24.75, cx1];   // the goods gate (crew, coils, pipes) and the lorry gate in the north fence: up to the corner post (0.72: it was 2.5 m clear for a lorry 2.44 m wide, which no driver gets out of round a bend)
+  run(cx0, cz0, GW[0], cz0, 'c5n1'); run(GW[1], cz0, GL[0], cz0, 'c5n2'); run(cx0, cz0, cx0, cz1, 'c5w'); run(cx0, cz1, cx1, cz1, 'c5s'); run(cx1, cz0, cx1, cz1, 'c5e');
   for (const x of [GW[0], GW[1], GL[0], GL[1]]) { put(inst('env_gate_post'), x, cz0, 0).userData.dyn = true; addCol([x - .2, cz0 - .2, x + .2, cz0 + .2]); }
   // build 0.38: the plot is laid as concrete hardstanding like the yard (it was a thin skin of tarmac), kerbed inside the fence
   { const ct = TX.concrete.clone(); ct.needsUpdate = true; ct.repeat.set((cx1 - cx0) / 2.6, (cz1 - cz0) / 2.6); const slab = new THREE.Mesh(BX(cx1 - cx0 - .3, .1, cz1 - cz0 - .3), std('#ffffff', .95, 0, { map:ct })); slab.position.set((cx0 + cx1) / 2, -.04, (cz0 + cz1) / 2); slab.receiveShadow = true; slab.userData.dyn = true; slab.userData.frontagePad = true; world.add(slab); M.frontPad = slab;
     const kerb = std('#b9b3a6', .9); for (const [x0, z0, x1, z1] of [[cx0 + .15, cz1 - .3, cx1 - .15, cz1 - .15], [cx0 + .15, cz0 + .3, cx0 + .3, cz1 - .3], [cx1 - .3, cz0 + .3, cx1 - .15, cz1 - .3]]) { const k = new THREE.Mesh(BX(x1 - x0, .12, z1 - z0), kerb); k.position.set((x0 + x1) / 2, .06, (z0 + z1) / 2); k.castShadow = k.receiveShadow = true; k.userData.dyn = true; world.add(k); } }
   buildFrontageGates(cz0, GW, GL);
   const paint = decal(new THREE.MeshLambertMaterial({ color:'#d9a12e' }), 2);
-  for (const x of [GL[0] + .1, GL[1] - .1]) plane(.12, cz1 - cz0 - .4, paint, x, (cz0 + cz1) / 2, .02).userData.dyn = true;   // the lorry bay's lines
+  for (const x of [P.truck2[0] - 1.36, P.truck2[0] + 1.36]) plane(.12, cz1 - cz0 - .4, paint, x, (cz0 + cz1) / 2, .02).userData.dyn = true;   // the lorry bay's lines
   // --- dock 2: the same raised side dock as dock 1, its ramp down the west side, the lorry on its east face
   M.dock2 = put(inst('site_loading_dock'), DK2[0], DK2[1], Math.PI / 2); M.dock2.userData.dyn = true; M.dock2Lamp = findNode(M.dock2, 'dock_lamp');
   const deck = [DK2[0] - 1.0, DK2[1] - 2.5, DK2[0] + 1.0, DK2[1] + 2.5], ramp = [DK2[0] - 5.5, DK2[1] - 2.0, DK2[0] - 1.0, DK2[1] - .4]; LDOCK.more = [{ deck, ramp }];
@@ -7105,9 +7118,9 @@ function carHomeOffice(){
   if (M.carOffice) return; if (trip && ['wait', 'out', 'back', 'park'].includes(trip.phase)) { M.carOfficeDue = true; return; }   // on the move: once it is parked
   M.carOffice = true; M.carOfficeDue = false;
   P.carSpot[0] = 10.3; P.carSpot[1] = 24.6; P.carDoor[0] = 8.25; P.carDoor[1] = 25.0; CAR_YAW = Math.PI / 2;   // left-hand drive: the driver's door on the west side
-  CAR_OUT = samplePath([{ p:[[10.3, 24.6], [10.3, 19.9]] }, { bez:true, p:[[10.3, 19.9], [10.3, ROAD_Z + 1.15], [7.6, ROAD_Z + 1.15]] }, { p:[[7.6, ROAD_Z + 1.15], [-62, ROAD_Z + 1.15]] }]);
-  CAR_BACK = samplePath([{ p:[[-62, ROAD_Z - .9], [13.4, ROAD_Z - .9]] }]);
-  CAR_REV = samplePath([{ bez:true, rev:true, p:[[13.4, ROAD_Z - .9], [10.3, ROAD_Z - .9], [10.3, 19.0]] }, { rev:true, p:[[10.3, 19.0], [10.3, 24.6]] }]);
+  CAR_OUT = samplePath([{ p:[[10.3, 24.6 + AX_CAR], [10.3, 20.2]] }, { arc:[7.4, 20.2, 2.9, 0, -Math.PI / 2] }, { p:[[7.4, 17.3], [-62, 17.3]] }], AX_CAR);
+  CAR_BACK = samplePath([{ p:[[-62, ROAD_Z - .9], [2, ROAD_Z - .9]] }, { sh:[2, ROAD_Z - .9, 11, ROAD_Z] }, { p:[[11, ROAD_Z], [13.2, ROAD_Z]] }], AX_CAR);
+  CAR_REV = samplePath([{ rev:true, arc:[13.2, ROAD_Z + 2.9, 2.9, -Math.PI / 2, -Math.PI] }, { rev:true, p:[[10.3, ROAD_Z + 2.9], [10.3, 24.6 + AX_CAR]] }], AX_CAR);
   if (M.car && !trip) { M.car.position.set(P.carSpot[0], 0, P.carSpot[1]); M.car.rotation.y = CAR_YAW; COL.delete('car'); if (M.car.visible) colOf(M.car, .05, 'car'); }
   const r = M.rings.car; if (r) { r.g.position.set(P.carDoor[0], r.g.position.y, P.carDoor[1]); r.x = P.carDoor[0]; r.z = P.carDoor[1]; }
 }
@@ -7173,7 +7186,7 @@ function buildZebra(){
   const white = decal(new THREE.MeshLambertMaterial({ color:'#efeae0' }), 3), [x0, x1] = [P.crossN[0] - .8, P.crossN[0] + .8];
   for (let z = ROAD_Z - 1.75; z < ROAD_Z + 1.75; z += .5) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, .28), white); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, .012, z + .14); m.renderOrder = 3; g.add(m); }
   M.beacons = [];
-  for (const [x, z] of [[x0 - 1.45, ROAD_Z - 2.1], [x1 + .45, ROAD_Z + 2.1]]) /* the north beacon stands west of the works gate's mouth, clear of the lorries */ { const pole = new THREE.Group(); pole.position.set(x, 0, z); g.add(pole);
+  for (const [x, z] of [[x0 - 1.45, ROAD_Z - 2.3], [x1 + .45, ROAD_Z + 2.1]]) /* the north beacon stands west of the works gate's mouth, clear of the lorries */ { const pole = new THREE.Group(); pole.position.set(x, 0, z); g.add(pole);
     for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(CY(.05, .4, 10), std(i % 2 ? '#efeae0' : '#1c1c1c', .6)); s.position.y = .2 + i * .4; s.castShadow = true; pole.add(s); }
     const globe = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), new THREE.MeshStandardMaterial({ color:'#f0a03a', emissive:'#ff9a1a', emissiveIntensity:1.2, roughness:.3 })); globe.position.y = 2.55; pole.add(globe); M.beacons.push(globe);
     addCol([x - .1, z - .1, x + .1, z + .1]); }
@@ -7202,7 +7215,7 @@ function heavyLeaf(g, w){ const h = 2.1, paint = std('#2f4536', .5, .3), dark = 
   add(BX(.16, .06, .06), dark, w - .1, 1.1, .08); }
 function buildFrontageGates(cz0, GW, GL){ if (M.frontGates) return; M.frontGates = true; const gw = std('#7a5a3a', .85);
   { const w = ((GW[1] - GW[0]) - .44) / 2 - .01; gateLeaf(GW[0] + .22, cz0, w, -Math.PI / 2, 0, gw, true); gateLeaf(GW[1] - .22, cz0, w, Math.PI * 1.5, Math.PI, gw, true); }   // build 0.43: a pair of steel leaves, swung in square to the fence either side of the apron (the old wicket left 0.6 m)
-  const span = (GL[1] - GL[0]) - .44, wl = 1.0; gateLeaf(GL[0] + .22, cz0, wl, -Math.PI / 2, 0, gw, true); gateLeaf(GL[1] - .22, cz0, span - wl, Math.PI * 1.5, Math.PI, gw, true);   // the lorry gate's pair: steel, unequal (the short west leaf folds back clear of dock 2's corner), both swung right back so the white lorry's 2.3 m body passes clear
+  const span = (GL[1] - GL[0]) - .44, wl = 1.0; gateLeaf(GL[0] + .2, cz0, wl, -Math.PI / 2, 0, gw, true); gateLeaf(GL[1] - .22, cz0, span - wl, Math.PI * 1.5, Math.PI, gw, true);   // the lorry gate's pair: steel, unequal (the short west leaf folds back clear of dock 2's corner), both swung right back so the white lorry's 2.3 m body passes clear
   const sg = board(textTex([['DOCK 2', 64, 46], ['GOODS IN · LORRIES ONLY', 26, 96, 500], ['Iron Valley Works', 22, 130, 500]], 320, 150, { bg:'#2f4536', fg:'#f1ead8', border:'#d9a12e', bw:8 }), 1.5, .7);
   sg.position.set(GL[0] - 1.25, 1.35, cz0 - .14); sg.rotation.y = Math.PI; sg.userData.dyn = true; world.add(sg);   // on the fence beside the gate, facing Mill Road
   M.frontShut = [...(M.frontShut || []), [GW[0] + .2, cz0 - .12, GW[1] - .2, cz0 + .12],   /* 0.68: added to the works wicket's bar, which was lost here: shut to look at, and anybody walked through */
@@ -7219,7 +7232,7 @@ function buildWorksCrossing(){ if (M.zebra2) return; const g = new THREE.Group()
   // the zebra and its two Belisha beacons (the north one off the walkway, the south one by the plot's fence)
   const white = decal(new THREE.MeshLambertMaterial({ color:'#efeae0' }), 3), x0 = XC2 - .75, x1 = XC2 + .75;
   for (let z = ROAD_Z - 1.75; z < ROAD_Z + 1.75; z += .5) { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, .28), white); m.rotation.x = -Math.PI / 2; m.position.set(XC2, .012, z + .14); m.renderOrder = 3; g.add(m); }
-  for (const [x, z] of [[x0 - .35, ROAD_Z - 2.15], [x0 - .35, ROAD_Z + 2.15]]) { const pole = new THREE.Group(); pole.position.set(x, 0, z); g.add(pole);   // build 0.43: both on the west side, the south one off the goods gate's mouth
+  for (const [x, z] of [[x0 - .35, ROAD_Z - 2.3], [x0 - .35, ROAD_Z + 2.15]]) { const pole = new THREE.Group(); pole.position.set(x, 0, z); g.add(pole);   // build 0.43: both on the west side, the south one off the goods gate's mouth
     for (let i = 0; i < 6; i++) { const sg = new THREE.Mesh(CY(.05, .4, 10), std(i % 2 ? '#efeae0' : '#1c1c1c', .6)); sg.position.y = .2 + i * .4; sg.castShadow = true; pole.add(sg); }
     const globe = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), new THREE.MeshStandardMaterial({ color:'#f0a03a', emissive:'#ff9a1a', emissiveIntensity:1.2, roughness:.3 })); globe.position.y = 2.55; pole.add(globe); (M.beacons ||= []).push(globe); addCol([x - .1, z - .1, x + .1, z + .1]); }
   rebuildNav(); }
@@ -7795,7 +7808,7 @@ function updateLevel7(dt){
   if (M.pegs && wxK('gale') > .3) for (const p of M.pegs) p.userData.flag.rotation.y = Math.sin(T * 9 + p.position.x) * .5;
 }
 // loading lamps on both docks (upgrade): the crew loads at full speed at dusk and in fog
-function buildDockLamps(){ if (M.dockLamps) return; M.dockLamps = []; for (const [x, z] of [[P.dock[0] + 1.2, P.dock[1] - 2.6], ...(M.dock2 ? [[DK2[0] + 1.2, DK2[1] - 2.6]] : [])]) { const g = new THREE.Group(); g.position.set(x, 0, z); const p = new THREE.Mesh(CY(.05, 3.2, 8), std('#3a3d41', .6, .4)); p.position.y = 1.6; g.add(p);
+function buildDockLamps(){ if (M.dockLamps) return; M.dockLamps = []; for (const [x, z] of [[P.dock[0] + .92, P.dock[1] - 2.42], ...(M.dock2 ? [[DK2[0] + .92, DK2[1] - 2.42]] : [])]) { const g = new THREE.Group(); g.position.set(x, 0, z); const p = new THREE.Mesh(CY(.05, 3.2, 8), std('#3a3d41', .6, .4)); p.position.y = 1.6; g.add(p);
   const h = new THREE.Mesh(BX(.3, .18, .3), std('#2b2f33', .5, .4)); h.position.set(-.15, 3.2, 0); g.add(h); const bulb = new THREE.Mesh(new THREE.SphereGeometry(.09, 10, 8), std('#ffe9a8', .3, 0, { emissive:'#ffd27a', emissiveIntensity:1.6 })); bulb.position.set(-.15, 3.08, 0); g.add(bulb); g.userData.dyn = true; world.add(g); M.dockLamps.push(g); addCol([x - .1, z - .1, x + .1, z + .1], 'dlamp' + x.toFixed(0)); } rebuildNav(); }
 
 /* =====================================================================
@@ -11806,9 +11819,10 @@ function callerSpec(){ const acc = accounts(); if (acc.length && Math.random() <
 // gateway, then reversed in like the lorries and back along the lane into its space (build 0.19b; every route is swept
 // against every collision box with a lorry docked: tools/car_sweep.mjs)
 const LANE_Z = P.carSpot[1];
-let CAR_OUT = samplePath([{ p:[P.carSpot, [14.4, LANE_Z]] }, { bez:true, p:[[14.4, LANE_Z], [17.6, LANE_Z], [17.6, 13.9]] }, { bez:true, p:[[17.6, 13.9], [17.6, ROAD_Z + 1.15], [14.6, ROAD_Z + 1.15]] }, { p:[[14.6, ROAD_Z + 1.15], [-62, ROAD_Z + 1.15]] }]);   // the far lane, westbound: clear of a lorry in the near lane
-let CAR_BACK = samplePath([{ p:[[-62, ROAD_Z - .9], [21.6, ROAD_Z - .9]] }]);
-let CAR_REV = samplePath([{ bez:true, rev:true, p:[[21.6, ROAD_Z - .9], [18.6, ROAD_Z - .9], [18.6, 13.4]] }, { bez:true, rev:true, p:[[18.6, 13.4], [18.0, LANE_Z], [14.0, LANE_Z]] }, { rev:true, p:[[14.0, LANE_Z], P.carSpot] }]);   // swings wide: 18 cm clear of a lorry in bay 1, clear of the gate post
+let CAR_OUT = samplePath([{ p:[[P.carSpot[0] - AX_CAR, LANE_Z], [14.9, LANE_Z]] }, { arc:[14.9, LANE_Z + 2.9, 2.9, -Math.PI / 2, 0] }, { arc:[15.3, LANE_Z + 2.9, 2.5, 0, Math.PI / 2] }, { sh:[15.3, LANE_Z + 5.4, 9.3, ROAD_Z + 1.15] }, { p:[[9.3, ROAD_Z + 1.15], [-62, ROAD_Z + 1.15]] }], AX_CAR);   // the far lane, westbound: clear of a lorry in the near lane
+const YR = 3.3, YF = Math.acos(1 - (ROAD_Z - .9 - LANE_Z) / 2 / YR), YX = 14.8 + 2 * YR * Math.sin(YF);   // backed in through the gateway round two bends: clear of a lorry in bay 1, clear of the gate post
+let CAR_BACK = samplePath([{ p:[[-62, ROAD_Z - .9], [YX, ROAD_Z - .9]] }], AX_CAR);
+let CAR_REV = samplePath([{ rev:true, arc:[YX, ROAD_Z - .9 - YR, YR, Math.PI / 2, Math.PI / 2 + YF] }, { rev:true, arc:[14.8, LANE_Z + YR, YR, -Math.PI / 2 + YF, -Math.PI / 2] }, { rev:true, p:[[14.8, LANE_Z], [P.carSpot[0] - AX_CAR, LANE_Z]] }], AX_CAR);
 let trip = null;
 const CAR = { s:0, v:0 };
 function carDrive(path, dt, vmax){
@@ -11836,9 +11850,9 @@ const hold16 = v => { const p = v.g.position; if (!v.way || p.x < -43 || p.x > 9
 let roads16On = false;
 function roads16(){ if (roads16On) return; roads16On = true; const E = ROAD_Z - .9, W = ROAD_Z + .7, W2 = ROAD_Z + 1.3, E2 = ROAD_Z - 1.3;   // the lanes: 0.9 m north of the middle going in, 0.7 m south of it going out, and the wider pair by the bridge
   const inn = (x0, x1) => [{ p:[[x0, E2], [-56, E2]] }, { bez:true, p:[[-56, E2], [-52, E2], [-48, (E + E2) / 2]] }, { bez:true, p:[[-48, (E + E2) / 2], [-44, E], [-40, E]] }, { p:[[-40, E], [x1, E]] }], out = x => [{ p:[[x, W], [-40, W]] }, { bez:true, p:[[-40, W], [-44, W], [-48, (W + W2) / 2]] }, { bez:true, p:[[-48, (W + W2) / 2], [-52, W2], [-56, W2]] }, { p:[[-56, W2], [-80, W2]] }];
-  const bay = p => [...inn(p === P.supPark ? -80 : -70, p[0] + 6.5), { bez:true, rev:true, p:[[p[0] + 6.5, E], [p[0], E], p] }], home = p => [{ p:[p, [p[0], 11.0]] }, { bez:true, p:[[p[0], 11.0], [p[0], W], [p[0] - 6.4, W]] }, ...out(p[0] - 6.4)];
-  ARRIVE = samplePath(bay(P.truck)); SUP_ARRIVE = samplePath(bay(P.supPark)); LEAVE = samplePath(home(P.truck)); SUP_LEAVE = samplePath(home(P.supPark));
-  ARRIVE2 = samplePath([...inn(-70, P.truck2[0] + 5), { bez:true, rev:true, p:[[P.truck2[0] + 5, E], [P.truck2[0], E], P.truck2] }]); const x2 = P.truck2[0] + .1, F = ROAD_Z - .6; LEAVE2 = samplePath([{ bez:true, p:[P.truck2, [x2, F], [x2 - 3, F]] }, { bez:true, p:[[x2 - 3, F], [x2 - 6, F], [x2 - 8, (F + W) / 2]] }, { bez:true, p:[[x2 - 8, (F + W) / 2], [x2 - 10, W], [x2 - 13, W]] }, ...out(x2 - 13)]);   // dock 2's gate is narrow: straight out and across, then back to the lane
+  const bay = p => bayIn(p, inn(p === P.supPark ? -80 : -70, p[0] + YB.R)), home = p => { const R = 3.5, z = 11.8; return samplePath([{ p:[[p[0], p[1] - AX_LORRY], [p[0], z]] }, { arc:[p[0] - R, z, R, 0, Math.PI / 2] }, { p:[[p[0] - R, z + R], [4, z + R]] }, { sh:[4, z + R, -6, W] }, ...out(-6)], AX_LORRY); };   // out westward: along the near side past the zebras, then over to the lane
+  ARRIVE = bay(P.truck); SUP_ARRIVE = bay(P.supPark); LEAVE = home(P.truck); SUP_LEAVE = home(P.supPark);
+  ARRIVE2 = bay2In(true, [...inn(-70, 16), { sh:[16, E, 26, Y2] }, { p:[[26, Y2], [X2E, Y2]] }]); LEAVE2 = bay2Out(true, [{ sh:[X2W, Y2, X2W - 5, W] }, ...out(X2W - 5)]);
   GATE_ZONE = [14.3, 10.3, 35, 18.7]; for (const V of [truck, sup, truckB]) if (V.path && ['arrive', 'leave'].includes(V.state)) V.s = V.path.len;   // whoever was on the road when the level began is where he was going: the lorries, and the owner's car
   if (trip && ['back', 'park'].includes(trip.phase)) endTrip(); else if (trip && trip.phase === 'out') { trip.phase = 'away'; trip.t = 0; M.car.visible = false; } }
 // the car is on the road by the main gate (where people step in and out): nobody appears there till it has passed
