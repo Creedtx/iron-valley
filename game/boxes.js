@@ -10,7 +10,7 @@ export class Boxes extends Map {
     for (let ix = Math.floor((b[0] - NEAR) / CELL); ix <= x1; ix++) for (let iz = z0; iz <= z1; iz++) fn(cellOf(ix, iz)); }
   unlist(e){ this.cells(e.b, c => { const l = this.grid.get(c), i = l ? l.indexOf(e) : -1; if (i >= 0) { if (l.length === 1) this.grid.delete(c); else l.splice(i, 1); } }); }
   // ver: counts the changes to what stands still (not the lorries, trolleys and the car, which come and go, nor the shut gates), for the ground map of way.js
-  still(k){ return !this.thru(k) && !k.startsWith('gateShut'); }
+  still(k){ return !this.thru(k) && !k.startsWith('gateShut') && !k.startsWith('crLeg'); }   // (crLeg: the shipyard crane's legs, on their rails)
   set(k, b){ this.flat = null; const was = this.ent.get(k); if (was) this.unlist(was); if (this.still(k) && !(was && was.b.every((n, i) => n === b[i]))) this.ver++;
     const e = { k, b:[b[0], b[1], b[2], b[3]], s:was ? was.s : ++this.seq, thru:this.thru(k) }; this.ent.set(k, e);   // a box set again keeps its place in the order, as in a Map
     this.cells(e.b, c => { const l = this.grid.get(c); if (!l) { this.grid.set(c, [e]); return; } let i = l.length; while (i && l[i - 1].s > e.s) i--; l.splice(i, 0, e); });

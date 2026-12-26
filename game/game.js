@@ -1299,7 +1299,7 @@ const WAY = makeWay({ ver:() => COL.ver * 64 + NAVOUT.length + siteBounds().redu
   turn:() => { if (wayT !== T) { wayT = T; wayN = 0; } return ++wayN <= 3; },
   standing:(x, z, tx, tz) => { const list = [], near = []; let key = '';
     const add = (b, r) => { const B = [b[0] - r, b[1] - r, b[2] + r, b[3] + r]; if (x > B[0] && x < B[2] && z > B[1] && z < B[3]) return; list.push(f => f({ box:B, has:(a, c) => a > B[0] && a < B[2] && c > B[1] && c < B[3] })); };
-    for (const e of COL.ent.values()) { if (!COL.thru(e.k)) continue; add(e.b, e.k === 'truck' || e.k === 'supply' || e.k === 'vehTmp' ? .3 : RAD); if (!e.k.startsWith('cartBay')) key += e.k; }
+    for (const e of COL.ent.values()) { if (COL.still(e.k) || e.k.startsWith('gateShut')) continue; add(e.b, e.k === 'truck' || e.k === 'supply' || e.k === 'vehTmp' ? .3 : RAD); if (e.thru && !e.k.startsWith('cartBay')) key += e.k; }
     if (!COL.has('truck') && truck.state === 'arrive') { add(TRUCK_BOX, .3); key += 'truck'; } if (!COL.has('supply') && sup.state === 'arrive') { add(SUP_BOX, .3); key += 'supply'; }
     for (const w of FORK_STILL.values()) { if (!w.box && !(navFree && w.slow) || !navFree && (inForkFoot(w, x, z) || inForkFoot(w, tx, tz))) continue; key += `f${Math.round(w.x)},${Math.round(w.z)}`;
       if (navFree && inForkFoot(w, x, z)) { if (!inForkFoot(w, x, z, 0)) near.push(w); continue; } list.push(f => f({ box:[w.x - 2.2, w.z - 2.2, w.x + 2.2, w.z + 2.2], has:(a, c) => inForkFoot(w, a, c, RAD) })); }
