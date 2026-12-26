@@ -2982,7 +2982,7 @@ function runBuilder(key, site, rec, tk, total, finish, dt){
   if (b.state === 'toSite') { if (walk(b, dt)) { b.state = 'build'; b.faceNow(Math.PI); } return; }
   if (b.state === 'build') { b.faceTo(site, dt); b.play('fix', 1.1); rec[tk] += dt;
     if (Math.random() < dt * 4) spark(site[0] + rand(-.8, .8), rand(.4, 1.4), site[1] + rand(-.3, .3)); if (Math.random() < dt * 1.5) sfx('clank', .4);
-    if (rec[tk] >= total) { finish(true); b.state = 'leave'; if (b.home) { b.path = [b.home.slice()]; b.goal = b.home.slice(); b.wd = null; } else goTo(b, ...P.frontOut); } return; }
+    if (rec[tk] >= total) { finish(true); b.state = 'leave'; if (b.home) { b.path = [b.home.slice()]; b.goal = b.home.slice(); b.wd = null; } else goHome(b); } return; }
   if (b.state === 'leave') { if (walk(b, dt)) { b.o.removeFromParent(); mixers.splice(mixers.indexOf(b.mixer), 1); M[key] = null; } }
 }
 function updateBuilder(dt){ runBuilder('builder', P.pmill, S.lv2, 'buildT', MILL_BUILD, finishMill, dt); runBuilder('whBuilder', P.wh, S.lv2, 'whT', WH_BUILD, finishWh, dt); }
@@ -3203,7 +3203,7 @@ function applyLicence(){
   toast(`${price === REINSPECT_PRICE ? 'Re-inspection booked' : 'Application sent to the council'}. Inspector Ada Hale arrives in about ${LICENCE_WAIT} s: put the checklist in order (Town).`, 'good'); save(); renderOffice();
 }
 function spawnInspector(){
-  const c = makeChar('worker', ...P.frontOut, { parts:['clipboard', 'hair_pony'], cols:{ suit:'#4a4f57', shirt:'#e8e2d4', skin:'#c68c5f', hair:'#2a1f19', hat:'#4a4f57' } });
+  const c = makeChar('worker', ...comeFrom(P.frontIn), { parts:['clipboard', 'hair_pony'], cols:{ suit:'#4a4f57', shirt:'#e8e2d4', skin:'#c68c5f', hair:'#2a1f19', hat:'#4a4f57' } });
   c.st = { id:-2000, name:'Inspector', role:'inspector', lv:1, energy:100, focus:100 }; c.step = 0; c.state = 'walk'; c.wait = 0;
   goTo(c, ...INSPECT[0].at()); return c;
 }
@@ -3220,7 +3220,7 @@ function updateInspector(dt){
     if (c.step < INSPECT.length) { c.state = 'walk'; goTo(c, ...INSPECT[c.step].at()); save(); return; }
     // the verdict
     const fails = INSPECT.filter(x => !L.check[x.id]);
-    L.licence = fails.length ? 4 : 2; L.step = 0; c.state = 'leave'; goTo(c, ...P.frontOut);
+    L.licence = fails.length ? 4 : 2; L.step = 0; c.state = 'leave'; goHome(c);
     c.say = { text:fails.length ? `${fails.length} item${fails.length > 1 ? 's' : ''} to put right. I'll be back when you call.` : 'All in order. Congratulations.', until:T + 4 };
     story({ kind:'licence', pass:!fails.length });
     if (!fails.length) { sfx('level', .5); confetti(); }
@@ -4750,14 +4750,14 @@ function updateContractors(dt){
   // nobody of that trade on the payroll: a contractor from town after a minute (Master Design Doc), never for the guided jam
   for (const f of S.faults) if (f.diag && !f.contractor && !f.guided && f.kind !== 'powercut' && !FAULTS[f.kind].svc && !fixerOn(FAULTS[f.kind].trade) && f.diagT > 60) {
     f.contractor = true; const trade = FAULTS[f.kind].trade;
-    const c = makeChar('worker', ...P.frontOut, { parts:newLook(trade).parts, cols:Object.assign({ skin:pick(SKINS), hair:pick(HAIRS) }, ROLE[trade].col) });
+    const c = makeChar('worker', ...comeFrom(WHERE[f.where].spot(), f.id), { parts:newLook(trade).parts, cols:Object.assign({ skin:pick(SKINS), hair:pick(HAIRS) }, ROLE[trade].col) });
     c.st = { id:-f.id, name:'Contractor', role:trade, lv:1, energy:100, focus:100 }; c.fault = f.id; c.state = 'toJob'; goTo(c, ...WHERE[f.where].spot()); temps.push(c);
     toast(`A ${trade} from town is coming. Callout: $45 on your bills.`, 'gold'); S.bills += 45;
   }
   for (let i = temps.length - 1; i >= 0; i--) { const c = temps[i];
-    if (c.state === 'toJob') { if (walk(c, dt)) c.state = 'fixing'; if (!faultById(c.fault)) { c.state = 'leave'; goTo(c, ...P.frontOut); } continue; }
-    if (c.state === 'fixing') { const f = faultById(c.fault); if (!f) { c.state = 'leave'; goTo(c, ...P.frontOut); continue; }
-      c.faceTo(jobFace(f), dt); c.play(FAULTS[f.kind].anim); f.prog += dt * .75 / FAULTS[f.kind].time; if (f.prog >= 1) { clearFault(f, c); c.state = 'leave'; goTo(c, ...P.frontOut); } continue; }
+    if (c.state === 'toJob') { if (walk(c, dt)) c.state = 'fixing'; if (!faultById(c.fault)) { c.state = 'leave'; goHome(c); } continue; }
+    if (c.state === 'fixing') { const f = faultById(c.fault); if (!f) { c.state = 'leave'; goHome(c); continue; }
+      c.faceTo(jobFace(f), dt); c.play(FAULTS[f.kind].anim); f.prog += dt * .75 / FAULTS[f.kind].time; if (f.prog >= 1) { clearFault(f, c); c.state = 'leave'; goHome(c); } continue; }
     if (c.state === 'leave') { if (walk(c, dt)) { c.o.removeFromParent(); mixers.splice(mixers.indexOf(c.mixer), 1); temps.splice(i, 1); } }
   }
 }
@@ -5408,7 +5408,7 @@ function rustyHome(c){ const sd = stallSide(c); if (!sd) { goTo(c, ...c.home); r
 function updateRusty(dt){
   const c = folk.get('rusty'); if (!c || !c.home) return; const R = c.nb ||= { st:'post', t:0 }, closing = !!(S.day && S.day.closing);
   if (closing) {
-    if (R.st === 'post' || R.st === 'back') { R.st = 'leave'; R.t = 0; const sd = stallSide(c); if (sd) c.path = [sd, ...findPath(sd[0], sd[1], ...P.frontOut)], c.goal = P.frontOut.slice(); else goTo(c, ...P.frontOut); }
+    if (R.st === 'post' || R.st === 'back') { R.st = 'leave'; R.t = 0; const sd = stallSide(c); if (sd) { const e = homeEnd(c); c.path = [sd, ...findPath(sd[0], sd[1], ...e)]; c.goal = e; } else goHome(c); }
     if (R.st === 'leave') { R.t += dt; if (walk(c, dt) || R.t > 60) { R.st = 'home'; c.o.visible = false; c.path = null; } }
     return; }
   if (R.st === 'home') { if (gateShut()) return; R.st = 'back'; R.t = 0; c.o.visible = true; c.o.position.set(P.frontOut[0], 0, P.frontOut[1]); rustyHome(c); }
@@ -5725,7 +5725,7 @@ function updateGus(dt){
   // knocking-off: Gus walks out with the crew (after putting down anything in his arms)
   if (S.day && S.day.closing && !g.stack.length) {
     if (g.gone) return;
-    if (g.job !== 'home') { if (g.job === 'lunch') { leaveSeat(g); g.lunch = null; } g.job = 'home'; g.lunchI = undefined; goTo(g, P.frontOut[0] + .45, P.frontOut[1] - .1); gusSay(g, pick(['Night, boss. Lock up behind me.', 'Good day\'s work. Night.', 'My missus will have the tea on. Night!'])); }
+    if (g.job !== 'home') { if (g.job === 'lunch') { leaveSeat(g); g.lunch = null; } g.job = 'home'; g.lunchI = undefined; goHome(g); gusSay(g, pick(['Night, boss. Lock up behind me.', 'Good day\'s work. Night.', 'My missus will have the tea on. Night!'])); }
     if (walk(g, dt)) { g.gone = true; g.o.visible = false; } return; }
   // lunch (build 0.18; 0.41 in the mess): Gus sits down with the crew, once anything in his arms is put down, and has his pipe after
   if (lunchSoon(g) && !g.stack.length) {
@@ -5884,15 +5884,15 @@ function gusFarewellDone(){   // off along the pavement; now the whistle may go
 // after he retires: he walks out of the gate, and drops by now and then to see how the yard is doing
 function gusVisit(g, dt){
   if (g.job === 'leave') { if (walk(g, dt)) { despawnFolk('gus'); } return; }
-  if (g.job === 'visit' && S.day && S.day.closing && g.gs !== 'out') { g.gs = 'out'; goTo(g, ...P.frontOut); gusSay(g, 'That\'s the whistle. I\'ll get out of your way.', 2.5); }   // build 0.41e: a visitor leaves with the crew
+  if (g.job === 'visit' && S.day && S.day.closing && g.gs !== 'out') { g.gs = 'out'; goHome(g); gusSay(g, 'That\'s the whistle. I\'ll get out of your way.', 2.5); }   // build 0.41e: a visitor leaves with the crew
   if (g.job === 'visit') {
     if (g.gs === 'in') { if (walk(g, dt)) { g.gs = 'stay'; g.wait = 18; gusSay(g, S.l8 && S.l8.whistleSay ? (S.l8.whistleSay = false, 'Here, Joe. Grandad\'s whistle. Blow it like you mean it.') : S.l6 && S.l6.pensionSay ? (S.l6.pensionSay = false, 'Pension came through. Thank you, boss.') : pick(['Just passing. Couldn\'t keep away.', 'Pension came through. Thank you, boss.', 'The fish aren\'t biting. Thought I\'d see the saw.']), 4); g.play('cheer'); } return; }
-    if (g.gs === 'stay') { g.faceTo(P.saw, dt); if (g.wait <= 0) { g.gs = 'out'; goTo(g, ...P.frontOut); } return; }
+    if (g.gs === 'stay') { g.faceTo(P.saw, dt); if (g.wait <= 0) { g.gs = 'out'; goHome(g); } return; }
     if (g.gs === 'out') { if (walk(g, dt)) despawnFolk('gus'); return; } }
 }
 function gusVisitTick(){
   if (!S.gus.retired || folk.has('gus') || S.time < S.gus.visitAt || cardOpen || (S.day && S.day.closing) || dayMin() >= 540) return;   // build 0.41e: not in the last hour of the day
-  S.gus.visitAt = S.time + 480 + Math.random() * 240; const g = spawnFolk('gus', P.frontOut, Math.PI); if (!g) return;
+  S.gus.visitAt = S.time + 480 + Math.random() * 240; const g = spawnFolk('gus', comeFrom(P.frontIn), Math.PI); if (!g) return;
   g.old = true; g.job = 'visit'; g.gs = 'in'; goTo(g, ...GUS_WATCH()); toast('Gus Mallory has dropped by to see the yard.', 'info');
 }
 function gusDoing(){ const g = folk.get('gus');
@@ -7083,7 +7083,7 @@ function updateOfficeBuild(dt){
   if (M.ofBuilder2) runBuilder('ofBuilder2', [2.0, 22.7], M.ofRec2 ||= { t:0 }, 't', 1e9, () => {}, dt);
 }
 function ofToppedOut(fx){ const R = S.l5.of; R.done = true; R.st = Math.max(R.st, 4); ofScaffold(); ofStage();
-  const b = M.ofBuilder2; if (b && b.state !== 'leave') { b.state = 'leave'; goTo(b, ...P.frontOut); }
+  const b = M.ofBuilder2; if (b && b.state !== 'leave') { b.state = 'leave'; goHome(b); }
   if (fx) { toast('Topped out: the works offices stand on the Mill Road field. The fitters and the office staff move in with Level 6.', 'gold'); sfx('level', .5); confetti(); checkCharter(); save(); } }
 // --- Level 6: the offices open (fitted out over the skip); the desk, the car and the people move over
 function openOffices(){
@@ -7150,15 +7150,15 @@ function updateOfficeFolk(dt){
   for (const id of ['kevin', 'priya', 'harold', 'margaret']) { const c = folk.get(id); if (!c || !c.of) continue; const s = OF_SEATS[id], R = c.of;
     c.home = R.st === 'seat' ? s.seat : [1e4, 1e4];   // met at the desk, never at an empty chair
     if (R.st === 'off') { c.o.visible = false; if (closing || m < OF_IN[id] || m > SHIFT_MIN - 15) continue;
-      R.st = 'in'; R.t = 0; c.o.visible = true; c.o.position.set(P.frontOut[0], 0, P.frontOut[1]); goTo(c, ...s.door); continue; }
+      R.st = 'in'; R.t = 0; c.o.visible = true; { const a = comeFrom(s.door, homeSide(c)); c.o.position.set(a[0], 0, a[1]); } goTo(c, ...s.door); continue; }
     if (closing && R.st !== 'out' && !(R.st === 'rise' && R.after === 'out')) { if (c.tray) c.tray.visible = false;
-      if (R.st === 'sit' || R.st === 'seat') { ofUp(c); R.pts = [...s.via].reverse().concat([s.door]).map(p => p.slice()); R.st = 'rise'; R.after = 'out'; } else { R.st = 'out'; R.t = 0; goTo(c, ...P.frontOut); } }
+      if (R.st === 'sit' || R.st === 'seat') { ofUp(c); R.pts = [...s.via].reverse().concat([s.door]).map(p => p.slice()); R.st = 'rise'; R.after = 'out'; } else { R.st = 'out'; R.t = 0; goHome(c); } }
     if (R.st === 'in') { R.t += dt; if (walk(c, dt) || R.t > 60) { if (R.t > 60) c.o.position.set(s.door[0], 0, s.door[1]); R.pts = s.via.map(p => p.slice()).concat([s.seat.slice()]); R.st = 'sit'; } continue; }
     if (R.st === 'sit') { if (ofSlide(c, R.pts, dt)) { ofSitNow(c, s); R.st = 'seat'; } continue; }
     if (R.st === 'seat') { c.o.position.set(s.seat[0], OF_SIT(c), s.seat[1]); c.ofSat = true; c.faceNow(s.face); c.play('sit');
       if (id === 'kevin') for (const at of [210, 480]) if (m >= at && m < at + 60 && R.tea !== day * 1000 + at && !craneInGate()) {   /* with the crane in the gateway the tea waits */ R.tea = day * 1000 + at; ofUp(c); R.pts = [...s.via].reverse().concat([s.door]).map(p => p.slice()); R.st = 'rise'; R.after = 'tea'; }
       continue; }
-    if (R.st === 'rise') { if (ofSlide(c, R.pts, dt)) { if (R.after === 'tea') { R.st = 'tea'; R.i = 0; R.wait = 0; R.t = 0; (c.tray ||= kevinTray(c)).visible = true; goTo(c, ...OF_TEA[0].at); } else { R.st = 'out'; R.t = 0; goTo(c, ...P.frontOut); } } continue; }
+    if (R.st === 'rise') { if (ofSlide(c, R.pts, dt)) { if (R.after === 'tea') { R.st = 'tea'; R.i = 0; R.wait = 0; R.t = 0; (c.tray ||= kevinTray(c)).visible = true; goTo(c, ...OF_TEA[0].at); } else { R.st = 'out'; R.t = 0; goHome(c); } } continue; }
     if (R.st === 'tea') { if (R.wait > 0) { R.wait -= dt; c.play('idle'); if (R.look) c.faceTo(R.look, dt);
         if (R.wait <= 0) { const nx = OF_TEA[R.i]; R.t = 0; if (nx) goTo(c, ...nx.at); else { if (c.tray) c.tray.visible = false; R.st = 'in'; goTo(c, ...s.door); } } continue; }
       R.t += dt; if (walk(c, dt) || R.t > 40) { const stop = OF_TEA[R.i++]; R.wait = 2.5; R.look = stop.look; c.say = { text:stop.say, until:T + 2.4 }; } continue; }
@@ -7531,13 +7531,13 @@ function updateInspector6(dt){
   if (L.insp === 0 && calDay() % 5 === 3 && dayMin() >= 180 && dayMin() < 420 && !cardOpen && !(S.day && S.day.closing)) { L.insp = 1; L.inspStep = 0; L.inspRes = {}; toast('The factory inspector, Mr Hollins, is at the gate with his clipboard: guards, lanes, the service book and the wiring.', 'gold'); }
   if (L.insp === 4 && dayMin() >= 120 && dayMin() < 420 && L.inspDay !== dayNo() && !cardOpen) { L.insp = 1; L.inspStep = 0; L.inspRes = {}; toast('Mr Hollins is back for his re-inspection.', ''); }
   if (L.insp !== 1) { if (insp6 && insp6.state === 'leave') { if (walk(insp6, dt)) { insp6.o.removeFromParent(); mixers.splice(mixers.indexOf(insp6.mixer), 1); insp6 = null; } else insp6.play('walk'); } return; }
-  if (!insp6) { insp6 = makeChar('worker', ...P.frontOut, { parts:['clipboard', 'hat_cap', 'stache', 'hair_short'], cols:{ suit:'#3c4148', shirt:'#e8e2d4', skin:'#e0ac85', hair:'#8a8378', hat:'#3c4148', stache:'#8a8378' } });
+  if (!insp6) { insp6 = makeChar('worker', ...comeFrom(P.frontIn), { parts:['clipboard', 'hat_cap', 'stache', 'hair_short'], cols:{ suit:'#3c4148', shirt:'#e8e2d4', skin:'#e0ac85', hair:'#8a8378', hat:'#3c4148', stache:'#8a8378' } });
     insp6.st = { id:-2100, name:'Mr Hollins', role:'inspector', lv:1, energy:100, focus:100 }; insp6.state = 'walk'; goTo(insp6, ...INSPECT6[L.inspStep].at()); }
   const c = insp6, chk = INSPECT6[L.inspStep];
   if (c.state === 'walk') { c.play('walk'); if (walk(c, dt)) { c.state = 'look'; c.wait = 3.2; } return; }
   if (c.state === 'look') { c.play('inspect'); c.wait -= dt; if (c.wait > 0) return; const ok = chk.ok(); L.inspRes[chk.id] = ok; floatText(ok ? `✓ ${chk.text}` : `✗ ${chk.text}`, c.o.position.x, 2.1, c.o.position.z, ok ? 'info' : 'warn'); sfx(ok ? 'tick' : 'tap');
     L.inspStep++; if (L.inspStep < INSPECT6.length) { c.state = 'walk'; goTo(c, ...INSPECT6[L.inspStep].at()); return; }
-    const pass = INSPECT6.every(k => L.inspRes[k.id]); L.insp = pass ? 3 : 4; L.inspDay = dayNo(); if (pass) repChange(2); c.state = 'leave'; goTo(c, ...P.frontOut);
+    const pass = INSPECT6.every(k => L.inspRes[k.id]); L.insp = pass ? 3 : 4; L.inspDay = dayNo(); if (pass) repChange(2); c.state = 'leave'; goHome(c);
     story({ kind:'inspect6', pass, res:{ ...L.inspRes } }); save(); checkCharter(); }
 }
 function inspect6Html(c){ return `<div class="who"><img alt="" src="${portrait('hollins')}"><div><b>Mr Hollins</b><small>Factory inspector · the county's Factories Act office</small></div></div>
@@ -9094,12 +9094,12 @@ function updateWhitlow(dt){ const L = S.l11, d = dayNo(), m = dayMin(); if (whit
   if (!L.wst) { if (whit11 || cardOpen || closingTime() || L.vis === d || (S.level === 11 && !L.whit)) return; const due = L.back === d ? 60 : L.book === d ? L.bookAt || 120 : ownVisit11() && m < 400 ? 150 : null; if (due === null || m < due || m > 480 || (m > 275 && m < 336)) return;
     L.wst = 1; L.wt = 60; L.vis = d; L.back = 0; L.wres = {}; L.wi = 0; sfx('hire'); toast(`Mr. Whitlow's car is at the end of Mill Road: at the gate in a minute. ${INSPECT11.filter(k => !k.ok()).map(k => k.fix).join('. ') || 'Everything he looks at is in order'}.`, INSPECT11.every(k => k.ok()) ? 'gold' : 'bad'); save(); return; }
   if (L.wst === 1) { L.wt -= dt; if (L.wt > 0) return; L.wst = 2; L.wi = 0; }
-  if (!whit11) { whit11 = makeChar('worker', ...P.frontOut, { parts:PEOPLE.whitlow.look.parts, cols:PEOPLE.whitlow.look.cols }); whit11.st = { id:-2200, name:'Mr. Whitlow', role:'inspector', lv:1, energy:100, focus:100 }; whit11.state = 'walk'; goTo(whit11, ...INSPECT11[L.wi].at()); }
+  if (!whit11) { whit11 = makeChar('worker', ...comeFrom(P.frontIn), { parts:PEOPLE.whitlow.look.parts, cols:PEOPLE.whitlow.look.cols }); whit11.st = { id:-2200, name:'Mr. Whitlow', role:'inspector', lv:1, energy:100, focus:100 }; whit11.state = 'walk'; goTo(whit11, ...INSPECT11[L.wi].at()); }
   const c = whit11, chk = INSPECT11[L.wi]; if (c.state === 'walk') { c.play('walk'); if (walk(c, dt)) { c.state = 'look'; c.wait = chk.id === 'rig' ? 3.6 : 2.6; } return; }
   if (c.state !== 'look') return; c.play('inspect'); if (chk.id === 'rig') c.faceTo(S11.rigM, dt); c.wait -= dt; if (c.wait > 0) return; const ok = chk.ok(); L.wres[chk.id] = ok; floatText(ok ? `✓ ${chk.text}` : `✗ ${chk.text}`, c.o.position.x, 2.1, c.o.position.z, ok ? 'info' : 'warn'); sfx(ok ? 'tick' : 'tap');
   if (++L.wi < INSPECT11.length) { const at = INSPECT11[L.wi].at(); if (dist2(c.o, at) < .5) { c.state = 'look'; c.wait = 2.4; } else { c.state = 'walk'; goTo(c, ...at); } return; }
   const pass = INSPECT11.every(k => L.wres[k.id]), rep = pass ? 4 + (S.restored.gallery ? 2 : 0) : -4; L.wst = 0; L.visits = (L.visits || 0) + 1; repChange(rep, pass ? null : 'Mr. Whitlow\'s report'); if (pass) { L.passes = (L.passes || 0) + 1; L.streak11 = (L.streak11 || 0) + 1; L.best11 = Math.max(L.best11 || 0, L.streak11); } else { L.back = d + 1; L.streak11 = 0; }
-  c.state = 'leave'; goTo(c, ...P.frontOut); story({ kind:'insp11', pass, rep, res:{ ...L.wres }, n:L.passes || 0 }); save(); checkCharter(); }
+  c.state = 'leave'; goHome(c); story({ kind:'insp11', pass, rep, res:{ ...L.wres }, n:L.passes || 0 }); save(); checkCharter(); }
 function dropWhit(){ if (!whit11) return; whit11.o.removeFromParent(); const i = mixers.indexOf(whit11.mixer); if (i >= 0) mixers.splice(i, 1); whit11 = null; }
 const who11 = (id, sub) => `<div class="who"><img alt="" src="${portrait(id)}"><div><b>${PEOPLE[id].name}</b><small>${sub}</small></div></div>`;
 function insp11Html(c){ return `${who11('whitlow', 'Quality inspector, the Ministry\'s approved list')}
@@ -10863,7 +10863,7 @@ function closingStep(c, dt){
     if (c.lunch) { leaveSeat(c); c.lunch = null; c.lunchI = undefined; }
     releaseCart(c); c.state = 'leave'; if (cartHome(c, dt)) return true;
     if (S.day.closing.shut) { c.gone = true; c.o.visible = false; return true; }   // done after the gates were shut: out by the wicket door, the day book is already open
-    const k = [...staffObj.values()].filter(o => o.leaving || o.gone).length; c.leaving = true; c.state = 'leave'; c.task = null; c.path = null; goTo(c, P.frontOut[0] + (k % 2 ? .45 : -.45), P.frontOut[1] - .1); /* out through the middle of the gateway, two abreast, off along the pavement: never past the posts, never onto the road */ c.say = { text:pick(GOODNIGHT), until:T + 2.6 }; }
+    c.leaving = true; c.state = 'leave'; c.task = null; c.path = null; goHome(c); /* out by the nearest gate of the yard they stand in and off along the pavement, half of them each way */ c.say = { text:pick(GOODNIGHT), until:T + 2.6 }; }
   if (walk(c, dt)) { c.gone = true; c.leaving = false; c.o.visible = false; }
   return true;
 }
@@ -10878,6 +10878,15 @@ function kerbQueue(cx, z, k, a, step){ const s = k % 2 ? 1 : -1; let n = Math.fl
   return [cx + s * (a + Math.floor(k / 2) * step), 0, z]; }
 function kerbLeg(a, b, n = 0){ const k = n < 4 && wallCrossKey(a[0], a[1], b[0], b[1]), d = k && detourRound(a[0], a[1], b[0], b[1], k); return d ? [...kerbLeg(a, d, n + 1), ...kerbLeg(d, b, n + 1)] : [b]; }   // round each thing in the way in turn (two bushes in a row, a plot's sale sign)
 const kerbWalk = (q, to) => kerbLeg([q[0], q[2]], to);
+// build 0.72: the works' own gates on the side of Mill Road somebody is on (nobody crosses the road only to go home, or only to come in: the office staff did, twice a day), and a place on that
+// pavement a little way along from the gate: they come from there and go off there, half of them each way, not out of nothing in the gateway
+const gatesBy = z => S.level >= 5 && M.l5Built && z > ROAD_Z ? [...(M.ofPlot ? [[P.crossS[0], 18.62]] : []), ...(M.cornerBuilt ? [[XC2, 18.62]] : [])] : [[P.frontOut[0], 13.45], ...(S.level >= 5 && M.zebra2 ? [[XC2, 13.45]] : [])];
+function kerbAlong(g, s){ const b = siteBounds(); for (const k of [s, -s]) for (let d = 8; d >= 1; d -= .5) { const x = g[0] + k * d; if (x > b[0] + .8 && x < b[1] - .8 && kerbFree(x, g[1])) return [x, g[1]]; } return g.slice(); }
+const homeSide = c => c.homeSide ||= Math.abs(c.st ? c.st.id : [...folk.values()].indexOf(c)) % 2 ? 1 : -1;
+const pathLen = (x, z, p) => { let d = 0; for (const q of p) { d += Math.hypot(q[0] - x, q[1] - z); x = q[0]; z = q[1]; } return d; };
+function homeEnd(c){ const p = c.o.position, L = gatesBy(p.z); if (!L.length) L.push([P.frontOut[0], 13.45]); const near = L.length < 2 ? L[0] : L.map(g => { const w = findPath(p.x, p.z, g[0], g[1]); return [pathLen(p.x, p.z, w) + (w.cut ? 1e3 : 0), g]; }).sort((a, b) => a[0] - b[0])[0][1]; return kerbAlong(near, homeSide(c)); }
+function goHome(c){ goTo(c, ...homeEnd(c)); }
+function comeFrom(to, id = 0){ const L = gatesBy(to[1]); if (!L.length || to[1] <= ROAD_Z && COL.has('crane') && L.length < 2) return P.frontOut.slice(); if (COL.has('crane') && to[1] <= ROAD_Z) L.shift(); return kerbAlong(L.sort((a, b) => Math.abs(a[0] - to[0]) - Math.abs(b[0] - to[0]))[0], Math.abs(id) % 2 ? 1 : -1); }
 const gateQueue = k => kerbQueue(P.frontOut[0], 13.45, k, .45, .65);   // build 0.38: along the pavement in front of the gate (the leaves swing in now), never in the road
 // the way in from Mill Road: through the main gateway, or, while the mobile crane stands in it (Level 6's refit), by the
 // works wicket at the zebra. Where to wait on the pavement, the walk in, and where the walk ends inside the fence.
@@ -11685,7 +11694,7 @@ function spawnWalker(force){
   const pipes = S.level >= 2 && millReady() && !!M.prack, pool = WALKERS.filter(w => (w.want === 'crate' || pipes) && (!walker || walker.def !== w) && w.name !== (S.walk.last || ''));
   const def = pipes && Math.random() < .4 ? pick(pool.filter(w => w.want === 'pipe')) || pick(pool) : pick(pool.filter(w => w.want === 'crate'));
   if (!def) return null;
-  const c = makeChar('worker', ...P.frontOut, { parts:def.parts, cols:Object.assign({ skin:pick(SKINS), hair:pick(HAIRS) }, def.cols) });
+  const c = makeChar('worker', ...comeFrom(TRADE, S.walk.seq || 0), { parts:def.parts, cols:Object.assign({ skin:pick(SKINS), hair:pick(HAIRS) }, def.cols) });
   c.st = { id:-(3000 + (S.walk.seq = (S.walk.seq || 0) + 1)), name:def.name, role:'walkin', lv:1, energy:100, focus:100 };
   if (def.want === 'crate') { c.cart = makeCart('#4f6b3a'); c.o.add(c.cart); }   // their own barrow, pushed in empty and out loaded
   const n = def.n[0] + Math.floor(Math.random() * (def.n[1] - def.n[0] + 1));
@@ -11693,7 +11702,7 @@ function spawnWalker(force){
   toast(`${def.name} (${def.role}) is walking in at the gate for ${n} ${def.want}s, cash.`, 'gold'); sfx('tap'); return walker;
 }
 function walkerGone(){ if (!walker) return; const c = walker.c; c.o.removeFromParent(); const i = mixers.indexOf(c.mixer); if (i >= 0) mixers.splice(i, 1); walker = null; walkT = 0; walkNext = S.restored.window ? rand(45, 90) : rand(70, 130); }   // v2.0 18.4: the shop window brings them every 45-90 s
-function walkerLeave(){ const w = walker; w.state = 'out'; goTo(w.c, ...P.frontOut); }
+function walkerLeave(){ const w = walker; w.state = 'out'; goHome(w.c); }
 function updateWalkin(dt){
   if (!walker) {
     if (!S.tutDone || S.gus.party || cardOpen || dayMin() > SHIFT_MIN - (S.restored.lamps ? 10 : 30) || (S.day && S.day.closing) || craneInGate()) return;   // nobody walks in during the last half hour, or past a crane in the gateway
