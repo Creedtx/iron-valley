@@ -11,11 +11,19 @@
    box    the ground it takes; h its height; kind: hall | machine | track | yard | mast
    at     the price plate; from: where the men step onto the plot (else the plate); near: the spot they work from, when they do not go round it
    far    a site beyond the works' own ways ('p2', 'hill', 'air': its own ways are taken; 'road': straight on); come: where the men come from there
+   own    it belongs to somebody else (the Ashford Trust): no level waits for it, its plate is always shown
    cover  the ground of it: whatever the level's model has standing there is not seen and stops nobody until it is built (makeCover)
    name   as on the board; it: as in a sentence ('the furnace house'); up: what the owner is told when it stands */
 // the days of a level run from the day its halls opened, whatever weekday that was: on(l, 2) says 'on Wednesday', 'tomorrow' or 'today'; day(l, 2) the weekday alone (filled in by the game)
 export const CAL = { on:() => 'soon', day:() => 'soon' };
 export const WORKS = [
+  // ---- the Ashford Trust (build 0.74): own: the valley's, not the works'. No level waits for it, and it is offered once the deed is signed
+  { id:'trustland8', lv:8, own:1, name:'The Trust\'s land', it:'the Trust\'s land', price:40000, secs:45, kind:'land', box:[31.4, 19.5, 93, 40], at:[32.6, 18.6], from:[33.4, 18.7], stand:[140, 134, 128], far:'trust', come:[92.2, 18.6], men:3, sign:[36.4, 20.0, 0], icon:'people', note:'A wall, hedges, a drive and a green, for the valley', when:s => !!(s.trust && s.trust.deed !== undefined),
+    up:'The meadow is a garden: wall, hedges, trees, and a drive wide enough for a bus. The lodge comes next.' },
+  { id:'lodge8', lv:8, own:1, needs:['trustland8'], name:'Trust Lodge', it:'the Trust Lodge', price:50000, secs:50, kind:'hall', wall:'brick', h:2.8, box:[40.4, 30.4, 49.6, 38.0], at:[47.6, 29.4], from:[50.7, 38.72], far:'trust', come:[92.2, 18.6], men:3, sign:[41.6, 38.3, 0], pile:[51.6, 37.4], icon:'people', note:'The chairman\'s room, the secretary\'s desk and the transport office',
+    up:'The Trust Lodge is open. Gus Mallory has hung his coat on the hook behind the chairman\'s door.' },
+  { id:'bus8', lv:8, own:1, needs:['lodge8'], name:'Workers\' bus and its stand', it:'the bus stand', price:45000, secs:30, kind:'frame', box:[39.95, 28.95, 50.05, 30.25], h:2.1, at:[52.4, 29.5], from:[52.0, 28.4], near:[43.4, 28.5], far:'trust', come:[92.2, 18.6], men:2, sign:[53.8, 30.2, 0], icon:'truck', note:'The crew is at work on time in any weather',
+    up:'The canopy is up, and the bus is on its way along Mill Road.' },
   // ---- Level 8, Steel Works
   { id:'siding8', lv:8, req:1, name:'Railway siding and raw bays', it:'the siding', price:30000, secs:45, kind:'track', line:[-46, -21.9, 2], box:[-12.4, -20.6, -1.6, -16.8], at:[-16.2, -2.9], from:[-13.05, -13.4], men:3, icon:'truck', note:'Lease the railway strip: scrap and ore come by train',
     up:'The siding is laid behind the back fence, and the scrap and ore bays stand beside it. No. 7 "Valley Belle" is on the timetable from today.' },
@@ -169,8 +177,8 @@ export function makeWorks(G){
   const { THREE } = G, S = () => G.S, sites = new Map(), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HOOK = {}, X = { HOOK };
   X.cover = makeCover(G); X.veil = (lv, roots, o = {}) => { const what = {}; for (const w of [...G.PADS.map(p => p.work).filter(w => w && !byId.has(w.id)), ...WORKS]) if (w.lv === lv && w.cover && !done(w.id) && (!o.only || o.only(w))) what[w.id] = w.cover; X.cover.hide(what, roots, o); };
   // a level's works are all done: the level can open
-  X.count = lv => { const l = WORKS.filter(w => w.lv === lv); return [l.filter(w => done(w.id)).length, l.length]; };
-  X.ready = lv => WORKS.every(w => w.lv !== lv || done(w.id)); X.begun = id => done(id) || going(id);
+  X.count = lv => { const l = WORKS.filter(w => w.lv === lv && !w.own); return [l.filter(w => done(w.id)).length, l.length]; };
+  X.ready = lv => WORKS.every(w => w.lv !== lv || w.own || done(w.id)); X.begun = id => done(id) || going(id);
   const all = () => G.PADS.filter(p => p.work), pad = id => G.PADS.find(p => p.id === id);
   // every line of the list becomes a price plate among the others
   for (const w of WORKS) G.PADS.push({ id:w.id, label:w.name, price:w.price, at:w.at, icon:w.icon || 'gear', note:w.note, lv:w.lv, work:w, after:s => s.level >= w.lv && (!w.when || w.when(s)) });
@@ -213,6 +221,8 @@ export function makeWorks(G){
       return f => { A.count = Math.ceil(sl.length * clamp(f / .55, 0, 1)); B.count = Math.ceil(ra.length * clamp((f - .2) / .6, 0, 1)); if (c) c.scale.z = c.userData.d * clamp((f - .3) / .6, .02, 1); }; },
     yard(g, w){ const m = mat(), [x0, z0, x1, z1] = w.box, W = x1 - x0, D = z1 - z0, st = cube(g, w.floor ? G.std(w.floor, .95) : m.conc, W, .02, D, (x0 + x1) / 2, .012, (z0 + z1) / 2), heap = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.1, 9), m.conc); heap.castShadow = true; heap.position.set(x1 - 2, .5, z1 - 1.6); g.add(heap);
       return f => { const H = HOOK[w.id]; if (H && H.grow) H.grow(f); st.scale.x = W * clamp(f, .03, 1); st.position.x = x0 + st.scale.x / 2; const k = 1 - .7 * f; heap.scale.setScalar(k); heap.position.y = .55 * k; }; },
+    // a piece of ground laid out as it will be, a strip at a time (HOOK.grow)
+    land(g, w){ return f => { const H = HOOK[w.id]; if (H && H.grow) H.grow(f); }; },
     // a tower or a crane goes up by itself, bolt by bolt: the level draws it (HOOK.grow)
     mast(g, w){ return f => { const H = HOOK[w.id]; if (H && H.grow) H.grow(clamp((f - .04) / .92, 0, 1)); }; },
     men(){ return () => {}; },
@@ -279,6 +289,6 @@ export function makeWorks(G){
   X.objective = () => { for (const p of need()) { if (going(p.id)) continue; const left = p.price - paid(p), can = S().cash >= left, off = p.work.place && G.placeOf && G.placeOf() !== p.work.place; return { t:can ? off ? `Pay for ${p.work.it}: the Places button takes you there (${G.fmt(left)})` : `Pay for ${p.work.it}: stand on its plate (${G.fmt(left)})` : `Next to build: ${p.work.it}. It costs ${G.fmt(left)}, you have ${G.fmt(S().cash)}`, at:off ? null : p.at, alert:can, work:p.id }; } return null; };
   X.waiting = () => { for (const p of need()) if (going(p.id)) return { t:`Big Tom's men are at work on ${p.work.it}: ${Math.floor(frac(p.id) * 100)}%`, at:p.at, work:p.id }; return null; };
   X.labels = lab => { for (const id in S().wk) if (going(id) && workOf(id)) { const w = workOf(id); lab('wk' + id, `<div class="mtag"><b>${w.name}</b>Being built · ${Math.floor(frac(id) * 100)}%</div>`, (w.box[0] + w.box[2]) / 2, (w.h || 1.6) + .9, w.box[3]); } };
-  X.missing = lv => WORKS.filter(w => w.lv <= (lv || S().level) && !done(w.id));
+  X.missing = lv => WORKS.filter(w => !w.own && w.lv <= (lv || S().level) && !done(w.id));
   X.sites = sites; return X;
 }
