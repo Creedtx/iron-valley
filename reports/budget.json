@@ -2977,7 +2977,130 @@
         "renders/p16town_hd_before.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 364664,
+      "kib": 356.1,
+      "triangles": 17972,
+      "vertices": 25862,
+      "draw_calls": 18,
+      "materials": 2,
+      "nodes": [
+        "blind_f",
+        "bu_body",
+        "bu_doorA",
+        "bu_doorB",
+        "bu_glass",
+        "bu_in",
+        "crest_n",
+        "crest_s",
+        "driver",
+        "lamp_brake",
+        "lamp_head",
+        "lamp_rev",
+        "name_n",
+        "name_r",
+        "name_s",
+        "pax_0",
+        "pax_1",
+        "pax_2",
+        "pax_3",
+        "pax_4",
+        "pax_5",
+        "plate_f",
+        "plate_r",
+        "wheel_fl",
+        "wheel_fr",
+        "wheel_rl",
+        "wheel_rr",
+        "bus_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1133.7,
+      "validator": {
+        "errors": 0,
+        "warnings": 15
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 68.8
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 48
+        }
+      ],
+      "name": "bus_hd",
+      "kind": "vehicle",
+      "budget_kib": 370,
+      "seconds": 553.5,
+      "renders": [
+        "renders/bus_hd.png",
+        "renders/bus_hd_open.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 332772,
+      "kib": 325.0,
+      "triangles": 13314,
+      "vertices": 22299,
+      "draw_calls": 7,
+      "materials": 2,
+      "nodes": [
+        "tl_base",
+        "tl_board",
+        "tl_canopy",
+        "tl_clock",
+        "tl_desk",
+        "tl_fire",
+        "tl_flag",
+        "tl_lit",
+        "tl_map",
+        "tl_name",
+        "tl_plans",
+        "tl_portrait",
+        "tl_roof",
+        "tl_smoke",
+        "tl_south",
+        "tl_stand",
+        "tr_name",
+        "tr_sign",
+        "trust_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 957.3,
+      "validator": {
+        "errors": 0,
+        "warnings": 6
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 73.7
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 42.7
+        }
+      ],
+      "name": "trust_hd",
+      "kind": "building",
+      "budget_kib": 390,
+      "seconds": 278.9,
+      "renders": [
+        "renders/trust_hd.png",
+        "renders/trust_hd_open.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 11861.2
+  "total_kib": 12542.3
 }
