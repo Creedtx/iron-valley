@@ -7902,7 +7902,7 @@ const gapOnce = (k, f) => { const G8 = M.gaps8 ||= {}; if (!G8[k]) { G8[k] = tru
 // the ground made ready while the men are still walking over: the gateway cut, the trees in the way felled
 function open8(k){ if (k === 'siding8') { gapOnce('back', () => openGap(...BACK_GATE, SITE.z0)); fell8([BAYS.scrap, BAYS.ore, [-46, SIDING_Z - 1.6, BUFFER_X + 1, SIDING_Z + 1.4], [-13, -19, -14.8, -13.5], ...['A', 'B'].map(q => PADS8[q]).map(([x, z]) => [x - 2.2, z - 1.6, x + 2.2, z + 1.6])]); }
   if (k === 'melt8') { gapOnce('fork', () => openGap(...FORK_GATE, -4)); fell8([FURN, [BED[0] - 1, BED[1] - 1, BED[2] + 1, -3.5], [PADS8.C[0] - 2.2, PADS8.C[1] - 1.6, PADS8.C[0] + 2.2, PADS8.C[1] + 1.6]]); }
-  if (k === 'hd') fell8([PLINTH]); rebuildNav(); repathAround(); }
+  if (k === 'hd') fell8([PLINTH, [PLINTH[0], PLINTH[1], PLINTH[2], -6]]); rebuildNav(); repathAround(); }
 function buildLevel8(){ if (W.done('siding8')) siding8(); if (W.done('melt8')) melt8(); if (S.l8.hd) plinth8(); }
 function siding8(){
   if (M.l8Built) return; M.l8Built = true; open8('siding8'); const { g, box, conc, steel } = kit8();
@@ -9199,7 +9199,7 @@ function clearStrip11(){ const bb = new THREE.Box3(), rects = [[-39.1, -4.2, -26
   bakeWatch(); solidProps(); }
 // a fence along the forklift yard's west side opened for a gateway (as openGapZ), without posts where the beam truck goes through
 // build 0.73: the strip and its gate, the laboratory's four walls, then the lathe, then the test rig with its calibration bench; the lab works (M.l11Built) when all three are paid for and in
-const CUT11 = { lathe:[[-35.45, 1.7, -31.7, 3.75]], rig:[[-31.3, 1.7, -29.42, 3.05], [-37.42, 1.45, -36.5, 3.5]] };
+const CUT11 = { lathe:[[-35.6, 1.5, -31.5, 3.8]], rig:[[-31.4, 1.5, -29.2, 3.2], [-37.45, 1.4, -36.45, 3.6]] };
 function buildLevel11(){ if (!A.lab_hd) return; if (W.done('lab11')) shell11(); if (W.done('lathe11')) fit11('lathe'); if (W.done('rig11')) fit11('rig'); if (['lab11', 'lathe11', 'rig11'].every(W.done)) openLab11(); }
 function ground11(){
   if (M.ground11) return; M.ground11 = true;
@@ -9734,7 +9734,7 @@ function exportTrack(){ if (M.track12) M.track12.removeFromParent(); const E = T
   // the crane's own rails, north and south of the siding and the boxes
   for (const z of [-22.35, -12.9]) { const r = new THREE.Mesh(BX(23.6, .05, .12), steel); r.position.set(49.0, .03, z); r.receiveShadow = true; g.add(r); } world.add(g); M.track12 = g; }
 // build 0.73: the meadow with its gate and the export siding, the goods canopy with the packer, the dispatch hut, the container crane; the terminal works (M.l12Built) when all four are paid for and up
-const CUT12 = { pack:[[29.3, -19.1, 37.55, -12.55]], hut:[[33.3, -11.7, 37.2, -8.4]] }, PART12 = { pack:{ goodsRack:[30.4, -17.9, 32.6, -15.0], packer:[33.4, -17.3, 37.2, -16.1], reel:[32.76, -16.95, 33.4, -16.45], canopyNW:[29.7, -18.7, 29.9, -18.5], canopyNE:[37.3, -18.7, 37.5, -18.5], canopySW:[29.7, -13.2, 29.9, -13.0], canopySE:[37.3, -13.9, 37.5, -13.7] }, hut:{ hut:[33.6, -11.4, 36.6, -8.8] } };
+const CUT12 = { pack:[[29.0, -19.3, 38.1, -12.3]], hut:[[33.3, -11.7, 37.2, -8.4]] }, PART12 = { pack:{ goodsRack:[30.4, -17.9, 32.6, -15.0], packer:[33.4, -17.3, 37.2, -16.1], reel:[32.76, -16.95, 33.4, -16.45], canopyNW:[29.7, -18.7, 29.9, -18.5], canopyNE:[37.3, -18.7, 37.5, -18.5], canopySW:[29.7, -13.2, 29.9, -13.0], canopySE:[37.3, -13.9, 37.5, -13.7] }, hut:{ hut:[33.6, -11.4, 36.6, -8.8] } };
 function buildLevel12(){ if (!A.depot_hd || !A.crane_hd || !A.loco_hd) return; if (W.done('meadow12')) yard12(); if (W.done('pack12')) fit12('pack'); if (W.done('hut12')) fit12('hut'); if (W.done('crane12')) raiseCrane12(1); if (['meadow12', 'pack12', 'hut12', 'crane12'].every(W.done)) openTerm12(); }
 function ground12(){
   if (M.ground12) return; M.ground12 = true; clearMeadow12();
@@ -10200,6 +10200,7 @@ function objective(){
   if (orphan && orphan.kind !== 'powercut') { const tr = FAULTS[orphan.kind].trade, cost = hireCost(tr); return { t:S.cash >= cost && capOf(tr) > 0 ? `${FAULTS[orphan.kind].name}: fix it yourself in the red ring, or hire ${tr === 'electrician' ? 'an electrician' : 'a mechanic'} in the office` : `${FAULTS[orphan.kind].name}: fix it yourself in the red ring, or a contractor comes in ${Math.max(0, Math.ceil(60 - orphan.diagT))} s`, at:WHERE[orphan.where].spot(), alert:true }; }
   if (S.power.fuel <= 0) return { t:'Out of diesel: your loader is fetching some', at:null, alert:true };
   if (S.call) return { t:`The office phone is ringing: ${S.call.client}. Take the order`, at:P.deskRing, alert:true };
+  { const o = W.objective(); if (o && o.alert) return o; }   /* build 0.73: what the level cannot do without, once there is money for it */
   const wb = walkBeat(); if (wb) return wb;
   const sp = ownerSurplus(); if (sp) return sp;
   if (S.blade && owner.o.visible) return { t:`The crate machine's blade is blunt (60% speed). Stand at the side of the machine to fit a new one (${fmt(BLADE_COST)})`, at:P.sawFix, alert:true };
@@ -10214,7 +10215,7 @@ function objective(){
   if (S.level === 16 && L16 && L16.built && S.l16.told.board && !S.l16.E.s && S.l16.next && !S.l16.of.length) return { t:'Two contract series hang on the board: pick one if you like (office, Contracts)', at:null, tab:'contracts' };
   if (S.levelUp) return S.level < MAX_LEVEL ? { t:`Charter complete! Tap the level card to open level ${S.level + 1}`, at:null, alert:true } : { t:`Level ${S.level + 1} opens in the next build. Keep the orders moving.`, at:null };
   // level 5 beats (Bible v2.0 8): Ada's corner plot, the second pipe mill, dock 2 and the white lorry, the Friday accounts
-  { const o = W.objective(); if (o && (o.alert || S.level < 13)) return o; }   /* build 0.73: what the level cannot do without is paid for first */
+  { const o = W.objective(); if (o && S.level < 13) return o; }
   { const o = L13 && L13.objective(); if (o) return o; }
   { const o = objective12(); if (o) return o; }
   { const o = objective11(); if (o) return o; }
@@ -10222,7 +10223,7 @@ function objective(){
   if (M.l9Built && S.level >= 9) { const L = S.l9;
     if (L.storm === 1) return { t:`The storm has torn a sheet off the coil bay's roof: stand at the bay to send for Big Tom (${fmt(STORM_BILL)})`, at:S9.coil, alert:true };
     if (!benchOp()) return staffOf('operator').length < capOf('operator') ? { t:'Hire an operator for the assembly bench (Staff)', at:P.deskRing, alert:S.cash >= hireCost('operator') } : { t:'Nobody at the assembly bench: fit the valves yourself, or free an operator', at:P.bop };
-    if (L.convOpen && conveyorsLaid() < 3) { const pd = PADS.find(q => q.id === 'conv' + (conveyorsLaid() + 1)); if (pd && S.cash >= pd.price) return { t:`Lay conveyor ${conveyorsLaid() + 1} in the assembly shed (${fmt(pd.price)})`, at:pd.at, alert:true }; }
+    if (L.convOpen && conveyorsLaid() < 3) { const pd = PADS.find(q => q.id === 'conv' + (conveyorsLaid() + 1)); if (pd && !W.going(pd.id) && S.cash >= pd.price) return { t:`Lay conveyor ${conveyorsLaid() + 1} in the assembly shed (${fmt(pd.price)})`, at:pd.at, alert:true }; }
     if (!L.job && !benchFed() && L.out < BENCH_V && (L.pr + L.bp + L.belt[0] < VALVE_P || L.tr + L.bt + L.belt[1] < VALVE_T)) { const k = L.pr + L.bp + L.belt[0] < VALVE_P ? 'p' : 't', any = supSrc(k, true)[1];
       return { t:`The bench is short of ${k === 'p' ? 'pipes' : 'tools'}: ${any > 0 ? (k === 'p' ? 'carry some over from the pipe rack or the warehouse' : 'carry some over from the tool rack or the warehouse') : k === 'p' ? 'keep the pipe mills running' : 'keep the tool press running'}`, at:any > 0 ? (k === 'p' ? P.prackSpot : P.trackSpot) : k === 'p' ? P.pmill : P.tpress, alert:true }; }
     if (palletRoom() <= 0 && !S.order) return { t:'The valve pallet is full: take a valve order off the board', at:boardOn() ? BOARD_RING : P.deskRing, alert:true };
@@ -14065,7 +14066,7 @@ for (const id of ['shed9', 'bench9', 'cabin9', 'roof9']) W.HOOK[id] = { start:()
 for (const i of [0, 1, 2, 3]) W.HOOK['tower' + (i + 1)] = { grow:f => growTower(i, f), done:fx => towerDone(i, fx), had:s => s.l10 && (s.l10.towers || 0) > i };
 W.HOOK.clock10 = { done:() => clockOn10() };
 for (const id of ['lab11', 'lathe11', 'rig11']) W.HOOK[id] = { start:() => id === 'lab11' && ground11(), done:() => buildLevel11() };
-for (const id of ['meadow12', 'pack12', 'hut12', 'crane12']) W.HOOK[id] = { start:() => id === 'meadow12' && ground12(), done:() => buildLevel12() }; W.HOOK.crane12.grow = f => raiseCrane12(f);
+for (const id of ['meadow12', 'pack12', 'hut12', 'crane12']) W.HOOK[id] = { start:() => id === 'meadow12' && ground12(), done:() => buildLevel12() }; W.HOOK.crane12.grow = f => raiseCrane12(f); W.HOOK.tflood = { grow:f => { for (const i of [4, 5]) growTower(i, f); } };
 async function boot(){
   try { yt && yt.game.firstFrameReady(); } catch(e){}
   const prog = (p, t) => { try { window.ivLoad && window.ivLoad(p, t); } catch(e){} };
