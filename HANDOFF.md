@@ -41,6 +41,12 @@ Preview artifact (the user plays this): https://claude.ai/artifact/Bgy9pgXzhBNAi
 Publish = copy game/{game.js,index.html,progression.js,models.js} to preview/ and publish preview/index.html with
 those three files. The preview runs levels 1-4 on the "wide yard" (PREVIEW = true, MAX_LEVEL 4).
 
+## On hold: "The Ashford Trust" (the owner's idea, 26 Dec 2026; do not build before the owner takes it up again)
+The owner wants a Trust hospital and a Trust school for the valley and the workers, a bus for the workers, and office staff who run them. Discussed, nothing decided. Bugs come first.
+- **Proposed:** one charity named after Walter Ashford, growing what is there already (Mr. Alder's school, the hospital wing and the school roof of Level 16's town projects, the bus stop and the Valley Transport bus of the film). Bus from Level 8, nurse's room and late bus at 10, Trust office and hospital at 13, school and evening classes at 14.
+  A Trust Secretary, a Matron and a transport clerk are new; Mr. Alder is headmaster; Harold and Margaret help from the office. Nobody is hurt at work (D-31), no punishment when money is short, no daily chores, the bus follows the lorries' road rules.
+- **Open questions put to the owner:** where (Mill Road between the offices and the airfield, or the town square), when (step by step, or all at Level 16), who pays (fixed price to build and a share of profit to run it), Gus as chairman. A map needs the owner's approval. A Level 16 save already takes about 58 of 64 KB: make room first.
+
 ## Build 0.71: a machine that is not running stands still (test: `IV_SAVES=<folder with save_l1..l15.json> [IV_SAVE16=<a save late in Level 16>] node tools/still071.mjs <url> <outDir> <level>[p|f]`)
 The owner's words: "timber are not available but some time machine showing crates animation on machine upper side without any orders or running machine ... check globally with all machines".
 - **What it was:** the crate machine's compressor stands on its far side, the upper side on the screen, and topped itself up for 2.5 seconds in every 9 whenever there was power. Meant as life in the yard, read as a machine working on nothing. The owner is right: gone.
