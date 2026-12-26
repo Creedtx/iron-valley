@@ -3383,10 +3383,13 @@ const truck = { state:'away', t:0, s:0, path:null };
 function bez(p0, c, p1, t){ const u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; }
 // build 0.72 (a player's picture: the lorries through the wall and the gate pillar): a vehicle turns round its REAR AXLE, as a real one does: that axle runs along the line, the body lies in
 // front of it. Before, the middle of the lorry ran along the line, so it turned on the spot and its tail and flanks swept through whatever stood beside it. ax: how far the axle is behind
-// the middle. A piece of a way is a line (p), a round bend it can really steer (arc: centre, radius, from angle, to angle), a change of lane (sh: from x z to x z) or a loose curve (bez)
+// the middle. A piece of a way is a line (p), a round bend it can really steer (arc: centre, radius, from angle, to angle), a change of lane (sh: from x z to x z), a loose curve (bez), or places with the
+// way it stands there (pose: x, z, degrees), for the mobile crane, which steers with all its wheels
 const AX_LORRY = 1.2, AX_CAR = 1.09;
 function samplePath(segs, ax = 0){
   const pts = []; for (const s of segs) { const P0 = s.p, k = s.rev ? -1 : 1, N = P0 && !s.bez ? 2 : 24;
+    if (s.pose) { const K = s.pose, cr = (i, j, t) => { const a = K[Math.max(0, i - 1)][j], b = K[i][j], c = K[i + 1][j], d = K[Math.min(K.length - 1, i + 2)][j]; return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+      for (let i = 0; i < K.length - 1; i++) for (let q = i ? 1 : 0; q <= 6; q++) pts.push({ x:cr(i, 0, q / 6), z:cr(i, 1, q / 6), rev:!!s.rev, yaw:cr(i, 2, q / 6) * Math.PI / 180 }); continue; }
     const at = s.arc ? t => { const [cx, cz, r, a0, a1] = s.arc, a = lerp(a0, a1, t); return [cx + r * Math.cos(a), cz + r * Math.sin(a)]; } : s.sh ? t => [lerp(s.sh[0], s.sh[2], t), lerp(s.sh[1], s.sh[3], t * t * (3 - 2 * t))] : s.bez ? t => bez(P0[0], P0[1], P0[2], t) : t => [lerp(P0[0][0], P0[1][0], t), lerp(P0[0][1], P0[1][1], t)];
     for (let i = 0; i <= N; i++) { const t = i / N, [x, z] = at(t), a = at(Math.max(0, t - .004)), b = at(Math.min(1, t + .004)); pts.push({ x, z, rev:!!s.rev, yaw:Math.atan2(-(b[1] - a[1]) * k, (b[0] - a[0]) * k) }); } }
   let L = 0; pts.forEach((p, i) => { if (i) L += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.d = L; }); if (!(L > 0)) throw new Error('a way without numbers'); if (ax) for (const p of pts) { p.x += ax * Math.cos(p.yaw); p.z -= ax * Math.sin(p.yaw); } return { pts, len:L };
@@ -3484,9 +3487,9 @@ let SUP_ARRIVE = bayIn(P.supPark, [{ p:[[-80, YB.E], [P.supPark[0] + YB.R, YB.E]
 let SUP_LEAVE = bayOut(P.supPark);
 // shared driving: speed profile, wheel spin and steering, lamps, reverse beeper
 function truckNodes(Tr){ return Tr.userData.n || (Tr.userData.n = { wheel_fl:findNode(Tr, 'wheel_fl'), wheel_fr:findNode(Tr, 'wheel_fr'), wheel_rl:findNode(Tr, 'wheel_rl'), wheel_rr:findNode(Tr, 'wheel_rr'), rev:findNode(Tr, 'lamp_rev'), brake:findNode(Tr, 'lamp_brake'), head:findNode(Tr, 'lamp_head') }); }
-function drive(V, Tr, dt, revStart, arriving){
+function drive(V, Tr, dt, arriving){
   const N = truckNodes(Tr);
-  const p = V.path, left = p.len - V.s, rev = arriving && V.s > revStart - .01;
+  const p = V.path, revStart = p.revAt ??= (p.pts.find(q => q.rev) || { d:Infinity }).d, left = p.len - V.s, rev = arriving && V.s > revStart - .01;
   if (V.s < .01) { const q0 = pathAt(p, V.s); if (Math.hypot(Tr.position.x - q0.x, Tr.position.z - q0.z) > .5) { Tr.position.set(q0.x, 0, q0.z); Tr.rotation.y = q0.yaw; } }   /* on its route before it looks ahead: from the off-map waiting spot the look-ahead line crossed the whole yard */
   if (!arriving && westWait(V, Tr)) { V.yieldT = T; V.yieldFor = null; setLamp(N.brake, '#ff2a1a', 2.6); return false; }   // Level 16: they leave westward, one direction at a time
   // a lorry gives way to anybody in its way, on the road (and at the main gate's mouth) and in the yard, backing in too
@@ -3517,7 +3520,7 @@ const bedsWrong = () => { const o = S.order; return !o || S.bed > (o.qty || 0) |
 function updateTruck(dt){
   const Tr = M.truck, tg = findNode(Tr, 'tailgate');
   if (truck.state === 'arrive' || truck.state === 'leave') {
-    const done = drive(truck, Tr, dt, ARRIVE.pts.find(q => q.rev).d, truck.state === 'arrive');
+    const done = drive(truck, Tr, dt, truck.state === 'arrive');
     if (done) { if (truck.state === 'arrive') { truck.state = 'docked'; sfxAt('horn', ...P.truck); addCol([P.truck[0] - 1.15, P.truck[1] - 2.45, P.truck[0] + 1.15, P.truck[1] + 2.75], 'truck'); repathAround(); parkedLamps(Tr); } else { truck.state = 'away'; truck.t = 0; callT = 0; clearBeds(); } }
   } else if (truck.state === 'away') { truck.t += dt; Tr.position.set(ROAD_X, 0, -45);
     if (S.order && !closingTime() && truck.t > 9 / dockK() + (S.order.lateBy || 0) + wxLorryLate() && !['arrive', 'leave'].includes(sup.state) && lorryIn(truck, ARRIVE)) { truck.state = 'arrive'; truck.s = 0; truck.path = ARRIVE; repathAround(); clearBeds(); } }
@@ -3548,7 +3551,7 @@ function updateSupplier(dt){
       if (d.stuckT > 60 && !d.over) { d.over = true; const n = goodsIn(); toast(`No room on the racks for the last ${n} ${steel ? 'coil' : 'plank'}${n === 1 ? '' : 's'} at goods-in: the lads stack ${n === 1 ? 'it' : 'them'} in the ${steel ? 'coil bay' : 'stock-room'} aisle, so the next lorry can come.`, ''); } }
     if (S.delivery && onLorry() > 0 && sup.t > 4 && !closingTime() && !['arrive', 'leave'].includes(truck.state) && lorryIn(sup, SUP_ARRIVE)) { sup.state = 'arrive'; sup.s = 0; sup.path = SUP_ARRIVE; syncBundles(); repathAround(); } return; }
   if (sup.state === 'arrive' || sup.state === 'leave') {
-    if (drive(sup, Tr, dt, SUP_ARRIVE.pts.find(q => q.rev).d, sup.state === 'arrive')) {
+    if (drive(sup, Tr, dt, sup.state === 'arrive')) {
       if (sup.state === 'arrive') { sup.state = 'parked'; sfxAt('horn', ...P.supPark); addCol([P.supPark[0] - 1.15, P.supPark[1] - 2.45, P.supPark[0] + 1.15, P.supPark[1] + 2.75], 'supply'); repathAround(); parkedLamps(Tr); toast(S.delivery && S.delivery.kind === 'steel' ? 'Steel coils delivered. Loaders take them to the coil bay.' : 'Timber delivery at the stock room.', 'good'); }
       else { sup.state = 'away'; if (S.delivery && S.delivery.left <= 0) S.delivery = null; syncBundles(); save(); } }
     return; }
@@ -6599,7 +6602,7 @@ function syncBed2(){
 function updateTruckB(dt){
   const Tr = M.truck2; if (!Tr) return; const tg = findNode(Tr, 'tailgate'), o = S.order2;
   if (truckB.state === 'arrive' || truckB.state === 'leave') {
-    if (drive(truckB, Tr, dt, ARRIVE2.pts.find(q => q.rev).d, truckB.state === 'arrive')) {
+    if (drive(truckB, Tr, dt, truckB.state === 'arrive')) {
       if (truckB.state === 'arrive') { truckB.state = 'docked'; sfxAt('horn', ...P.truck2); addCol(truck2Box(), 'truck2'); repathAround(); parkedLamps(Tr); syncBed2(); if (M.dock2Lamp) setLamp(M.dock2Lamp, '#ffd88a', 2.5); }
       else { truckB.state = 'away'; truckB.t = 0; call2T = 0; Tr.visible = false; syncBed2(); if (M.dock2Lamp) setLamp(M.dock2Lamp, '#101010', 0); } }
   } else if (truckB.state === 'away') { truckB.t += dt; Tr.position.set(80, 0, ROAD_Z + .9); Tr.visible = false;
@@ -7352,10 +7355,11 @@ function tierBadge(k, host = k === 'saw' ? M.saw : null){
 // the cab. Lift 1: the old machine off its pad onto a clear patch beside it. Lift 2: the tier 2 machine off the deck
 // onto the pad. Lift 3: grandad's machine onto the deck. Hail stops it; so does the whistle.
 const CRANE_AT = [5.0, 10.8], CRANE_SET = [7.95, 10.05], SET_ROT = Math.PI / 2, /* grandad's machine waits end-on between the lamp post and the car */ FLAT_AT = [9.5, ROAD_Z + .9], FLAT_Y = 1.18;
-// the crane comes in along the near lane and turns into the gateway, square between the open gate leaves (2.4 m clear)
-const CRANE_IN = samplePath([{ p:[[-70, ROAD_Z - .9], [-2.0, ROAD_Z - .9]] }, { bez:true, p:[[-2.0, ROAD_Z - .9], [CRANE_AT[0], ROAD_Z - .9], [CRANE_AT[0], 12.6]] }, { p:[[CRANE_AT[0], 12.6], CRANE_AT] }]);
-// out: it backs out of the gateway, its tail swinging west into the near lane, and drives off east (keep left)
-const CRANE_OUT = samplePath([{ bez:true, rev:true, p:[CRANE_AT, [CRANE_AT[0], ROAD_Z - .9], [CRANE_AT[0] - 3.6, ROAD_Z - .9]] }, { p:[[CRANE_AT[0] - 3.6, ROAD_Z - .9], [80, ROAD_Z - .9]] }]);
+// the crane comes in along the near lane, swings wide and turns into the gateway, whose leaves are swung right back for it (build 0.72: worked out against the pillars; it went through the east one). It is
+// 2.2 m wide and 6.5 m long, and steers with all its wheels. Out the same way backwards, its tail west in the near lane, and off to the east (keep left) when the flatbed has gone
+const CRANE_WAY = [[-5, 15.3, 0], [-3.2, 15.5, -6], [-1.2, 15.8, -7], [.6, 16.05, 0], [1.8, 15.88, 18], [2.9, 15.48, 39], [3.65, 14.98, 54], [4.19, 13.92, 70], [4.6, 12.65, 74], [4.9, 11.6, 80], [CRANE_AT[0], CRANE_AT[1], 90]];
+const CRANE_IN = samplePath([{ p:[[-70, ROAD_Z - .9], [-5, ROAD_Z - .9]] }, { pose:CRANE_WAY }]);
+const CRANE_OUT = samplePath([{ rev:true, pose:[...CRANE_WAY].reverse() }, { p:[[-5, ROAD_Z - .9], [80, ROAD_Z - .9]] }]);
 // the makers' flatbed waits in the far lane of Mill Road with the new machine on its bed (the road is coned off)
 const FLAT_IN = samplePath([{ p:[[80, ROAD_Z + .9], FLAT_AT] }]), FLAT_OUT = samplePath([{ p:[FLAT_AT, [-80, ROAD_Z + .9]] }]);
 let crane = null;
@@ -7440,7 +7444,7 @@ function updateCrane(dt){
   else if (c.st === 'rig') { c.out = Math.min(1, c.out + dt * .5); if (c.out >= 1) { c.st = 'lift1'; c.lift = 0; } }
   else if (c.st.startsWith('lift')) craneLift(c, dt);
   else if (c.st === 'stow') { const done = craneAim(c, CRANE_AT[0], CRANE_AT[1] + 3.0, 2.3, dt, 1.4) && craneHookTo(c, 2.4, dt); if (done) { c.out = Math.max(0, c.out - dt * .5); if (c.out <= 0) { c.st = 'out'; c.d = 0; c.fd = 0; COL.delete('crane'); COL.delete('flatbed'); rebuildNav(); } } }
-  else if (c.st === 'out') { if (craneBlocked(c, -1)) { if (Math.random() < dt * .6) sfxAt('horn', c.g.position.x, c.g.position.z, .4); } else c.d = Math.min(CRANE_OUT.len, c.d + dt * (c.d < 9 ? 1.4 : 5)); const q = pathAt(CRANE_OUT, c.d); c.g.position.set(q.x, 0, q.z); c.g.rotation.y = q.yaw;
+  else if (c.st === 'out') { if (c.fd < 24) { /* the flatbed first: the crane needs the whole road to back out */ } else if (craneBlocked(c, c.d < CRANE_OUT.pts.find(q => !q.rev).d ? -1 : 1)) { if (Math.random() < dt * .6) sfxAt('horn', c.g.position.x, c.g.position.z, .4); } else c.d = Math.min(CRANE_OUT.len, c.d + dt * (c.d < 13 ? 1.4 : 5)); const q = pathAt(CRANE_OUT, c.d); c.g.position.set(q.x, 0, q.z); c.g.rotation.y = q.yaw;
     c.fd = Math.min(FLAT_OUT.len, c.fd + dt * (c.fd < 8 ? 2 : 6)); const f = pathAt(FLAT_OUT, c.fd); c.flat.position.set(f.x, 0, f.z); c.flat.rotation.y = f.yaw; if (c.old) onBed(c, c.old);
     if (c.d >= CRANE_OUT.len && c.fd >= FLAT_OUT.len) { craneGone(); return; } }
   craneDraw(c);
@@ -9549,7 +9553,7 @@ function west13(){ if (M.west13) return; M.west13 = true;
     const x1 = Math.max(...[...M.rail11.children].filter(m => m.visible).map(m => m.position.x)); void x1; const rail = (a, b, c, d) => { const len = Math.hypot(c - a, d - b), n = Math.max(1, Math.round(len / 2.2)), m = new THREE.Mesh(BX(len, .07, .05), wd); m.position.set((a + c) / 2, .42, (b + d) / 2); m.rotation.y = Math.atan2(-(d - b), c - a); m.castShadow = true; M.rail11.add(m); for (let i = 0; i <= n; i++) { const q = new THREE.Mesh(BX(.09, .5, .09), wd); q.position.set(a + (c - a) * i / n, .25, b + (d - b) * i / n); q.castShadow = true; M.rail11.add(q); } };
     rail(-39, -4.25, -35.95, -4.25); rail(-35.95, -4.25, -35.95, -3.05); rail(-35.95, -3.05, S11.rail[0], -3.05); }
   addCol([-39, -4.3, -35.9, -4.2], 'labRailN1'); addCol([-36, -4.3, -35.9, -3], 'labRailN2'); addCol([-35.9, -3.1, S11.rail[0] + .05, -3], 'labRailN'); addCol([-39.05, .2, -38.95, 9.2], 'labFenceW1'); addCol([-39.05, 11.8, -38.95, 12.95], 'labFenceW2'); openGapZ(-39, -4.2, .2); rebuildNav(); }
-function buildLevel13(){ if (!A.bridge_hd) return; if (!L13) site13(); L13.build(); buildSites13(); }
+function buildLevel13(){ if (!A.bridge_hd) return; if (!L13) site13(); L13.build(); buildSites13(); roads13(); }
 
 /* =====================================================================
    LEVEL 14: AUTOMATED LINE (build 0.65). The rules are in level14.js and cards14.js, and plug into Level 13's; here are the robot at
@@ -9572,6 +9576,7 @@ const more16 = () => ({ mill:{ hold:v => mill16() && hold16(v), ask:d => roadAsk
   fadeWith:(mesh, node) => { const f = M.fade.find(q => q.nodes.some(n => n === node)); if (f) { f.nodes.push(mesh); f.mats = null; f.a = 1; } },
   nameWorks:() => { const n = signName(); if (M.signNow !== n) { M.signNow = n; repaintSigns(); } }, livery:(root, ref) => { const L = LIVERY16[S.l16.livery] || LIVERY16.olive; root.traverse(o => { const u = o.isMesh && o.material.userData.hdU; if (u) { u.uLiv.value = 1; u.uLivRef.value = hdLum(ref); u.uLivCol.value.set(L[1]); } }); },
   // everything the works has ever sent out, by the names the contract series use
+  millIn:() => [CAR, truck, sup, truckB].some(V => { const m = meshOf(V); return !!m && m.visible && (V === CAR ? !!trip && trip.phase === 'back' : V.state === 'arrive') && m.position.x < -58; }),   // a lorry or the car just coming in from the west: plant 2's own wait for the road (0.72)
   tally:() => ({ crate:S.shipped || 0, pipe:S.pshipped || 0, tool:S.tshipped || 0, valve:S.vshipped || 0, part:S.l11.gradedA || 0, box:S.l12.sealed || 0, eng:S.l13.tested || 0, abel:S.l13.abels || 0, dun:S.l13.duns || 0, tarn:S.l14.ok || 0, tom:S.l15.tom.made || 0, iron:S.l15.ok || 0, ma:S.l16.out.ma, as:S.l16.out.as, ok:S.ontime || 0, lorries:S.delivered || 0, cash:S.earned || 0, tested:S.l11.tested || 0, gradedA:S.l11.gradedA || 0 }),
   lately:() => { const B = ((S.day && S.day.book) || []).slice(0, 5), n = B.length; if (!n) return {}; const a = f => Math.round(B.reduce((q, b) => q + (f(b) || 0), 0) / n * 100) / 100, p = k => a(b => b.p2 && b.p2[k]); return { crate:a(b => b.shipped), pipe:a(b => b.pshipped), tool:a(b => b.tshipped), valve:a(b => b.vshipped), part:a(b => b.lab && b.lab.a), box:a(b => b.boxes12), eng:p('eng'), abel:p('ab'), dun:p('du'), tarn:p('tok'), tom:p('tm'), iron:p('ik'), ok:a(b => b.lorries - b.late), lorries:a(b => b.lorries), cash:a(b => b.takings) }; } });
 function buildLevel16(){ if (!L15 || !L15.built || !A.mallory_hd || !A.p16hq_hd) return; if (!L16) { L16 = makeLevel16(L13.G, L13.K, L13.V, L13, L14, L15); makeAir16(L13.G, L13.K, L13.V, L13, L16); makeSquare16(L13.G, L13.K, L13.V, L13, L16); C16 = makeCards16(L13.G, L16, L13, C13.U); L16.paint = () => { for (const [k, c] of [['ma', '#b3261e'], ['as', '#1f5f63'], ['fo', '#23395b']]) if (L16.proto && L16.proto[k]) L13.G.livery(L16.proto[k], c); }; }
@@ -10714,6 +10719,7 @@ const officeHours = () => !closingTime() && !(S.gus && S.gus.party) && (!S.tutDo
 const gateSwinging = () => !!M.gateLeaves && M.gateLeaves.some(L => Math.abs(L.g.rotation.y - (gateShut() ? L.shut : L.open)) > .02);
 function updateGates(dt){
   if (!M.gateLeaves) return; const want = gateShut();
+  for (const L of M.gateLeaves.slice(0, 2)) { L.open0 ??= L.open; L.open = crane ? Math.PI / 2 : L.open0; }   // the main gate's pair stands right back for the mobile crane
   for (const L of M.gateLeaves) { const to = want ? L.shut : L.open, d = to - L.g.rotation.y; if (Math.abs(d) < .002) { L.g.rotation.y = to; continue; } L.g.rotation.y += Math.sign(d) * Math.min(Math.abs(d), dt * 1.0); }
   if (want && !COL.has('gateShut')) { addCol([3.0, SITE.z1 - .12, 7.0, SITE.z1 + .12], 'gateShut'); (M.frontShut || []).forEach((b, i) => addCol(b, 'gateShut' + i)); } else if (!want && COL.has('gateShut')) { COL.delete('gateShut'); (M.frontShut || []).forEach((b, i) => COL.delete('gateShut' + i)); }
   if (leafBoxes()) rebuildNav();   // build 0.41: a leaf has come to rest open, or started to swing shut
@@ -11852,9 +11858,12 @@ function roadTick(dt){ if (!(L13 && L13.built)) return; MR.n++; const j = L13.jn
   MR.busy[0] += dt; if (MR.on.size) MR.busy[1] += dt; }
 const wayPts = new WeakMap(), wayPath = w => { let p = wayPts.get(w); if (!p) { const pts = []; for (let d = 0; d < w.len; d += 1.5) { const q = w.at(d); pts.push({ x:q.x, z:q.z, d, rev:false }); } const e = w.at(w.len); pts.push({ x:e.x, z:e.z, d:w.len, rev:false }); wayPts.set(w, p = { pts, len:w.len }); } return p; };
 const hold16 = v => { const p = v.g.position; if (!v.way || p.x < -43 || p.x > 91 || Math.abs(p.z - ROAD_Z) > 3) return false; return roadYield(p, wayPath(v.way), v.s, 6.5 + v.v * v.v / 6, SH16); };
+// the way in from the west once Bridge Road is there (Level 13): the road is wider west of it, and the two lanes lie further apart, for plant 2's low-loader drives home on the other one (0.72: they brushed past each other through the paint)
+const inWide = (x0, x1) => { const E = ROAD_Z - .9, E2 = ROAD_Z - 1.3; return [{ p:[[x0, E2], [-56, E2]] }, { bez:true, p:[[-56, E2], [-52, E2], [-48, (E + E2) / 2]] }, { bez:true, p:[[-48, (E + E2) / 2], [-44, E], [-40, E]] }, { p:[[-40, E], [x1, E]] }]; };
+function roads13(){ if (roads16On || !(L13 && L13.built)) return; const E = ROAD_Z - .9; ARRIVE = bayIn(P.truck, inWide(-70, P.truck[0] + YB.R)); SUP_ARRIVE = bayIn(P.supPark, inWide(-80, P.supPark[0] + YB.R)); ARRIVE2 = bay2In(true, [...inWide(-70, 16), { sh:[16, E, 26, Y2] }, { p:[[26, Y2], [X2E, Y2]] }]); }
 let roads16On = false;
 function roads16(){ if (roads16On) return; roads16On = true; const E = ROAD_Z - .9, W = ROAD_Z + .7, W2 = ROAD_Z + 1.3, E2 = ROAD_Z - 1.3;   // the lanes: 0.9 m north of the middle going in, 0.7 m south of it going out, and the wider pair by the bridge
-  const inn = (x0, x1) => [{ p:[[x0, E2], [-56, E2]] }, { bez:true, p:[[-56, E2], [-52, E2], [-48, (E + E2) / 2]] }, { bez:true, p:[[-48, (E + E2) / 2], [-44, E], [-40, E]] }, { p:[[-40, E], [x1, E]] }], out = x => [{ p:[[x, W], [-40, W]] }, { bez:true, p:[[-40, W], [-44, W], [-48, (W + W2) / 2]] }, { bez:true, p:[[-48, (W + W2) / 2], [-52, W2], [-56, W2]] }, { p:[[-56, W2], [-80, W2]] }];
+  const inn = inWide, out = x => [{ p:[[x, W], [-40, W]] }, { bez:true, p:[[-40, W], [-44, W], [-48, (W + W2) / 2]] }, { bez:true, p:[[-48, (W + W2) / 2], [-52, W2], [-56, W2]] }, { p:[[-56, W2], [-80, W2]] }];
   const bay = p => bayIn(p, inn(p === P.supPark ? -80 : -70, p[0] + YB.R)), home = p => { const R = 3.5, z = 11.8; return samplePath([{ p:[[p[0], p[1] - AX_LORRY], [p[0], z]] }, { arc:[p[0] - R, z, R, 0, Math.PI / 2] }, { p:[[p[0] - R, z + R], [4, z + R]] }, { sh:[4, z + R, -6, W] }, ...out(-6)], AX_LORRY); };   // out westward: along the near side past the zebras, then over to the lane
   ARRIVE = bay(P.truck); SUP_ARRIVE = bay(P.supPark); LEAVE = home(P.truck); SUP_LEAVE = home(P.supPark);
   ARRIVE2 = bay2In(true, [...inn(-70, 16), { sh:[16, E, 26, Y2] }, { p:[[26, Y2], [X2E, Y2]] }]); LEAVE2 = bay2Out(true, [{ sh:[X2W, Y2, X2W - 5, W] }, ...out(X2W - 5)]);
@@ -11899,10 +11908,12 @@ function gateHolderBusy(){
 }
 // the other vehicles on the move (a parked lorry is in its bay, clear of every path): [state object, mesh, back, front, half-width]
 function otherVehicles(V){ const out = [];
+  if (crane && crane.g.visible && ['in', 'out'].includes(crane.st)) out.push([crane, crane.g, 3.2, 3.3, 1.12]); if (crane && ['flatIn', 'out'].includes(crane.st)) out.push([crane, crane.flat, 3.3, 3.3, 1.15]);   // the crane and the makers' flatbed on the move (0.72)
   if (V !== CAR && trip && ['out', 'back', 'park'].includes(trip.phase) && M.car && M.car.visible) out.push([CAR, M.car, 2.0, 2.0, .85]);   // waiting at its spot it is parked: a lorry coming in does not stop for it (the two used to wait on each other)
   if (V !== truck && M.truck && M.truck.visible && ['arrive', 'leave'].includes(truck.state)) out.push([truck, M.truck, 3.3, 3.3, 1.15]);
   if (V !== sup && M.flat && M.flat.visible && ['arrive', 'leave'].includes(sup.state)) out.push([sup, M.flat, 3.3, 3.3, 1.15]);
   if (V !== truckB && M.truck2 && M.truck2.visible && ['arrive', 'leave'].includes(truckB.state)) out.push([truckB, M.truck2, 3.3, 3.3, 1.15]);   // (0.72: it was looked for under a wrong name, and nobody on the road saw dock 2's lorry before Level 16)
+  if (L13 && L13.built) for (const o of L13.p2.vehicles) { const p = o.g.position; if (o.g.visible && o.L && p.x < -44 && p.x > -90 && p.z > 13.2 && p.z < 19) out.push([o, o.g, o.L.back, o.L.front, o.L.half]); }   // plant 2's own on the same road: a Dun going home at a walking pace had lorries drive up through its tail (0.72)
   if (mill16()) {    if (V !== SH16 && onRoad(SH16)) { const g = L13.sh.g; if (g.position.x > -44 && g.position.x < 91 && Math.abs(g.position.z - ROAD_Z) < 3) out.push([SH16, g, 2.65, 2.65, 1.15]); }
     if (M.carOffice && trip && trip.phase === 'out') { const c = M.car.position; if (V !== CAR && c.z > 18.2) return out.filter(q => q[0] !== CAR); if (V === CAR && c.z <= 18.2) return out.filter(q => q[1].position.x < c.x); } }   // the car waits on its forecourt for whoever is passing; once its nose is in the lane, those behind wait for it
   return out;
