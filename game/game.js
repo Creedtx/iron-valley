@@ -3520,7 +3520,7 @@ function updateTruck(dt){
     const done = drive(truck, Tr, dt, ARRIVE.pts.find(q => q.rev).d, truck.state === 'arrive');
     if (done) { if (truck.state === 'arrive') { truck.state = 'docked'; sfxAt('horn', ...P.truck); addCol([P.truck[0] - 1.15, P.truck[1] - 2.45, P.truck[0] + 1.15, P.truck[1] + 2.75], 'truck'); repathAround(); parkedLamps(Tr); } else { truck.state = 'away'; truck.t = 0; callT = 0; clearBeds(); } }
   } else if (truck.state === 'away') { truck.t += dt; Tr.position.set(ROAD_X, 0, -45);
-    if (S.order && !closingTime() && truck.t > 9 / dockK() + (S.order.lateBy || 0) + wxLorryLate() && !(trip && M.car.visible && M.car.position.x > 12.4 && M.car.position.z > 8.4 && M.car.position.z < 18) && !['arrive', 'leave'].includes(sup.state) && !(truckB.state === 'arrive' && truckB.s < 30) && roadIn(truck)) { truck.state = 'arrive'; truck.s = 0; truck.path = ARRIVE; repathAround(); clearBeds(); } }
+    if (S.order && !closingTime() && truck.t > 9 / dockK() + (S.order.lateBy || 0) + wxLorryLate() && !['arrive', 'leave'].includes(sup.state) && lorryIn(truck, ARRIVE)) { truck.state = 'arrive'; truck.s = 0; truck.path = ARRIVE; repathAround(); clearBeds(); } }
   if (tg) tg.rotation.z = lerp(tg.rotation.z, truck.state === 'docked' ? Math.PI / 2 * .96 : 0, Math.min(1, dt * 4));
   if (S.order && !S.gus.party) S.order.time += dt;   // no order runs late over Gus's farewell
   if (S.order && S.order.terms === 'rush' && !S.order.ready && S.order.time > S.order.deadline && truck.state !== 'arrive' && truck.state !== 'leave') {
@@ -3546,7 +3546,7 @@ function updateSupplier(dt){
     if (S.delivery && onLorry() <= 0 && goodsIn() > 0) { const d = S.delivery, steel = d.kind === 'steel', full = steel ? S.coils + coilsInHands() >= coilCap() : S.store + carriedTimber() >= storeCap();
       d.stuckT = full ? (d.stuckT || 0) + dt : 0;
       if (d.stuckT > 60 && !d.over) { d.over = true; const n = goodsIn(); toast(`No room on the racks for the last ${n} ${steel ? 'coil' : 'plank'}${n === 1 ? '' : 's'} at goods-in: the lads stack ${n === 1 ? 'it' : 'them'} in the ${steel ? 'coil bay' : 'stock-room'} aisle, so the next lorry can come.`, ''); } }
-    if (S.delivery && onLorry() > 0 && sup.t > 4 && !closingTime() && !['arrive', 'leave'].includes(truck.state) && !(trip && M.car.visible && M.car.position.x > 12.4 && M.car.position.z > 8.4 && M.car.position.z < 18) && roadIn(sup)) { sup.state = 'arrive'; sup.s = 0; sup.path = SUP_ARRIVE; syncBundles(); repathAround(); } return; }
+    if (S.delivery && onLorry() > 0 && sup.t > 4 && !closingTime() && !['arrive', 'leave'].includes(truck.state) && lorryIn(sup, SUP_ARRIVE)) { sup.state = 'arrive'; sup.s = 0; sup.path = SUP_ARRIVE; syncBundles(); repathAround(); } return; }
   if (sup.state === 'arrive' || sup.state === 'leave') {
     if (drive(sup, Tr, dt, SUP_ARRIVE.pts.find(q => q.rev).d, sup.state === 'arrive')) {
       if (sup.state === 'arrive') { sup.state = 'parked'; sfxAt('horn', ...P.supPark); addCol([P.supPark[0] - 1.15, P.supPark[1] - 2.45, P.supPark[0] + 1.15, P.supPark[1] + 2.75], 'supply'); repathAround(); parkedLamps(Tr); toast(S.delivery && S.delivery.kind === 'steel' ? 'Steel coils delivered. Loaders take them to the coil bay.' : 'Timber delivery at the stock room.', 'good'); }
@@ -3914,7 +3914,7 @@ function vehInWay(c, x, z){
   const cur = [c.o.position.x, c.o.position.z];
   if (c !== owner && carLane(x, z) && !carLane(...cur) && !waitsOn(CAR, c)) return 'wait';   /* the kerb rule: nobody steps into the car's way while it parks; anybody already in it walks on and clears it; nobody the car is waiting for */
   if (c !== owner && trip && kerbCourtesy(c, CAR, cur, x, z)) return 'wait';
-  for (const V of mill16() ? [truck, truckB, sup, SH16] : [truck, truckB]) if (V && kerbCourtesy(c, V, cur, x, z)) return 'wait';
+  for (const V of [truck, truckB, sup, ...(mill16() ? [SH16] : [])]) if (kerbCourtesy(c, V, cur, x, z)) return 'wait';
   const fresh = V => !(V.yieldT > T - .25);
   const list = [];
   if (typeof fork !== 'undefined' && fork.o && fork.state !== 'park') { const drv = /^to/.test(fork.state) && (!fork.blockBy || (fork.blockBy !== c && !c.aside)); list.push(drv ? [fork.o, true, 1.6, 1.9, 1.0, 1.3, .6] : [fork.o, false, 1.3, 1.5, .62, 1.3, .6]); }   // moving: a margin round it; standing: its own outline
@@ -3922,7 +3922,8 @@ function vehInWay(c, x, z){
   if (typeof fork12 !== 'undefined' && fork12.o && c.state !== 'toFork8') { const mv = ['go', 'back'].includes(fork12.state) && fork12.v > .02 && (!fork12.blockBy || (fork12.blockBy !== c && !c.aside)); list.push(mv ? [fork12.o, true, fork12.rev ? 2.7 : 1.6, fork12.rev ? 1.6 : 2.7, 1.0, 1.3, .6] : [fork12.o, false, 1.3, 1.5, .62, 1.3, .6]); }   // build 0.58: the beam truck too (people walked through it)
   list.push([M.truck, ['arrive', 'leave'].includes(truck.state) && fresh(truck), 3.5, 3.5, 1.65, 3.3, 1.2], [M.flat, ['arrive', 'leave'].includes(sup.state) && fresh(sup), 3.5, 3.5, 1.65, 3.3, 1.2],
     [M.car, !!trip && ['out', 'back', 'park'].includes(trip.phase) && !waitsOn(CAR, c) && (!onZebra(c.o.position) || fresh(CAR)), 2.2, 2.2, 1.05, 2.0, .9]);   /* a car on the move counts as moving while it pauses for somebody (walkers keep clear of it, never walk round it into its way), except for somebody at a zebra: there the walker has the right of way and the car waits */
-  if (mill16()) { list.push([M.truck2, ['arrive', 'leave'].includes(truckB.state) && fresh(truckB), 3.5, 3.5, 1.65, 3.3, 1.2]); if (onRoad(SH16)) list.push([L13.sh.g, fresh(SH16), 3.2, 3.2, 1.65, 3.0, 1.2]); }
+  if (M.truck2) list.push([M.truck2, ['arrive', 'leave'].includes(truckB.state) && fresh(truckB), 3.5, 3.5, 1.65, 3.3, 1.2]);   /* dock 2's lorry like the others, at every level (0.72) */
+  if (mill16()) { if (onRoad(SH16)) list.push([L13.sh.g, fresh(SH16), 3.2, 3.2, 1.65, 3.0, 1.2]); }
   for (const [m, driving, back, front, half, len, wid] of list) {
     if (!m || !m.visible || !inFoot(m, x, z, back, front, half)) continue;
     if (inFoot(m, ...cur, back, front, half)) {   // already inside its margin (it set off beside them): only a step out of its way is taken
@@ -3930,7 +3931,7 @@ function vehInWay(c, x, z){
       if (sd(x, z) >= sd(...cur) - 1e-4) continue; return 'wait'; }
     if (driving) return 'wait';
     if (Math.hypot(x - m.position.x, z - m.position.z) > Math.hypot(cur[0] - m.position.x, cur[1] - m.position.z)) continue;   // stepping away from it
-    if (m === fork.o || m === fork8.o || (m && m === fork12.o) || ['arrive', 'leave'].includes(m === M.truck ? truck.state : m === M.flat ? sup.state : mill16() && m === M.truck2 ? truckB.state : '') || (m === M.car && trip) || (mill16() && m === L13.sh.g)) return { round:footBox(m, len, wid, .3), m };
+    if (m === fork.o || m === fork8.o || (m && m === fork12.o) || ['arrive', 'leave'].includes(m === M.truck ? truck.state : m === M.flat ? sup.state : m === M.truck2 ? truckB.state : '') || (m === M.car && trip) || (mill16() && m === L13.sh.g)) return { round:footBox(m, len, wid, .3), m };
   }
   return null;
 }
@@ -6547,7 +6548,7 @@ P.priya = [-10.45, -8.15]; /* Priya: beside the owner's desk in the works office
 const BAY2 = { R:3.4, z:20.05 }, bay2In = (w, road) => { const s = w ? 1 : -1, x = P.truck2[0]; return samplePath([...road, { rev:true, arc:[x + s * BAY2.R, BAY2.z, BAY2.R, w ? Math.PI * 1.5 : -Math.PI / 2, w ? Math.PI : 0] }, { rev:true, p:[[x, BAY2.z], [x, P.truck2[1] + AX_LORRY]] }], AX_LORRY); };
 const bay2Out = (w, road) => { const s = w ? -1 : 1, x = P.truck2[0]; return samplePath([{ p:[[x, P.truck2[1] + AX_LORRY], [x, BAY2.z]] }, { arc:[x + s * BAY2.R, BAY2.z, BAY2.R, w ? 0 : Math.PI, w ? -Math.PI / 2 : Math.PI * 1.5] }, ...road], AX_LORRY); };
 const Y2 = BAY2.z - BAY2.R, X2W = P.truck2[0] - BAY2.R, X2E = P.truck2[0] + BAY2.R;
-let ARRIVE2 = bay2In(false, [{ p:[[74, ROAD_Z + .9], [34, ROAD_Z + .9]] }, { sh:[34, ROAD_Z + .9, 28, Y2] }, { p:[[28, Y2], [X2W, Y2]] }]);
+let ARRIVE2 = bay2In(true, [{ p:[[-70, ROAD_Z - .9], [16, ROAD_Z - .9]] }, { sh:[16, ROAD_Z - .9, 26, Y2] }, { p:[[26, Y2], [X2E, Y2]] }]);   // from the west like the other lorries: two of them cannot pass each other on Mill Road (0.72)
 let LEAVE2 = bay2Out(false, [{ sh:[X2E, Y2, X2E + 14, ROAD_Z - .9] }, { p:[[X2E + 14, ROAD_Z - .9], [80, ROAD_Z - .9]] }]);
 const truckB = { state:'away', t:0, s:0, path:null };   // the white truck at dock 2 (S.up.truck2 is an unrelated upgrade)
 crates.bed2 = []; pipesArr.bed2 = []; pipesArr.rack2 = []; toolsArr.bed2 = []; coilsArr.feed2 = [];
@@ -6603,7 +6604,7 @@ function updateTruckB(dt){
       else { truckB.state = 'away'; truckB.t = 0; call2T = 0; Tr.visible = false; syncBed2(); if (M.dock2Lamp) setLamp(M.dock2Lamp, '#101010', 0); } }
   } else if (truckB.state === 'away') { truckB.t += dt; Tr.position.set(80, 0, ROAD_Z + .9); Tr.visible = false;
     // never two lorries on the same stretch of road: wait while the other truck is still driving in
-    if (o && !closingTime() && truckB.t > 9 / dockK() + (o.lateBy || 0) + wxLorryLate() && (mill16() ? roadIn(truckB) : !(trip && ['out', 'back'].includes(trip.phase)))) { truckB.state = 'arrive'; truckB.s = 0; truckB.path = ARRIVE2; const q = pathAt(ARRIVE2, 0); Tr.position.set(q.x, 0, q.z); Tr.rotation.y = q.yaw; Tr.visible = true; } }
+    if (o && !closingTime() && truckB.t > 9 / dockK() + (o.lateBy || 0) + wxLorryLate() && lorryIn(truckB, ARRIVE2)) { truckB.state = 'arrive'; truckB.s = 0; truckB.path = ARRIVE2; const q = pathAt(ARRIVE2, 0); Tr.position.set(q.x, 0, q.z); Tr.rotation.y = q.yaw; Tr.visible = true; } }
   if (tg) tg.rotation.z = lerp(tg.rotation.z, truckB.state === 'docked' ? Math.PI / 2 * .96 : 0, Math.min(1, dt * 4));
 }
 function checkLoaded2(){ const o = S.order2; if (!o || o.ready || ['c', 'p', 't'].some(k => o.l[k] < want2(o, k))) return;
@@ -7118,7 +7119,7 @@ function carHomeOffice(){
   if (M.carOffice) return; if (trip && ['wait', 'out', 'back', 'park'].includes(trip.phase)) { M.carOfficeDue = true; return; }   // on the move: once it is parked
   M.carOffice = true; M.carOfficeDue = false;
   P.carSpot[0] = 10.3; P.carSpot[1] = 24.6; P.carDoor[0] = 8.25; P.carDoor[1] = 25.0; CAR_YAW = Math.PI / 2;   // left-hand drive: the driver's door on the west side
-  CAR_OUT = samplePath([{ p:[[10.3, 24.6 + AX_CAR], [10.3, 20.2]] }, { arc:[7.4, 20.2, 2.9, 0, -Math.PI / 2] }, { p:[[7.4, 17.3], [-62, 17.3]] }], AX_CAR);
+  CAR_OUT = samplePath([{ p:[[10.3, 24.6 + AX_CAR], [10.3, 20.25]] }, { arc:[7.4, 20.25, 2.9, 0, -Math.PI / 2] }, { p:[[7.4, 17.35], [-62, 17.35]] }], AX_CAR);
   CAR_BACK = samplePath([{ p:[[-62, ROAD_Z - .9], [2, ROAD_Z - .9]] }, { sh:[2, ROAD_Z - .9, 11, ROAD_Z] }, { p:[[11, ROAD_Z], [13.2, ROAD_Z]] }], AX_CAR);
   CAR_REV = samplePath([{ rev:true, arc:[13.2, ROAD_Z + 2.9, 2.9, -Math.PI / 2, -Math.PI] }, { rev:true, p:[[10.3, ROAD_Z + 2.9], [10.3, 24.6 + AX_CAR]] }], AX_CAR);
   if (M.car && !trip) { M.car.position.set(P.carSpot[0], 0, P.carSpot[1]); M.car.rotation.y = CAR_YAW; COL.delete('car'); if (M.car.visible) colOf(M.car, .05, 'car'); }
@@ -10851,7 +10852,7 @@ function restoreNight(){ const N = S.day && S.day.closing && S.day.closing.night
   else if (N.st === 'gone' && M.car) { owner.o.visible = false; trip = { kind:'night', key:null, phase:'away', t:0, min:0 }; COL.delete('car'); M.car.visible = false; } }
 // 07:00: out of the office, or in through the gates in the car
 function nightMorning(N){
-  if (!N) return; if (N.kind === 'home' && nightTrip()) { if (mill16()) { trip.phase = 'home'; trip.t = 0; } /* the owner's car asks for the road like everybody else: it once drove in without, and stood nose to nose with the shuttle on its way home from the airfield for a minute and a half */ else carHomeward(); return; }   // the drive in: back, park, out of the driver's door
+  if (!N) return; if (N.kind === 'home' && nightTrip()) { { trip.phase = 'home'; trip.t = 0; } /* the owner's car asks for the road like everybody else: it once drove in without, and stood nose to nose with the shuttle on its way home from the airfield for a minute and a half; and below Level 16 through a lorry of plant 2's at the junction (0.72) */ return; }   // the drive in: back, park, out of the driver's door
   if (nightTrip()) { trip = null; M.car.visible = true; }
   // build 0.41i: up off the couch, a step out into the room onto clear floor. The step went 1.2 m straight on, into the
   // mess room's fourth table once the crew was big enough for one (Level 4): pushed along its edge, he came out the far
@@ -11839,6 +11840,10 @@ const onRoad = V => V === CAR ? !!trip && ['out', 'back', 'park'].includes(trip.
 const adOf = V => V.ad ||= { V, get g(){ return meshOf(V); }, L:V === CAR ? { front:2, back:2, half:.85 } : { front:2.6, back:2.6, half:1.2 } };   // how plant 2's junction sees a lorry or the car
 function roadAsk(V, d){ if (MR.on.get(V) === d) return true; MR.want[d] = MR.n; if (V !== CAR && d === 1 && trip && ['back', 'park'].includes(trip.phase)) return false;   /* nobody close behind the car: it stops and backs into its place */ if (MR.on.size && MR.dir !== d) return false; if (MR.dir === d && MR.n - MR.want[-d] <= 2) return false; MR.on.set(V, d); MR.dir = d; return true; }
 // may a vehicle come in from the west? Not while somebody of plant 2's is at the junction, or waits just there
+// build 0.72, one rule for every lorry at every level: it sets off for the works when the owner's car is not on the road (nor has been waiting to go for some time: its turn comes next), and no other
+// lorry is just coming in where it would appear. They all come from the west and drive off to the east (Level 16: both by the west, one way at a time), so no two ever meet on a road one lorry wide
+const carRoad = () => !!trip && (['out', 'back', 'park'].includes(trip.phase) || trip.askT > 5);
+function lorryIn(V, path){ if (carRoad()) return false; const x0 = path.pts[0].x; for (const W of [truck, sup, truckB]) { const m = meshOf(W); if (W !== V && m && ['arrive', 'leave'].includes(W.state) && Math.abs(m.position.x - x0) < 16) return false; } return roadIn(V); }
 function roadIn(V){ if (!(L13 && L13.built)) return true; const a = adOf(V); if (L13.jn && L13.jn !== a) return false; if (L13.p2.vehicles.some(o => o.g.visible && o.g.position.x < -52 && o.g.position.x > -95 && o.g.position.z > 13 && o.g.position.z < 16.6)) return false; if (mill16() && !roadAsk(V, 1)) return false; return L13.jnTake(a); }
 function jnWait(V, m){ if (!(L13 && L13.built)) return false; const x = m.position.x; if (!(x < -20 && x > -44 && m.position.z > 14)) return false; for (const [W, d] of MR.on) if (W !== V && d < 0 && meshOf(W).position.x < x && meshOf(W).position.x > -44) return x < -31;   /* never booked over the head of whoever is in front */ return !L13.jnTake(adOf(V)) && x < -31; }   // it asks early, and waits short of the junction if it must
 const westWait = (V, m) => mill16() && ((V.s < .2 && !roadAsk(V, -1)) || jnWait(V, m));
@@ -11853,11 +11858,11 @@ function roads16(){ if (roads16On) return; roads16On = true; const E = ROAD_Z - 
   const bay = p => bayIn(p, inn(p === P.supPark ? -80 : -70, p[0] + YB.R)), home = p => { const R = 3.5, z = 11.8; return samplePath([{ p:[[p[0], p[1] - AX_LORRY], [p[0], z]] }, { arc:[p[0] - R, z, R, 0, Math.PI / 2] }, { p:[[p[0] - R, z + R], [4, z + R]] }, { sh:[4, z + R, -6, W] }, ...out(-6)], AX_LORRY); };   // out westward: along the near side past the zebras, then over to the lane
   ARRIVE = bay(P.truck); SUP_ARRIVE = bay(P.supPark); LEAVE = home(P.truck); SUP_LEAVE = home(P.supPark);
   ARRIVE2 = bay2In(true, [...inn(-70, 16), { sh:[16, E, 26, Y2] }, { p:[[26, Y2], [X2E, Y2]] }]); LEAVE2 = bay2Out(true, [{ sh:[X2W, Y2, X2W - 5, W] }, ...out(X2W - 5)]);
-  GATE_ZONE = [14.3, 10.3, 35, 18.7]; for (const V of [truck, sup, truckB]) if (V.path && ['arrive', 'leave'].includes(V.state)) V.s = V.path.len;   // whoever was on the road when the level began is where he was going: the lorries, and the owner's car
+  for (const V of [truck, sup, truckB]) if (V.path && ['arrive', 'leave'].includes(V.state)) V.s = V.path.len;   // whoever was on the road when the level began is where he was going: the lorries, and the owner's car
   if (trip && ['back', 'park'].includes(trip.phase)) endTrip(); else if (trip && trip.phase === 'out') { trip.phase = 'away'; trip.t = 0; M.car.visible = false; } }
 // the car is on the road by the main gate (where people step in and out): nobody appears there till it has passed
 const carAtGate = () => !!(trip && M.car && M.car.visible && Math.abs(M.car.position.x - P.frontOut[0]) < 4.5 && M.car.position.z > 13)
-  || [M.truck, M.flat, ...(mill16() ? [M.truck2, L13.sh.g] : [])].some(m => m && m.visible && Math.abs(m.position.x - P.frontOut[0]) < 6.5 && m.position.z > 13.4);
+  || [M.truck, M.flat, M.truck2, ...(mill16() ? [L13.sh.g] : [])].some(m => m && m.visible && Math.abs(m.position.x - P.frontOut[0]) < 6.5 && m.position.z > 13.4);
 // the car stops for anybody in its way (a gate customer on the verge, a worker crossing the lane) and goes on once
 // they have passed: it looks along the next 3 m of its path, 0.9 m either side
 const carYield = path => { const y = roadYield(M.car.position, path, CAR.s, path === CAR_REV ? 3.8 : 4, CAR); if (!y) CAR.heldFrom = null; else { if (CAR.heldFrom == null) CAR.heldFrom = T; if (T - CAR.heldFrom > 1.5) { CAR.heldFrom = T; carGiveWay(); } } return y; };   // past its own bumper (2 m from the middle), backing in too
@@ -11871,9 +11876,10 @@ function carGiveWay(){ const m = M.car;
 // the lorry gateway (both bays' mouths, the gate and the road in front of it) holds one moving vehicle at a time: the car,
 // a lorry or the flatbed. The others wait outside it, on the road or in their bay; whoever holds it goes on, so two
 // vehicles can never meet in it or wait for each other (build 0.21f)
-let GATE_ZONE = [14.3, 10.3, 25.6, 16.9];
+// build 0.72: and dock 2's gateway across the road, from the day dock 2 has its lorry: no two lorries ever meet in the turning ground, whichever dock they go to
+const GATE_ZONE = [14.3, 10.3, 28, 18.7], zoneEast = () => M.truck2 ? 35 : GATE_ZONE[2];
 let gateHolder = null;
-const inGateZone = (x, z) => x > GATE_ZONE[0] && x < GATE_ZONE[2] && z > GATE_ZONE[1] && z < GATE_ZONE[3];
+const inGateZone = (x, z) => x > GATE_ZONE[0] && x < zoneEast() && z > GATE_ZONE[1] && z < GATE_ZONE[3];
 function gateFree(V, path, s, look){
   if (gateHolder === V) return true;
   const own = V === CAR ? 2.2 : 3.4; let enters = false;
@@ -11884,21 +11890,20 @@ function gateFree(V, path, s, look){
 }
 // the holder still in or near the gateway and on the move
 function gateHolderBusy(){
-  const V = gateHolder, m = V === CAR ? M.car : V === truck ? M.truck : V === sup ? M.flat : mill16() ? meshOf(V) : null;
+  const V = gateHolder, m = V && meshOf(V);
   if (!m || !m.visible) return false;
   const moving = V === CAR ? !!trip && ['out', 'back', 'park'].includes(trip.phase) : V === SH16 ? onRoad(V) : ['arrive', 'leave'].includes(V.state) && !(mill16() && V.state === 'leave' && V.s < .2);   // Level 16: a lorry that waits in its bay for the road has not set off: the gateway is free
   if (!moving) return false;
   const p = m.position, r = V === CAR ? 2.2 : 3.4;
-  return p.x > GATE_ZONE[0] - r && p.x < GATE_ZONE[2] + r && p.z > GATE_ZONE[1] - r && p.z < GATE_ZONE[3] + r;
+  return p.x > GATE_ZONE[0] - r && p.x < zoneEast() + r && p.z > GATE_ZONE[1] - r && p.z < GATE_ZONE[3] + r;
 }
 // the other vehicles on the move (a parked lorry is in its bay, clear of every path): [state object, mesh, back, front, half-width]
 function otherVehicles(V){ const out = [];
   if (V !== CAR && trip && ['out', 'back', 'park'].includes(trip.phase) && M.car && M.car.visible) out.push([CAR, M.car, 2.0, 2.0, .85]);   // waiting at its spot it is parked: a lorry coming in does not stop for it (the two used to wait on each other)
   if (V !== truck && M.truck && M.truck.visible && ['arrive', 'leave'].includes(truck.state)) out.push([truck, M.truck, 3.3, 3.3, 1.15]);
   if (V !== sup && M.flat && M.flat.visible && ['arrive', 'leave'].includes(sup.state)) out.push([sup, M.flat, 3.3, 3.3, 1.15]);
-  if (typeof truckB !== 'undefined' && V !== truckB && M.truckB && M.truckB.visible && ['arrive', 'leave'].includes(truckB.state)) out.push([truckB, M.truckB, 3.3, 3.3, 1.15]);
-  if (mill16()) { if (V !== truckB && M.truck2 && M.truck2.visible && ['arrive', 'leave'].includes(truckB.state)) out.push([truckB, M.truck2, 3.3, 3.3, 1.15]);
-    if (V !== SH16 && onRoad(SH16)) { const g = L13.sh.g; if (g.position.x > -44 && g.position.x < 91 && Math.abs(g.position.z - ROAD_Z) < 3) out.push([SH16, g, 2.65, 2.65, 1.15]); }
+  if (V !== truckB && M.truck2 && M.truck2.visible && ['arrive', 'leave'].includes(truckB.state)) out.push([truckB, M.truck2, 3.3, 3.3, 1.15]);   // (0.72: it was looked for under a wrong name, and nobody on the road saw dock 2's lorry before Level 16)
+  if (mill16()) {    if (V !== SH16 && onRoad(SH16)) { const g = L13.sh.g; if (g.position.x > -44 && g.position.x < 91 && Math.abs(g.position.z - ROAD_Z) < 3) out.push([SH16, g, 2.65, 2.65, 1.15]); }
     if (M.carOffice && trip && trip.phase === 'out') { const c = M.car.position; if (V !== CAR && c.z > 18.2) return out.filter(q => q[0] !== CAR); if (V === CAR && c.z <= 18.2) return out.filter(q => q[1].position.x < c.x); } }   // the car waits on its forecourt for whoever is passing; once its nose is in the lane, those behind wait for it
   return out;
 }
@@ -12118,7 +12123,7 @@ function updateCarFx(dt){
     sprite(cold ? '#eceff1' : '#a3a39e', w.x, w.y, w.z, -nx * .5 + rand(-.1, .1), rand(.12, .3), -nz * .5 + rand(-.1, .1), cold ? 1.5 : .8, cold ? .26 : .13, -.04); } }
 }
 const carTail = new THREE.Vector3();
-const lorryMoving = () => truck.state === 'arrive' || truck.state === 'leave' || sup.state === 'arrive' || sup.state === 'leave';
+const lorryMoving = () => truck.state === 'arrive' || truck.state === 'leave' || sup.state === 'arrive' || sup.state === 'leave' || truckB.state === 'arrive' || truckB.state === 'leave';
 const canDrive = () => S.tutDone && !trip && !owner.stack.length && !owner.cart && !S.gus.party && !(S.day && S.day.closing) && !!M.car;
 function startTrip(kind, key){
   if (!canDrive()) return; const d = kind === 'ad' ? ADS[key] : PLACES[key]; if (tooLate(d)) { toast(`Too late for ${d.name} today: ${farewellToday() ? 'Gus\'s farewell is at 16:40' : 'you would not be back by 17:00'}.`, ''); return; }
@@ -12135,7 +12140,7 @@ function endTrip(){
 function carHomeward(){ const q = pathAt(CAR_BACK, 0); trip.phase = 'back'; CAR.s = 0; CAR.v = 8; M.car.position.set(q.x, 0, q.z); M.car.rotation.y = q.yaw; M.car.visible = true; }
 function updateTrip(dt){
   if (!trip) return; const T_ = trip; T_.t += dt;
-  if (T_.phase === 'wait') { if (!carDoorBusy() && (mill16() ? roadAsk(CAR, -1) : !lorryMoving())) { T_.phase = 'out'; CAR.s = 0; } return; }   // the door shut first
+  if (T_.phase === 'wait') { if (!carDoorBusy() && (mill16() ? roadAsk(CAR, -1) : !lorryMoving())) { T_.phase = 'out'; CAR.s = 0; T_.askT = 0; } else T_.askT = (T_.askT || 0) + dt; return; }   // the door shut first
   if (T_.phase === 'out') { const road = M.carOffice ? M.car.position.z < 18.4 : M.car.position.z > 14; 
     if (carYield(CAR_OUT) || jnWait(CAR, M.car)) { CAR.v = 0; return; }
     if (carDrive(CAR_OUT, dt, road ? 9 : 3)) { T_.phase = 'away'; T_.t = 0; M.car.visible = false; }
@@ -12143,7 +12148,7 @@ function updateTrip(dt){
   const carK = S.restored.car ? .8 : 1;
   if (T_.phase === 'away') { if (T_.kind === 'night') return; if (T_.t >= T_.min * .8 * carK) { T_.phase = 'there'; tripScene(); } return; }   // the night drive: home until the morning
   if (T_.phase === 'there') return;   // the scene card is open
-  if (T_.phase === 'home') { if (T_.t >= T_.min * .8 * carK) { if (mill16() ? !roadIn(CAR) : lorryMoving()) return; carHomeward(); } return; }
+  if (T_.phase === 'home') { if (T_.t >= T_.min * .8 * carK) { if ((!mill16() && lorryMoving()) || !roadIn(CAR)) { T_.askT = (T_.askT || 0) + dt; return; } T_.askT = 0; carHomeward(); } return; }
   if (T_.phase === 'back') { const road = M.carOffice ? M.car.position.z < 18.4 : M.car.position.z > 14; 
     if (M.car.position.x > -14) owner.o.position.set(M.car.position.x, 0, M.car.position.z);
     if (carYield(CAR_BACK)) { CAR.v = 0; return; }
@@ -12597,7 +12602,7 @@ const iceBox = () => [ICE_PARK[0] - 2.35, ICE_PARK[1] - 1.0, ICE_PARK[0] + 2.5, 
 // the crossing, the far verge. A step off it is put back on the nearest part, never through anything.
 const ownerOutside = () => !!owner && S.level < 5 && !!owner.out;   // set where he was last put down, never from a step not yet checked
 const iceRoamOn = () => S.level < 5 && !!(M.iceVan && M.iceVan.visible && M.iceVan.userData.st === 'parked') || ownerOutside();
-function roadBusyAtGate(){ for (const m of [M.truck, M.flat, M.car, ...(mill16() ? [M.truck2, L13.sh.g] : [])]) { if (!m || !m.visible) continue; if (m.position.x > ICE_ROAM.road[0] - 4.8 && m.position.x < ICE_ROAM.road[2] + 4.8 && m.position.z > 13.4 && m.position.z < 19) return true; } return false; }
+function roadBusyAtGate(){ for (const m of [M.truck, M.flat, M.car, M.truck2, ...(mill16() ? [L13.sh.g] : [])]) { if (!m || !m.visible) continue; if (m.position.x > ICE_ROAM.road[0] - 4.8 && m.position.x < ICE_ROAM.road[2] + 4.8 && m.position.z > 13.4 && m.position.z < 19) return true; } return false; }
 function iceClamp(p){ const b = siteBounds(), rs = [[b[0], b[2], b[1], b[3]], ICE_ROAM.pave, ICE_ROAM.verge];
   if (owner.onRoad || !roadBusyAtGate()) rs.push(ICE_ROAM.road);   // never off the kerb with a lorry or the car passing; once on the road he walks on across
   let best = null, bd = 1e9; for (const r of rs) { const x = clamp(p.x, r[0], r[2]), z = clamp(p.z, r[1], r[3]), d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; best = [x, z]; } if (d === 0) break; }
