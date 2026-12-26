@@ -9,12 +9,13 @@ await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); }); if 
 await ev(() => {
   const v = window.__iv, V3 = v.owner.o.position.constructor, W = window.__V = { hit:new Map(), seen:new Map(), ways:new Map(), kinds:{}, n:0, moved:0 }, body = new Map(), p = new V3(), f2 = n => +n.toFixed(2);
   // the outline of a vehicle in its own measure [back, front, left, right]: every solid part of it between knee and roof, without shadow and glass
-  const outline = m => {
-    let b = body.get(m); if (b) return b; b = [1e9, -1e9, 1e9, -1e9]; m.updateWorldMatrix(true, true); const inv = m.matrixWorld.clone().invert();
+  // (measured anew whenever it sets off on another way: the crane's legs are out for its load test and in on the road; of a side seen twice the narrower counts: the body, not what a forklift holds over a lorry's bed)
+  const outline = (m, way = null) => {
+    const had = body.get(m); if (had && had.way === way) return had.b; let b; b = [1e9, -1e9, 1e9, -1e9]; m.updateWorldMatrix(true, true); const inv = m.matrixWorld.clone().invert();
     m.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || !o.visible || /blob|shadow|load|bed_|glow|beam/i.test(o.name) || o.material && o.material.transparent) return;
       let q = o; while (q && q !== m) { if (q.userData && q.userData.cargo) return; q = q.parent; }
       const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += Math.max(1, a.count >> 9)) { p.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv); if (p.y < .3 || p.y > 2.6) continue; b[0] = Math.min(b[0], p.x); b[1] = Math.max(b[1], p.x); b[2] = Math.min(b[2], p.z); b[3] = Math.max(b[3], p.z); } });
-    if (b[0] > b[1]) b = null; else { const k = m.scale.x || 1; b = b.map(n => n * k); } body.set(m, b); return b; };
+    if (b[0] > b[1]) b = null; else { const k = m.scale.x || 1; b = b.map((n, i) => { n *= k; const h = had && had.b ? had.b[i] : n; return i % 2 ? Math.min(n, h) : Math.max(n, h); }); } body.set(m, { b, way }); return b; };
   // two turned rectangles: how far they are into each other (0 = clear)
   const rect = (x, z, yaw, b) => { const c = Math.cos(yaw), s = Math.sin(yaw), ox = (b[0] + b[1]) / 2, oz = (b[2] + b[3]) / 2; return { c, s, x:x + ox * c + oz * s, z:z - ox * s + oz * c, hx:(b[1] - b[0]) / 2, hz:(b[3] - b[2]) / 2 }; };
   const box = B => ({ c:1, s:0, x:(B[0] + B[2]) / 2, z:(B[1] + B[3]) / 2, hx:(B[2] - B[0]) / 2, hz:(B[3] - B[1]) / 2 });
@@ -27,12 +28,12 @@ await ev(() => {
     for (const site of X ? [X.p2, X.west, X.hill && X.hill.site, X.air].filter(Boolean) : []) (site.vehicles || []).forEach((q, i) => { if (q.g && !L.some(e => e[1] === q.g)) L.push([`${site.id || 'site'}:${q.kind || q.name || (q.g.name || (q.g.children[0] || {}).name || '') + '#' + i}`, q.g, q]); }); return L; };
   // what may stand in each other: the low-loader with its own trailer and what drives up onto it; the tug with the aeroplane on its bar (a rectangle is no aeroplane)
   const together = (a, b) => (/ll_|lowloader/.test(a + b) && /:/.test(a) && /:/.test(b)) || (/air:(tug|air)/.test(a) && /air:(tug|air)/.test(b));
-  const look = (n, m, q, L) => { const b = outline(m); if (!b) return; const o = m.position, a = m.rotation.y, r = rect(o.x, o.z, a, b), R = Math.hypot(r.hx, r.hz) + .1, at = [o.x, o.z, a], st = stOf(n); W.moved++; W.kinds[`${n} ${st}`] = (W.kinds[`${n} ${st}`] || 0) + 1;
+  const look = (n, m, q, L) => { const b = outline(m, q && q.way || null); if (!b) return; const o = m.position, a = m.rotation.y, r = rect(o.x, o.z, a, b), R = Math.hypot(r.hx, r.hz) + .1, at = [o.x, o.z, a], st = stOf(n); W.moved++; W.kinds[`${n} ${st}`] = (W.kinds[`${n} ${st}`] || 0) + 1;
     if (q && q.way && q.way.at && !W.ways.has(q.way)) W.ways.set(q.way, [n, b, !!q.rev]);
     const ford = /:dun/.test(n) && Math.abs(o.x - 1.7) < 2;   // the ford: Duns drive through the river there
     walls(n, r, R, at, st, k => (OWN[n] && OWN[n].test(k)) || /^p2:v/.test(k) || (ford && /^p2:(bank|riverGate)/.test(k)));
     if (Math.abs(o.x) > 76 && o.z > 13 && o.z < 19) return;   // beyond the picture's edge the road's traffic is made and put away
-    for (const [n2, m2] of L) { if (m2 === m || !m2 || !m2.visible || !m2.parent || Math.hypot(m2.position.x - o.x, m2.position.z - o.z) > 9 || together(n, n2)) continue; const b2 = outline(m2); if (!b2) continue; const d = meet(r, rect(m2.position.x, m2.position.z, m2.rotation.y, b2)); if (d > .05) note(`${n} into the vehicle ${n2}`, d, at, st, [m2.position.x, m2.position.z, m2.rotation.y]); } };
+    for (const [n2, m2, q2] of L) { if (m2 === m || !m2 || !m2.visible || !m2.parent || Math.hypot(m2.position.x - o.x, m2.position.z - o.z) > 9 || together(n, n2)) continue; const b2 = outline(m2, q2 && q2.way || null); if (!b2) continue; const d = meet(r, rect(m2.position.x, m2.position.z, m2.rotation.y, b2)); if (d > .05) note(`${n} into the vehicle ${n2}`, d, at, st, [m2.position.x, m2.position.z, m2.rotation.y]); } };
   W.proof = () => { const m = v.M.truck, was = [m.position.x, m.position.z, m.rotation.y, m.visible], L = [['truck', m], ['flat', v.M.flat]], f = v.M.flat, wf = [f.position.x, f.position.z, f.visible]; m.visible = true; m.position.set(22.5, 0, 12.5); m.rotation.y = 0; f.visible = true; f.position.set(22, 0, 14); look('truck', m, null, L); const k = [...W.hit.keys()]; [m.position.x, m.position.z, m.rotation.y, m.visible] = was; [f.position.x, f.position.z, f.visible] = wf; W.hit.clear(); W.kinds = {}; W.moved = 0; return k; };
   // the whole way of everything that drove on plant 2, the hill and the airfield, not only the piece it had time for (doors open for whoever passes)
   W.sweepWays = () => { let n = 0; for (const [w, [name, b, rev]] of W.ways) { if (/air:air/.test(name)) continue;
