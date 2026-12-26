@@ -16,7 +16,7 @@ export const AL_Z = -21.8, AL_X = 110.2, POINTS = [82, 96];                     
 export const railA = x => { const t = Math.max(0, Math.min(1, (x - POINTS[0]) / (POINTS[1] - POINTS[0]))); return -24 + (AL_Z + 24) * t * t * (3 - 2 * t); };
 
 export function growAir(G, K, V){
-  const { THREE } = G, M = V.mats, line = c => G.paintMat(c), std = G.std, W = V.world16 = { n:{} };
+  if (V.world16) return V.world16; const { THREE } = G, M = V.mats, line = c => G.paintMat(c), std = G.std, W = V.world16 = { n:{} };
   const add = (g, w, h, d, m, x, y, z, ry = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.y = ry; b.castShadow = b.receiveShadow = true; g.add(b); return b; };
   const inst = (g, geo, mat, list, shadow = true) => { const m = new THREE.InstancedMesh(geo, mat, list.length), O = new THREE.Object3D(); list.forEach(([x, y, z, ry = 0, sx = 1, sy = 1, sz = 1], i) => { O.position.set(x, y, z); O.rotation.set(0, ry, 0); O.scale.set(sx, sy, sz); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }); m.castShadow = shadow; m.receiveShadow = true; m.computeBoundingSphere(); g.add(m); return m; };
   const put = (name, key, x, z, root) => { const a = G.A[name]; if (!a) return null; const m = a.scene.clone(true); m.position.set(x, 0, z); m.userData.keep = true; root.add(m); G.shadows(m); G.hdApply(m); m.updateMatrixWorld(true); return G.M[key] = m; };

@@ -7,7 +7,7 @@ import { Way } from './sitekit.js';
 import { spot13, box13 } from './valley.js';
 import { T13 } from './level13.js';
 import { PRICE14, CAP14 } from './level14.js';
-import { spotH, growHill } from './valley15.js';
+import { spotH, growHill, OPEN15 } from './valley15.js';
 import * as R from './research15.js';
 
 /* ================================================================= what is saved */
@@ -46,12 +46,13 @@ export function makeLevel15(G, K, V, X, Y14){
   const cyc = () => fx().cycle, slow = k => L().cond[k] < 30 ? .7 : 1, wear = (k, n) => { const c = L().cond; c[k] = Math.max(8, c[k] - n * fx().wear); };
 
   /* ------------------------------------------------------------- build it */
+  // the hill, the lane, the last kiln ground and the power station's corner: the ground of the level, before any of its halls
+  Y.ground = () => { if (V.g15 || !G.A.p15halls_hd || !G.A.p15mach_hd || !G.A.p15power_hd || !G.A.p15hill_hd) return false; growHill(G, K, V); X.p2.widen([-72, 39.4, 38.4, 132]); if (!X.OPEN.includes(OPEN15[3])) X.OPEN.push(OPEN15[3]); return true; };
   function build(){
-    if (Y.built || !X.built || !Y14 || !Y14.built || !G.A.p15halls_hd || !G.A.p15mach_hd || !G.A.p15power_hd || !G.A.p15hill_hd || !G.A.bigtom_hd || !G.A.ironhill_hd) return; Y.built = true; const l = L(); l.built = true; growHill(G, K, V);
+    if (!V.g15 || !G.works.ready(15) || Y.built || !X.built || !Y14 || !Y14.built || !G.A.p15halls_hd || !G.A.p15mach_hd || !G.A.p15power_hd || !G.A.p15hill_hd || !G.A.bigtom_hd || !G.A.ironhill_hd) return; Y.built = true; const l = L(); if (!l.built) { l.built = true; l.d0 = G.dayNo(); }
     const N = Y.n; for (const k of ['tb_base', 'tb_ram', 'tb_drum', 'tb_lamp', 'tj_base', 'tj_table', 'tj_boom', 'tj_lamp', 'ts_lamp', 'st_hulls', 'st_turrets', 'rk_tracks', 'rk_beamsT', 'rk_turret', 'ds_desks', 'ds_screens', 'ds_reelL', 'ds_reelR', 'ds_board']) N[k] = find(G.M.p15m, k); for (const k of ['th_doorL', 'th_doorR', 'th_doorC']) N[k] = find(G.M.p15h, k); for (const k of ['pw_lever', 'pw_shaftA', 'pw_shaftB', 'pw_lampG', 'pw_lampR', 'pw_smokeA', 'pw_smokeB']) N[k] = find(G.M.p15pw, k); for (const k in N) if (N[k]) N[k].userData.p0 = N[k].position.clone();
     for (const k of ['st_hulls', 'st_turrets', 'rk_tracks']) if (N[k]) N[k].visible = false;   // the ones waiting are drawn by count, from the tank's own pieces
     const src = G.A.ironhill_hd.scene; Y.tom = part(G.A.bigtom_hd.scene, TOMN); Y.iron = part(src, IRONN); Y.hull = part(src, ['ir_hull']); Y.turret = lift(part(src, ['ir_turret'])); Y.track = part(src, ['ir_track', 'ir_wheels']);
-    X.p2.widen([-72, 39.4, 38.4, 132]);   // plant 2 now reaches the power station
     G.ring('work15', 0, 0, '#e8ab2c', .6); G.M.rings.work15.g.visible = false; racks(); hooks(); people(); winter(); padClear(); if (l.tom.crane) craneIn(); if (l.tom.on) onPad(); doorsFit(); X.p2.rebuild(); see(); if (Y.hillBuild) Y.hillBuild();
   }
   // fifteen months have gone by: whatever still waited for the Wend in January 1979 crossed it long ago and is paid for. It belongs to the year before, not to this charter

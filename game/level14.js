@@ -54,7 +54,7 @@ export function makeLevel14(G, K, V, X){
 
   /* ------------------------------------------------------------- build it */
   function build(){
-    if (Y.built || !X.built || !G.A.p14mach_hd || !G.A.p14halls_hd || !G.A.tarn_hd) return; Y.built = true; const l = L(); l.built = true; V.grow(14); mess(); lamp14('arc'); lamp14('hotL');
+    if (Y.built || !X.built || !V.g14 || !G.works.ready(14) || !G.A.p14mach_hd || !G.A.p14halls_hd || !G.A.tarn_hd) return; Y.built = true; const l = L(); if (!l.built) { l.built = true; l.d0 = G.dayNo(); } mess(); lamp14('arc'); lamp14('hotL');
     const N = Y.n, m = G.M.p14m, h = G.M.p14h; for (const k of ['pm_top', 'pm_bot', 'pm_screw', 'pm_lampG', 'pm_lampR', 'wc_lampG', 'wc_lampR', 'wc_cradle', 'bk_lamp', 'bk_bank', 'tr_hook', 'pm_base', 'wc_base', 'wc_fence', 'wc_panel']) N[k] = find(m, k); for (const k of ['rw_doorL', 'rw_doorR']) N[k] = find(h, k); for (const k in N) if (N[k]) N[k].userData.p0 = N[k].position.clone();
     for (const n of ['rb_foot', 'rb_waist', 'rb_arm', 'rb_fore', 'rb_torch']) { const o = find(m, n); if (o) o.visible = false; }
     Y.tarn = part(G.A.tarn_hd.scene, ['ta_hull', 'ta_wheels', 'ta_engine', 'ta_deck', 'ta_vane', 'ta_screwL', 'ta_screwR']); Y.hull = part(G.A.tarn_hd.scene, ['ta_hull']); const pl = find(G.A.tarn_hd.scene, 'pl_plate'); Y.plate = pl ? pl.clone(true) : new THREE.Mesh(new THREE.BoxGeometry(1.1, .05, .8), G.std('#6f7a70', .5, .5)); Y.plate.position.set(0, 0, 0); Y.plate.visible = true;

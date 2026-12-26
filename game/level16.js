@@ -46,10 +46,15 @@ export function makeLevel16(G, K, V, X, Y14, Y15){
   const inAir = k => L3().air[k] || 0, T_ = k => X.T_(k), work = X.work, fx = () => Y15.fx(), cyc = () => X.cyc(), jigK = () => 1 + .2 * up('jig16'), slow = k => L().cond[k] < 30 ? .7 : 1, wear = (k, n) => { const c = L().cond; c[k] = Math.max(8, c[k] - n * fx().wear); }, bays = () => Math.min(4, 1 + up('bay16'));
 
   /* ------------------------------------------------------------- build it */
-  function build(){
-    if (Q.built || !X.built || !Y15 || !Y15.built || !MODELS.every(m => G.A[m])) return; Q.built = true; const l = L(); l.built = true; const W = Q.W = growAir(G, K, V);
+  // from the first day of the level the car goes to the town square, and to the flats once they are laid out
+  Q.begin = () => { if (Q.begun) return; Q.begun = true; travelling(); };
+  Q.ground = () => { if (X.air || !MODELS.every(m => G.A[m])) return false; const W = Q.W = growAir(G, K, V);
     const lane = [[[RUN[0] - 1, RUN[1] - 1, RUN[2] + 1, RUN[3] + 1], 30], [[190, 25, 204, 32], 8], [APRON, 1.7], [[109, -20, 111.4, -4], 2.4], [[109, -9.2, 120.7, -6.6], 2.4], [[118.1, -13.8, 120.7, -1.2], 2.4], [[119, -3.8, 126.8, -1.2], 2.2], [[124, -13.8, 126.8, -1.2], 2.2], [[97, 13.2, 137, 19.2], 1.6]];
-    X.air = Q.site = new K.Site('air', { box:[92.2, -21, 226.5, 44.4], root:V.g16, slow:lane, gate:p => [93.4 + (p.i % 3) * .5, 13.4 + (p.i % 2) * .5] }); Q.site.wcs = W.wc; Q.site.near = false; for (const b of OPEN16) if (!X.OPEN.includes(b)) X.OPEN.push(b);
+    X.air = Q.site = new K.Site('air', { box:[92.2, -21, 226.5, 44.4], root:V.g16, slow:lane, gate:p => [93.4 + (p.i % 3) * .5, 13.4 + (p.i % 2) * .5] }); Q.site.wcs = W.wc; Q.site.near = false; for (const b of OPEN16) if (!X.OPEN.includes(b)) X.OPEN.push(b); return true; };
+  // before the opening nobody is there but the builders
+  Q.preStep = dt => { if (Q.built || !X.air) return; const o = G.owner && G.owner.o.position; X.air.near = Q.near = !!o && o.x > 80 && o.x < 400; X.air.step(dt); };
+  function build(){
+    if (Q.built || !X.built || !Y15 || !Y15.built || !X.air || !G.works.ready(16)) return; Q.built = true; const l = L(); if (!l.built) { l.built = true; l.d0 = G.dayNo(); }
     { const sf = X.siteFor; X.siteFor = r => AIRMEN.has(r[0]) ? X.air : sf(r); }
     parts(); mess(); hooks(); racks(); X.trucks = { ...(X.trucks || {}), fork16:lorry() }; shuttle(); train(); if (Q.airBuild) Q.airBuild(); people(); G.ring('work16', 0, 0, '#e8ab2c', .7); G.M.rings.work16.g.visible = false; Q.site.rebuild(); see();
   }
@@ -93,7 +98,7 @@ export function makeLevel16(G, K, V, X, Y14, Y15){
     const back = X.ext.back; back.cr = n => { L().js.g += 8 * n; }; back.sx = n => { L().js.s += n; }; back.jr = n => { L().js.e += n; }; back.jt = n => { L().wk.j += n; }; back.ro = n => { L().wk.r += n; }; back.ix = n => { L().wk.a += n; }; { const a = L3().air; for (const k of AIRK) a[k] ||= 0; }
     X.ext.step.push(step); X.ext.label.push(labels); X.ext.objective.push(objective); X.ext.day.push(dayEnd); X.ext.report.push((t, row) => `${row('Jet engines passed', `${t.je || 0}`)}${row('Aircraft built, flown out', `${t.acb || 0}, ${t.ao || 0}`)}`);
     // the lab's shelf: the dearer goods have the first claim, and plant 2 is never left with nothing
-    const ps = G.partsStand; Q.shelf = ps; G.partsStand = () => { const q = ps(); return { ...q, n:a => Math.max(0, q.n(a) - keepBack()) }; }; travelling(); }
+    const ps = G.partsStand; Q.shelf = ps; G.partsStand = () => { const q = ps(); return { ...q, n:a => Math.max(0, q.n(a) - keepBack()) }; }; Q.begin(); }
   const idle = p => X.stood(p, 5);
 
   /* ------------------------------------------------------------- the people */

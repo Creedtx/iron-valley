@@ -9,7 +9,9 @@
    lv     the level that offers it; needs: what must stand first; when: anything else that must be so
    req    the level cannot be finished without it: the guiding arrow leads there
    box    the ground it takes; h its height; kind: hall | machine | track | yard | mast
-   at     the price plate; from: where the men step onto the plot (else the plate); far: a site beyond the works' own ways
+   at     the price plate; from: where the men step onto the plot (else the plate); near: the spot they work from, when they do not go round it
+   far    a site beyond the works' own ways ('p2', 'hill', 'air': its own ways are taken; 'road': straight on); come: where the men come from there
+   cover  the ground of it: whatever the level's model has standing there is not seen and stops nobody until it is built (makeCover)
    name   as on the board; it: as in a sentence ('the furnace house'); up: what the owner is told when it stands */
 export const WORKS = [
   // ---- Level 8, Steel Works
@@ -47,6 +49,68 @@ export const WORKS = [
     up:'The dispatch hut has its board and three hooks: dock 1, dock 2 and the train.' },
   { id:'crane12', lv:12, req:1, needs:['meadow12'], name:'Container crane', it:'the container crane', price:2600000, secs:60, kind:'mast', h:9.6, box:[48.9, -22.4, 55.1, -12.8], at:[46.6, -10.4], stand:1, near:[46.0, -12.35], men:3, sign:[56.8, -10.6, 0], icon:'gear', note:'A gantry on rails: it lifts the boxes onto the train',
     up:'The container crane stands on its rails, chained down till you give the word.' },
+  // ---- Level 13, Second Plant: the bridge first, then hall by hall on the old brickworks' ground (cover: what of it stays unseen and cannot be bumped into until it is built)
+  { id:'bridge13', lv:13, req:1, name:'Wend Bridge and the brickworks', it:'the Wend Bridge', price:4000000, secs:80, kind:'mast', h:1.2, box:[-52, 39.7, -43, 60.3], at:[-47.6, 34.6], near:[-49.2, 38.4], far:'road', come:[-53.4, 21.4], men:3, sign:[-42.4, 36.6, 0], plot:1, icon:'truck', note:'Twenty metres over the Wend, and the old brickworks beyond it',
+    up:'The Wend Bridge stands, twenty metres from bank to bank. Beyond it lies the old brickworks, and it is yours: hall by hall it becomes plant 2.' },
+  { id:'stand13', lv:13, req:1, name:'Shuttle stand at plant 1', it:'the shuttle\'s stand', price:900000, secs:35, kind:'yard', box:[-44.6, -7.0, -39.6, 12.9], at:[-41.6, 14.0], near:[-42.6, 9.6], from:[-41.6, 11.2], men:2, sign:[-37.4, 13.6, 0], icon:'truck', note:'Gravel, posts and a fence: where the shuttle lorry loads', cover:[[-45.4, -7.6, -38.3, 13.0]],
+    up:'The shuttle\'s stand is gravelled and fenced, west of the laboratory.' },
+  { id:'lowbay13', lv:13, req:1, needs:['bridge13'], name:'Low bay, stores and gate hut', it:'the low bay', price:2200000, secs:70, kind:'hall', wall:'brick', h:4.2, box:[-43, 78, -31, 86.6], at:[-41.2, 76.0], from:[-45.0, 77.2], far:'p2', come:[-46.6, 58.4], men:3, sign:[-36.4, 76.4, 0], pile:[-44.6, 88.0], icon:'boxes', note:'Racks for all plant 2 needs, a guard at the gate, power on', cover:[[-43, 78, -31, 86.6], [-41.6, 62.5, -36.2, 65.2], [-53.6, 61.7, -42.4, 62.4], [-60.6, 60.8, -54.6, 61.6], [-62.8, 78, -59.2, 81.6], [-35.4, 76.95, -32, 78]],
+    up:'The low bay stands with its racks, the gate hut has a barrier, and the transformer hums.' },
+  { id:'mess13', lv:13, req:1, needs:['bridge13'], name:'Mess and first aid', it:'the mess', price:900000, secs:50, kind:'hall', wall:'brick', h:3.4, box:[-30.6, 78, -16.4, 86.6], at:[-23.6, 89.6], from:[-23.6, 87.9], far:'p2', come:[-46.6, 58.4], men:2, sign:[-19.2, 88.0, 0], pile:[-28.8, 88.2], icon:'cup', note:'Six tables, a counter, a bandage when it is needed', cover:[[-30.8, 78, -16.4, 86.6]],
+    up:'Plant 2 has a mess of its own: six tables, a counter and a first-aid corner.' },
+  { id:'draw13', lv:13, req:1, needs:['bridge13'], name:'Drawing office', it:'the drawing office', price:600000, secs:40, kind:'hall', wall:'brick', h:3.4, box:[-15.2, 78, -7.6, 86], at:[-11.8, 89.4], from:[-11.8, 87.4], far:'p2', come:[-46.6, 58.4], men:2, sign:[-8.6, 87.4, 0], pile:[-14.4, 87.2], icon:'clip', note:'Two boards by the north window, and the manager\'s desk', cover:[[-15.2, 78, -7.6, 86]],
+    up:'The drawing office is ready: north light, two boards and the plant manager\'s desk.' },
+  { id:'engine13', lv:13, req:1, needs:['bridge13'], name:'Engine line', it:'the engine line', price:2500000, secs:70, kind:'hall', wall:'brick', h:5.4, box:[-54.5, 94, -43.5, 104.2], at:[-45.2, 107.2], from:[-45.2, 105.4], far:'p2', come:[-41, 82], men:3, sign:[-49.6, 105.8, 0], pile:[-53.4, 105.8], icon:'gear', note:'Two valves and four precision parts make an Ashford Six', cover:[[-54.5, 94, -43.5, 104.2], [-43.3, 94.2, -41.2, 98.2]],
+    up:'The engine line stands: hoist, bench and two places to work.' },
+  { id:'test13', lv:13, req:1, needs:['bridge13'], name:'Engine test cell', it:'the engine test cell', price:1500000, secs:50, kind:'hall', wall:'brick', h:4.4, box:[-64.5, 94.4, -57.6, 103.2], at:[-61.1, 107.0], from:[-61.1, 104.7], far:'p2', come:[-55, 82], men:2, sign:[-58.4, 105.0, 0], pile:[-63.6, 104.8], icon:'eye', note:'Every engine runs here before it goes into a machine', cover:[[-64.5, 94.4, -57.6, 103.2], [-57.0, 94, -56.4, 104]],
+    up:'The engine test cell is finished behind its blast wall. Every engine will roar in here once.' },
+  { id:'press13', lv:13, req:1, needs:['bridge13'], name:'Heavy press hall', it:'the heavy press hall', price:3000000, secs:70, kind:'hall', wall:'brick', h:6.2, box:[-36.4, 94, -25.4, 104.2], at:[-31.8, 107.2], from:[-31.8, 105.4], far:'p2', come:[-41, 82], men:3, sign:[-28.6, 105.8, 0], pile:[-35.4, 105.8], icon:'gear', note:'A deep bed for the biggest press in the county', cover:[[-36.4, 94, -25.4, 104.2]],
+    up:'The heavy press hall is up, its foundation poured a metre deep. The press itself comes on the county\'s low-loader.' },
+  { id:'hall13', lv:13, req:1, needs:['bridge13'], name:'Vehicle hall', it:'the vehicle hall', price:4500000, secs:85, kind:'hall', wall:'brick', h:7.4, box:[-62.5, 111, -46.5, 123], at:[-55.6, 108.2], from:[-55.6, 109.8], far:'p2', come:[-55, 82], men:3, sign:[-50.4, 109.9, 0], pile:[-61.4, 109.9], icon:'truck', note:'Engines, frames and beams go in, bulldozers drive out', cover:[[-62.5, 111, -46.5, 123], [-45.6, 111.1, -43.4, 115.1]],
+    up:'The vehicle hall stands, sixteen metres wide, with doors a bulldozer can drive through.' },
+  // ---- Level 14, Automated Line: the kiln ground is cleared first
+  { id:'clear14', lv:14, req:1, name:'Kiln ground and the ford', it:'the clearing of the kiln ground', price:2000000, secs:50, kind:'yard', far:'p2', box:[-24.6, 94, 3.6, 105.2], at:[-10.4, 90.6], near:[-11.0, 92.9], come:[-15.8, 76.4], men:3, sign:[-6.4, 92.6, 0], icon:'truck', note:'Old brick carted away, and a concrete ford down to the Wend',
+    up:'The kiln ground is clear and gravelled, and a concrete ford runs down to the Wend. Room for three buildings.' },
+  { id:'plate14', lv:14, req:1, needs:['clear14'], name:'Plate mill', it:'the plate mill', price:14000000, secs:75, kind:'hall', wall:'brick', h:6.2, box:[-24.6, 94, -12, 104.2], at:[-16.0, 91.7], from:[-16.0, 92.9], far:'p2', come:[-15.8, 76.4], men:3, sign:[-13.2, 93.0, 0], pile:[-23.4, 92.8], icon:'gear', note:'Beams go in, armour plate comes out', cover:[[-24.6, 94, -12, 104.2], [-11.8, 94.2, -9.7, 98.2]],
+    up:'The plate mill stands, rolls and all. Beams go in at one end, armour plate comes out at the other.' },
+  { id:'weld14', lv:14, req:1, needs:['clear14'], name:'Robot weld cell', it:'the robot weld cell', price:11000000, secs:70, kind:'hall', wall:'brick', h:6.0, box:[-8, 94, 3.6, 104.2], at:[-1.2, 91.7], from:[-1.2, 92.9], far:'p2', come:[-15.8, 76.4], men:3, sign:[1.7, 93.0, 0], pile:[-7.0, 92.8], icon:'gear', note:'A fenced cell, a cradle and two robot arms in crates', cover:[[-8, 94, 3.6, 104.2]],
+    up:'The weld cell stands behind its yellow fence. The robots are still in their crates.' },
+  { id:'batt14', lv:14, req:1, needs:['clear14'], name:'Battery house', it:'the battery house', price:7000000, secs:40, kind:'hall', wall:'brick', h:3.2, box:[-64.4, 82.6, -59.8, 86.6], at:[-61.6, 89.4], from:[-61.6, 87.7], far:'p2', come:[-64.2, 77.2], men:2, sign:[-59.4, 87.5, 0], pile:[-64.0, 88.0], icon:'bolt', note:'Rows of cells that keep the robots alive in a power cut', cover:[[-64.4, 82.6, -59.8, 86.6]],
+    up:'The battery house is filled and humming: the robots go on when the mains do not.' },
+  // ---- Level 15, Industrial Group
+  { id:'land15', lv:15, req:1, name:'Ironhill, its lane and the last kiln ground', it:'the lane up to Ironhill', price:10000000, secs:60, kind:'yard', far:'road', box:[-58.4, -19.4, -52.0, -9.0], at:[-51.6, -7.0], near:[-54.6, -8.0], come:[-54.8, 9.0], men:3, sign:[-50.6, -10.6, 0], icon:'truck', note:'The hill behind the railway, a level crossing, and plant 2\'s last corner',
+    up:'Ironhill is yours: a lane, a level crossing and a course through the mud. And at plant 2 the last of the old kilns is gone.' },
+  { id:'research15', lv:15, req:1, needs:['land15'], name:'Research office', it:'the research office', price:12000000, secs:50, kind:'hall', wall:'brick', h:3.4, box:[-7.5, 78, 2.0, 86], at:[-2.8, 89.4], from:[-2.8, 87.4], far:'p2', come:[-15.8, 76.4], men:2, sign:[.2, 87.4, 0], pile:[-6.6, 87.3], icon:'eye', note:'Desks, screens and a tape machine for the engineers', cover:[[-7.6, 76.8, 3.2, 87.3, .01]],
+    up:'The research office is ready: desks, green screens and a tape machine that never sleeps.' },
+  { id:'track15', lv:15, req:1, needs:['land15'], name:'Track shop', it:'the track shop', price:16000000, secs:65, kind:'hall', wall:'brick', h:7.0, box:[-41, 111, -31.6, 123], at:[-36.6, 109.6], from:[-36.6, 110.1], far:'p2', come:[-42.3, 124.3], men:3, sign:[-33.2, 110.2, 0], pile:[-40.0, 109.9], icon:'gear', note:'Beams and parts make a set of tracks', cover:[[-41, 111, -31.6, 123]],
+    up:'The track shop stands, its long bench bolted down.' },
+  { id:'turret15', lv:15, req:1, needs:['land15'], name:'Turret line', it:'the turret line', price:18000000, secs:65, kind:'hall', wall:'brick', h:7.0, box:[-30.6, 111, -21.4, 123], at:[-26.0, 109.6], from:[-26.0, 110.1], far:'p2', come:[-42.3, 124.3], men:3, sign:[-23.0, 110.2, 0], pile:[-29.6, 109.9], icon:'gear', note:'Plates and parts make a turret on the turning jig', cover:[[-30.6, 111, -21.4, 123]],
+    up:'The turret line is up, and the jig turns at the touch of a finger.' },
+  { id:'tank15', lv:15, req:1, needs:['land15'], name:'Tank hall', it:'the tank hall', price:24000000, secs:85, kind:'hall', wall:'brick', h:7.4, box:[-18.4, 111, 3.6, 123], at:[-7.4, 109.6], from:[-7.4, 110.1], far:'p2', come:[4.4, 124.3], men:3, sign:[-3.8, 110.2, 0], pile:[-16.8, 109.9], icon:'truck', note:'Hull, tracks, turret, engines: here they meet', cover:[[-18.4, 111, 3.6, 123], [-21.2, 111.1, -18.6, 115.1]],
+    up:'The tank hall stands, twenty-two metres wide: the biggest roof in the valley.' },
+  { id:'power15', lv:15, req:1, needs:['land15'], name:'Power station', it:'the power station', price:20000000, secs:80, kind:'hall', wall:'brick', h:7.6, box:[18, 71.4, 34, 80], at:[14.4, 67.4], from:[19.0, 70.2], far:'p2', come:[-10.0, 76.6], men:3, sign:[17.4, 70.0, 0], pile:[25.0, 69.4], icon:'bolt', note:'Two oil turbines: no power cut reaches the works any more', cover:[[12, 63, 38, 88], [-40.5, 36.5, -39.5, 37.5]],
+    up:'The power station stands with its two stacks, and its wires run over the river to plant 1.' },
+  // ---- Level 16, Iron Valley Corporation: the headquarters on the town square, and Ashcombe Flats
+  { id:'hq16', lv:16, req:1, name:'Headquarters', it:'the headquarters on the town square', price:40000000, secs:90, kind:'hall', wall:'brick', h:8.6, box:[620, 2, 644, 13], at:[632, 17.2], from:[632, 14.4], far:'square', come:[614.2, 16.6], men:3, sign:[637.6, 14.6, 0], pile:[624.4, 14.5], icon:'star', note:'A glass front on Ashford Square, the name of the works above it', cover:[[620, 2, 644, 13]], place:'square',
+    up:'The headquarters stands on Ashford Square, dust sheets still over the sign. Gus is looking for his good coat.' },
+  { id:'land16', lv:16, req:1, name:'Ashcombe Flats: road, apron and runway', it:'the airfield on Ashcombe Flats', price:35000000, secs:80, kind:'yard', far:'road', box:[62.4, 14.4, 74.0, 18.2], at:[58.4, 14.2], near:[62.8, 13.6], come:[80.0, 13.7], men:3, sign:[63.6, 19.6, 0], icon:'truck', note:'Mill Road made longer, a fence, two hundred metres of concrete',
+    up:'Mill Road now runs on to Ashcombe Flats: a fence, an apron and a runway, and not a building on it yet.' },
+  { id:'tower16', lv:16, req:1, needs:['land16'], name:'Control tower and fire shed', it:'the control tower', price:10000000, secs:55, kind:'hall', wall:'brick', h:6.4, box:[204, .4, 209, 5.4], at:[206.5, 8.6], from:[206.5, 6.6], far:'air', come:[190.0, 9.0], men:2, sign:[210.6, 6.6, 0], pile:[202.6, 6.8], icon:'eye', note:'Eyes on the runway, a fire tender and a crew room', cover:[[204, .4, 209, 5.4], [204, -8, 210.4, -2.4], [204, -17, 210.4, -10.2], [200.2, -13.8, 202.4, -9.8]],
+    up:'The control tower has its lamp, the fire tender its shed, and the pilots a crew room.' },
+  { id:'mess16', lv:16, req:1, needs:['land16'], name:'Airfield mess and gate hut', it:'the airfield mess', price:5000000, secs:45, kind:'hall', wall:'brick', h:3.4, box:[103, 4.4, 114.4, 11.4], at:[112.8, 14.0], from:[112.8, 12.2], far:'air', come:[121.6, 12.4], men:2, sign:[105.0, 12.4, 0], pile:[115.8, 11.4], icon:'cup', note:'Six tables by the gate, and a guard who knows every face', cover:[[103, 4.4, 114.4, 11.4], [97.4, 8.8, 100.2, 11.6], [115, 4.6, 117.2, 8.6]],
+    up:'The airfield mess is open, and there is a guard at the gate.' },
+  { id:'alu16', lv:16, req:1, needs:['land16'], name:'Aluminium store', it:'the aluminium store', price:20000000, secs:55, kind:'hall', wall:'steel', h:5.0, box:[104, -17.6, 116, -9.6], at:[118.4, -8.0], from:[113.6, -8.7], far:'air', come:[119.6, 9.0], men:3, sign:[106.4, -8.4, 0], pile:[102.4, -9.8], icon:'boxes', note:'Sheets come by rail and are stacked under one roof', cover:[[104, -17.6, 116, -9.6]],
+    up:'The aluminium store stands by the siding, dry and swept.' },
+  { id:'jets16', lv:16, req:1, needs:['land16'], name:'Jet engine shop', it:'the jet engine shop', price:45000000, secs:75, kind:'hall', wall:'steel', h:5.2, box:[103, -6.2, 117, 3.2], at:[119.4, .8], from:[118.2, .8], far:'air', come:[119.6, 12.0], men:3, sign:[118.8, 3.6, 0], pile:[101.6, 3.4], icon:'gear', note:'Eight Grade A parts and two sheets make a jet engine', cover:[[103, -6.2, 117, 3.2]],
+    up:'The jet engine shop is up, white floor and all. You could eat off it, and nobody may.' },
+  { id:'planes16', lv:16, req:1, needs:['land16'], name:'Aircraft works', it:'the aircraft works', price:70000000, secs:95, kind:'hall', wall:'steel', h:8.6, box:[122, -16.6, 157, 6], at:[140.1, 9.4], from:[140.1, 7.2], far:'air', come:[120.4, 12.2], men:3, sign:[139.8, 7.0, 0], pile:[124.4, 7.6], icon:'plane', note:'Thirty-five metres of clear floor and two airframe jigs', cover:[[122, -16.6, 157, 6], [158.6, -7.4, 160.8, -3.4]],
+    up:'The aircraft works stands: thirty-five metres of clear floor and two jigs under it.' },
+  { id:'avion16', lv:16, req:1, needs:['land16'], name:'Avionics bay', it:'the avionics bay', price:25000000, secs:55, kind:'hall', wall:'brick', h:3.8, box:[158.6, -16.6, 167.4, -8.6], at:[164.6, -5.4], from:[164.6, -7.4], far:'air', come:[165.0, 8.8], men:2, sign:[162.0, -7.2, 0], pile:[166.6, -6.8], icon:'bolt', note:'A quiet, dustless room for needles and wires', cover:[[158.6, -16.6, 167.4, -8.6]],
+    up:'The avionics bay is sealed and dustless. Slippers on, please.' },
+  { id:'hangar16', lv:16, req:1, needs:['land16'], name:'Hangar', it:'the hangar', price:35000000, secs:85, kind:'hall', wall:'steel', h:9.0, box:[171, -14, 199, 6], at:[185, 9.6], from:[185, 7.2], far:'air', come:[166.0, 9.4], men:3, sign:[190.4, 7.2, 0], pile:[173.0, 7.6], icon:'plane', note:'Six sliding leaves, and room for four aircraft', cover:[[171, -14, 199, 6]],
+    up:'The hangar stands, and its six leaves slide with one hand.' },
+  { id:'cell16', lv:16, req:1, needs:['land16'], name:'Jet test cell', it:'the jet test cell', price:20000000, secs:55, kind:'hall', wall:'brick', h:5.0, box:[214.4, -17, 223.4, -9.6], at:[218.9, -.2], from:[218.9, -8.6], near:[218.0, -8.4], far:'air', come:[204.0, 7.2], men:2, sign:[215.4, -8.4, 0], icon:'eye', note:'Thick walls, a tall stack, and a jet engine at full power', cover:[[214.4, -17, 223.4, -9.6], [212.6, -17.4, 213.2, -9.2], [214.4, -6.4, 220.4, -1.6]],
+    up:'The jet test cell is finished: walls a metre thick, and still you will hear it in the village.' },
 ];
 
 /* ================================================================= plates that were there before: who puts those up, and how long it takes.
@@ -72,9 +136,34 @@ export function cutOut(THREE, root, boxes){ const out = [], v = new THREE.Vector
     const part = list => { const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(list); g.boundingBox = geo.boundingBox; g.boundingSphere = geo.boundingSphere; return g; }, q = new THREE.Mesh(part(A), o.material); q.name = o.name + '_cut'; q.castShadow = o.castShadow; q.receiveShadow = o.receiveShadow; Object.assign(q.userData, o.userData); o.geometry = part(B); o.add(q); out.push(q); }
   return out; }
 
+/* ================================================================= what is not built yet
+   From Level 13 on a site comes out of the plans as one piece. Whatever stands in the ground of a work that is not done
+   is taken out of the picture (put on a layer no camera and no lamp looks at, so that nothing else that is told of it is lost;
+   the triangles of a batch that serves several halls are left out) and its walls stop nobody. show() gives it all back. */
+export function makeCover(G){
+  const { THREE } = G, HID = 30, H = new Map(), cuts = new Map(), b = new THREE.Box3(), v = new THREE.Vector3(), X = { H }, inside = (a, q, m0) => { const m = q[4] ?? m0; return a[0] > q[0] - m && a[2] < q[2] + m && a[1] > q[1] - m && a[3] < q[3] + m; }, touch = (a, q, m) => a[2] > q[0] - m && a[0] < q[2] + m && a[3] > q[1] - m && a[1] < q[3] + m;
+  const draw = (o, c) => { if (!c.ids.size) { o.geometry = c.geo; cuts.delete(o); return; } const src = c.geo.index, list = []; for (let t = 0; t < c.tri.length; t++) if (!c.tri[t] || !c.ids.has(c.tri[t])) for (let k = 0; k < 3; k++) list.push(src ? src.getX(t * 3 + k) : t * 3 + k);
+    /* (never disposed of: the pieces share the batch's own numbers) */ const g = new THREE.BufferGeometry(); for (const k in c.geo.attributes) g.setAttribute(k, c.geo.attributes[k]); g.setIndex(list); if (!c.geo.boundingSphere) c.geo.computeBoundingSphere(); g.boundingBox = c.geo.boundingBox; g.boundingSphere = c.geo.boundingSphere; o.geometry = g; };
+  // what: { id: [boxes] }; roots: the groups to look through; cols: which solids are the site's own
+  X.hide = (what, roots, { cols = /^p2:/, grow = 1.25 } = {}) => { const ids = Object.keys(what).filter(id => !H.has(id)), hit = new Set(); for (const id of ids) H.set(id, { o:[], col:[] }); if (!ids.length) return;
+    const of = (q, m, f) => ids.find(id => what[id].some(k => f(q, k, m))), own = o => { if (o.isInstancedMesh) { if (!o.boundingBox) o.computeBoundingBox(); b.copy(o.boundingBox); } else if (o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox); } else b.set(v.set(0, 0, 0), v); b.applyMatrix4(o.matrixWorld); return [b.min.x, b.min.z, b.max.x, b.max.z]; };
+    for (const root of roots) { if (!root) continue; root.updateMatrixWorld(true); const all = []; root.traverse(o => { if ((o.isMesh || o.isLine || o.isSprite || o.isPoints || o.isLight) && o.layers.mask === 1) all.push(o); });
+      for (const o of all) { let tag = ''; for (let p = o; p && !tag; p = p.parent) tag = p.userData.work || ''; const q = own(o), id = tag ? ids.find(k => k === tag) : of(q, grow, inside); if (id) { H.get(id).o.push(o); o.layers.set(HID); continue; } if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !of(q, 0, touch)) continue;
+        let c = cuts.get(o); const geo = c ? c.geo : o.geometry, ix = geo.index, pos = geo.attributes.position, n = (ix ? ix.count : pos.count) / 3, tri = c ? c.tri : new Array(n).fill(''); let any = false; const near = ids.filter(k => what[k].some(z => touch(q, z, 0)));
+        for (let t = 0; t < n; t++) { if (tri[t]) continue; const a = [1e9, 1e9, -1e9, -1e9]; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, ix ? ix.getX(t * 3 + k) : t * 3 + k).applyMatrix4(o.matrixWorld); if (v.x < a[0]) a[0] = v.x; if (v.z < a[1]) a[1] = v.z; if (v.x > a[2]) a[2] = v.x; if (v.z > a[3]) a[3] = v.z; } const e = near.find(k => what[k].some(z => inside(a, z, grow))); if (e) { tri[t] = e; any = true; } }
+        if (!any) continue; if (!c) cuts.set(o, c = { geo, tri, ids:new Set() }); for (const k of new Set(tri)) if (k && H.has(k)) c.ids.add(k); hit.add(o); } }
+    for (const o of hit) draw(o, cuts.get(o));
+    for (const [k, q] of [...G.COL]) if (cols.test(k)) { const id = of(q, .7, inside); if (id) { H.get(id).col.push([k, q]); G.COL.delete(k); } } };
+  X.show = id => { const h = H.get(id); if (!h) return false; H.delete(id); for (const o of h.o) o.layers.set(0); for (const [o, c] of [...cuts]) if (c.ids.delete(id)) draw(o, c); for (const [k, q] of h.col) { G.addCol(q, k); if (G.solidAppeared) G.solidAppeared(q); } return true; };
+  return X;
+}
+
 /* ================================================================= the works themselves */
 export function makeWorks(G){
   const { THREE } = G, S = () => G.S, sites = new Map(), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HOOK = {}, X = { HOOK };
+  X.cover = makeCover(G); X.veil = (lv, roots, o = {}) => { const what = {}; for (const w of WORKS) if (w.lv === lv && w.cover && !done(w.id) && (!o.only || o.only(w))) what[w.id] = w.cover; X.cover.hide(what, roots, o); };
+  // a level's works are all done: the level can open
+  X.ready = lv => WORKS.every(w => w.lv !== lv || done(w.id)); X.begun = id => done(id) || going(id);
   const all = () => G.PADS.filter(p => p.work), pad = id => G.PADS.find(p => p.id === id);
   // every line of the list becomes a price plate among the others
   for (const w of WORKS) G.PADS.push({ id:w.id, label:w.name, price:w.price, at:w.at, icon:w.icon || 'gear', note:w.note, lv:w.lv, work:w, after:s => s.level >= w.lv && (!w.when || w.when(s)) });
@@ -116,7 +205,7 @@ export function makeWorks(G){
       if (w.box) { const [x0, z0, x1, z1] = w.box; c = cube(g, m.conc, x1 - x0, .07, z1 - z0, (x0 + x1) / 2, .035, (z0 + z1) / 2); c.userData.d = z1 - z0; }
       return f => { A.count = Math.ceil(sl.length * clamp(f / .55, 0, 1)); B.count = Math.ceil(ra.length * clamp((f - .2) / .6, 0, 1)); if (c) c.scale.z = c.userData.d * clamp((f - .3) / .6, .02, 1); }; },
     yard(g, w){ const m = mat(), [x0, z0, x1, z1] = w.box, W = x1 - x0, D = z1 - z0, st = cube(g, m.conc, W, .02, D, (x0 + x1) / 2, .012, (z0 + z1) / 2), heap = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.1, 9), m.conc); heap.castShadow = true; heap.position.set(x1 - 2, .5, z1 - 1.6); g.add(heap);
-      return f => { st.scale.x = W * clamp(f, .03, 1); st.position.x = x0 + st.scale.x / 2; const k = 1 - .7 * f; heap.scale.setScalar(k); heap.position.y = .55 * k; }; },
+      return f => { const H = HOOK[w.id]; if (H && H.grow) H.grow(f); st.scale.x = W * clamp(f, .03, 1); st.position.x = x0 + st.scale.x / 2; const k = 1 - .7 * f; heap.scale.setScalar(k); heap.position.y = .55 * k; }; },
     // a tower or a crane goes up by itself, bolt by bolt: the level draws it (HOOK.grow)
     mast(g, w){ return f => { const H = HOOK[w.id]; if (H && H.grow) H.grow(clamp((f - .04) / .92, 0, 1)); }; },
     men(){ return () => {}; },
@@ -131,14 +220,15 @@ export function makeWorks(G){
   const len = w => 2 * (w.box[2] - w.box[0] + w.box[3] - w.box[1] + 4 * .72);
   const backT = w => w.kind === 'mast' || w.near ? 2 : Math.min(w.secs * .3, 3 + len(w) / 2 / 1.35 * .8);   // how long before the end they start back
   const spots = w => { const W = w.box[2] - w.box[0] + 1.44, D = w.box[3] - w.box[1] + 1.44; return w.stand || [.22, .5, .8].map(f => W * f).concat(D > 4 ? [W + D * .3] : []); };   // along the side towards the camera, and one round the corner
-  function man(j, i){ const c = G.makeChar('worker', ...(j.w.far ? j.w.from || j.w.at : G.gate()), { parts:i ? ['hat_hard', 'vest', 'toolbelt', 'hair_short', ...(i === 1 ? ['beard'] : [])] : ['hat_hard', 'vest', 'hair_short', 'stache'], cols:{ suit:SUITS[i], hat:HATS[i], vest:'#e5772b', skin:['#e0ac85', '#c68c5f', '#f1c9a5', '#9b6a43'][i], hair:['#4b3424', '#2a1f19', '#a8522a', '#1a1a1a'][i], shirt:'#d8d2c2' } });
-    c.st = { id:-300 - sites.size * 10 - i, name:NAMES[i], role:'contractor', lv:1, energy:100, focus:100 }; c.wk = { i, st:'come', s:0, t:0, k:i }; if (!j.w.far) G.goTo(c, ...(j.w.from || j.w.at)); else c.wk.wait = i * .9; return c; }
+  const siteOf = w => w.far && G.site ? G.site(w.far) : null;
+  function man(j, i){ const w = j.w, site = siteOf(w), at0 = w.far ? w.come || w.from || w.at : G.gate(), look = { parts:i ? ['hat_hard', 'vest', 'toolbelt', 'hair_short', ...(i === 1 ? ['beard'] : [])] : ['hat_hard', 'vest', 'hair_short', 'stache'], cols:{ suit:SUITS[i], hat:HATS[i], vest:'#e5772b', skin:['#e0ac85', '#c68c5f', '#f1c9a5', '#9b6a43'][i], hair:['#4b3424', '#2a1f19', '#a8522a', '#1a1a1a'][i], shirt:'#d8d2c2' } }, p = site ? new G.K.Person(site, { id:-300 - i, n:[100, 100, 100] }, ...at0, look) : null, c = p ? p.c : G.makeChar('worker', ...at0, look);
+    c.st = { id:-300 - sites.size * 10 - i, name:NAMES[i], role:'contractor', lv:1, energy:100, focus:100 }; c.wk = { i, st:'come', s:0, t:0, k:i }; c.wk.p = p; const to = w.from || w.near || w.at; if (p) { p.show(true); p.wait = i * 1.1; p.do(p.go(to[0] + i * .5, to[1])); } else if (!w.far) G.goTo(c, ...to); else c.wk.wait = i * 1.1; return c; }
   const V = 1.35, step = (c, x, z, dt) => { const p = c.o.position, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < V * dt + .02) { p.set(x, 0, z); return true; } p.x += dx / d * V * dt; p.z += dz / d * V * dt; c.faceTo([x, z], dt); c.play('walk'); return false; };
   // along the plot's edge to the place k.s, the shorter way round; true when there
   function round(w, c, dt){ const k = c.wk, L = len(w), p = c.o.position; if (k.cur === undefined) { let bd = 1e9; for (let s = 0; s < L; s += .3) { const [x, z] = edge(w, s), d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; k.cur = s; } } } let d = k.s - k.cur; if (d > L / 2) d -= L; if (d < -L / 2) d += L; const m = V * dt; if (Math.abs(d) <= m) { if (!k.there) p.set(edge(w, k.s)[0], 0, edge(w, k.s)[1]); if (k.st !== 'back') k.cur = undefined; else { k.cur = k.s; k.there = 1; } return true; }
     k.cur += Math.sign(d) * m; const [x, z] = edge(w, k.cur); c.faceTo([x + (x - p.x) * 20, z + (z - p.z) * 20], dt); p.set(x, 0, z); c.play('walk'); return false; }
-  function run(j, c, dt){ const w = j.w, k = c.wk, at = w.from || w.at;
-    if (k.st === 'come') { if (k.wait > 0) { k.wait -= dt; return; } if (!w.far && (k.t += dt) < 40 && !G.walk(c, dt)) return; if (!w.far && k.t >= 40) c.path = null; k.st = 'plot'; const S0 = spots(w); k.s = S0[k.i % S0.length]; }
+  function run(j, c, dt){ const w = j.w, k = c.wk, at = w.from || w.near || w.at, p = k.p;
+    if (k.st === 'come') { if (k.wait > 0) { k.wait -= dt; return; } k.t += dt; if (p) { if (!p.idle && k.t < 90) return; p.drop(); const L = p.site.people, n = L.indexOf(p); if (n >= 0) L.splice(n, 1); } else if (w.far) { if (!step(c, at[0] + k.i * .8, at[1], dt)) return; } else { if (k.t < 40 && !G.walk(c, dt)) return; if (k.t >= 40) c.path = null; } k.st = 'plot'; const S0 = spots(w); k.s = S0[k.i % S0.length]; }
     if (k.st === 'plot') { if (w.kind === 'mast' || w.near) { k.st = 'work'; k.t = 0; return; } if (step(c, ...edge(w, k.s), dt)) { k.st = 'work'; k.t = 0; } return; }
     if (k.st === 'work') { const [x, z] = w.kind === 'mast' || w.near ? w.near || at : edge(w, k.s); if (w.near && Math.hypot(c.o.position.x - x, c.o.position.z - z) > .05 + k.i) { step(c, x + k.i * .8, z, dt); if (Math.abs(c.o.position.x - x - k.i * .8) > .06) return; }
       const cx = clamp(c.o.position.x, w.box[0], w.box[2]), cz = clamp(c.o.position.z, w.box[1], w.box[3]); c.faceTo(k.i ? [cx, cz] : [(w.box[0] + w.box[2]) / 2, (w.box[1] + w.box[3]) / 2], dt); c.play(k.i ? 'fix' : 'inspect', 1.05); k.t += dt;
@@ -149,16 +239,16 @@ export function makeWorks(G){
     if (k.st === 'back') { const [bx, bz] = [at[0] + k.i * .6, at[1]]; if (w.kind === 'mast' || w.near) { k.st = 'ready'; return; } if (k.to === undefined) { let bd = 1e9; const L = len(w); for (let s = 0; s < L; s += .3) { const [x, z] = edge(w, s), d = Math.hypot(x - bx, z - bz); if (d < bd) { bd = d; k.to = s; } } k.s = k.to; } if (round(w, c, dt)) { if (step(c, bx, bz, dt)) k.st = 'ready'; } return; }
     if (k.st === 'ready') { c.faceTo([(w.box[0] + w.box[2]) / 2, (w.box[1] + w.box[3]) / 2], dt); c.play('idle'); return; }
     if (k.st === 'cheer') { c.play('cheer'); if ((k.t += dt) > 1.5) { k.st = 'off'; k.cur = undefined; } return; }
-    if (k.st === 'off') { if (!step(c, ...at, dt)) return; k.st = 'home'; if (!w.far) G.goHome(c); k.t = 0; return; }
-    if (k.st === 'home') { if (w.far || (k.t += dt) > 60 || G.walk(c, dt)) { G.dropChar(c); k.st = 'gone'; } } }
+    if (k.st === 'off') { if (!step(c, ...at, dt)) return; k.st = 'home'; k.t = 0; if (p) { p.site.people.push(p); p.do(p.go(...(w.come || at))); } else if (!w.far) G.goHome(c); return; }
+    if (k.st === 'home') { k.t += dt; if (p ? p.idle || k.t > 90 : w.far ? step(c, ...(w.come || at), dt) : k.t > 60 || G.walk(c, dt)) { if (p) p.remove(); else G.dropChar(c); k.st = 'gone'; } } }
 
   /* ------------------------------------------------------------- pay, build, open */
   // the last coin is on the plate: the ground is opened (the level's own first step), the board comes down and the men are sent for
   X.start = (id, quiet) => { const p = pad(id), w = p.work; if (done(id) || going(id)) return; S().wk[id] = 0; drop(id, 'plot'); if (HOOK[id] && HOOK[id].start) HOOK[id].start(true);
-    if (!quiet) { G.toast(`Paid. ${w.far ? 'Big Tom\'s van is on its way' : 'Big Tom\'s men are on their way'}: ${w.it} will take them ${mins(w.secs)}.`, 'good'); G.sfx('buy'); for (let i = 0; i < 8; i++) G.puff(p.at[0] + (Math.random() - .5) * 1.6, p.at[1] + (Math.random() - .5) * 1.6, '#d8d2c4'); G.save(); } };
+    if (!quiet) { G.toast(`Paid. Big Tom\'s men are on their way: ${w.it} will take them ${mins(w.secs)}.`, 'good'); G.sfx('buy'); for (let i = 0; i < 8; i++) G.puff(p.at[0] + (Math.random() - .5) * 1.6, p.at[1] + (Math.random() - .5) * 1.6, '#d8d2c4'); G.save(); } };
   const mins = s => s < 50 ? 'under an hour' : s < 75 ? 'about an hour' : `about ${Math.round(s / 60 * 2) / 2} hours`.replace('.5', ' and a half').replace('1 and a half hours', 'an hour and a half');   // a second of the game is a minute of the day
   function drop(id, what){ const j = sites.get(id); if (!j) return; if (j[what]) { j[what].removeFromParent(); j[what].traverse(o => { if (o.isInstancedMesh) o.dispose(); }); j[what] = null; } }
-  X.finish = (id, fx = true) => { const p = pad(id), w = p.work, j = sites.get(id); if (done(id)) return; delete S().wk[id]; drop(id, 'plot'); drop(id, 'site'); G.COL.delete('site:' + id); G.applyRestore(id, fx && !byId.has(id)); if (HOOK[id] && HOOK[id].done) HOOK[id].done(fx); G.settle();
+  X.finish = (id, fx = true) => { const p = pad(id), w = p.work, j = sites.get(id); if (done(id)) return; delete S().wk[id]; drop(id, 'plot'); drop(id, 'site'); G.COL.delete('site:' + id); X.cover.show(id); G.applyRestore(id, fx && !byId.has(id)); if (HOOK[id] && HOOK[id].done) HOOK[id].done(fx); G.settle();
     if (j) for (const c of j.men) { c.wk.st = ['work', 'round', 'ready'].includes(c.wk.st) ? 'cheer' : c.wk.st === 'gone' ? 'gone' : 'off'; c.wk.t = 0; }
     if (fx) { const [x0, z0, x1, z1] = w.box; for (let i = 0; i < 22; i++) G.puff(x0 + Math.random() * (x1 - x0), z1 + (Math.random() - .3) * .8, '#d8d2c4'); G.sfx('level', .6); G.buzz(40); if (w.up) G.toast(w.up, 'gold'); G.checkCharter(); G.save(); if (G.closed) G.closed(id); } };
   // everything at once, without the men: the tests' way, and how a level's works are looked at on their own
@@ -177,7 +267,7 @@ export function makeWorks(G){
   /* ------------------------------------------------------------- what the owner is told */
   const need = () => all().filter(p => p.work.req && !done(p.id) && p.lv <= S().level && ready(p) && p.after(S()));
   // the next thing the level cannot do without: pay for it, or save for it
-  X.objective = () => { for (const p of need()) { if (going(p.id)) continue; const left = p.price - paid(p), can = S().cash >= left; return { t:can ? `Pay for ${p.work.it}: stand on its plate (${G.fmt(left)})` : `Next to build: ${p.work.it}. It costs ${G.fmt(left)}, you have ${G.fmt(S().cash)}`, at:p.at, alert:can, work:p.id }; } return null; };
+  X.objective = () => { for (const p of need()) { if (going(p.id)) continue; const left = p.price - paid(p), can = S().cash >= left, off = p.work.place && G.placeOf && G.placeOf() !== p.work.place; return { t:can ? off ? `Pay for ${p.work.it}: the Places button takes you there (${G.fmt(left)})` : `Pay for ${p.work.it}: stand on its plate (${G.fmt(left)})` : `Next to build: ${p.work.it}. It costs ${G.fmt(left)}, you have ${G.fmt(S().cash)}`, at:off ? null : p.at, alert:can, work:p.id }; } return null; };
   X.waiting = () => { for (const p of need()) if (going(p.id)) return { t:`Big Tom's men are at work on ${p.work.it}: ${Math.floor(frac(p.id) * 100)}%`, at:p.at, work:p.id }; return null; };
   X.labels = lab => { for (const id in S().wk) if (going(id) && workOf(id)) { const w = workOf(id); lab('wk' + id, `<div class="mtag"><b>${w.name}</b>Being built · ${Math.floor(frac(id) * 100)}%</div>`, (w.box[0] + w.box[2]) / 2, (w.h || 1.6) + .9, w.box[3]); } };
   X.missing = lv => WORKS.filter(w => w.lv <= (lv || S().level) && !done(w.id));
