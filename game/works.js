@@ -127,6 +127,10 @@ export const JOBS = {
   gallery:{ it:'the visitors\' gallery', secs:25, kind:'machine', box:[-37.35, 4.1, -36.05, 7.85], h:1.2, men:2, from:[-34.5, 6.0], stand:[4.1, 6.2], needs:['lab11'] },
   ncanteen:{ it:'the night canteen', secs:20, kind:'men', box:[-12.0, -8.6, -10.2, -7.9], h:2, near:[-11.4, -7.2], men:2 },
   tflood:{ it:'the terminal\'s floodlights', secs:30, kind:'mast', h:7.4, box:[43.9, -11.5, 44.8, -10.6], men:2 },
+  sandstore:{ it:'the sandbag store', secs:24, kind:'men', box:[-35.4, 76.95, -32.0, 78.0], h:1.3, near:[-33.4, 75.9], far:'p2', come:[-46.6, 58.4], men:2 },
+  heatdoor:{ it:'the heated hall doors', secs:30, kind:'men', box:[-32.6, 93.7, -25.6, 94.2], h:3.4, near:[-29.6, 92.8], far:'p2', come:[-41, 82], men:2 },
+  grandstand:{ it:'the grandstand', secs:45, kind:'frame', box:[-37, -39.6, -17, -34.6], h:3.2, near:[-27.6, -40.6], far:'hill', come:[-62.3, -17], men:3 },
+  showstand:{ it:'the air-show stand', secs:45, kind:'frame', box:[104.4, 22.4, 119.4, 26.6], h:3.2, near:[110.4, 21.6], far:'air', come:[121.6, 12.4], men:3 },
 };
 const byId = new Map(WORKS.map(w => [w.id, w]));
 export const workOf = id => byId.get(id) || JOBS[id] || null;
@@ -143,16 +147,16 @@ export function cutOut(THREE, root, boxes){ const out = [], v = new THREE.Vector
    is taken out of the picture (put on a layer no camera and no lamp looks at, so that nothing else that is told of it is lost;
    the triangles of a batch that serves several halls are left out) and its walls stop nobody. show() gives it all back. */
 export function makeCover(G){
-  const { THREE } = G, HID = 30, H = new Map(), cuts = new Map(), b = new THREE.Box3(), v = new THREE.Vector3(), X = { H }, inside = (a, q, m0) => { const m = q[4] ?? m0; return a[0] > q[0] - m && a[2] < q[2] + m && a[1] > q[1] - m && a[3] < q[3] + m; }, touch = (a, q, m) => a[2] > q[0] - m && a[0] < q[2] + m && a[3] > q[1] - m && a[1] < q[3] + m;
+  const { THREE } = G, HID = 30, H = new Map(), cuts = new Map(), b = new THREE.Box3(), v = new THREE.Vector3(), X = { H }, inside = (a, q, m0) => { const m = q[4] ?? m0; return a[0] > q[0] - m && a[2] < q[2] + m && a[1] > q[1] - m && a[3] < q[3] + m && (q[5] === undefined || a[4] === undefined || (a[4] > q[5] && a[5] < q[6])); }, touch = (a, q, m) => a[2] > q[0] - m && a[0] < q[2] + m && a[3] > q[1] - m && a[1] < q[3] + m;
   const draw = (o, c) => { if (!c.ids.size) { o.geometry = c.geo; cuts.delete(o); return; } const src = c.geo.index, list = []; for (let t = 0; t < c.tri.length; t++) if (!c.tri[t] || !c.ids.has(c.tri[t])) for (let k = 0; k < 3; k++) list.push(src ? src.getX(t * 3 + k) : t * 3 + k);
     /* (never disposed of: the pieces share the batch's own numbers) */ const g = new THREE.BufferGeometry(); for (const k in c.geo.attributes) g.setAttribute(k, c.geo.attributes[k]); g.setIndex(list); if (!c.geo.boundingSphere) c.geo.computeBoundingSphere(); g.boundingBox = c.geo.boundingBox; g.boundingSphere = c.geo.boundingSphere; o.geometry = g; };
-  // what: { id: [boxes] }; roots: the groups to look through; cols: which solids are the site's own
+  // what: { id: [boxes] } (a box may name its own margin, and from which height to which it counts: a rack under a roof); roots: the groups to look through; cols: which solids are the site's own
   X.hide = (what, roots, { cols = /^p2:/, grow = 1.25 } = {}) => { const ids = Object.keys(what).filter(id => !H.has(id)), hit = new Set(); for (const id of ids) H.set(id, { o:[], col:[] }); if (!ids.length) return;
-    const of = (q, m, f) => ids.find(id => what[id].some(k => f(q, k, m))), own = o => { if (o.isInstancedMesh) { if (!o.boundingBox) o.computeBoundingBox(); b.copy(o.boundingBox); } else if (o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox); } else b.set(v.set(0, 0, 0), v); b.applyMatrix4(o.matrixWorld); return [b.min.x, b.min.z, b.max.x, b.max.z]; };
+    const of = (q, m, f) => ids.find(id => what[id].some(k => f(q, k, m))), own = o => { if (o.isInstancedMesh) { if (!o.boundingBox) o.computeBoundingBox(); b.copy(o.boundingBox); } else if (o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox); } else b.set(v.set(0, 0, 0), v); b.applyMatrix4(o.matrixWorld); return [b.min.x, b.min.z, b.max.x, b.max.z, b.min.y, b.max.y]; };
     for (const root of roots) { if (!root) continue; root.updateMatrixWorld(true); const all = []; root.traverse(o => { if ((o.isMesh || o.isLine || o.isSprite || o.isPoints || o.isLight) && o.layers.mask === 1) all.push(o); });
       for (const o of all) { let tag = ''; for (let p = o; p && !tag; p = p.parent) tag = p.userData.work || ''; const q = own(o), id = tag ? ids.find(k => k === tag) : of(q, grow, inside); if (id) { H.get(id).o.push(o); o.layers.set(HID); continue; } if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !of(q, 0, touch)) continue;
         let c = cuts.get(o); const geo = c ? c.geo : o.geometry, ix = geo.index, pos = geo.attributes.position, n = (ix ? ix.count : pos.count) / 3, tri = c ? c.tri : new Array(n).fill(''); let any = false; const near = ids.filter(k => what[k].some(z => touch(q, z, 0)));
-        for (let t = 0; t < n; t++) { if (tri[t]) continue; const a = [1e9, 1e9, -1e9, -1e9]; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, ix ? ix.getX(t * 3 + k) : t * 3 + k).applyMatrix4(o.matrixWorld); if (v.x < a[0]) a[0] = v.x; if (v.z < a[1]) a[1] = v.z; if (v.x > a[2]) a[2] = v.x; if (v.z > a[3]) a[3] = v.z; } const e = near.find(k => what[k].some(z => inside(a, z, grow))); if (e) { tri[t] = e; any = true; } }
+        for (let t = 0; t < n; t++) { if (tri[t]) continue; const a = [1e9, 1e9, -1e9, -1e9, 1e9, -1e9]; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, ix ? ix.getX(t * 3 + k) : t * 3 + k).applyMatrix4(o.matrixWorld); if (v.x < a[0]) a[0] = v.x; if (v.z < a[1]) a[1] = v.z; if (v.x > a[2]) a[2] = v.x; if (v.z > a[3]) a[3] = v.z; if (v.y < a[4]) a[4] = v.y; if (v.y > a[5]) a[5] = v.y; } const e = near.find(k => what[k].some(z => inside(a, z, grow))); if (e) { tri[t] = e; any = true; } }
         if (!any) continue; if (!c) cuts.set(o, c = { geo, tri, ids:new Set() }); for (const k of new Set(tri)) if (k && H.has(k)) c.ids.add(k); hit.add(o); } }
     for (const o of hit) draw(o, cuts.get(o));
     for (const [k, q] of [...G.COL]) if (cols.test(k)) { const id = of(q, .7, inside); if (id) { H.get(id).col.push([k, q]); G.COL.delete(k); } } };
@@ -163,7 +167,7 @@ export function makeCover(G){
 /* ================================================================= the works themselves */
 export function makeWorks(G){
   const { THREE } = G, S = () => G.S, sites = new Map(), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HOOK = {}, X = { HOOK };
-  X.cover = makeCover(G); X.veil = (lv, roots, o = {}) => { const what = {}; for (const w of WORKS) if (w.lv === lv && w.cover && !done(w.id) && (!o.only || o.only(w))) what[w.id] = w.cover; X.cover.hide(what, roots, o); };
+  X.cover = makeCover(G); X.veil = (lv, roots, o = {}) => { const what = {}; for (const w of [...G.PADS.map(p => p.work).filter(w => w && !byId.has(w.id)), ...WORKS]) if (w.lv === lv && w.cover && !done(w.id) && (!o.only || o.only(w))) what[w.id] = w.cover; X.cover.hide(what, roots, o); };
   // a level's works are all done: the level can open
   X.count = lv => { const l = WORKS.filter(w => w.lv === lv); return [l.filter(w => done(w.id)).length, l.length]; };
   X.ready = lv => WORKS.every(w => w.lv !== lv || done(w.id)); X.begun = id => done(id) || going(id);
