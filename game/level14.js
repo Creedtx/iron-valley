@@ -55,7 +55,7 @@ export function makeLevel14(G, K, V, X){
 
   /* ------------------------------------------------------------- build it */
   function build(){
-    if (Y.built || !X.built || !V.g14 || !G.works.ready(14) || !G.A.p14mach_hd || !G.A.p14halls_hd || !G.A.tarn_hd) return; Y.built = true; const l = L(); if (!l.built) { l.built = true; l.d0 = X.firstDay(); } mess(); lamp14('arc'); lamp14('hotL');
+    if (Y.built || !X.built || !V.g14 || !G.works.ready(14) || !G.A.p14mach_hd || !G.A.p14halls_hd || !G.A.tarn_hd) return; Y.built = true; const l = L(); if (!l.built) { l.built = true; X.firstDay(l); } mess(); lamp14('arc'); lamp14('hotL');
     const N = Y.n, m = G.M.p14m, h = G.M.p14h; for (const k of ['pm_top', 'pm_bot', 'pm_screw', 'pm_lampG', 'pm_lampR', 'wc_lampG', 'wc_lampR', 'wc_cradle', 'bk_lamp', 'bk_bank', 'tr_hook', 'pm_base', 'wc_base', 'wc_fence', 'wc_panel']) N[k] = find(m, k); for (const k of ['rw_doorL', 'rw_doorR']) N[k] = find(h, k); for (const k in N) if (N[k]) N[k].userData.p0 = N[k].position.clone();
     for (const n of ['rb_foot', 'rb_waist', 'rb_arm', 'rb_fore', 'rb_torch']) { const o = find(m, n); if (o) o.visible = false; }
     Y.tarn = part(G.A.tarn_hd.scene, ['ta_hull', 'ta_wheels', 'ta_engine', 'ta_deck', 'ta_vane', 'ta_screwL', 'ta_screwR']); Y.hull = part(G.A.tarn_hd.scene, ['ta_hull']); const pl = find(G.A.tarn_hd.scene, 'pl_plate'); Y.plate = pl ? pl.clone(true) : new THREE.Mesh(new THREE.BoxGeometry(1.1, .05, .8), G.std('#6f7a70', .5, .5)); Y.plate.position.set(0, 0, 0); Y.plate.visible = true;
@@ -214,7 +214,7 @@ export function makeLevel14(G, K, V, X){
 
   /* ------------------------------------------------------------- the days */
   function events(dt){ const q = L(), d = dayOf(), m = min(), lt = late(); if (X.off()) return; if (q.day !== G.dayNo()) { q.day = G.dayNo(); Y.offered = false; if (Y.litter) { for (const g of Y.litter) g.removeFromParent(); Y.litter = null; } }
-    once('cole', () => { hire('ima'); card('cole14'); }); if (q.crates && (d >= 1 || (d === 0 && m > 330) || lt)) unpack(false);
+    once('cole', () => { hire('ima'); card('cole14'); }); if (q.crates && (d >= 1 || (d === 0 && m > Math.max(330, (q.m0 || 0) + 120)) || lt)) unpack(false);
     if (d === 1 && m > 5) once('snow', () => G.toast('A blizzard over Ashcombe. The shuttle crawls, and snow blows in at the hall doors.', 'bad'));
     if ((d >= 1 || lt) && q.line && !q.bot && !q.crates) { if (m > 40 || lt) once('pendant', () => card('teach14')); if (m > 400 || d >= 2 || lt) { if (!Y.teach) { q.weld = 1; goRobotic(); } } }
     if ((d >= 1 || lt) && !q.line) q.line = 'ln';

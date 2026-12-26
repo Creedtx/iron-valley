@@ -55,7 +55,7 @@ export function makeLevel16(G, K, V, X, Y14, Y15){
   // before the opening nobody is there but the builders
   Q.preStep = dt => { if (Q.built || !X.air) return; const o = G.owner && G.owner.o.position; X.air.near = Q.near = !!o && o.x > 80 && o.x < 400; X.air.step(dt); };
   function build(){
-    if (Q.built || !X.built || !Y15 || !Y15.built || !X.air || !G.works.ready(16)) return; Q.built = true; const l = L(); if (!l.built) { l.built = true; l.d0 = X.firstDay(); }
+    if (Q.built || !X.built || !Y15 || !Y15.built || !X.air || !G.works.ready(16)) return; Q.built = true; const l = L(); if (!l.built) { l.built = true; X.firstDay(l); }
     { const sf = X.siteFor; X.siteFor = r => AIRMEN.has(r[0]) ? X.air : sf(r); }
     parts(); mess(); hooks(); racks(); X.trucks = { ...(X.trucks || {}), fork16:lorry() }; shuttle(); train(); if (Q.airBuild) Q.airBuild(); people(); G.ring('work16', 0, 0, '#e8ab2c', .7); G.M.rings.work16.g.visible = false; Q.site.rebuild(); see();
   }
