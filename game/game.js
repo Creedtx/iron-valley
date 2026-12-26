@@ -949,7 +949,8 @@ function hdApply(m){   // stage parts and wear for one HD machine; cheap, so it 
   if (!isHD(m)) return; if (!m.userData.hdM) hdInstance(m);
   const K = hdKind(m), st = hdStep(m), tier = hdTier(m), all = S.up[K.up] || 0, lines = K.lines || {};
   m.traverse(o => { const n = o.name; let v = null, r;
-    if (n.startsWith('xt2_')) v = tier < 2; else if (n.startsWith('t2_')) v = tier >= 2;
+    if (n === 's1_fans') v = subLive();   // the second substation's fans: no machine's step, they come with the plant
+    else if (n.startsWith('xt2_')) v = tier < 2; else if (n.startsWith('t2_')) v = tier >= 2;
     else if ((r = /^(s|x)?([bfwrc])?(\d)_/.exec(n)) && (r[1] || r[2]) && (!r[2] || lines[r[2]])) { const L = lines[r[2]], lv = r[2] ? (typeof L === 'function' ? L() : S.up[L] || 0) : all; v = r[1] === 'x' ? lv < +r[3] : lv >= +r[3]; }
     else if (n === 'status_lamp' && K.lamp !== false) v = st < 6;
     if (n === 'x4_heap') v = false;   // build 0.58: the crate machine's sawdust heap lay on the operator's spot (a dark box under his feet in the user's L4 picture): swept away; the loose hose and split bag still tell of no extraction
