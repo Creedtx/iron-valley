@@ -387,7 +387,7 @@ const P = {
   trade:[2.35, 10.15],
   // build 0.19: grandad's car, nose-in by the front fence; the driver's door is on its east side
   // build 0.19b: in the lane along the front fence, facing the lorry gateway; you get in on the yard side
-  carSpot:[12.0, 11.1], carDoor:[11.6, 9.25],
+  carSpot:[11.6, 11.1], carDoor:[11.2, 9.25],
 };
 const ROAD_X = 40, ROAD_Z = 16.2, RAIL_Z = -24;           // the main road runs past the front gate (east-west)
 const SITE = { x0:-14, x1:24, z0:-12, z1:12.5 };          // the fence line
@@ -9823,7 +9823,7 @@ function sizeHeap(h){ const r = clamp(.1 + Math.sqrt(h.v) * .085, .1, .62) * cla
 // the lanes: the real walking and driving routes, sampled every half metre, out of doors and inside the fence
 let LANES = null;
 function snowLanes(){ if (LANES && LANES.nav === NAV && LANES.lv === S.level && LANES.n5 === !!M.dock2) return LANES;
-  const pr = [[P.frontIn, P.drop], [P.frontIn, P.wsDoor], [P.wsDoor, P.drop], [[12.0, 11.3], P.frontIn]];   // the old car lane in the yard (the car parks over the road once the offices open)
+  const pr = [[P.frontIn, P.drop], [P.frontIn, P.wsDoor], [P.wsDoor, P.drop], [[11.6, 11.1], P.frontIn]];   // the old car lane in the yard (the car parks over the road once the offices open)
   if (whReady() && P.whSpotC) pr.push([P.drop, P.whSpotC]);
   if (S.level >= 5 && M.dock2 && P.drop2) pr.push([P.frontIn, P.drop2]);   // build 0.58: only to a dock 2 that is built (on Ada's plot, once it is ours)
   const roofs = M.roofList || [], indoor = (x, z) => roofs.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
@@ -11907,7 +11907,7 @@ const carAtGate = () => !!(trip && M.car && M.car.visible && Math.abs(M.car.posi
 // they have passed: it looks along the next 3 m of its path, 0.9 m either side
 const carYield = path => { const y = roadYield(M.car.position, path, CAR.s, path === CAR_REV ? 3.8 : 4, CAR); if (!y) CAR.heldFrom = null; else { if (CAR.heldFrom == null) CAR.heldFrom = T; if (T - CAR.heldFrom > 1.5) { CAR.heldFrom = T; carGiveWay(); } } return y; };   // past its own bumper (2 m from the middle), backing in too
 // the car where it is parked. In the yard the strip between it and the front fence is narrower than a man: it goes with the car (0.72: the owner was led into it and could not get out)
-const CAR_GAP = [9.7, 11.9, 14.3, 12.4], inCarGap = p => p.x > CAR_GAP[0] && p.x < CAR_GAP[2] && p.z > CAR_GAP[1] && p.z < CAR_GAP[3];
+const CAR_GAP = [9.3, 11.9, 13.9, 12.4], inCarGap = p => p.x > CAR_GAP[0] && p.x < CAR_GAP[2] && p.z > CAR_GAP[1] && p.z < CAR_GAP[3];
 function carCol(){ colOf(M.car, .05, 'car'); if (M.carOffice) return; const b = COL.get('car'); if (b && Math.abs(M.car.position.z - P.carSpot[1]) < .3) { COL.delete('car'); addCol([b[0], b[1], b[2], CAR_GAP[3]], 'car'); } }
 // held 3 s by people on foot (the morning crew by the works wicket, a crowd at the gate): those in its line step out of it
 // on foot, as yard hands would, and let the car by (never pushed: a step on their own path)

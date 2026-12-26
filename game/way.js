@@ -18,18 +18,19 @@ export function makeWay(G){
     for (const s of B) mark(s, NEARW, 2); for (const s of B) mark(s, BODY, 1); for (const s of B) mark(s, SLIM, 0);
     for (const [a, c, d, e] of G.strips()) for (let j = Math.max(0, Math.ceil((c - z0) / ST - .5)); j < nz && Z(j) < e; j++) for (let i = Math.max(0, Math.ceil((a - x0) / ST - .5)); i < nx && X(i) < d; i++) strip[j * nx + i] = 1; }
   // the square to set off from or to arrive at: the nearest one a person fits in, with nothing between
-  function snap(x, z, free){ const own = G.strips().some(([a, c, d, e]) => x > a && x < d && z > c && z < e); let best = -1, bd = 1e9; const m = Math.ceil(SNAP / ST), ci = Math.floor((x - x0) / ST), cj = Math.floor((z - z0) / ST);
+  function snap(x, z, free, last = false){ const own = last || G.strips().some(([a, c, d, e]) => x > a && x < d && z > c && z < e); let best = -1, bd = 1e9; const m = Math.ceil(SNAP / ST), ci = Math.floor((x - x0) / ST), cj = Math.floor((z - z0) / ST);
     for (let b = -m; b <= m; b++) for (let a = -m; a <= m; a++) { const i = ci + a, j = cj + b; if (i < 0 || j < 0 || i >= nx || j >= nz) continue; const c = j * nx + i; if (!kind[c] || dyn[c] === dynN || strip[c] && !own && !free) continue;
       const d = Math.hypot(X(i) - x, Z(j) - z) + (kind[c] === 1 ? .3 : 0); if (d < bd && d < SNAP && !G.solidBetween(x, z, X(i), Z(j))) { bd = d; best = c; } }
-    return best; }
+    return best < 0 && !own ? snap(x, z, free, true) : best; }   // (squeezed in between a thing and the lorries' ground: set off over that)
   function push(k, v){ if (hn === hk.length) { const a = new Float32Array(hn * 2), b = new Int32Array(hn * 2); a.set(hk); b.set(hv); hk = a; hv = b; } let i = hn++; while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = k; hv[i] = v; }
   function pop(){ const v = hv[0], k = hk[--hn], w = hv[hn]; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= hn) break; if (c + 1 < hn && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; hk[i] = hk[c]; hv[i] = hv[c]; i = c; } hk[i] = k; hv[i] = w; return v; }
   const COST = [0, 1.8, 1.06, 1], DI = [1, -1, 0, 0, 1, 1, -1, -1], DJ = [0, 0, 1, -1, 1, -1, 1, -1];
-  // squares from s to e, or null. A walk may leave the lorries' ground, the road or a verge it starts on, never step onto it; only when the place itself lies there, over the last three metres
+  // squares from s to e, or null. A walk may leave the lorries' ground, the road or a verge it starts on, never step onto it; only when the place itself lies there: then that piece of it is open to him
   function search(s, e, free, most){ const n = ++q, ei = e % nx, ej = (e / nx) | 0, h = c => { const a = Math.abs(c % nx - ei), b = Math.abs(((c / nx) | 0) - ej); return (a > b ? a + .4142 * b : b + .4142 * a) * ST; };
+    const goal = strip[e] ? G.strips().filter(([a, c, d, f]) => X(ei) > a && X(ei) < d && Z(ej) > c && Z(ej) < f) : null, home = (i, j) => !!goal && goal.some(([a, c, d, f]) => X(i) > a && X(i) < d && Z(j) > c && Z(j) < f);
     hn = 0; g[s] = 0; seen[s] = n; came[s] = -1; push(h(s), s); let steps = 0;
     while (hn) { const f = hk[0], c = pop(); if (done[c] === n) continue; if (c === e) { const r = []; for (let k = e; k >= 0; k = came[k]) r.push(k); return r.reverse(); } if (f > most || ++steps > 60000) return null; done[c] = n; const i = c % nx, j = (c / nx) | 0, gc = g[c], sc = strip[c];
-      for (let d = 0; d < 8; d++) { const a = i + DI[d], b = j + DJ[d]; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const m = b * nx + a, k = kind[m]; if (!k || done[m] === n || dyn[m] === dynN || strip[m] && !sc && !free && !(strip[e] && Math.abs(a - ei) < 16 && Math.abs(b - ej) < 16)) continue;
+      for (let d = 0; d < 8; d++) { const a = i + DI[d], b = j + DJ[d]; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const m = b * nx + a, k = kind[m]; if (!k || done[m] === n || dyn[m] === dynN || strip[m] && !sc && !free && !home(a, b)) continue;
         if (d > 3 && (!kind[j * nx + a] || !kind[b * nx + i] || !free && !sc && (strip[j * nx + a] || strip[b * nx + i]))) continue;   // never across a corner
         const v = gc + (d > 3 ? 1.4142 : 1) * ST * COST[k]; if (seen[m] !== n || v < g[m] - EPS) { seen[m] = n; g[m] = v; came[m] = c; push(v + h(m), m); } } }
     return null; }
