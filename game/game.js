@@ -3419,7 +3419,7 @@ function bez(p0, c, p1, t){ const u = 1 - t; return [u * u * p0[0] + 2 * u * t *
 // way it stands there (pose: x, z, degrees), for the mobile crane, which steers with all its wheels
 const AX_LORRY = 1.2, AX_CAR = 1.09;
 function samplePath(segs, ax = 0){
-  const pts = []; for (const s of segs) { const P0 = s.p, k = s.rev ? -1 : 1, N = P0 && !s.bez ? 2 : 24;
+  const pts = []; for (const s of segs) { const P0 = s.p, k = s.rev ? -1 : 1, N = P0 && !s.bez ? 2 : 24; if (P0 && !s.bez && P0.length !== 2) throw new Error('a straight piece has two ends: a way with a corner is two pieces');   // the bus's way once ended at its third point, and it stood 45 m short of its stop (0.74)
     if (s.pose) { const K = s.pose, cr = (i, j, t) => { const a = K[Math.max(0, i - 1)][j], b = K[i][j], c = K[i + 1][j], d = K[Math.min(K.length - 1, i + 2)][j]; return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
       for (let i = 0; i < K.length - 1; i++) for (let q = i ? 1 : 0; q <= 6; q++) pts.push({ x:cr(i, 0, q / 6), z:cr(i, 1, q / 6), rev:!!s.rev, yaw:cr(i, 2, q / 6) * Math.PI / 180 }); continue; }
     const at = s.arc ? t => { const [cx, cz, r, a0, a1] = s.arc, a = lerp(a0, a1, t); return [cx + r * Math.cos(a), cz + r * Math.sin(a)]; } : s.sh ? t => [lerp(s.sh[0], s.sh[2], t), lerp(s.sh[1], s.sh[3], t * t * (3 - 2 * t))] : s.bez ? t => bez(P0[0], P0[1], P0[2], t) : t => [lerp(P0[0][0], P0[1][0], t), lerp(P0[0][1], P0[1][1], t)];
@@ -3523,7 +3523,7 @@ function drive(V, Tr, dt, arriving){
   const N = truckNodes(Tr);
   const p = V.path, revStart = p.revAt ??= (p.pts.find(q => q.rev) || { d:Infinity }).d, left = p.len - V.s, rev = arriving && V.s > revStart - .01;
   if (V.s < .01) { const q0 = pathAt(p, V.s); if (Math.hypot(Tr.position.x - q0.x, Tr.position.z - q0.z) > .5) { Tr.position.set(q0.x, 0, q0.z); Tr.rotation.y = q0.yaw; } }   /* on its route before it looks ahead: from the off-map waiting spot the look-ahead line crossed the whole yard */
-  if (!arriving && (westWait(V, Tr) || V.s < .2 && busWest())) { V.yieldT = T; V.yieldFor = null; setLamp(N.brake, '#ff2a1a', 2.6); return false; }   // Level 16: they leave westward, one direction at a time
+  if (!arriving && (westWait(V, Tr) || V.s < .2 && busHolds())) { V.yieldT = T; V.yieldFor = null; setLamp(N.brake, '#ff2a1a', 2.6); return false; }   // Level 16: they leave westward, one direction at a time
   // a lorry gives way to anybody in its way, on the road (and at the main gate's mouth) and in the yard, backing in too
   if (roadYield(Tr.position, p, V.s, rev ? 5 : 6.5, V)) { setLamp(N.brake, '#ff2a1a', 2.6); return false; }   // looks past its own bumper (3.3 m from the middle)
   const sp = (arriving ? (rev ? clamp(left * 1.2, .9, 3.0) : clamp((revStart - V.s) * .9 + .5, 2.5, 10)) : clamp(V.s * 1.5 + 1.2, 1.2, 10)) * vehSnowK();   // snow and ice slow the lorries (v2.0 17.3)
@@ -12051,7 +12051,7 @@ function gateFree(V, path, s, look){
 function gateHolderBusy(){
   const V = gateHolder, m = V && meshOf(V);
   if (!m || !m.visible) return false;
-  const moving = V === CAR ? !!trip && ['out', 'back', 'park'].includes(trip.phase) : V === SH16 || V === BUS ? onRoad(V) : ['arrive', 'leave'].includes(V.state) && !((mill16() || busWest()) && V.state === 'leave' && V.s < .2);   // a lorry that waits in its bay for the road (Level 16) or for the workers' bus to pass has not set off: the gateway is free (0.74: the bus waited for it, and it for the bus)
+  const moving = V === CAR ? !!trip && ['out', 'back', 'park'].includes(trip.phase) : V === SH16 || V === BUS ? onRoad(V) : ['arrive', 'leave'].includes(V.state) && !((mill16() || busHolds()) && V.state === 'leave' && V.s < .2);   // a lorry that waits in its bay for the road (Level 16) or for the workers' bus to pass has not set off: the gateway is free (0.74: the bus waited for it, and it for the bus)
   if (!moving) return false;
   const p = m.position, r = V === CAR ? 2.2 : V === BUS ? 4.1 : 3.4;
   return p.x > GATE_ZONE[0] - r && p.x < zoneEast() + r && p.z > GATE_ZONE[1] - r && p.z < GATE_ZONE[3] + r;
@@ -12127,15 +12127,16 @@ function roadYield(a, path, s, look, V){
    reaches the works: the bus among the lorries, how the crew comes in the morning, and the Trust's share of a good week.
    ===================================================================== */
 let TR = null, BUS = null;
-const trustFolk = () => TR && TR.on ? TR.folk() : [], busAsks = () => !!BUS && BUS.on && (BUS.asks() || BUS.westing()), busWest = () => !!BUS && BUS.on && BUS.westing(), busHome = () => !BUS || BUS.done();
+const trustFolk = () => TR && TR.on ? TR.folk() : [], busAsks = () => !!BUS && BUS.on && (BUS.asks() || BUS.westing()), busWest = () => !!BUS && BUS.on && BUS.westing(), busHome = () => !BUS || BUS.done(),
+  busHolds = () => !!BUS && BUS.on && (mill16() ? BUS.westing() : BUS.holds()), rolling = V => V.state === 'arrive' || V.state === 'leave' && !(V.s < .2);   // rolling: really on its way, not waiting in its bay
 function buildTrust(){ if (TR || S.level < 8 || !A.trust_hd || !A.bus_hd) return; const { G, K } = kit13();
   BUS = makeBus({ THREE, ROAD_Z, COL, get S(){ return S; }, get T(){ return T; }, world, samplePath, pathAt, tex, textTex, board, blob, hdApply, setLamp, sfxAt, addCol, dayMin, walk, goTo, nightOn, roadYield, jnWait:(V, m) => BUS.state === 'gone' && jnWait(V, m), snowK:vehSnowK, lorryIn, model:() => A.bus_hd, setMesh:o => { M.bus = o; },
-    bought:() => W.done('bus8'), shadows:G.shadows, wide:() => !!(L13 && L13.ground), inWide, outWide:x => { const W1 = ROAD_Z + .7, W2 = ROAD_Z + 1.3; return [{ p:[[x, 16.95], [-40, W1]] }, { bez:true, p:[[-40, W1], [-44, W1], [-48, (W1 + W2) / 2]] }, { bez:true, p:[[-48, (W1 + W2) / 2], [-52, W2], [-56, W2]] }, { p:[[-56, W2], [-84, W2]] }]; },
+    bought:() => W.done('bus8'), shadows:G.shadows, wide:() => !!(L13 && L13.ground), inWide, outWide:x => { const W1 = ROAD_Z + .7, W2 = ROAD_Z + 1.3; return [{ p:[[x, 16.95], [18, 16.85]] }, { p:[[18, 16.85], [-6, 16.85]] }, { p:[[-6, 16.85], [-40, W1]] }, { bez:true, p:[[-40, W1], [-44, W1], [-48, (W1 + W2) / 2]] }, { bez:true, p:[[-48, (W1 + W2) / 2], [-52, W2], [-56, W2]] }, { p:[[-56, W2], [-84, W2]] }]; },
     crew:() => [...staffObj.values()], walkHome:goHome, free:(x, z) => kerbFree(x, z), ground:() => { if (TR && TR.site) TR.site.dirty = true; }, puff:(x, y, z) => sprite(icy() || snowLying() > .2 ? '#e6e9eb' : '#8a8780', x, y, z, rand(-.15, .15), rand(.25, .5), rand(-.15, .15), 1, .2, -.04),
     driver:() => { const q = PEOPLE.merrick.look, d = makeChar('worker', 0, 0, { parts:q.parts, cols:q.cols }); d.o.children.filter(x => x.isMesh && x.geometry.type === 'PlaneGeometry').forEach(x => x.removeFromParent()); return d; }, seat:(d, p) => { if (d.hd) d.o.position.set(p.x - .1, p.y, p.z); else d.o.position.set(p.x - .04, p.y + .16 - .23, p.z); d.faceNow(Math.PI / 2); d.play(driveClip(d)); },
     arrived:() => { TR.offBus(true); if (!S.met.merrick) story({ kind:'trustbus' }); }, aboard:() => TR.toBus(),
     // may it pull out onto Mill Road: no lorry and no car on its way there (Level 16: its turn to go west)
-    roadFree:V => !(crane && ['in', 'out', 'flatIn'].includes(crane.st)) && (mill16() ? roadAsk(V, -1) : !lorryMoving() && !(trip && ['out', 'back', 'park'].includes(trip.phase))),
+    roadFree:V => !(crane && ['in', 'out', 'flatIn'].includes(crane.st)) && (mill16() ? roadAsk(V, -1) : ![truck, sup, truckB].some(rolling) && !(trip && ['out', 'back', 'park'].includes(trip.phase))),
     clear:() => ![M.truck, M.flat, M.truck2, trip ? M.car : null, mill16() ? L13.sh.g : null].some(m => m && m.visible && m.position.x > 20 && m.position.x < 62 && m.position.z > 14 && m.position.z < 19) });
   Object.assign(G, { get bus(){ return BUS; }, works:W, who:who11, next:next12, nextCard:() => nextCard(), closeOffice, render:() => { if (officeOpen) renderOffice(); }, pick, nameOf:id => PEOPLE[id] ? PEOPLE[id].name : id, roleOf:id => PEOPLE[id] ? PEOPLE[id].role : '', cold:() => ['winter', 'autumn'].includes(seasonOf()) || snowLying() > .1 || dayMin() < 120, ready8:() => S.level > 8 || W.begun('siding8'),
     gusBusy:() => folk.has('gus') || !S.gus.retired });

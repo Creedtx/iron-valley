@@ -12,7 +12,7 @@ export function makeBus(D){
   function ways(){ const w = D.wide(); if (wide === w && IN) return; wide = w;
     const road = w ? D.inWide(-72, 68.4) : [{ p:[[-72, E], [68.4, E]] }];
     IN = D.samplePath([...road, { arc:[68.4, 19.5, 4.2, -PI / 2, 0] }, { p:[[72.6, 19.5], [72.6, 20.6706]] }, { arc:[68.4, 20.6706, 4.2, 0, PI / 2 - PHI] }, { p:[[69.3024, 24.7725], [65.95, 25.51]] }, { bez:true, p:[[65.95, 25.51], [56.45, 27.6], [STAND_X, 27.6]] }], AX_BUS);
-    const home = w ? D.outWide(30.1464) : [{ p:[[30.1464, 16.95], [-84, 16.95]] }];
+    const home = w ? D.outWide(30.1464) : [{ p:[[30.1464, 16.95], [18, 16.85]] }, { p:[[18, 16.85], [-84, 16.85]] }]   /* a hand's breadth off the kerb by the crossing: its mirror brushed the lamp post there */;
     OUT = D.samplePath([{ p:[[STAND_X, 27.6], [46.25, 27.6]] }, { arc:[46.25, 19.6, 8, PI / 2, PI / 2 + TH] }, { arc:[30.1464, 26.45, 9.5, -PI / 2 + TH, -PI / 2] }, ...home], AX_BUS);
     const find = (p, x, dir, z0, z1) => { for (let i = 1; i < p.pts.length; i++) { const a = p.pts[i - 1], b = p.pts[i], xa = a.x - dir * AX_BUS, xb = b.x - dir * AX_BUS; if (Math.abs(a.z - (z0 + z1) / 2) < (z1 - z0) / 2 && (xa - x) * (xb - x) <= 0 && xa !== xb) return a.d + (b.d - a.d) * (x - xa) / (xb - xa); } return 0; };
     inStop = find(IN, STOP_N, 1, 14, 16.4); outStop = find(OUT, STOP_S, -1, 16.4, 18);
@@ -48,10 +48,11 @@ export function makeBus(D){
   B.dir = () => B.state === 'stopN' || B.state === 'east' && B.o.position.z < 17.6 ? 1 : (B.state === 'west' && B.s > gate - .3) || B.state === 'stopS' || B.state === 'gone' ? -1 : 0;
   B.onRoad = () => B.dir() !== 0;
   B.westing = () => B.state === 'west' || B.state === 'stopS' || B.state === 'gone' && B.o.position.x > -40;       // the westward lane is the bus's: nobody comes towards it, no lorry pulls out across it
-  B.asks = () => B.state === 'ask' || (B.state === 'stopN' || B.state === 'east' && B.o.position.x < 34 && B.o.position.z < 17.6);   // no new lorry sets off for the works meanwhile
+  B.asks = () => B.state === 'board' || B.state === 'ask' || (B.state === 'stopN' || B.state === 'east' && B.o.position.x < 34 && B.o.position.z < 17.6);   // no new lorry sets off for the works meanwhile
+  B.holds = () => B.state === 'ask' || B.state === 'west';                                                          // a loaded lorry in its bay lets it go first; while it stands at its stop west of the gateway they leave to the east
   // is the evening's bus still going to take somebody?
   B.takes = () => B.on && (B.state === 'stopS' || ['board', 'ask', 'west'].includes(B.state) && !(S().day && S().day.closing && S().day.closing.t > 42));
-  B.done = () => !B.on || ['away', 'stand', ''].includes(B.state) || !S().day || !S().day.closing;                  // the gates are not shut before it has gone
+  B.done = () => !B.on || ['away', 'stand', ''].includes(B.state) || B.state === 'gone' && B.o.position.x < -11 || !S().day || !S().day.closing;                  // the gates are not shut before it has gone
 
   // one step along its way, braking for the end of it, slower round a bend; anybody in its way: it stops
   function drive(dt, end){ const p = B.path, o = B.o, left = end - B.s, rs = 7.2 + B.v * B.v / 7, off = B.state === 'gone';
@@ -83,7 +84,7 @@ export function makeBus(D){
   function day(){ return S().day && S().day.closing; }
   B.step = dt => { if (!B.on) { if (!D.bought() || !build()) return; B.on = true; ways(); const c = day(), m = D.dayMin(); if (B.first) { B.first = false; B.go('away'); B.come = true; } else B.go(c ? (c.shut || (c.night || {}).st === 'gone' ? 'away' : 'stopS') : m >= 590 ? 'stopS' : 'stand'); }
     B.t += dt; if (Math.abs(door - doorTo) > .001) doors(door + clamp(doorTo - door, -dt * 2.4, dt * 2.4)); const c = day(), st = B.state, m = D.dayMin();
-    if (c && c.shut && st !== 'away') { B.q.length = 0; B.go('away'); return; }
+    if (c && c.shut && st !== 'away' && st !== 'gone') { B.q.length = 0; B.go('away'); return; }
     if (st === 'away') { if (B.come && !c && m < 560 && D.lorryIn(B, IN)) { B.come = false; B.go('east', 0); pax(0); D.sfxAt('horn', -60, E, .5); } return; }
     if (st === 'stopN') { const left = D.crew().some(q => q.comeAt && q.comeBy === 'bus'); if (B.t > 2 && !left && !D.crew().some(q => !q.gone && q.o.visible && q.o.position.z > 13.1 && q.o.position.z < 14.6 && q.o.position.x > 1.6 && q.o.position.x < 2.9) || B.t > 25) { doorTo = 0; if (door < .1) to('east'); } return; }
     if (st === 'east') { if (drive(dt, IN.len)) { put(OUT, 0); to('stand'); openDoor(1); D.sfxAt('horn', 45, 27.6, .4); D.arrived(); pax(0); } return; }
