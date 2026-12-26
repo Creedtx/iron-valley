@@ -386,7 +386,7 @@ const P = {
   trade:[2.35, 10.15],
   // build 0.19: grandad's car, nose-in by the front fence; the driver's door is on its east side
   // build 0.19b: in the lane along the front fence, facing the lorry gateway; you get in on the yard side
-  carSpot:[12.0, 11.3], carDoor:[11.6, 9.25],
+  carSpot:[12.0, 11.1], carDoor:[11.6, 9.25],
 };
 const ROAD_X = 40, ROAD_Z = 16.2, RAIL_Z = -24;           // the main road runs past the front gate (east-west)
 const SITE = { x0:-14, x1:24, z0:-12, z1:12.5 };          // the fence line
@@ -7230,7 +7230,7 @@ function buildWorksCrossing(){ if (M.zebra2) return; const g = new THREE.Group()
   const plank = (x0, x1) => { const len = x1 - x0, n = Math.max(1, Math.round(len / 2.4)); for (let i = 0; i < n; i++) { const f = put(inst('site_plank_fence'), lerp(x0, x1, (i + .5) / n), Z1, 0); f.scale.x = len / n / 2.4; f.userData.dyn = true; } addCol([x0 - .1, Z1 - .1, x1 + .1, Z1 + .1], 'frontFenceW' + (x0 < 10 ? 'a' : 'b')); };
   plank(7.0, WW[0] - .2);
   for (const x of [WW[0]]) { put(inst('env_gate_post'), x, Z1, 0).userData.dyn = true; addCol([x - .2, Z1 - .2, x + .2, Z1 + .2], 'wwPost' + x); }
-  gateLeaf(WW[0] + .22, Z1, (WW[1] - WW[0]) - .44, Math.PI / 2, 0, std('#6b4a2e', .85));   // it swings in, into the yard, right back square to the fence
+  { const w = ((WW[1] - WW[0]) - .44) / 2 - .01, wood = std('#6b4a2e', .85); gateLeaf(WW[0] + .22, Z1, w, Math.PI / 2, 0, wood); gateLeaf(WW[1] - .22, Z1, w, Math.PI / 2, Math.PI, wood); }   // a pair, swung in square to the fence (0.72: one long leaf stood in the way of the owner's car, which parked through it)
   M.frontShut = [...(M.frontShut || []), [WW[0] + .2, Z1 - .12, WW[1] - .2, Z1 + .12]];
   clearMouth(WW[0], WW[1], Z1);   // the bush by the pavement that reached across the wicket's mouth
   // the zebra and its two Belisha beacons (the north one off the walkway, the south one by the plot's fence)
