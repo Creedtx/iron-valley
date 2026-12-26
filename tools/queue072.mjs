@@ -1,0 +1,22 @@
+// Build 0.72: whatever has stopped on its way is walked round. A lorry waits on Mill Road for somebody on the zebra; the dog, the owner and a worker on one side of it want to go to
+// the other side: they go round it, soon, and never through it (every way led straight through it, and they stood against its side until it drove on).
+// IV_SAVES=<folder with save_l<n>.json> node tools/queue072.mjs <url> <out> <level (5 or later)>
+import { openWorks } from './level_base.mjs';
+const [url, out, lvS] = process.argv.slice(2), lv = +lvS;
+const T = await openWorks(url, `${out}/queue${lv}`, `${process.env.IV_SAVES}/save_l${lv - 1}.json`, { fast:true }), { ev, run, check, done } = T; await T.startAt(lv); await run(4);
+await ev(() => { const v = window.__iv; v.setWx('clear'); if (v.S.bolt) v.S.bolt.joined = true; else v.S.bolt = { joined:true, at:0 }; v.S.time = Math.floor(v.S.time / 600) * 600 + 100; }); await run(3);
+let ok = false; for (let i = 0; i < 900 && !ok; i++) { await run(.4); ok = await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); if (v.S.time % 600 > 380) v.S.time -= 250; if (v.S.order) v.S.order.ready = v.truck.state === 'docked'; if (v.S.order2 && v.truckB.state === 'docked') v.S.order2.ready = true;
+  for (const [V, m] of [[v.truck, v.M.truck], [v.sup, v.M.flat], [v.truckB, v.M.truck2]]) if (V.state === 'arrive' && m.position.x > -14 && m.position.x < -6) { const z = [...v.staffObj.values()].filter(c => ['loader', 'helper', 'operator'].includes(c.st.role)).pop(); window.__hold = () => { z.o.position.set(5, 0, 16.4); z.path = [[5, 16.6]]; V.crossSince = null; }; window.__each = window.__hold; window.__m = m; return true; } return false; }); }
+check(ok, `Level ${lv}: a lorry comes`); await run(6);
+const L = await ev(() => { const m = window.__m; window.__at = [m.position.x, m.position.z]; return [m.position.x, m.position.z].map(n => +n.toFixed(1)); }); const R = [];
+for (const [name, a, b] of [['dog', [0, 2.2], [0, -2.2]], ['dog', [0, -2.2], [0, 2.2]], ['dog', [1.5, 2.2], [-3.4, -.4]], ['owner', [0, 2.2], [0, -2.2]], ['owner', [1, -2.2], [1, 2.2]], ['way', [0, 2.2], [0, -2.2]], ['way', [-1, -2.2], [-1, 2.2]], ['way', [2.6, 2.2], [-2.6, -2.2]]]) {
+  const w = await ev(([name, a, b]) => { const v = window.__iv, m = window.__m.position, o = v.owner, d = v.bolt, A = [m.x + a[0], m.z + a[1]], B = [m.x + b[0], m.z + b[1]]; let thru = 0;
+    if (name === 'way') { let p = A; for (const q of v.findPath(...A, ...B)) { for (let k = 0; k <= 20; k++) { const x = p[0] + (q[0] - p[0]) * k / 20 - m.x, z = p[1] + (q[1] - p[1]) * k / 20 - m.z; if (Math.abs(x) < 2.6 && Math.abs(z) < 1.2) thru++; } p = q; } return thru; }
+    o.autoPath = null; o.path = null; o.stepTo = null; o.o.position.set(...(name === 'dog' ? [B[0], 0, B[1]] : [A[0], 0, A[1]])); d.o.position.set(...(name === 'dog' ? [A[0], 0, A[1]] : [40, 0, 31])); d.trail = []; d.path = null; d.off = null; d.mode = 'follow'; if (name === 'owner') o.autoPath = v.findPath(...A, ...B);
+    window.__B = B; window.__who = name === 'dog' ? d.o.position : o.o.position; window.__in = 0; window.__kerb = 0; let k0 = d.kerb || 0; window.__each = () => { window.__hold(); if (name === 'dog' && ((d.kerb || 0) > k0 || d.off)) window.__kerb += .05; k0 = d.kerb || 0; if (name === 'dog') o.o.position.set(B[0], 0, B[1]); const w = window.__who; if (Math.abs(w.x - m.x) < 2.5 && Math.abs(w.z - m.z) < 1.1) window.__in += .05; }; return 0; }, [name, a, b]);
+  if (name === 'way') { R.push([name, a, b, w, 0]); continue; } let at = null;
+  for (let k = 0; k < 50 && at === null; k++) { await run(.5); if (await ev(near => { const w = window.__who, B = window.__B; return Math.hypot(w.x - B[0], w.z - B[1]) < near; }, name === 'dog' ? 2 : .6)) at = (k + 1) / 2; } R.push([name, a, b, await ev(() => +window.__in.toFixed(1)), at ?? 99, await ev(() => +window.__kerb.toFixed(1))]); }
+const still = await ev(() => Math.hypot(window.__m.position.x - window.__at[0], window.__m.position.z - window.__at[1]) < .5); check(still, `Level ${lv}: it stood there all the while (${L})`);
+const f = q => q.map(e => `${e[0]} ${e[1]} to ${e[2]}: ${e[4]} s${e[5] ? ` (${e[5]} s of it for something driving by)` : ''}`).join(' | ');
+check(!R.some(e => e[3] > 0), `Level ${lv}: nobody's way leads through it ${R.filter(e => e[3] > 0).map(e => `${e[0]} ${e[1]} to ${e[2]}`).join(' | ')}`);
+check(!R.some(e => e[4] - (e[5] || 0) > (e[0] === 'dog' ? 6 : 9)), `Level ${lv}: the dog and the owner are soon round it (${f(R.filter(e => e[0] !== 'way'))})`); done();
