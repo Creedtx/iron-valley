@@ -3,7 +3,7 @@
 // One rule for every long tool: a tool is one stiff piece, a head at one end of a shaft; where the job puts the head and the
 // hand puts the shaft is where the tool is, and then the arms reach for the shaft, whatever the figure is doing. And a tool
 // is only in somebody's hands while the job it is for goes on: anything else (tea, dinner, the whistle), and it is put away.
-export function makeTools({ THREE, std, BX, CY, now }){
+export function makeTools({ THREE, std, BX, CY, now, ground = () => 0 }){
   const V = () => new THREE.Vector3(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(), hd = V(), up = V(), fw = V(), rt = V(), m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), HAND = new Map();
   const mesh = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o; };
   // the figures' measures: the hands' height and how far ahead of the body, the length of a shaft, the shoulder a tool is carried on
@@ -23,14 +23,16 @@ export function makeTools({ THREE, std, BX, CY, now }){
   const arms = c => c.armB ||= (() => { const r = {}; c.o.traverse(b => { if (b.isBone && /^(upper_arm|forearm|hand)[LR]$/.test(b.name)) r[b.name] = b; }); return r; })();
   // the lower hand: as far down the shaft as that arm is long
   function low(c, t, top, s){ const B = arms(c), U = B.upper_armL, F = B.forearmL; on(t, s, t.L); if (!U || !F) return; c.o.updateWorldMatrix(true, true); const S = v3.setFromMatrixPosition(U.matrixWorld), E = v4.setFromMatrixPosition(F.matrixWorld), k = c.o.scale.y || 1, L = (S.distanceTo(E) + E.distanceTo(handOf(c, F, B.handL))) / k - .01; c.o.worldToLocal(S); while (s < top - .05 && t.L.distanceTo(S) > L) on(t, s += .02, t.L); }
+  // the head rests on the ground that is really under it (up a ramp it lay inside the slope); over an edge it stays level
+  function rest(c){ const o = c.o, k = o.scale.x || 1, s = Math.sin(o.rotation.y), n = Math.cos(o.rotation.y), dy = (ground(o.position.x + (hd.x * n + hd.z * s) * k, o.position.z + (hd.z * n - hd.x * s) * k) - o.position.y) / k; if (Math.abs(dy) < .3) hd.y += dy; }
   // the jobs: where the head is, which way the shaft runs, and where along it the hands are
   const POSE = {
     // sweeping: the top hand stays, the head swings from side to side in front of the feet
-    sweep(c, f, t){ const s = Math.sin(now() * 4.6), a = v1.set(-.03, f.y + .09, f.z - .1); hd.set(.1 + s * f.len * .3, .005, a.z + Math.sqrt(Math.max(.04, .36 * f.len * f.len - s * s * .02))); up.copy(a).sub(hd); const n = up.length(); lay(t.g, v2.set(s * .25, 0, 1)); on(t, n, t.R); low(c, t, n, n - .26 * f.len); },
+    sweep(c, f, t){ const s = Math.sin(now() * 4.6), a = v1.set(-.03, f.y + .09, f.z - .1); hd.set(.1 + s * f.len * .3, .005, a.z + Math.sqrt(Math.max(.04, .36 * f.len * f.len - s * s * .02))); rest(c); up.copy(a).sub(hd); const n = up.length(); lay(t.g, v2.set(s * .25, 0, 1)); on(t, n, t.R); low(c, t, n, n - .26 * f.len); },
     // pushed along flat on the ground, sliding a little to and fro
-    push(c, f, t){ const a = v1.set(0, f.y + .06, f.z - .12), s = Math.sin(now() * 4.2) * .03; hd.set(.04, .004, a.z + a.y * Math.tan(TILT) + s); up.copy(a).sub(hd); const n = up.length(); lay(t.g, v2.set(0, 0, 1)); on(t, n, t.R); low(c, t, n, n - .26 * f.len); },
+    push(c, f, t){ const a = v1.set(0, f.y + .06, f.z - .12), s = Math.sin(now() * 4.2) * .03; hd.set(.04, .004, a.z + a.y * Math.tan(TILT) + s); rest(c); up.copy(a).sub(hd); const n = up.length(); lay(t.g, v2.set(0, 0, 1)); on(t, n, t.R); low(c, t, n, n - .26 * f.len); },
     // the load lifted and thrown to the side
-    throw(c, f, t){ const k = Math.max(0, Math.sin(now() * 7.5)), a = v1.set(-.1 + k * .07, f.y + .06, f.z - .1 - k * .06); hd.set(.04 + (t.side || 1) * k * f.len * .42, .05 + k * f.len * .42, a.z + f.len * (.62 - .12 * k)); up.copy(a).sub(hd); const n = up.length(); lay(t.g, v2.set((t.side || 1) * k * 1.1, 0, 1)); on(t, n, t.R); low(c, t, n, n - .26 * f.len); },
+    throw(c, f, t){ const k = Math.max(0, Math.sin(now() * 7.5)), a = v1.set(-.1 + k * .07, f.y + .06, f.z - .1 - k * .06); hd.set(.04 + (t.side || 1) * k * f.len * .42, .05 + k * f.len * .42, a.z + f.len * (.62 - .12 * k)); rest(c); up.copy(a).sub(hd); const n = up.length(); lay(t.g, v2.set((t.side || 1) * k * 1.1, 0, 1)); on(t, n, t.R); low(c, t, n, n - .26 * f.len); },
     // on the way: sloped over the right shoulder, the head up behind, the hand low on the shaft in front
     carry(c, f, t){ const a = v1.set(-f.sx - .02, f.y + .08, f.z - .1), b = v2.set(-f.sx, f.sy, -.08); up.copy(a).sub(b).normalize(); hd.copy(a).addScaledVector(up, -f.len * .84); lay(t.g, v3.set(0, 1, -.2)); on(t, f.len * .84, t.R); t.L.x = NaN; },
     // the dispatcher's flag, waved over his head

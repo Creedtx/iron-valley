@@ -1095,7 +1095,7 @@ function repathAround(){
 // every step a walker overlapping it is put back outside it, and a forklift standing still (parked, waiting at the
 // ramp, loading) is a box the path search walks round, like a parked lorry.
 const FORK_FOOT = [-0.98, 1.72, -0.62, 0.62], FORK_STILL = new Map();
-const forkList = () => [fork, typeof fork8 !== 'undefined' ? fork8 : null].filter(f => f && f.o && f.o.visible && f.o.parent);
+const forkList = () => [fork, typeof fork8 !== 'undefined' ? fork8 : null, typeof fork12 !== 'undefined' ? fork12 : null].filter(f => f && f.o && f.o.visible && f.o.parent);
 function forkLocal(f, x, z){ const o = f.o, c = Math.cos(o.rotation.y), s = Math.sin(o.rotation.y), dx = x - o.position.x, dz = z - o.position.z; return [dx * c - dz * s, dx * s + dz * c, c, s]; }
 function pushOffFork(p, f, pad = RAD){
   const [lx, lz, c, s] = forkLocal(f, p.x, p.z), [x0, x1, z0, z1] = FORK_FOOT;
@@ -1120,7 +1120,7 @@ function bodiesSolid(){ const L = HEED.all(); if (!L.length) return; for (const 
     const i = out.indexOf(m), nx = i === 0 ? -m : i === 1 ? m : 0, nz = i === 2 ? -m : i === 3 ? m : 0, k = Math.min(1, .12 / m), qx = p.x + (nx * C + nz * s) * k, qz = p.z + (-nx * s + nz * C) * k; if (!segBlocked(p.x, p.z, qx, qz, 0)) { p.x = qx; p.z = qz; } } } }
 function forkBodies(dt){ bodiesSolid();
   const fl = forkList(); if (!fl.length) { FORK_STILL.clear(); return; }
-  for (const f of fl) { const k = f === fork ? 'f4' : 'f8', w = FORK_STILL.get(k) || { x:f.o.position.x, z:f.o.position.z, r:f.o.rotation.y, t:0, box:null };
+  for (const f of fl) { const k = f === fork ? 'f4' : f === fork8 ? 'f8' : 'f12' /* 0.72: the export depot's too: people brushed through it */, w = FORK_STILL.get(k) || { x:f.o.position.x, z:f.o.position.z, r:f.o.rotation.y, t:0, box:null };
     const gone = Math.hypot(f.o.position.x - w.x, f.o.position.z - w.z), moved = gone > .01 || Math.abs(f.o.rotation.y - w.r) > .01; if (dt > 0) w.slow = gone / dt < .15;   /* 0.70: not driving, though it may still be turning on the spot: solid for the dog from this moment */ w.x = f.o.position.x; w.z = f.o.position.z; w.r = f.o.rotation.y;
     w.t = moved ? 0 : w.t + dt; const was = !!w.box; w.box = w.t > .6 ? forkAABB(f) : null; FORK_STILL.set(k, w); if (w.box && !was) repathAround(); }
   const riders = new Set([...staffObj.values()].filter(c => c.seated || c.seated8));
@@ -4107,6 +4107,9 @@ function trolleyWatch(){ if (trolleyBy == null) return; const c = staffObj.get(t
   if (c && c.tplanks && c.tplanks.length) { S.store += c.tplanks.length; c.tplanks.forEach(m => m && m.removeFromParent()); c.tplanks = []; syncStore(); }
   if (c && c.trolley && M.trolley) { fly(M.trolley, world, new THREE.Vector3(P.trolleyPark[0], 0, P.trolleyPark[1]), .3, () => M.trolley.rotation.set(0, Math.PI, 0), 0); c.trolley = null; }
   trolleyBy = null; }
+// 0.72: he sweeps where there is floor to sweep: turned away from a wall, a machine or the edge of a deck just in front of the broom
+const BROOM_OK = (c, a) => [-.3, 0, .3].every(k => { const s = Math.sin(a), n = Math.cos(a), x = c.o.position.x + s * .8 + n * k, z = c.o.position.z + n * .8 - s * k; return Math.abs(groundY(x, z) - groundY(c.o.position.x, c.o.position.z)) < .28 && !COL.at(x, z).some(({ b, thru }) => !thru && x > b[0] - .08 && x < b[2] + .08 && z > b[1] - .08 && z < b[3] + .08); });
+function faceSweep(c){ const a0 = c.o.rotation.y; for (let k = 0; k < 13; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 6; if (BROOM_OK(c, a)) { c.sweepAt = a; return; } } c.sweepAt = a0; }
 const SWEEP = P.sweep, SWEEPING = c => (c.state === 'toSweep' || c.state === 'sweeping') && atWork(c);
 function carriedTimber(){ let n = 0; for (const o of staffObj.values()) if (o.carryType === 'timber') n += o.stack.length; return n; }
 function timberInHands(){ let n = 0; for (const o of staffObj.values()) { if (o.carryType === 'timber' || o.carryType === 'plank') n += o.stack.length; if (o.tplanks) n += o.tplanks.length; } return n; }
@@ -4318,8 +4321,8 @@ function updateLoader(c, dt){
   if (c.state === 'toCartBack') { if (walk(c, dt) && cartArrive(c)) c.state = 'idle'; return; }
   if (c.state === 'toPump') { if (walk(c, dt)) { c.state = 'fill'; c.wait = 1.4; } return; }
   if (c.state === 'toShovel' || c.state === 'shovelling') { stintStep(c, dt); return; }
-  if (c.state === 'toSweep') { TOOL.give(c, 'broom', 'carry', SWEEPING).mode = 'carry'; if (walk(c, dt)) { c.state = 'sweeping'; c.wait = 2.6; } return; }
-  if (c.state === 'sweeping') { TOOL.give(c, 'broom', 'sweep', SWEEPING).mode = 'sweep'; c.play('idle', 1); c.wait -= dt; if (Math.random() < dt * 4) { const a = c.o.rotation.y; puff(c.o.position.x + Math.sin(a) * .8 + rand(-.25, .25), c.o.position.z + Math.cos(a) * .8 + rand(-.1, .1), '#c9c2b4'); }
+  if (c.state === 'toSweep') { TOOL.give(c, 'broom', 'carry', SWEEPING).mode = 'carry'; if (walk(c, dt)) { c.state = 'sweeping'; c.wait = 2.6; faceSweep(c); } return; }
+  if (c.state === 'sweeping') { TOOL.give(c, 'broom', 'sweep', SWEEPING).mode = 'sweep'; c.play('idle', 1); if (c.sweepAt != null) c.face(Math.sin(c.sweepAt), Math.cos(c.sweepAt), dt); c.wait -= dt; if (Math.random() < dt * 4) { const a = c.o.rotation.y; puff(c.o.position.x + Math.sin(a) * .8 + rand(-.25, .25), c.o.position.z + Math.cos(a) * .8 + rand(-.1, .1), '#c9c2b4'); }
     if (c.wait <= 0) { c.sweep--; if (c.sweep > 0) { goTo(c, ...freeSpot(...pick(SWEEP))); c.state = 'toSweep'; } else { TOOL.drop(c); c.state = 'idle'; c.task = null; giveXp(c.st, 4); } } return; }
   // level 2: steel coils (apron bay -> beside the mill) and finished pipes (rack -> truck)
   if (c.state === 'toCoilBay') { if (walk(c, dt)) c.state = 'takeCoil'; return; }
@@ -9789,7 +9792,7 @@ function updateDim(){ const over = !mainsUp() && powerOn() && overloaded(), glow
 // ---- snow: the crew shovel the lanes on a snowy morning; the owner can take a shovel by the workshop door -------------
 const SHOVEL_AT = [-6.6, -1.5];
 const atWork = c => !c.need && !c.lunch && !c.party && !c.treat && !c.leaving && !c.gone;
-const TOOL = makeTools({ THREE, std, BX, CY, now:() => T });   // build 0.72: every long tool (broom, shovel, flag) by one rule, the hands on its shaft (tools.js)
+const TOOL = makeTools({ THREE, std, BX, CY, now:() => T, ground:groundY });   // build 0.72: every long tool (broom, shovel, flag) by one rule, the hands on its shaft (tools.js)
 function giveShovel(c){ if (!c.shovel || !c.tool) c.shovel = TOOL.give(c, 'shovel', 'push'); }
 function dropShovel(c){ if (c.shovel) { TOOL.drop(c); c.shovel = null; } c.pushing = false; if (c.stint) { c.stint.by = null; c.stint = null; } }
 const shovelTime = () => snowLying() > .35 && !(S.day && S.day.closing) && !lunchTime() && dayMin() < SHIFT_MIN - 30;
@@ -11996,8 +11999,12 @@ function roadYield(a, path, s, look, V){
       if (inFoot(m, q.x, q.z, back + pad, front + pad, wh + ownHalf - (still ? .2 : 0))) { V.yieldT = T; V.queueFor = W; V.yieldFor = null; return true; } } }
   V.queueFor = null;
   if (dogAhead(path, s, V === CAR ? CAR_L : LORRY_L, V === CAR ? 2.2 : Math.max(2.4, look - 2.7))) { V.yieldT = T; V.yieldFor = [bolt]; if (!V.honk || T - V.honk > 4) { V.honk = T; sfxAt('horn', a.x, a.z, .25); } return true; }
+  // 0.72: whoever stands beside the body, not before it, holds it up only if the body really comes over them (its tail swinging out in a bend): the sides are solid (bodiesSolid keeps
+  // people 1.40 m from a lorry's centre line, and this rule stopped it for anybody within 1.45 m: the owner walked up to a lorry passing over the zebra, and both stood there for good)
+  const L_ = V === CAR ? CAR_L : LORRY_L, q0 = pathAt(path, s), c0 = Math.cos(q0.yaw), n0 = Math.sin(q0.yaw), rev0 = bx * c0 - bz * n0 < 0, me = { m:{ position:q0 }, at:d => pathAt(path, d), s, len:path.len, L:L_ };
+  const beside = (c, x, z) => { const al = x * c0 - z * n0; if (rev0 ? al < -L_.back : al > L_.front) return false; const k = HEED.reach(me, c.o.position.x, c.o.position.z, .1, look); return !(k > 0 && k < Infinity); };
   for (const c of people) { if (!c.o.visible || c.gone) continue; const px = c.o.position.x - a.x, pz = c.o.position.z - a.z, t = clamp((px * bx + pz * bz) / L2, 0, 1);
-    if (Math.hypot(px - bx * t, pz - bz * t) < half + .25) { V.yieldT = T; V.yieldFor = [c]; if (!V.honk || T - V.honk > 4) { V.honk = T; sfxAt('horn', a.x, a.z, .25); } return true; } }
+    if (Math.hypot(px - bx * t, pz - bz * t) < half + .25 && !beside(c, px, pz)) { V.yieldT = T; V.yieldFor = [c]; if (!V.honk || T - V.honk > 4) { V.honk = T; sfxAt('horn', a.x, a.z, .25); } return true; } }
   V.yieldFor = null; return false;
 }
 // ---- grandad's car (build 0.35): a 1970s four-door saloon, built here in three.js --------------------------------------
