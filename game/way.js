@@ -31,7 +31,7 @@ export function makeWay(G){
     hn = 0; g[s] = 0; seen[s] = n; came[s] = -1; push(h(s), s); let steps = 0;
     while (hn) { const f = hk[0], c = pop(); if (done[c] === n) continue; if (c === e) { const r = []; for (let k = e; k >= 0; k = came[k]) r.push(k); return r.reverse(); } if (f > most || ++steps > 60000) return null; done[c] = n; const i = c % nx, j = (c / nx) | 0, gc = g[c], sc = strip[c];
       for (let d = 0; d < 8; d++) { const a = i + DI[d], b = j + DJ[d]; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const m = b * nx + a, k = kind[m]; if (!k || done[m] === n || dyn[m] === dynN || strip[m] && !sc && !free && !home(a, b)) continue;
-        if (d > 3 && (!kind[j * nx + a] || !kind[b * nx + i] || !free && !sc && (strip[j * nx + a] || strip[b * nx + i]))) continue;   // never across a corner
+        if (d > 3 && (!kind[j * nx + a] || !kind[b * nx + i] || dyn[j * nx + a] === dynN || dyn[b * nx + i] === dynN || !free && !sc && (strip[j * nx + a] || strip[b * nx + i]))) continue;   // never across a corner
         const v = gc + (d > 3 ? 1.4142 : 1) * ST * COST[k]; if (seen[m] !== n || v < g[m] - EPS) { seen[m] = n; g[m] = v; came[m] = c; push(v + h(m), m); } } }
     return null; }
   // the squares pulled straight: from each corner to the furthest one in plain sight
@@ -45,7 +45,7 @@ export function makeWay(G){
   // the answer: the net's way when it is a good one, else the shortest there is
   function best(x, z, tx, tz, net){ stat.asked++; const free = G.free(), D = Math.hypot(tx - x, tz - z), L = len(x, z, net), bad = !!net.cut || through(x, z, net) || onto(x, z, net); if (!bad && L <= D * 1.08 + .5) return net;
     stat.held++; if (sum !== G.ver()) build(); const things = G.standing(x, z, tx, tz), key = `${Math.round(x / .6)},${Math.round(z / .6)},${Math.round(tx / .3)},${Math.round(tz / .3)},${free ? 1 : 0}|${things.key}`, m = memo.get(key);
-    if (m) { if (m.none) return net; const w = [...m.via.map(e => e.slice()), [tx, tz]], l = len(x, z, w), a = w[0], b = w.length > 1 ? w[w.length - 2] : [x, z]; if (!bad && L <= l * 1.05 + .3) return net; if (G.clear(x, z, a[0], a[1], 1) && G.clear(b[0], b[1], tx, tz, 1)) return w; }
+    if (m) { if (m.none) return net; const w = [...m.via.map(e => e.slice()), [tx, tz]], l = len(x, z, w), a = w[0], b = w.length > 1 ? w[w.length - 2] : [x, z]; if (!bad && L <= l * 1.05 + .3) return net; if (G.clear(x, z, a[0], a[1], 1) && G.clear(b[0], b[1], tx, tz, 1) && !onto(x, z, w)) return w; }   // (a remembered way only when nothing has come to stand on it since)
     if (!stat.all && !G.turn()) { net.todo = true; return net; }   // enough searches for this moment: the net's way to set off on, and asked again at once
     const t0 = G.now(); dynN++; for (const f of things.list) f(markDyn); stat.searched++; const s = snap(x, z, free), e = snap(tx, tz, free); let w = null;
     if (s >= 0 && e >= 0) { const r = search(s, e, free, bad ? 1e9 : L * 1.02 + 1); if (r) { w = pull(x, z, tx, tz, r); if (through(x, z, w, !!strip[e])) { stat.lost = [x, z, tx, tz, w]; w = null; } } }

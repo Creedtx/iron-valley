@@ -1112,6 +1112,7 @@ function forkAABB(f, pad = .25){ const [x0, x1, z0, z1] = FORK_FOOT, o = f.o, c 
 const FORK_NAV_PAD = .22;
 function inForkFoot(w, x, z, pad = FORK_NAV_PAD){ const c = Math.cos(w.r), s = Math.sin(w.r), dx = x - w.x, dz = z - w.z, lx = dx * c - dz * s, lz = dx * s + dz * c, [x0, x1, z0, z1] = w.foot || FORK_FOOT;
   return lx > x0 - pad && lx < x1 + pad && lz > z0 - pad && lz < z1 + pad; }
+function forkOff(w, x, z){ const c = Math.cos(w.r), s = Math.sin(w.r), dx = x - w.x, dz = z - w.z, lx = dx * c - dz * s, lz = dx * s + dz * c, [x0, x1, z0, z1] = w.foot || FORK_FOOT; return Math.max(x0 - lx, lx - x1, z0 - lz, lz - z1); }   // how far off it somebody stands (below 0: in it)
 function segHitsFork(w, ax, az, bx, bz, pad = FORK_NAV_PAD){ const c = Math.cos(w.r), s = Math.sin(w.r), [x0, x1, z0, z1] = w.foot || FORK_FOOT, L = (x, z) => [(x - w.x) * c - (z - w.z) * s, (x - w.x) * s + (z - w.z) * c];
   const [la, lb] = [L(ax, az), L(bx, bz)]; return segHitsBox(la[0], la[1], lb[0], lb[1], x0 - pad, z0 - pad, x1 + pad, z1 + pad); }
 // 0.72: and every other body that drives or has stopped on its way is as solid: whoever walks into its side is kept off it (a driver never drives into anybody: roadYield)
@@ -1316,9 +1317,10 @@ const WAY = makeWay({ ver:() => COL.ver * 64 + NAVOUT.length + siteBounds().redu
     const off = (b, x, z) => Math.max(b[0] - x, x - b[2], b[1] - z, z - b[3]), add = (b, r) => { const d = Math.min(off(b, x, z), off(b, tx, tz)); if (d <= .02) { if (off(b, x, z) <= .02 || r < .1) return; } else if (d < r) r = Math.max(.02, d - .04); const B = [b[0] - r, b[1] - r, b[2] + r, b[3] + r]; if (x > B[0] && x < B[2] && z > B[1] && z < B[3]) return; list.push(f => f({ box:B, has:(a, c) => a > B[0] && a < B[2] && c > B[1] && c < B[3] })); };
     for (const e of COL.ent.values()) { if (COL.still(e.k) || e.k.startsWith('gateShut')) continue; add(e.b, e.k === 'truck' || e.k === 'supply' || e.k === 'vehTmp' ? .3 : RAD); if (e.thru && !e.k.startsWith('cartBay')) key += e.k; }
     if (!COL.has('truck') && truck.state === 'arrive') { add(TRUCK_BOX, .3); key += 'truck'; } if (!COL.has('supply') && sup.state === 'arrive') { add(SUP_BOX, .3); key += 'supply'; }
-    for (const w of FORK_STILL.values()) { if (!w.box && !(navFree && w.slow) || !navFree && (inForkFoot(w, x, z, 0) || inForkFoot(w, tx, tz, 0))) continue; key += `f${Math.round(w.x)},${Math.round(w.z)}`;
+    for (const w of FORK_STILL.values()) { if (!w.box && !(navFree && w.slow) || !navFree && (inForkFoot(w, x, z, 0) || inForkFoot(w, tx, tz, 0))) continue; key += `f${Math.round(w.x * 5)},${Math.round(w.z * 5)},${Math.round(Math.sin(w.r) * 8)},${Math.round(Math.cos(w.r) * 8)}`;   // (and how it is turned: the way from before it turned led through its corner)
+     
       if (inForkFoot(w, x, z) || !navFree && inForkFoot(w, tx, tz)) { if (!inForkFoot(w, x, z, 0)) near.push(w); continue; } list.push(f => f({ box:[w.x - (w.R || 2.2), w.z - (w.R || 2.2), w.x + (w.R || 2.2), w.z + (w.R || 2.2)], has:(a, c) => inForkFoot(w, a, c, RAD) })); }
-    for (const w of near) list.push(f => f({ box:[w.x - (w.R || 2.2), w.z - (w.R || 2.2), w.x + (w.R || 2.2), w.z + (w.R || 2.2)], has:(a, c) => inForkFoot(w, a, c, .05) }));
+    for (const w of near) { const d = Math.min(forkOff(w, x, z), Math.max(.02, forkOff(w, tx, tz))), r = Math.max(d > .1 ? .1 : .02, d - .04); list.push(f => f({ box:[w.x - (w.R || 2.2), w.z - (w.R || 2.2), w.x + (w.R || 2.2), w.z + (w.R || 2.2)], has:(a, c) => inForkFoot(w, a, c, Math.min(RAD, r + .35 * Math.min(Math.hypot(a - x, c - z), Math.hypot(a - tx, c - tz)))) })); }   // (as near as he stands, and further off with every step out: at the same small distance all the way round, the next leg brushed its corner)
     return { key, list }; } });
 function findPath(x, z, tx, tz){ return WAY.best(x, z, tx, tz, netPath(x, z, tx, tz)); }
 const RAD = 0.27;
@@ -7487,8 +7489,9 @@ function craneLift(c, dt){
   if (c.load && c.lift >= 3 && c.lift <= 5) { const want = n === 3 ? c.flat.rotation.y : n === 1 ? SET_ROT : 0, d = ((want - c.load.rotation.y + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; c.load.rotation.y += clamp(d, -dt * .5, dt * .5) + Math.sin(T * .9) * .002 * c.sway; }
 }
 // anyone in front of the crane (or behind it, reversing) stops it: it never drives into people
-function craneBlocked(c, dir){ if (dogAhead(dir > 0 ? CRANE_IN : CRANE_OUT, c.d, { front:3.35, back:3.25, half:1.15 }, 3)) { c.yieldT = T; c.yieldFor = [bolt]; return true; } const f = new THREE.Vector3(dir * 4.2, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), c.g.rotation.y).add(c.g.position);
-  for (const o of [owner, ...staffObj.values(), ...folk.values()]) if (o && o.o.visible && Math.hypot(o.o.position.x - f.x, o.o.position.z - f.z) < 1.9) return true; return false; }
+function craneBlocked(c, dir){ const f = new THREE.Vector3(dir * 4.2, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), c.g.rotation.y).add(c.g.position);
+  for (const o of [owner, ...staffObj.values(), ...folk.values()]) if (o && o.o.visible && Math.hypot(o.o.position.x - f.x, o.o.position.z - f.z) < 1.9) { c.yieldFor = null; return true; }
+  if (dogAhead(dir > 0 ? CRANE_IN : CRANE_OUT, c.d, { front:3.35, back:3.25, half:1.15 }, 3)) { c.yieldT = T; c.yieldFor = [bolt]; return true; } return false; }   // (the dog last, as on the road: roadYield)
 function craneGone(){ const c = crane; if (!c) return; for (const o of [c.g, c.hook, c.lines, c.flat, c.old]) if (o) o.removeFromParent(); crane = null; M.sawOld = null; if (M.saw && isHD(M.saw) !== hdOn()) hdSwitch(); COL.delete('crane'); COL.delete('flatbed'); COL.delete('craneSet'); rebuildNav();
   if (S.l6.refit && S.l6.refit.k === 'saw') S.l6.refit = null; buildTarp(); toast('The flatbed takes grandad\'s machine round to the back gate; the crew roll it into the corner by the warehouse and sheet it over. Kept, never scrapped.', ''); save(); }
 // grandad's crate machine under its tarpaulin in the back corner: kept, never scrapped
@@ -11087,10 +11090,12 @@ const dogSees = (ax, az, bx, bz, pad = .2) => { navFree = true; try { return !se
 function dogPath(x, z, box){ const p = bolt.o.position; navFree = true; if (box) COL.set('vehTmp', box); try { const r = findPath(p.x, p.z, x, z); if (!r || !r.length) return [[x, z]];
   // the map of ways is drawn with every gate open: each leg is looked at as it is now, and the way ends before one that is shut
   // (a way point in the middle of a gateway lies inside the gate when that is shut: only where he stands and where he is going to may be inside something, no point between)
-  const in0 = wallAt(p.x, p.z), shut = (x0, z0, x1, z1) => { const w = wallAt(x1, z1); return wallCrossKey(x0, z0, x1, z1) || (w && w !== in0 ? w : null) || (forkInLeg(x0, z0, x1, z1) ? 'fork' : null); };
-  let ax = p.x, az = p.z; for (let i = 0; i < r.length; i++) { const k = i === r.length - 1 ? wallCrossKey(ax, az, r[i][0], r[i][1]) || (forkInLeg(ax, az, r[i][0], r[i][1]) ? 'fork' : null) : shut(ax, az, r[i][0], r[i][1]); if (k && (k === 'fork' || !(i === r.length - 1 && wallAt(x, z)))) { let f = 0; for (let j = 1; j <= 20 && !shut(ax, az, ax + (r[i][0] - ax) * j / 20, az + (r[i][1] - az) * j / 20); j++) f = j / 20;
+  const in0 = wallAt(p.x, p.z), shut = (x0, z0, x1, z1) => { const w = wallAt(x1, z1); return wallCrossKey(x0, z0, x1, z1) || (w && w !== in0 ? w : null) || (forkThru(x0, z0, x1, z1) ? 'fork' : null); };
+  let ax = p.x, az = p.z; for (let i = 0; i < r.length; i++) { const k = i === r.length - 1 ? wallCrossKey(ax, az, r[i][0], r[i][1]) || (forkThru(ax, az, r[i][0], r[i][1]) ? 'fork' : null) : shut(ax, az, r[i][0], r[i][1]); if (k && (k === 'fork' || !(i === r.length - 1 && wallAt(x, z)))) { let f = 0; for (let j = 1; j <= 20 && !shut(ax, az, ax + (r[i][0] - ax) * j / 20, az + (r[i][1] - az) * j / 20); j++) f = j / 20;
       const d = Math.hypot(r[i][0] - ax, r[i][1] - az), g = Math.max(0, f - .45 / d), q = r.slice(0, i); if (g * d > .1) q.push([ax + (r[i][0] - ax) * g, az + (r[i][1] - az) * g]); q.push([x, z]); q.cut = true; return q; } ax = r[i][0]; az = r[i][1]; }
   return r; } finally { if (box) COL.delete('vehTmp'); navFree = false; } }
+// (does a leg lead right through one? the distance kept from it is findPath's to see to; a way that only brushed that distance at a corner, two centimetres of it, was cut short, and he sat there "shut in")
+const forkThru = (ax, az, bx, bz) => { for (const w of FORK_STILL.values()) if ((w.box || w.slow) && !inForkFoot(w, ax, az, 0) && segHitsFork(w, ax, az, bx, bz, 0)) return true; return false; };
 const forkInLeg = (ax, az, bx, bz) => { for (const w of FORK_STILL.values()) if ((w.box || w.slow) && forkBlocks(w, ax, az, bx, bz)) return true; return false; };
 // the box he walks round, drawn in until he himself is outside it (from inside it no way can be found, and he was sent straight through)
 function clearBox(q){ const p = bolt.o.position, r = q.slice(); for (let i = 0; i < 8 && p.x > r[0] - .22 && p.x < r[2] + .22 && p.z > r[1] - .22 && p.z < r[3] + .22; i++) { r[0] += .06; r[1] += .06; r[2] -= .06; r[3] -= .06; } return r; }
@@ -11262,10 +11267,10 @@ function boltGreet(dt){ const o = owner.o.position, b = bolt.o.position, d = Mat
 // a moving vehicle with Bolt in or near its line: he steps sideways out of it at once (never along it), so nobody waits for anybody
 // 0.70: only a vehicle that is really moving, and only in front of it: beside a lorry that stood at the crossing he was pushed off and came back, again and again
 const dogCars = () => [[fork.o, 1.3, .8], [typeof fork8 !== 'undefined' && fork8.o, 1.5, .8], [typeof fork12 !== 'undefined' && fork12.o, 1.5, .8], [M.truck, 4.2, 1.35], [M.truck2, 4.2, 1.35], [M.flat, 4.2, 1.35], [L13 && L13.sh && L13.sh.g, 4.2, 1.35], [trip && M.car, 2.6, 1.0]];
-function dogTraffic(dt){ const W = bolt.cars ||= new Map(), out = []; for (const [m, half, hw] of dogCars()) { if (!m || !m.visible) continue; const p = m.position, w = W.get(m); W.set(m, [p.x, p.z]); if (!w || dt <= 0) continue; const vx = (p.x - w[0]) / dt, vz = (p.z - w[1]) / dt, v = Math.hypot(vx, vz); if (v > .15 && v < 30) out.push([m, half, hw, vx / v, vz / v]); else { const F = [fork, fork8, fork12].find(F => F.o === m); if (F && F.blockBy === bolt && F.dir) out.push([m, half, hw, ...F.dir]); } } return out; }
+function dogTraffic(dt){ const W = bolt.cars ||= new Map(), out = []; for (const [m, half, hw] of dogCars()) { if (!m || !m.visible) continue; const p = m.position, w = W.get(m); W.set(m, [p.x, p.z]); if (!w || dt <= 0) continue; const vx = (p.x - w[0]) / dt, vz = (p.z - w[1]) / dt, v = Math.hypot(vx, vz); if (v > .15 && v < 30) out.push([m, half, hw, vx / v, vz / v]); else { const F = [fork, fork8, fork12].find(F => F.o === m); if (F && F.blockBy === bolt && F.dir) out.push([m, half, hw, ...F.dir, true]); } } return out; }
 function boltDodge(dt, traffic){
   const b = bolt.o.position;
-  for (const [m, half, hw, ux, uz] of traffic) { if (half > 2) continue;   /* (everything on a road or a way of its own: dogHeed) */ const fx = ux, fz = uz,   /* 0.72: out of the line it goes in, not of the one its body points in: one about to turn towards him waited for him, he stood clear beside it, and neither moved */ rx = b.x - m.position.x, rz = b.z - m.position.z, along = rx * fx + rz * fz, side = -rx * fz + rz * fx;
+  for (const [m, half, hw, ux, uz, waits] of traffic) { if (half > 2) continue;   /* (everything on a road or a way of its own: dogHeed) */ const fx = ux, fz = uz,   /* 0.72: out of the line it goes in, not of the one its body points in: one about to turn towards him waited for him, he stood clear beside it, and neither moved */ rx = b.x - m.position.x, rz = b.z - m.position.z, along = rx * fx + rz * fz, side = -rx * fz + rz * fx;
     if (Math.abs(along) > half + 1.8 || Math.abs(side) > hw + .9 || rx * ux + rz * uz < -half) continue;
     // 0.70: one decision, kept for .7 s: to his own side as far as there is room (a wall may leave him less than he would like: a hand's breadth beside the body will do), across
     // its front only while he is clear of it, else back along its line. Asked anew every frame he went to and fro in front of a lorry backing in, a wall on his side
@@ -11274,6 +11279,7 @@ function boltDodge(dt, traffic){
       for (const sg of [s0, -s0]) { if (sg !== s0 && Math.abs(along) < half + .4) continue;
         for (let c = hw + .92; c > hw + .3; c -= .15) { const k = Math.max(0, c - side * sg), q = [b.x - fz * sg * k, b.z + fx * sg * k]; if (k > .02 && !(dogSees(b.x, b.z, q[0], q[1], .12) && boltFree(q[0], q[1], false))) continue;
           const cost = k + (hw + .92 - c) * .5 + (sg === s0 ? 0 : 1.5); if (cost < bc) { bc = cost; to = q; } break; } }
+      if (!to && waits) continue;   // it stands and waits, and there is nowhere to step aside: on along his own way, round it
       if (!to) { const ag = along >= 0 ? 1 : -1; for (const k of [2.4, 1.6, .8]) { const q = [b.x + fx * ag * k, b.z + fz * ag * k]; if (dogSees(b.x, b.z, q[0], q[1], .12)) { to = q; break; } } }
       D = bolt.dodge = { m, to:to || [b.x, b.z], t:T + .7 }; }
     const dx = D.to[0] - b.x, dz = D.to[1] - b.z, d = Math.hypot(dx, dz); bolt.path = null; bolt.mode = 'follow'; bolt.v = 0;
@@ -11346,8 +11352,8 @@ function boltFollow(dt, dO, flee){
     else if (to >= 0) { t.splice(0, to); bolt.path = [t[0]]; bolt.goal = null; }
     else if (!(bolt.farT > T) || !bolt.noWay && (!bolt.goal || !bolt.path || !bolt.path.length)) { bolt.farT = T + 3; boltGo(o.x, o.z);   // a way once found is walked, and asked again every three seconds as the owner goes on
       if (bolt.path.cut && t.length) { let best = null, bl = 1e9; const near = t.map((q, i) => [Math.hypot(q[0] - b.x, q[1] - b.z), i]).sort((a, b) => a[0] - b[0]); for (let k = 0; k < near.length && k < 40 && !best; k += 8) { const q = t[near[k][1]], w = dogPath(q[0], q[1]); if (!w.cut && w.length < bl) { best = w; bl = w.length; bolt.goal = q.slice(); } } if (best) bolt.path = best; }
-      // no way at all (a shut gate between them): as near as he can get, there he sits and waits, and asks again every three seconds; after eight he slips under
-      if (bolt.path.cut) { bolt.path.pop(); let e = bolt.path[bolt.path.length - 1], s = null; for (let k = .3; k < dO; k += .3) { const q = [b.x + (o.x - b.x) / dO * k, b.z + (o.z - b.z) / dO * k]; if (!boltFree(q[0], q[1], false) || !dogSees(b.x, b.z, q[0], q[1])) break; s = q; }
+      // no way at all (a shut gate between them): as near as he can get, there he sits and waits, and asks again every second (0.72; from the same spot, with nothing changed, the answer is remembered); after eight he slips under
+      if (bolt.path.cut) { bolt.farT = T + 1; bolt.path.pop(); let e = bolt.path[bolt.path.length - 1], s = null; for (let k = .3; k < dO; k += .3) { const q = [b.x + (o.x - b.x) / dO * k, b.z + (o.z - b.z) / dO * k]; if (!boltFree(q[0], q[1], false) || !dogSees(b.x, b.z, q[0], q[1])) break; s = q; }
         if (s && (!e || Math.hypot(s[0] - o.x, s[1] - o.z) < Math.hypot(e[0] - o.x, e[1] - o.z))) { bolt.path = [s]; e = s; }   // straight up to what stands between them, if that is nearer than where the way ends
         if (bolt.noWay && e && Math.hypot(e[0] - o.x, e[1] - o.z) > Math.hypot(b.x - o.x, b.z - o.z) - .7) bolt.path = [];   /* he sits as near as he can already: no running to and fro */ bolt.noWay ||= T; } else bolt.noWay = 0; } }
   if (bolt.noWay && !(bolt.path && bolt.path.length)) { if (T - bolt.noWay > 8) { bolt.noWay = 0; bolt.farT = T + 3; bolt.path = [[o.x, o.z]]; bolt.goal = [o.x, o.z]; dogSlips(1.6, 'shut in'); }
@@ -12007,13 +12013,14 @@ function roadYield(a, path, s, look, V){
     for (let k = 1; k <= 6; k++) { const q = pathAt(path, Math.min(path.len, s + own * Math.sign(look) + (look - own) * k / 6));
       if (inFoot(m, q.x, q.z, back + pad, front + pad, wh + ownHalf - (still ? .2 : 0))) { V.yieldT = T; V.queueFor = W; V.yieldFor = null; return true; } } }
   V.queueFor = null;
-  if (dogAhead(path, s, V === CAR ? CAR_L : LORRY_L, V === CAR ? 2.2 : Math.max(2.4, look - 2.7))) { V.yieldT = T; V.yieldFor = [bolt]; if (!V.honk || T - V.honk > 4) { V.honk = T; sfxAt('horn', a.x, a.z, .25); } return true; }
   // 0.72: whoever stands beside the body, not before it, holds it up only if the body really comes over them (its tail swinging out in a bend): the sides are solid (bodiesSolid keeps
   // people 1.40 m from a lorry's centre line, and this rule stopped it for anybody within 1.45 m: the owner walked up to a lorry passing over the zebra, and both stood there for good)
   const L_ = V === CAR ? CAR_L : LORRY_L, q0 = pathAt(path, s), c0 = Math.cos(q0.yaw), n0 = Math.sin(q0.yaw), rev0 = bx * c0 - bz * n0 < 0, me = { m:{ position:q0 }, at:d => pathAt(path, d), s, len:path.len, L:L_ };
   const beside = (c, x, z) => { const al = x * c0 - z * n0; if (rev0 ? al < -L_.back : al > L_.front) return false; const k = HEED.reach(me, c.o.position.x, c.o.position.z, .1, look); return !(k > 0 && k < Infinity); };
   for (const c of people) { if (!c.o.visible || c.gone) continue; const px = c.o.position.x - a.x, pz = c.o.position.z - a.z, t = clamp((px * bx + pz * bz) / L2, 0, 1);
     if (Math.hypot(px - bx * t, pz - bz * t) < half + .25 && !beside(c, px, pz)) { V.yieldT = T; V.yieldFor = [c]; if (!V.honk || T - V.honk > 4) { V.honk = T; sfxAt('horn', a.x, a.z, .25); } return true; } }
+  // the dog last: he makes way only when he is the one thing that holds it. (A lorry the owner stood before said it waited for the dog whenever he trotted past its nose; he went back, set out again, and so on for ever.)
+  if (dogAhead(path, s, V === CAR ? CAR_L : LORRY_L, V === CAR ? 2.2 : Math.max(2.4, look - 2.7))) { V.yieldT = T; V.yieldFor = [bolt]; if (!V.honk || T - V.honk > 4) { V.honk = T; sfxAt('horn', a.x, a.z, .25); } return true; }
   V.yieldFor = null; return false;
 }
 // ---- grandad's car (build 0.35): a 1970s four-door saloon, built here in three.js --------------------------------------

@@ -27,6 +27,6 @@ let asked = 0; for (let i = 0; i < 14; i++) { asked += await ev(() => { const v 
 await ev(() => window.__iv.setWx('snow')); for (let i = 0; i < 6; i++) { await run(30); await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); }); }
 const R = await ev(() => { const W = window.__W, v = window.__iv; let loose = 0; for (const c of v.staffObj.values()) { let n = 0; c.o.traverse(m => { if (m.userData && m.userData.tool) n++; }); if (n > 1) loose++; } return { n:W.n, slope:W.slope, face:W.face, bad:[...W.bad].map(([k, e]) => `${k} x${e.n} ${JSON.stringify(e.d)}`), loose }; });
 check(Object.keys(R.n).some(k => /broom sweep/.test(k) && R.n[k] > 60), `Level ${lv}: sweeping was seen (asked ${asked} times; ${JSON.stringify(R.n)}, on a slope ${R.slope})`);
-if (process.env.IV_SNOW !== '0') check(Object.keys(R.n).some(k => /shovel (push|throw)/.test(k)), `Level ${lv}: snow was shovelled`);
+if (lv >= 3) check(Object.keys(R.n).some(k => /shovel (push|throw)/.test(k)), `Level ${lv}: snow was shovelled`);   // (Level 2 has one loader, who has work all the while)
 check(R.face[0] > 20 && R.face[1] > R.face[0] * .85, `Level ${lv}: who carries a tool looks where he walks (${R.face[1]} of ${R.face[0]})`);
 check(!R.bad.length, `Level ${lv}: every tool is held the right way round, by its shaft, and only for its job: ${R.bad.join(' | ')}`); done();

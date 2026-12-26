@@ -19,4 +19,11 @@ for (const [name, a, b] of [['dog', [0, 2.2], [0, -2.2]], ['dog', [0, -2.2], [0,
 const still = await ev(() => Math.hypot(window.__m.position.x - window.__at[0], window.__m.position.z - window.__at[1]) < .5); check(still, `Level ${lv}: it stood there all the while (${L})`);
 const f = q => q.map(e => `${e[0]} ${e[1]} to ${e[2]}: ${e[4]} s${e[5] ? ` (${e[5]} s of it for something driving by)` : ''}`).join(' | ');
 check(!R.some(e => e[3] > 0), `Level ${lv}: nobody's way leads through it ${R.filter(e => e[3] > 0).map(e => `${e[0]} ${e[1]} to ${e[2]}`).join(' | ')}`);
-check(!R.some(e => e[4] - (e[5] || 0) > (e[0] === 'dog' ? 6 : 9)), `Level ${lv}: the dog and the owner are soon round it (${f(R.filter(e => e[0] !== 'way'))})`); done();
+check(!R.some(e => e[4] - (e[5] || 0) > (e[0] === 'dog' ? 6 : 9)), `Level ${lv}: the dog and the owner are soon round it (${f(R.filter(e => e[0] !== 'way'))})`);
+// the owner stands before a lorry on its way out, the dog on the other side of its nose: he trots past it (he makes way only when he is the one thing that holds it)
+await ev(() => { const v = window.__iv; window.__each = null; v.owner.o.position.set(5, 0, 9); }); ok = false;
+for (let i = 0; i < 1200 && !ok; i++) { await run(.4); ok = await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); if (v.S.time % 600 > 380) v.S.time -= 250; if (v.S.order) v.S.order.ready = v.truck.state === 'docked'; if (v.S.order2 && v.truckB.state === 'docked') v.S.order2.ready = true; const m = v.M.truck.position; return v.truck.state === 'leave' && m.z > 7.8 && m.z < 9.6 && m.x < 19; }); }
+if (ok) { await ev(() => { const v = window.__iv, o = v.owner, b = v.bolt; o.autoPath = null; o.path = null; o.stepTo = null; b.trail = []; b.path = null; b.off = null; b.mode = 'follow'; b.o.position.set(15.9, 0, 14.2); window.__each = () => { o.o.position.set(20.6, 0, 13.7); }; });
+  let t = null; for (let k = 0; k < 40 && t === null; k++) { await run(.5); if (await ev(() => { const v = window.__iv, b = v.bolt.o.position, o = v.owner.o.position; return Math.hypot(b.x - o.x, b.z - o.z) < 2.4; })) t = (k + 1) / 2; } check(t !== null && t < 6, `Level ${lv}: the dog trots past the nose of a lorry the owner holds up (${t} s)`); }
+else console.log(`   Level ${lv}: no lorry left bay 1 in this time`);
+done();
