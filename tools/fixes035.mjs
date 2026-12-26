@@ -26,9 +26,10 @@ const run = (secs, cond) => ev(([secs, cond]) => { const v = window.__iv, S = v.
 await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); const S = v.S; S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; v.evNext = 1e9; v.hold = true; });
 check(await ev(() => { const r = window.__iv.render ? null : null; return typeof window.__iv.shadowHalf === 'undefined'; }), 'shadows are drawn every frame (the every-other-frame step that made walkers shudder is gone)');
 const c0 = await ev(() => { const v = window.__iv, c = v.M.car, u = c.userData, r = v.COL.get('car'); let meshes = 0; c.traverse(o => { if (o.isMesh) meshes++; });
-  return { len:r[2] - r[0], wid:r[3] - r[1], body:!!u.body, door:!!u.door, wheels:u.spins.length, steer:u.steer.length, wipers:u.wipers.length, driver:!!u.driver, meshes, plate:!!u.mat.plate.map, chrome:u.mat.chrome.metalness === 1 && !!u.mat.chrome.envMap }; });
+  return { len:r[2] - r[0], wid:2 * (c.position.z - r[1]), behind:r[3] - c.position.z, body:!!u.body, door:!!u.door, wheels:u.spins.length, steer:u.steer.length, wipers:u.wipers.length, driver:!!u.driver, meshes, plate:!!u.mat.plate.map, chrome:u.mat.chrome.metalness === 1 && !!u.mat.chrome.envMap }; });
 check(c0.body && c0.door && c0.wheels === 3 && c0.steer === 2 && c0.wipers === 2 && c0.driver, `the car: body, driver's door, rolling wheels (rear axle and two steering fronts), two wipers, a driver (${JSON.stringify(c0)})`);
-check(c0.len > 3.4 && c0.len < 4.3 && c0.wid > 1.4 && c0.wid < 1.9, `its footprint is a car's (${c0.len.toFixed(2)} x ${c0.wid.toFixed(2)} m): the lamp beams are not in it`);
+check(c0.len > 3.4 && c0.len < 4.3 && c0.wid > 1.4 && c0.wid < 1.9, `its footprint is a car's (${c0.len.toFixed(2)} x ${c0.wid.toFixed(2)} m): the lamp beams are not in it`);   // 0.72: on the fence side the box fills the slot behind the car, where nobody could get out again
+check(c0.behind < 1.4, `and it ends at the fence behind the car (${c0.behind.toFixed(2)} m)`);
 check(c0.chrome && c0.plate && c0.meshes < 60, `chrome with reflections, a number plate, merged to ${c0.meshes} meshes`);
 // a trip: the door opens and shuts before it moves, the driver shows, the wheels turn, the front wheels steer at the gate
 await ev(() => { const v = window.__iv; v.owner.o.position.set(...v.P.carDoor); v.startTrip('visit', 'grocer'); });
