@@ -12,7 +12,7 @@ export async function openWorks(url, out, save9 = process.env.IV_SAVE9, { fast =
     if (u.startsWith(pre)) return r.respond({ status:200, contentType:'text/javascript', headers:{ 'access-control-allow-origin':'*' }, body:fs.readFileSync(path.join(import.meta.dirname, 'node_modules/three', u.slice(pre.length))) });
     if (u.includes('fonts.g') || u.endsWith('favicon.ico')) return r.abort(); r.continue(); });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
-  await p.evaluateOnNewDocument(s => { try { if (sessionStorage.seeded) return; sessionStorage.seeded = 1; localStorage.clear(); if (s) for (const [k, q] of Object.entries(JSON.parse(s))) localStorage.setItem(k, q); } catch(e){} }, save9 ? fs.readFileSync(save9, 'utf8') : null);
+  await p.evaluateOnNewDocument(s => { try { if (sessionStorage.seeded) return; sessionStorage.seeded = 1; localStorage.clear(); if (s) for (const [k, q] of Object.entries(JSON.parse(s))) localStorage.setItem(k, q); } catch(e){} }, save9 && save9 !== 'new' ? fs.readFileSync(save9, 'utf8') : null);
   if (fast) await p.evaluateOnNewDocument(() => { window.__ivQuiet = true; });
   const ready = () => p.waitForFunction(fast ? 'window.__iv && window.__iv.owner' : 'window.__iv && window.__iv.owner && window.__iv.frames > 5', { timeout:300000, polling:fast ? 50 : 'raf' });
   await p.goto(url, { waitUntil:'domcontentloaded' }); await ready();
@@ -24,6 +24,9 @@ export async function openWorks(url, out, save9 = process.env.IV_SAVE9, { fast =
       if (!window.__nosign) { if (S.order && S.order.ready && v.truck.state === 'docked' && !v.trip) v.signOrder(v.owner); if (S.order2 && S.order2.ready && v.truckB.state === 'docked') v.signOrder2(v.owner); }
       if (S.store < 12 && !S.delivery) v.orderTimber(24); if (S.coils < 3 && !S.delivery) v.orderSteel(4); window.__each && window.__each(v); v.step(.05); t += .05; if (f && f(v, S)) break; }
     v.hold = fast; return t; }, [secs, cond, fast]);
+  // 'new': a new game, the film skipped and the first lessons behind it, with a crew: Level 1 as it is (build 0.72; without a save the works is built up to Level 9)
+  if (save9 === 'new') await p.evaluate(async () => { const v = window.__iv, S = v.S; for (let i = 0; i < 40 && v.PRO; i++) { v.proSkip(); await new Promise(r => setTimeout(r, 100)); } while (v.cardOpen) v.nextCard();
+    S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; S.cash = 3e4; v.applyRestore('yard', false); v.hire('operator'); v.hire('loader'); for (const st of S.staff) st.posted = true; v.closeOffice(); while (v.cardOpen) v.nextCard(); });
   if (!save9) await p.evaluate(async () => { const v = window.__iv, S = v.S, post = () => { v.closeOffice(); for (const st of S.staff) st.posted = true; }, cards = () => { while (v.cardOpen) v.nextCard(); }; cards();
     S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; S.cash = 3e6; S.rep = 78; S.orderSeq = 8; S.delivered = 8; S.sales.told = true; v.evNext = 1e9; v.setWx('clear');
     v.applyRestore('yard', false); v.hire('operator'); v.hire('loader'); post(); S.levelUp = true; await v.startLevel(2); v.startMillBuild(false); v.finishMill(false); v.startWhBuild(false); v.finishWh(false); v.hire('operator'); v.hire('loader'); v.hire('helper'); post(); v.applyRestore('hatch', false);
