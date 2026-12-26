@@ -22,7 +22,7 @@ export async function openWorks(url, out, save9 = process.env.IV_SAVE9, { fast =
   const run = (secs, cond) => ev(([secs, cond, fast]) => { const v = window.__iv, S = v.S, f = cond ? new Function('v', 'S', 'return ' + cond) : null; v.hold = true; let t = 0;
     while (t < secs) { if (v.cardOpen && S.gus.party === 3 && !S.gus.gift) v.giveGift('clock'); if (v.cardOpen && !window.__keep) v.nextCard(); if (S.call) { if (S.call.dock === 2) v.acceptCall2(S.call), S.call = null; else v.acceptCall(); v.closeOffice(); } if (S.order && !S.order.briefed) v.briefOrder(null);
       if (!window.__nosign) { if (S.order && S.order.ready && v.truck.state === 'docked' && !v.trip) v.signOrder(v.owner); if (S.order2 && S.order2.ready && v.truckB.state === 'docked') v.signOrder2(v.owner); }
-      if (S.store < 12 && !S.delivery) v.orderTimber(24); if (S.coils < 3 && !S.delivery) v.orderSteel(4); window.__each && window.__each(v); v.step(.05); t += .05; if (f && f(v, S)) break; }
+      if (!window.__nobuy) { if (S.store < 12 && !S.delivery) v.orderTimber(24); if (S.coils < 3 && !S.delivery) v.orderSteel(4); } window.__each && window.__each(v); v.step(.05); t += .05; if (f && f(v, S)) break; }
     v.hold = fast; return t; }, [secs, cond, fast]);
   // 'new': a new game, the film skipped and the first lessons behind it, with a crew: Level 1 as it is (build 0.72; without a save the works is built up to Level 9)
   if (save9 === 'new') await p.evaluate(async () => { const v = window.__iv, S = v.S; for (let i = 0; i < 40 && v.PRO; i++) { v.proSkip(); await new Promise(r => setTimeout(r, 100)); } while (v.cardOpen) v.nextCard();
