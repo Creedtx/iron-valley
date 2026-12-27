@@ -207,7 +207,10 @@ export function makeKit(G){
         for (let k = 0; k <= max; k += .5) { const q = this.way.at(this.s + k), dx = x - q.x, dz = z - q.z, c = Math.cos(q.yaw), n = -Math.sin(q.yaw), a = dx * c + dz * n, l = Math.abs(-dx * n + dz * c); if (a > 0 && a < nose + r && l < this.L.half + r + extra) { const f = Math.max(0, k - .7); if (f < free) { free = f; who = w; } return; } } };
       for (const s of this.sites) { for (const c of s._crowd || s.crowd()) if (!c.riding && !(this.ignore && this.ignore(c))) chk(c.o.position.x, c.o.position.z, .34, c);
         for (const v of s.vehicles) { if (v === this || v === this.through || !v.g.visible || (this.passes && this.passes(v))) continue; const a = v.g.rotation.y; const len = v.L.front + v.L.back, n = Math.max(2, Math.ceil(len / 1.7)); /* no gap along a long trailer that somebody could nose into (0.66) */ for (let i = 0; i <= n; i++) for (const h of [-v.L.half * .8, v.L.half * .8]) { const f = v.L.front - len * i / n; chk(v.g.position.x + Math.cos(a) * f + Math.sin(a) * h, v.g.position.z - Math.sin(a) * f + Math.cos(a) * h, .25, v); } } }
-      if (G.roadFolk) for (const c of G.roadFolk(this)) chk(c.o.position.x, c.o.position.z, .2, c);   // on Mill Road: the works' people
+      // on Mill Road: the works' people. Whoever stands beside the body, not before it, holds it up only if the body really comes over them (roadYield's rule of 0.72, here too since 0.75: the owner, half over the
+      // works zebra, walked up to the shuttle's side; people are kept 1.35 m from its middle, it waited for anybody within 1.38 m, and both stood there for five minutes)
+      const at0 = this.way.at(this.s), tail = this.rev ? this.L.front : this.L.back, by = (x, z) => { const dx = x - at0.x, dz = z - at0.z, c = Math.cos(at0.yaw), n = -Math.sin(at0.yaw), a = dx * c + dz * n; return a < nose && a > -tail && Math.abs(-dx * n + dz * c) > this.L.half; };
+      if (G.roadFolk) for (const c of G.roadFolk(this)) { const { x, z } = c.o.position; chk(x, z, by(x, z) ? .05 : .2, c); }
       if (G.dog && G.dog()) { const b = G.dog(), q = b.o.position; if (!(this.ignore && this.ignore(b))) chk(q.x, q.z, .22, b); }   // the dog too, wherever he goes (0.72)
       if (this.also) for (const q of this.also()) chk(q[0], q[1], .5, null);
       return [free, who]; }

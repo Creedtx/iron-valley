@@ -2,10 +2,10 @@
 // vehicle, measured on its own model, against everybody's place at every step: four days' ends (the owner goes to the car from four places, Bolt behind), the drives home and in again,
 // two trips to town, with the lorries coming and going, and Bolt sent across the road in front of them on purpose.
 // IV_SAVES=<folder with save_l<n>.json> node tools/live072.mjs <url> <out> <level>
-import { openWorks } from './level_base.mjs';
+import { openWorks } from './level_base.mjs'; import { trackRoad } from './road_watch.mjs';
 const [url, out, lvS] = process.argv.slice(2), lv = +lvS;
 const T = await openWorks(url, `${out}/live${lv}`, lv > 1 ? `${process.env.IV_SAVES}/save_l${lv - 1}.json` : 'new', { fast:true }), { ev, run, check, done } = T;
-await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); v.S.bolt = { joined:true, at:0 }; v.evNext = 1e9; }); if (lv > 1) await T.startAt(lv);
+await ev(() => { const v = window.__iv; while (v.cardOpen) v.nextCard(); v.S.bolt = { joined:true, at:0 }; v.evNext = 1e9; }); if (lv > 1) await T.startAt(lv); await ev(trackRoad, 45);
 await ev(() => {
   const v = window.__iv, V3 = v.owner.o.position.constructor, W = window.__L = { hit:new Map(), wide:new Map(), n:0, cross:0, stop:0, stopMax:0, crosses:0 }, body = new Map(), seen = new Map(), p = new V3(), f1 = n => +n.toFixed(1);
   const outline = m => { let b = body.get(m); if (b) return b; b = [1e9, -1e9, 1e9, -1e9]; m.updateWorldMatrix(true, true); const inv = m.matrixWorld.clone().invert();
@@ -39,6 +39,7 @@ const wide = await ev(() => [...window.__L.wide.values()].filter(e => !/:|shuttl
 check(await ev(() => { const v = window.__iv, W = window.__L, b = v.bolt, m = v.M.truck, keep = [m.position.x, m.position.z, m.visible], h = new Map(W.hit); W.hit.clear(); m.visible = true; m.position.set(b.o.position.x, 0, b.o.position.z); W.look(); m.position.x += .1; W.look(); const ok = [...W.hit.keys()].some(k => /Bolt/.test(k)); W.hit.clear(); for (const [k, e] of h) W.hit.set(k, e); [m.position.x, m.position.z, m.visible] = keep; return ok || !b.o.visible; }), 'the test sees a dog under a lorry');
 check(R.filter(Boolean).length === 4, `Level ${lv}: the owner drove home four times (${R.join(', ')})`);
 check(lv < 6 ? E.legs > 6 : E.crosses > 6, `Level ${lv}: Bolt went over the road ${E.crosses} times behind the owner, who walked ${E.legs} ways through the lorries' ground (he waited at the kerb for ${(E.kerb * .05).toFixed(0)} s in all) ${JSON.stringify(E.now)}`);
+{ const road = await ev(() => window.__road); check(!road.length, `Level ${lv}: no vehicle stands on the road for long ${road.slice(0, 3).join(' | ')}`); }   // (0.75)
 check(E.held < 12, `Level ${lv}: the owner gets on wherever he goes (longest stand on the way ${E.held} s) ${E.held > 6 ? JSON.stringify(E.heldAt) : ''}`);
 check(!E.hit.length, `Level ${lv}: nobody is ever inside a moving vehicle (${E.n} moments, Bolt ${E.bolt ? `went over the road ${E.crosses} times` : 'is not there yet'}): ${JSON.stringify(E.hit)}`);
 check(E.stopMax < 14, `Level ${lv}: the car and whoever is in its way do not wait for each other (the longest stand ${E.stopMax} s: ${JSON.stringify(E.why || '')}; the dog slipped ${E.slips} times)`); done();
