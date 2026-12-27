@@ -198,6 +198,7 @@ export const econ = level => ({ qty:level <= 2 ? 1 : level === 3 ? 1.25 : Math.m
 // seen to on the same trip. A breather sits (sitMins to full) or stands (standMins) to `breather`. lunchWC: after dinner
 // if the bladder is under it. Measured with two full L1-8 chains of the pacing simulator (HANDOFF, build 0.57).
 export const NEEDS = { thirstMins:400, bladderMins:540, urgent:30, urgentWC:25, desperate:8, topUp:60, lunchWC:70, drinkBladder:12,
-  drinkMins:1.5, washMins:1.2, wcMins:3, energyMins:480, restMins:240, dinnerEnergy:35, sitMins:10, standMins:14, breather:60 };
-// with the Trust's dispensary (Level 10, build 0.75): a hot dinner, feet up and the nurse's eye on them. Dinner gives more back; a breather is shorter and lasts longer
-export const NURSE = { dinnerEnergy:60, sitMins:6.5, standMins:9, breather:80 };
+  drinkMins:1.5, washMins:1.2, wcMins:3, energyMins:480, restMins:240, dinnerEnergy:35, sitMins:10, standMins:14, breather:60, fresh:70, freshK:1 };
+// with the Trust's dispensary (Level 10, build 0.75): a hot dinner, feet up and the nurse's eye on them. Dinner gives more back; a breather is shorter and lasts longer,
+// and whoever is fresh (NEEDS.fresh and more) works 4 % quicker. Measured (0.75): the crew is tired only 2 to 4 % of the time, so without the last it would have changed next to nothing
+export const NURSE = { dinnerEnergy:60, sitMins:6.5, standMins:9, breather:80, freshK:1.04 };

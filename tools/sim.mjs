@@ -4,6 +4,7 @@
 //   node tools/sim.mjs <url> <outDir> [fromLevel] [toLevel]      (build 0.59: SIMSAVE=<file> starts from a saved works, SIMDUMP=1 writes save_l<N>.json at each level's end)
 import { trackWaste, wasteText } from './waste.mjs';
 import { trackLaws, lawsText } from './laws.mjs';
+import { trackRoad } from './road_watch.mjs';
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs'; import path from 'node:path';
 const [url, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive:true });
@@ -29,6 +30,7 @@ const [, , , , L0 = '1', L1 = '8'] = process.argv; const from = +L0, to = +L1;
 if (process.env.SIMWHY) await ev(() => { window.__why13 = {}; });
 if (process.env.SIMWASTE) await ev(trackWaste);   // SIMWASTE=1: the walks for nothing, by role and errand (build 0.69)
 if (process.env.SIMLAWS) await ev(trackLaws);   // SIMLAWS=1: goods that appear or vanish, people that leap, cash without a line in the ledger (build 0.69)
+await ev(trackRoad, 45);   // build 0.75: a vehicle that stands on the road for 45 s is a fault, on every long play
 if (process.env.SIMSTATES) await ev(() => { window.__hist = {}; });   // SIMSTATES=1: where each role's time goes (walking or not, by state) at each level
 const TARGET = { 1:30, 2:30, 3:40, 4:40, 5:50, 6:40, 7:50, 8:50, 9:50, 10:55, 11:50, 12:55, 13:60, 14:60, 15:60 };
 const DAYS16 = +(process.env.SIMDAYS || 15);   // Level 16 has no charter (Bible 18.7): it is played for so many working days, then the weeks' figures are read
@@ -177,6 +179,7 @@ for (let lv = process.env.SIMSAVE ? from : 1; lv <= to; lv++) {
       const w = q.wk0 || {}; return { d, k:v.dayNo(), cash:Math.round(S.cash / 1e6), earned:Math.round(S.earned / 1e6), mb:[q.mb.ma, q.mb.as, q.mb.fo], out:[q.out.ma, q.out.as, q.out.fo], jets:q.jets, or:q.or.map(o => o.k + o.out + '/' + o.n), wages:X.wages(), wk:[w.d, Math.round(w.goods || 0), Math.round(w.kwh || 0), Math.round((w.ok || 0) / (w.sec || 1) * 100)], E:q.E.s ? [q.E.s.k, q.E.s.at, q.E.s.o.length, q.E.s.o[q.E.s.at]] : null, p2:[S.l13.tested, S.l13.abels, S.l13.duns, S.l14.ok, S.l15.tom.made, S.l15.ok], up:['jig16', 'bay16', 'lights16'].map(k => S.up[k] || 0) }; }); if (d.k !== dn) { dn = d.k; days16.push(d); if (process.env.SIMDBG) console.log('  day ' + JSON.stringify(d)); } } if (r.up) break; if (process.env.SIMMID && Math.round(total / 60) === +process.env.SIMMID) fs.writeFileSync(path.join(out, 'save_mid.json'), await ev(() => { window.__iv.save(); return JSON.stringify(Object.fromEntries(Object.entries(localStorage))); }));   // SIMMID=<minute>: the works as they stand then
     const st = await ev(() => { const v = window.__iv, S = v.S, D = S.day || {}; return { t:S.time + ((v.ns10 && v.ns10() || {}).t || 0), why:JSON.stringify({ dm:Math.round(v.dayMin()), n:v.dayNo(), Dn:D.n, closing:D.closing && { t:Math.round(D.closing.t), shut:!!D.closing.shut, card:!!D.closing.card, at:D.closing.at }, yard:v.yardEmpty(), card:v.cardOpen, story:(document.getElementById('storyBody') || {}).innerText?.slice(0, 120), party:S.gus.party, gift:S.gus.gift, retired:S.gus.retired, up:S.levelUp, trip:!!v.trip, lorry:[v.truck.state, v.truckB && v.truckB.state] }) }; });
     if (st.t === lastT) { if (++frozen === 6) { console.log("  the clock has stood for six minutes: stopped here"); break; } if (frozen === 2) { console.log(`  FROZEN at L${lv} ${Math.round(total / 60)}m: ${st.why}`); fail.push('clock frozen at L' + lv); } } else frozen = 0; lastT = st.t;
+    for (const q of await ev(() => window.__road.splice(0))) check(false, `L${lv}: ${q}`);
     if (process.env.SIMDBG) { const a = await ev(() => window.__long || []); for (const q of a.slice(seenLong)) console.log('  long errand: ' + q); seenLong = a.length; if (process.env.SIMJAM && a.length >= +process.env.SIMJAM) { console.log('JAMMED, stopped here'); process.exit(3); } } { const a = await ev(() => { const a = window.__stv || []; window.__stv = []; return a; }); for (const q of a) console.log('  starved: ' + q); }
     if (process.env.SIMDBG) for (const q of await ev(() => (window.__sup || []).splice(0))) console.log('  delivery: ' + q);
     if (process.env.SIMDBG && lv >= 11) for (const q of await ev(() => (window.__visit11 || []).splice(0))) console.log('  Mr. Whitlow: ' + q);   // each visit: what passed, what did not, and every breakdown open at that moment

@@ -97,7 +97,7 @@ export function makeBus(D){
 
   /* ------------------------------------------------------------- the late bus (Level 10, build 0.75) */
   // the evening: out of sight in the west it turns round and comes in with the night crew. False: not now (the day crew's bus is still in view, or the road is not free)
-  B.lateRun = () => { if (!wake() || !(B.state === 'away' || B.state === 'gone' && B.o.position.x < -46) || !D.lorryIn(B, IN)) return false; put(IN, 10); B.v = 7; wheel(true); pax(1); to('in'); return true; };
+  B.lateRun = () => { if (!wake() || !(B.state === 'away' || B.state === 'gone' && B.o.position.x < -45) || !D.lorryIn(B, IN)) return false; { let s = 0; while (s < IN.len && D.pathAt(IN, s).x < -44) s += .5; put(IN, s); }   /* just out of sight: the owner waits for it */ B.v = 7; wheel(true); pax(1); to('in'); return true; };
   B.atGate = () => B.late && B.state === 'stopN';
   // the night crew are on it: they step off one after another, like the day crew in the morning
   B.setDown = L => { L.forEach((c, i) => { c.comeAt = D.T + .7 + i * .34; c.comeBy = 'bus'; }); B.offN = L.length; };
