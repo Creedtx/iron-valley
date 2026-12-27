@@ -3937,7 +3937,7 @@ const waitsOn = (V, c) => V.yieldT > T - .25 && !!V.yieldFor && V.yieldFor.inclu
 // the courtesy at a crossing: once a vehicle has waited 4 s there, the people still on the pavement let it go first (3.5 s
 // each, never twice running), so a stream of crew over the zebra cannot hold the car all day
 function kerbCourtesy(c, V, cur, x, z){
-  if (!(V.crossSince != null && T - V.crossSince > 4 && V.yieldT > T - .25)) return false;
+  if (!(V.crossSince != null && T - V.crossSince > 4 && V.yieldT > T - .25) && !(V.goT > T)) return false;   // goT: it has just been let go and is not over yet (0.74: whenever the bus set off, the next one stepped out: 35 s at the works zebra)
   if (!crossZone(...cur) || onCarriage(cur[1]) || !onCarriage(z)) return false;
   if (c.kerbFor !== V || c.kerbT < T - 3) { if (c.kerbT > T - 9 && c.kerbFor === V) return false; c.kerbFor = V; c.kerbT = T + 3.5; }
   return c.kerbT > T; }
@@ -3950,6 +3950,7 @@ function vehInWay(c, x, z){
   if (c !== owner && c !== bolt && HEED.coming(x, z, .3) && !HEED.coming(...cur, .26)) return 'wait';   // 0.72: nobody steps onto ground that something is about to drive over (one that stands and waits for him is not coming)
   if (c !== owner && carLane(x, z) && !carLane(...cur) && !waitsOn(CAR, c)) return 'wait';   /* the kerb rule: nobody steps into the car's way while it parks; anybody already in it walks on and clears it; nobody the car is waiting for */
   if (c !== owner && trip && kerbCourtesy(c, CAR, cur, x, z)) return 'wait';
+  if (c.bus && BUS && (BUS.near() || BUS.packed()) && !onCarriage(cur[1]) && onCarriage(z)) return 'wait';   // 0.74: they see their own bus coming and let it pull in first (a late one never got through the forty who were crossing to it)
   for (const V of [truck, truckB, sup, ...(mill16() ? [SH16] : []), ...(BUS && BUS.out() ? [BUS] : [])]) if (kerbCourtesy(c, V, cur, x, z)) return 'wait';
   const fresh = V => !(V.yieldT > T - .25);
   const list = [];
@@ -3968,7 +3969,7 @@ function vehInWay(c, x, z){
       if (sd(x, z) >= sd(...cur) - 1e-4) continue; return 'wait'; }
     if (driving) return 'wait';
     if (Math.hypot(x - m.position.x, z - m.position.z) > Math.hypot(cur[0] - m.position.x, cur[1] - m.position.z)) continue;   // stepping away from it
-    if (m === fork.o || m === fork8.o || (m && m === fork12.o) || ['arrive', 'leave'].includes(m === M.truck ? truck.state : m === M.flat ? sup.state : m === M.truck2 ? truckB.state : '') || (m === M.car && trip) || (mill16() && m === L13.sh.g)) return { round:footBox(m, len, wid, .3), m };
+    if (m === fork.o || m === fork8.o || (m && m === fork12.o) || m && m === M.bus /* 0.74: held up on the crossing it was walked into from the side */ || ['arrive', 'leave'].includes(m === M.truck ? truck.state : m === M.flat ? sup.state : m === M.truck2 ? truckB.state : '') || (m === M.car && trip) || (mill16() && m === L13.sh.g)) return { round:footBox(m, len, wid, .3), m };
   }
   return null;
 }
@@ -4728,6 +4729,8 @@ function held(c){
   const p = c.path; if (!p || p.length !== 1) return false;
   return Math.hypot(p[0][0] - c.o.position.x, p[0][1] - c.o.position.z) < .55;
 }
+// a crowd at the kerb never pushes anybody off the pavement onto Mill Road (0.74: the front one of those who waited there was pushed over the edge, and once on the road he walked on, in front of the bus)
+const offKerb = (c, z0) => { if (!onCarriage(z0) && onCarriage(c.o.position.z)) c.o.position.z = z0; };
 function separate(dt){
   const all = [...staffObj.values(), ...temps, owner];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
@@ -4735,8 +4738,8 @@ function separate(dt){
     if (d > .52 || d < 1e-4) continue;
     const pa = held(a) ? 0 : 1, pb = held(b) ? 0 : 1; if (!pa && !pb) continue;
     const push = Math.min(.52 - d, dt * 1.6) / (pa + pb), nx = dx / d, nz = dz / d;
-    if (pa) { const x0 = a.o.position.x, z0 = a.o.position.z; a.o.position.x -= nx * push; a.o.position.z -= nz * push; collide(a.o.position, a === owner); if (!wallAt(x0, z0) && (wallAt(a.o.position.x, a.o.position.z) || wallCrossed(x0, z0, a.o.position.x, a.o.position.z))) a.o.position.set(x0, a.o.position.y, z0); traceMove(a, 'crowd', x0, z0); }
-    if (pb) { const x0 = b.o.position.x, z0 = b.o.position.z; b.o.position.x += nx * push; b.o.position.z += nz * push; collide(b.o.position, b === owner); if (!wallAt(x0, z0) && (wallAt(b.o.position.x, b.o.position.z) || wallCrossed(x0, z0, b.o.position.x, b.o.position.z))) b.o.position.set(x0, b.o.position.y, z0); traceMove(b, 'crowd', x0, z0); }
+    if (pa) { const x0 = a.o.position.x, z0 = a.o.position.z; a.o.position.x -= nx * push; a.o.position.z -= nz * push; offKerb(a, z0); collide(a.o.position, a === owner); if (!wallAt(x0, z0) && (wallAt(a.o.position.x, a.o.position.z) || wallCrossed(x0, z0, a.o.position.x, a.o.position.z))) a.o.position.set(x0, a.o.position.y, z0); traceMove(a, 'crowd', x0, z0); }
+    if (pb) { const x0 = b.o.position.x, z0 = b.o.position.z; b.o.position.x += nx * push; b.o.position.z += nz * push; offKerb(b, z0); collide(b.o.position, b === owner); if (!wallAt(x0, z0) && (wallAt(b.o.position.x, b.o.position.z) || wallCrossed(x0, z0, b.o.position.x, b.o.position.z))) b.o.position.set(x0, b.o.position.y, z0); traceMove(b, 'crowd', x0, z0); }
   }
 }
 // a worker whose routine throws is put back on its feet: needs and jobs released, back to idle. The error is
@@ -8742,8 +8745,8 @@ function nightGate(dt){ const C = S.day.closing, n = C.ns; if (!n || C.card) ret
     if (asked10 !== C.at) { asked10 = C.at; story({ kind:'night10' }); } else choose10(nightReady() ? 'home' : 'off'); return true; }   // a card put away unanswered: the night crew work, and the owner goes home
   if (n.st === 'none') return false;
   if (n.st === 'wait') { const left = [...staffObj.values()].filter(c => !c.gone && c.st.posted !== false), forks = (!fork.o || fork.state === 'park') && (!fork8.o || fork8.state === 'park') && (!fork12.o || fork12.state === 'park');
-    if ((!left.length && forks) || C.t > 45) { handOver(true); n.st = n.mode === 'walk' ? 'on' : 'end'; n.t = 0; n.e = 0; sfxAt('clank', ...S10.clock, .5); save(); }
-    return n.mode === 'walk' || C.t > 45; }
+    const late = busHome() ? 45 : 64;   /* the day crew's bus still stands there: the night crew let them go home first (0.74: whoever stood at the stop was gone from one moment to the next) */ if ((!left.length && forks) || C.t > late) { handOver(true); n.st = n.mode === 'walk' ? 'on' : 'end'; n.t = 0; n.e = 0; sfxAt('clank', ...S10.clock, .5); save(); }
+    return n.mode === 'walk' || C.t > late; }
   if (!offShift) { handOver(false); }   // a reload in the middle of the night: the night crew are at their machines
   nightTick(dt); if (n.st !== 'on') return false;
   if (!cardOpen) n.t += dt;
@@ -12105,7 +12108,7 @@ function roadYield(a, path, s, look, V){
   // Level 16: westward, the nose itself counts, turning out of a bay too. It stops short of the zebra for anybody on it; once the nose is over the edge it goes on, for whoever stands with his nose on a zebra blocks the people he is waiting for
   const NB = V === BUS ? 4.1 : 3.4, nq = mill16() && V !== CAR && M.zebra2 && !east ? pathAt(path, s) : null, nx16 = nq ? nq.x + Math.cos(nq.yaw) * NB : 0, near3 = nq ? V.state !== 'arrive' && nq.z - Math.sin(nq.yaw) * NB > 13.6 && nx16 < XC2 + 5.5 && nx16 > XC2 + 1.05 : near2;
   if (near3) { const w = at(XC2 - 1, XC2 + 1); if (w.length) return crossing(w); }
-  V.crossSince = null;
+  if (V.crossSince != null && T - V.crossSince > 4) V.goT = T + 4; V.crossSince = null;
   // another vehicle in the way along its path (the car stopped at the gate, a lorry in front): stop behind it
   const own = V === CAR ? 2.0 : V === BUS ? 3.9 : 3.3, ownHalf = V === CAR ? .85 : 1.15;   // a vehicle in the other lane, going the other way, passes
   for (const [W, m, back, front, wh] of otherVehicles(V)) { const still = W.queueFor === 'gate' && gateHolder === V, pad = still ? .15 : .8;   // waiting for us to clear the gateway: it will not move
