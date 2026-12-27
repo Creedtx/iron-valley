@@ -9675,7 +9675,8 @@ function hill15(){ if (M.track12) { exportTrack(); placeTrain12(); } hillY15 = L
    ===================================================================== */
 const dayMade16 = () => { const a = (S.day && S.day.at) || {}, n = k => Math.max(0, (S[k] || 0) - (a[k] ?? (S[k] || 0))), t = (S.l13.last && S.l13.last.day === dayNo() ? S.l13.last : S.l13.today) || {}, B = ((S.day && S.day.book) || [])[0]; return n('made') + n('pmade') + n('tmade') + n('vmade') + n('gmade') + ['eng', 'ab', 'du', 'ta', 'tm', 'ir', 'je', 'acb'].reduce((q, k) => q + (t[k] || 0), 0) + ((B && B.night && B.night.units) || 0); };
 const more16 = () => ({ comes:(x, z, r, site, near) => HEED.all().some(e => e.v > .12 && !site.vehicles.some(v => v.g === e.m) && HEED.reach(e, x, z, r, near ? 1.5 : HEED.soon(e)) < Infinity),   // whatever drives by the road's own rules (0.75)
-  stands:site => HEED.all().filter(e => e.v <= .12 && !site.vehicles.some(v => v.g === e.m)).map(e => ({ g:e.m, L:e.L, v:0 })),   // and while it waits there it is as solid as any other
+  stands:site => HEED.all().filter(e => e.v <= .12 && !site.vehicles.some(v => v.g === e.m)).map(e => ({ g:e.m, L:e.L, v:0, e })),   // and while it waits there it is as solid as any other
+  over:(x, z, r, site) => HEED.all().find(e => e.v > .12 && !site.vehicles.some(v => v.g === e.m) && HEED.reach(e, x, z, r, HEED.soon(e)) < Infinity), covers:(e, x, z, r, far) => { const k = HEED.all().find(q => q.m === e.m); return !!k && HEED.reach(k, x, z, r, far) < Infinity; }, refuge:(x, z, ok) => HEED.refuge(x, z, ok, 14),   // who is coming over this ground; does its way lead over it; the nearest place clear of all of them (0.76)
   mill:{ hold:v => mill16() && hold16(v), ask:d => roadAsk(SH16, d), busIn:() => !!BUS && BUS.on && BUS.dir() === 1 }, darkK:() => M.duskK || 0, monday:() => weekday() === 0, kW:() => load(), dayGoods:() => dayMade16(),
   flySky:lights => gale12() ? 'gale' : wxFog() > .3 && !(lights >= 1) ? 'fog' : '', ownCar:() => { const c = bareCar13(); c.visible = true; return c; }, firstMachine:() => { const m = sawAsset().scene.clone(true); hdApply(m); return m; },
   fadeWith:(mesh, node) => { const f = M.fade.find(q => q.nodes.some(n => n === node)); if (f) { f.nodes.push(mesh); f.mats = null; f.a = 1; } },
@@ -9986,7 +9987,7 @@ function updateShovels(dt){
   if (owner.shovel && (!on || owner.stack.length || owner.cart)) dropShovel(owner);
   ownerShovel(dt);
   // a shovel only in the hands of somebody on a stint (or between two of them): put down for anything else
-  for (const c of staffObj.values()) { if (!c.shovel || SHOVEL_ST.includes(c.state)) { c.shovelIdle = 0; continue; } c.shovelIdle = (c.shovelIdle || 0) + dt; if (!(c.state === 'idle' && on) || c.shovelIdle > .1) dropShovel(c); }   // 0.74: with nothing to do in the snow it stayed in the hands for as long as they stood there
+  for (const c of staffObj.values()) { if (!c.shovel || SHOVEL_ST.includes(c.state)) { c.shovelIdle = 0; continue; } c.shovelIdle = (c.shovelIdle || 0) + dt; if (!(c.state === 'idle' && on) || c.shovelIdle > .09) dropShovel(c); }   // 0.74: with nothing to do in the snow it stayed in the hands for as long as they stood there
   // fresh snow falling hard covers the lanes again; once the snow has gone the map and the heaps go with it
   clrT += dt; if (clrT > .5) { const f = snowFall(), lie = snowLying(), cover = f > .6 ? clrT / 300 : 0; clrT = 0;
     if (lie < .04) { if (heaps.length) { for (const h of heaps) h.m.removeFromParent(); heaps.length = 0; } if (clrData[0] || clrDirty) { for (let i = 0; i < clrData.length; i += 4) clrData[i] = 0; clrDirty = true; } }

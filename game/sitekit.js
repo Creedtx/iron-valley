@@ -180,12 +180,23 @@ export function makeKit(G){
       c.face(nx - x0, nz - z0, dt); this.pose(this.load || c.cart ? 'carry' : 'walk', v / 2.72); return false; }
     // is something on wheels coming over the next step, or a barrier down across it?
     held(x, z, dt){ const p = this.c.o.position; for (const b of this.site.barriers) if (b.down && x > b.box[0] && x < b.box[2] && z > b.box[1] && z < b.box[3] && !(p.x > b.box[0] && p.x < b.box[2] && p.z > b.box[1] && p.z < b.box[3])) return true;
+      if (this.gave && this.waits(p)) return true;
       let hit = null; for (const v of G.stands ? [...this.site.vehicles, ...G.stands(this.site)] : this.site.vehicles) { if (!v.g.visible) continue; const mv = v.v > .15; if (inOutline(v.g.position, v.g.rotation.y, v.L, x, z, mv ? 1.6 + v.v * .5 : .12, .1, mv ? .3 : .12) && !inOutline(v.g.position, v.g.rotation.y, v.L, p.x, p.z, mv ? 1.0 : .05, .05, .2)) hit = v; }
       if (!hit) { // the same for whatever drives by the road's rules: the workers' bus on the Trust's drive, a lorry on Mill Road (0.75: somebody at the bus stand walked against its side as it drew up)
         const late = (this.roadT || 0) > 6;   // tired of waiting he goes when it is still some way off (it stops for him), but never into its side
         if (G.comes && G.comes(x, z, .3, this.site, late) && !G.comes(p.x, p.z, .26, this.site, late)) { this.roadT = (this.roadT || 0) + dt; return true; }
-        this.roadT = Math.max(0, (this.roadT || 0) - dt); this.vehT = this.rounds = 0; return false; } this.vehT = (this.vehT || 0) + dt; if (hit.v > .15) return this.vehT < 3;   // three seconds at the most: then he goes, and it stops for him
+        if (this.aside(p)) return false;
+        this.roadT = Math.max(0, (this.roadT || 0) - dt); this.vehT = this.rounds = 0; return false; } this.vehT = (this.vehT || 0) + dt; if (hit.e && !(hit.v > .15) && this.aside(p, hit.e)) { this.vehT = 0; return false; } if (hit.v > .15) return this.vehT < 3;   // three seconds at the most: then he goes, and it stops for him
       if (this.vehT > .5 && !((this.rounds || 0) > 4)) { this.replan = false; const f = this.round(hit); if (f) { this.vehT = 0; this.rounds = (this.rounds || 0) + 1; this.path.unshift(...f); } } return this.vehT < 2.5; }   // wedged between two parked ones, with no way round: after two and a half seconds they squeeze past
+    // On the ground a vehicle by the road's rules is about to cover, and going on would not take him off it: he steps clear and lets it pass (0.76). Before, the driver stopped for him, he stopped for the
+    // vehicle, both waited, and then he squeezed through its corner: the works bus and whoever left the Trust by its gate as it turned in
+    aside(p, e0){ if (!G.over || !this.path || !this.path.length || (this.gaveT ?? -99) > this.site.t - 3) return false; const e = e0 || G.over(p.x, p.z, .26, this.site); if (!e || !G.covers(e, p.x, p.z, .26, 9)) return false;
+      let [x, z] = [p.x, p.z], left = 1.7; for (const q of this.path) { const d = Math.hypot(q[0] - x, q[1] - z), k = Math.min(1, left / Math.max(d, 1e-6)); x += (q[0] - x) * k; z += (q[1] - z) * k; left -= d; if (left <= 0) break; } if (!G.covers(e, x, z, .26, 9)) return false;   // two more steps and he is off it anyway
+      const nav = this.site.nav, q = G.refuge(p.x, p.z, k => nav.free(...k) && nav.clear(p.x, p.z, ...k, 9) && !inOutline(e.m.position, e.m.rotation.y, e.L, (k[0] + p.x) / 2, (k[1] + p.z) / 2, .2, .2, .2)); if (!q) return false;
+      this.replan = false; this.gaveT = this.site.t; this.gave = { e, q, t:this.site.t }; this.path.unshift(q); return true; }
+    // there, till it has gone by (ten seconds at the most)
+    waits(p){ const g = this.gave, t = this.site.t - g.t, w = this.path; if (!w || !w.length || t > 14) { this.gave = null; return false; } if (w[0] === g.q) { if (Math.hypot(p.x - g.q[0], p.z - g.q[1]) > .25) return false; w.shift(); g.t = Math.max(g.t, this.site.t - 4); if (!w.length) { this.gave = null; return false; } }
+      const q = w[0], d = Math.hypot(q[0] - p.x, q[1] - p.z) || 1; for (let k = .4; k <= Math.min(d, 4); k += .5) if (G.covers(g.e, p.x + (q[0] - p.x) * k / d, p.z + (q[1] - p.z) * k / d, .3, 14)) { this.gaveT = this.site.t; return true; } this.gave = null; return false; }
     // round a vehicle that stands in the way: past its corners, the shorter way about, until the way ahead is free of it (0.75: only ever the nearest corner was asked for. From there the way led through it
     // again, the nearest corner was the one he stood at, and after some seconds he went through the workers' bus)
     round(v){ const o = v.g.position, a = v.g.rotation.y, c = Math.cos(a), n = -Math.sin(a), m = .55, L = v.L, q = [[L.front + m, L.half + m], [L.front + m, -L.half - m], [-L.back - m, -L.half - m], [-L.back - m, L.half + m]].map(([f, s]) => [o.x + c * f - n * s, o.z + n * f + c * s]), t = this.path[0], nav = this.site.nav, me = [this.x, this.z];
