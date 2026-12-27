@@ -8752,7 +8752,7 @@ function nightGate(dt){ const C = S.day.closing, n = C.ns; if (!n || C.card) ret
     // by the late bus: it sets off when the day crew's is out of sight, and the night begins when it stands at the gate. The road not free in time: they come on foot, as before
     if (nightDue()) { if (n.bus === 'on' && !BUS.late) n.bus = null; if (!n.bus) { if (set && BUS.lateRun()) { n.bus = 'on'; n.bt = 0; } else if (set && ((trip && ['wait', 'out'].includes(trip.phase) ? n.bt || 0 : n.bt = (n.bt || 0) + dt) > (mill16() ? 40 : 26) || C.t > 100)) n.bus = 'foot'; } else if ((n.bt += dt) > 40) n.bus = 'foot';
       if (n.bus !== 'foot' && !BUS.atGate()) return n.mode === 'walk'; }
-    if (set) { const byBus = n.bus === 'on' && BUS.atGate(); if (byBus && !S.met.nell) story({ kind:'trustnell' }); handOver(true, byBus); n.st = n.mode === 'walk' ? 'on' : 'end'; n.t = 0; n.e = 0; sfxAt('clank', ...S10.clock, .5); save(); }
+    if (set) { const byBus = n.bus === 'on' && BUS.atGate(); if (byBus && !S.met.nell && n.mode === 'walk') story({ kind:'trustnell' });   /* (only to an owner who is there: whoever has driven home has met her by day, trust.js) */ handOver(true, byBus); n.st = n.mode === 'walk' ? 'on' : 'end'; n.t = 0; n.e = 0; sfxAt('clank', ...S10.clock, .5); save(); }
     return n.mode === 'walk' || C.t > late; }
   if (!offShift) { handOver(false); }   // a reload in the middle of the night: the night crew are at their machines
   nightTick(dt); if (n.st !== 'on') return false;
