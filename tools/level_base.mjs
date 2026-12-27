@@ -6,7 +6,7 @@ import fs from 'node:fs'; import path from 'node:path';
 export async function openWorks(url, out, save9 = process.env.IV_SAVE9, { fast = false } = {}){
   fs.mkdirSync(out, { recursive:true });
   const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', protocolTimeout:2400000, args:['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await b.newPage(); const view = big => p.setViewport(big ? { width:900, height:1100, deviceScaleFactor:1 } : { width:360, height:440, deviceScaleFactor:.5 }); await view(!fast);
+  const p = await b.newPage(); const view = big => p.setViewport(big ? { width:900, height:1100, deviceScaleFactor:+(process.env.IV_DSF || 1) } : { width:360, height:440, deviceScaleFactor:.5 }); await view(!fast);
   await p.setRequestInterception(true);
   p.on('request', r => { const u = r.url(), pre = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
     if (u.startsWith(pre)) return r.respond({ status:200, contentType:'text/javascript', headers:{ 'access-control-allow-origin':'*' }, body:fs.readFileSync(path.join(import.meta.dirname, 'node_modules/three', u.slice(pre.length))) });
