@@ -12764,8 +12764,9 @@ function roofGrid(r, budget){ const g = r.grid ||= (() => { const st = (r[2] - r
 const roofOpen = r => r.cut || !!(r.fade && (r.fade.a ?? 1) < .6);   // drawn away at the moment: one looks in
 function roofTopAt(r, x, z){ if (x < r[0] - .2 || x > r[2] + .2 || z < r[1] - .2 || z > r[3] + .2) return -1;   /* a spot's own 25 cm belong to the roof as soon as half of them are under it */ if (r.cut) return r.top; const g = r.grid; if (!g || !g.done) return r.slab ? r.top : -1; return g.h[clamp(Math.floor((z - g.z0) / g.st), 0, g.nz - 1) * g.nx + clamp(Math.floor((x - g.x0) / g.st), 0, g.nx - 1)]; }
 // the roofs round the view, looked up twice a second; the works' own list is made again when something has been built
-const overhead = { t:-9, find:-9, near:[], open:[], top:0, ver:0 };
-function roofsNear(){ if (T - overhead.t < .5 && T >= overhead.t) return overhead.near; overhead.t = T; if (T - overhead.find > 4 || T < overhead.find || !M.roofList) { overhead.find = T; findRoofs(); }
+// (0.75: at once when the view is somewhere else altogether: after the drive to the square it rained through the headquarters' roof for up to four seconds)
+const overhead = { t:-9, find:-9, near:[], open:[], top:0, ver:0, x:0, z:0 };
+function roofsNear(){ if (Math.abs(camPos.x - overhead.x) + Math.abs(camPos.z - overhead.z) > 40) { overhead.t = overhead.find = -9; overhead.x = camPos.x; overhead.z = camPos.z; } if (T - overhead.t < .5 && T >= overhead.t) return overhead.near; overhead.t = T; if (T - overhead.find > 4 || T < overhead.find || !M.roofList) { overhead.find = T; findRoofs(); }
   if (!M.overList) return overhead.near = [];
   const x = camPos.x, z = camPos.z, was = overhead.near; let gone = false; overhead.near = M.overList.filter(r => { if (!(r[2] > x - 27 && r[0] < x + 27 && r[3] > z - 28 && r[1] < z + 24)) return false;   /* everything that falls starts within 16 m of the view and drifts up to 5 m on the way down: roofs beyond that as well */
     if (r.mw0) { const e = r.o.matrixWorld.elements; for (let i = 0; i < 16; i++) if (Math.abs(e[i] - r.mw0[i]) > .02) { r.o.userData.moves = gone = true; r.gone = true; return false; } } return true; });
