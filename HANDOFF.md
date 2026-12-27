@@ -63,6 +63,8 @@ From the approved map, prices and effects (`plans/trust10_spec.md` holds the num
   3. *Nobody waits in a lane that another has to turn across*: the shuttle from the airfield stops east of the Trust's drive while the bus is coming in (`busIn`), and the bus does not set out while the shuttle is between the drive and the works (`shuttleHome`).
   4. *A lorry leaving to the west changes lanes over 18 m, not 10* (Level 16): its corner reached z 18.57 over the pavement, where the riders stand at 18.58; now 18.31.
   5. *Persons of a site mind whatever drives by the road's rules too* (`G.comes` in `held`, `sitekit.js`): somebody at the bus stand walked 11 cm into its side.
+  6. *Whoever stands beside a vehicle, not before it, does not hold it up*, unless its body really comes over them (`K.Vehicle.room`, `sitekit.js`; `roadYield` has had this rule since 0.72). People are kept 1.35 m from the shuttle's middle line, it waited for anybody within 1.38 m: the owner, half over the works zebra, and the shuttle stood side by side for five minutes (once in seven plays of Level 16). Test: `tools/beside072.mjs … 16`, ten set-up scenes; the old code fails six of them.
+- **A third jet engine survives a reload** (`mend16`): with two waiting and one in somebody's hands on the way to the test cell, the third was gone after loading, and its aluminium with it.
 - The evening does not wait for the night crew's second forklift any more (up to 24 s): it is at work.
 - **`tools/road_watch.mjs`** (`trackRoad`) reports every vehicle that stands on the road for 45 s, with everything else on it at that moment; `sim.mjs` (all long plays) and `trust075` always use it.
 - **State at release:** STATE_HERE
