@@ -5,7 +5,7 @@ a post by the path. Inside: a waiting room with two benches and a stove, the nur
 chart) and a ward with two iron beds. The east wall is plain and free in the middle: the hospital of Level 13 joins it there.
 Rectangles are the plan's, in world metres. The game places every piece of this file at world (45, 34), like the lodge.
 
-Nodes: td_base, td_lit (window panes and lamps: lit at dusk), td_south (the wall towards the camera; fades), td_roof (fades), td_red (the
+Nodes: td_plug (the bricks in the doorway to the hospital: they go when it is built, build 0.76), td_base, td_lit (window panes and lamps: lit at dusk), td_south (the wall towards the camera; fades), td_roof (fades), td_red (the
 red lamp's glass), tr_lamps (five lamp standards along the drive: they come with the late bus), tr_glow (their glass).
 Anchors: td_name (over the door), td_chart (the eye chart), td_notice (the waiting room's notices), td_smoke (the chimney pot).
 """
@@ -20,23 +20,24 @@ from ivlib.world import BRICK, flag_materials, flags, shots
 
 D = (52.0, 30.4, 59.0, 38.0)
 HT, CEIL, PT = 2.72, 2.5, 0.05
+LINK = (33.75, 34.85)                                       # the doorway to the hospital, in the east wall between the two beds
 PX, PZ = 56.2, 33.6                                         # the ward's wall; the wall between waiting room and nurse's room
 WALL, TILE, TILE_D, LINO, SHEET, BLANKET, IRON = "#e6e3d2", "#dfe7df", "#9fb8a6", "#b9c0a8", "#f1efe8", "#8fa9b8", "#e9e7e0"
 LAMPS = ((33.0, 20.4), (77.0, 20.4), (45.5, 24.9), (55.0, 24.7), (64.5, 23.2))
 
 
-def wall(p, axis, at, a, b, door):
+def wall(p, axis, at, a, b, door, ceil=CEIL):
     """a partition with a door: plaster above, washable tiles to shoulder height, a dark line between them"""
     d0, d1 = door
 
     def seg(u0, u1, y0, y1, col, t=PT):
         bx(p, *((u0, at - t, u1, at + t) if axis == "x" else (at - t, u0, at + t, u1)), y0, y1, col, jitter=0.01)
     for u0, u1 in ((a, d0), (d1, b)):
-        seg(u0, u1, 0.03, CEIL, WALL)
+        seg(u0, u1, 0.03, ceil, WALL)
         seg(u0, u1, 0.03, 1.25, TILE, PT + 0.012)
         seg(u0, u1, 1.25, 1.3, TILE_D, PT + 0.018)
         seg(u0, u1, 0.03, 0.13, TILE_D, PT + 0.018)
-    seg(d0, d1, 2.05, CEIL, WALL)
+    seg(d0, d1, 2.05, ceil, WALL)
     for e in (d0, d1):
         seg(e - 0.04, e + 0.04, 0.03, 2.08, WHITE, PT + 0.024)
     seg(d0, d1, 2.02, 2.1, WHITE, PT + 0.024)
@@ -100,13 +101,13 @@ def bicycle(p, x, z):
 def build(mats):
     mats = flag_materials(mats)
     r = root("disp_hd")
-    names = ("td_base", "td_lit", "td_south", "td_roof", "td_red", "tr_lamps", "tr_glow")
+    names = ("td_base", "td_lit", "td_south", "td_roof", "td_red", "tr_lamps", "tr_glow", "td_plug")
     P = {n: HDPart(n, seed=8600 + i) for i, n in enumerate(names)}
-    p, lit, south, roof, red, lam, glow = (P[n] for n in names)
+    p, lit, south, roof, red, lam, glow, plug = (P[n] for n in names)
     x0, z0, x1, z1 = D
 
     # ============================================================================ the shell: brick, stone corners, a door with a stone surround
-    doors = [("N", 52.75, 53.75, 2.1)]
+    doors = [("N", 52.75, 53.75, 2.1), ("E", LINK[0], LINK[1], 2.1)]
     wins = [("N", 54.4, 55.8, 0.9, 2.1, 2), ("N", 57.0, 58.3, 1.0, 2.1, 2), ("W", 31.4, 32.7, 0.9, 2.1, 2), ("W", 34.9, 36.3, 1.0, 2.1, 2),
             ("S", 52.9, 55.1, 0.9, 2.1, 3), ("S", 56.7, 58.4, 1.0, 2.1, 2)]
     H.hall(w, p, south, roof, D, HT, BR, doors=doors, windows=wins, roof_kind="none", y_floor=0.03)
@@ -142,8 +143,13 @@ def build(mats):
                     bx(p, q0 + (q2 - q0) * i / nx, q1 + (q3 - q1) * j / nz, q0 + (q2 - q0) * (i + 1) / nx, q1 + (q3 - q1) * (j + 1) / nz, 0.036, 0.038, "#cfd3c0", jitter=0.0)
     for q0, q1 in ((iz0, PZ - PT), (PZ + PT, iz1)):                                                                             # the outer walls' tiles
         bx(p, ix0, q0, ix0 + 0.012, q1, 0.03, 0.9, TILE, jitter=0.0)
-    bx(p, ix1 - 0.012, iz0, ix1, iz1, 0.03, 1.25, TILE, jitter=0.0)
-    bx(p, ix1 - 0.018, iz0, ix1, iz1, 1.25, 1.3, TILE_D, jitter=0.0)
+    for q, a, b in ((p, iz0, LINK[0]), (p, LINK[1], iz1), (plug, *LINK)):
+        bx(q, ix1 - 0.012, a, ix1, b, 0.03, 1.25, TILE, jitter=0.0)
+        bx(q, ix1 - 0.018, a, ix1, b, 1.25, 1.3, TILE_D, jitter=0.0)
+    bx(plug, ix1, LINK[0], x1, LINK[1], 0.03, 2.1, BR, BRICK)
+    for e in LINK:                                                                                                             # its white frame, seen once the bricks are out
+        bx(p, ix1 - 0.03, e - 0.05, x1, e + 0.05, 0.03, 2.12, WHITE)
+    bx(p, ix1 - 0.03, LINK[0], x1, LINK[1], 2.06, 2.14, WHITE)
     # ---- the waiting room: two benches, a stove, a table of old papers, the scales
     bench(p, 52.23, 31.25, 52.63, 32.65, "w")
     bench(p, 55.72, 31.15, 56.12, 33.25, "e")
