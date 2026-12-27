@@ -99,7 +99,7 @@ export function makeBus(D){
     if (st === 'away') { if (B.come && !c && m < 560 && D.lorryIn(B, IN)) { B.come = false; B.go('east', 0); pax(0); D.sfxAt('horn', -60, E, .5); } return; }
     if (st === 'stopN') { const left = D.crew().some(q => q.comeAt && q.comeBy === 'bus'); if (B.t > 2 && !left && !D.crew().some(q => !q.gone && q.o.visible && q.o.position.z > 13.1 && q.o.position.z < 14.6 && q.o.position.x > 1.6 && q.o.position.x < 2.9) || B.t > 25) { doorTo = 0; if (door < .1) to('east'); } return; }
     if (st === 'east') { if (drive(dt, IN.len)) { put(OUT, 0); to('stand'); openDoor(1); D.sfxAt('horn', 45, 27.6, .4); D.arrived(); pax(0); } return; }
-    if (st === 'stand') { if (B.t > 9) doorTo = 0; if (c ? c.t < 20 : m >= 566 && m < 600) { B.left = D.aboard(); to('board'); openDoor(1); } return; }
+    if (st === 'stand') { if (B.t > 9) doorTo = 0; if (c ? c.t < 20 : m >= 560 && m < 600 /* 16:20: with a few minutes to spare for whoever is on a crossing */) { B.left = D.aboard(); to('board'); openDoor(1); } return; }
     if (st === 'board') { B.left = D.aboard(); if (B.left <= 0 && B.t > 1.5 || B.t > 12) { doorTo = 0; if (door < .1) { to('ask'); pax(.17); } } return; }
     if (st === 'ask') { if (c && c.t > 45) return; if (D.roadFree(B)) to('west'); return; }
     if (st === 'west') { if (B.s > gate - .25 && B.s < gate + .6 && !D.clear()) { B.v = 0; return; } if (drive(dt, outStop)) to('stopS'); return; }
