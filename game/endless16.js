@@ -12,7 +12,7 @@ export const sayN = (k, n) => `${n} ${THINGS[k][n === 1 ? 0 : 1]}`;
 
 /* ================================================================= the contract series */
 export const PROJECTS = { roof:{ name:'The school roof', line:'It has leaked since the storm of 1977. Mr. Alder teaches under an umbrella.', done:'A new roof on Ashford Primary, and a bell that rings.' }, lamps:{ name:'Lamps for the bridge', line:'Two hundred people walk home over the Wend Bridge in the dark.', done:'Eight lamps on the Wend Bridge, lit at dusk.' },
-  ward:{ name:'A wing for the hospital', line:'Twelve beds, and nowhere to put them.', done:'The Ashford Wing is open: twelve beds and a warm waiting room.' }, band:{ name:'A bandstand for the green', line:'The town band has practised in the bus shelter for six years.', done:'The band has a roof over its brass.' } };
+  ward:{ name:'A wing for the hospital', line:'The doctor says: sleep, soup and a window to look out of. There is nowhere to give them that.', done:'The Ashford Wing is open: a quiet house where the valley gets its strength back.' }, band:{ name:'A bandstand for the green', line:'The town band has practised in the bus shelter for six years.', done:'The band has a roof over its brass.' } };
 export const KINDS = {
   town:{ name:'Town project', icon:'star', line:'Built from what the works makes, and the town keeps it.', want:['crate', 'pipe', 'tool', 'valve', 'abel', 'ok'] },
   export:{ name:'Export run', icon:'truck', line:'A ship is waiting at the docks. She takes all we can box.', want:['box', 'valve', 'part', 'tool', 'pipe', 'ok'] },

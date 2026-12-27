@@ -54,6 +54,8 @@
 | p16town_hd | 393.0 KiB | 395 KiB | 17290 | 14 | 0 | OK |
 | bus_hd | 356.1 KiB | 370 KiB | 17972 | 18 | 0 | OK |
 | trust_hd | 323.3 KiB | 390 KiB | 13154 | 7 | 0 | OK |
-| disp_hd | 307.8 KiB | 390 KiB | 12768 | 7 | 0 | OK |
+| disp_hd | 313.0 KiB | 390 KiB | 12872 | 8 | 0 | OK |
+| hosp_hd | 344.2 KiB | 398 KiB | 16618 | 4 | 0 | OK |
+| ward_hd | 281.3 KiB | 300 KiB | 12316 | 11 | 0 | OK |
 
-Total: 12848.4 KiB (level 1 first download target: under 5 MiB including code)
+Total: 13479.1 KiB (level 1 first download target: under 5 MiB including code)

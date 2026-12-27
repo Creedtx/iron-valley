@@ -3102,11 +3102,11 @@
       "ok": true
     },
     {
-      "bytes": 315228,
-      "kib": 307.8,
-      "triangles": 12768,
-      "vertices": 21323,
-      "draw_calls": 7,
+      "bytes": 320560,
+      "kib": 313.0,
+      "triangles": 12872,
+      "vertices": 21531,
+      "draw_calls": 8,
       "materials": 2,
       "nodes": [
         "td_base",
@@ -3114,6 +3114,7 @@
         "td_lit",
         "td_name",
         "td_notice",
+        "td_plug",
         "td_red",
         "td_roof",
         "td_smoke",
@@ -3124,33 +3125,129 @@
       ],
       "animations": [],
       "images": 2,
-      "raw_kib": 915.8,
+      "raw_kib": 925.4,
       "validator": {
         "errors": 0,
-        "warnings": 4
+        "warnings": 5
       },
       "textures": [
         {
           "name": "hd_mask",
           "px": 512,
-          "kib": 72.1
+          "kib": 73.1
         },
         {
           "name": "hd_normal",
           "px": 512,
-          "kib": 44.8
+          "kib": 45.6
         }
       ],
       "name": "disp_hd",
       "kind": "building",
       "budget_kib": 390,
-      "seconds": 306.2,
+      "seconds": 477.6,
       "renders": [
         "renders/disp_hd.png",
         "renders/disp_hd_open.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 352504,
+      "kib": 344.2,
+      "triangles": 16618,
+      "vertices": 25907,
+      "draw_calls": 4,
+      "materials": 2,
+      "nodes": [
+        "th_base",
+        "th_frieze",
+        "th_given",
+        "th_lit",
+        "th_name",
+        "th_roof",
+        "th_smoke",
+        "th_south",
+        "hosp_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 1114.2,
+      "validator": {
+        "errors": 0,
+        "warnings": 3
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 72.7
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 42.1
+        }
+      ],
+      "name": "hosp_hd",
+      "kind": "building",
+      "budget_kib": 398,
+      "seconds": 415.3,
+      "renders": [
+        "renders/hosp_hd.png",
+        "renders/hosp_hd_open.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 288096,
+      "kib": 281.3,
+      "triangles": 12316,
+      "vertices": 16292,
+      "draw_calls": 11,
+      "materials": 1,
+      "nodes": [
+        "th_baby",
+        "th_bedn",
+        "th_beds",
+        "th_p0",
+        "th_p1",
+        "th_p2",
+        "th_p3",
+        "th_p4",
+        "th_p5",
+        "th_p6",
+        "th_p7",
+        "ward_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 720.0,
+      "validator": {
+        "errors": 0,
+        "warnings": 11
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 66.3
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 35
+        }
+      ],
+      "name": "ward_hd",
+      "kind": "building",
+      "budget_kib": 300,
+      "seconds": 149.0,
+      "renders": [
+        "renders/ward_hd.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 12848.4
+  "total_kib": 13479.1
 }

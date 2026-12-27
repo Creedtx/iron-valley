@@ -29,6 +29,8 @@ export const WORKS = [
     up:'The dispensary is open. Nurse Lockett has leaned her bicycle against its wall for good.' },
   { id:'late10', lv:10, own:1, needs:['disp10'], name:'Late bus', it:'the lamps for the late bus', price:100000, secs:30, kind:'mast', h:3.6, box:[54.6, 24.3, 55.4, 25.1], near:[53.6, 23.9], at:[56.8, 29.5], from:[57.6, 28.4], far:'trust', come:[92.2, 18.6], men:2, icon:'truck', note:'Brings the night crew and takes them home; lamps along the drive', when:s => !!(s.l10 && s.l10.signed),
     up:'Five lamps along the drive, and a driver for the dark. Tonight the night crew comes by bus.' },
+  { id:'hosp13', lv:13, own:1, needs:['disp10'], name:'Ashford Hospital', it:'the hospital', price:9000000, secs:100, kind:'hall', wall:'brick', h:3.4, box:[59.5, 30.4, 72.6, 38.0], at:[66.0, 29.4], from:[73.8, 38.72], far:'trust', come:[92.2, 18.6], men:3, sign:[73.9, 38.3, 0], icon:'heart', note:'Twelve beds and a doctor; the dispensary becomes its west wing. A good name is worth more',
+    up:'The Ashford Hospital is open: twelve beds, and every one of them made. Nurse Lockett is Matron from today.' },
   // ---- Level 8, Steel Works
   { id:'siding8', lv:8, req:1, name:'Railway siding and raw bays', it:'the siding', price:30000, secs:45, kind:'track', line:[-46, -21.9, 2], box:[-12.4, -20.6, -1.6, -16.8], at:[-16.2, -2.9], from:[-13.05, -13.4], men:3, icon:'truck', note:'Lease the railway strip: scrap and ore come by train',
     up:'The siding is laid behind the back fence, and the scrap and ore bays stand beside it. No. 7 "Valley Belle" is on the timetable from today.' },
