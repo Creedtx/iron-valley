@@ -43,7 +43,10 @@ export class GridNav {
   search(x, z, tx, tz){
     const a = this.nearest(x, z), b = this.nearest(tx, tz); if (a < 0 || b < 0) return null; this.searches++;
     const end = this.free(tx, tz) ? [tx, tz] : (() => { const p = this.at(b); return Math.hypot(p[0] - tx, p[1] - tz) < .6 ? [tx, tz] : p; })();   // a work spot tight against a machine: the last half step is his own
-    if (this.free(x, z) && this.clear(x, z, ...this.at(b))) return [end];
+    // that last half step is taken from the free square beside it, unless the straight line gets as near anyway (0.74: the test driver came to the bulldozer from due north, along the side of a
+    // parked trolley: 0.8 m short of his place the ground was closed to him, the way round was the same line again, and there he stood)
+    const own = !this.free(tx, tz) && end[0] === tx && end[1] === tz, finish = (px, pz) => { const d = Math.hypot(end[0] - px, end[1] - pz), k = own ? Math.max(0, d - .6) / Math.max(d, .01) : 1; return this.clear(px, pz, px + (end[0] - px) * k, pz + (end[1] - pz) * k, 255) ? [end] : [this.at(b), end]; };
+    if (this.free(x, z) && this.clear(x, z, ...this.at(b))) return finish(x, z);
     const { nx, nz, w, g, from, seen, shut } = this, turn = ++this.turn, H = this.heap; H.length = 0; const bi = b % nx, bj = Math.floor(b / nx), D = Math.SQRT2 - 1;
     const h = q => { const di = Math.abs(q % nx - bi), dj = Math.abs(Math.floor(q / nx) - bj); return di > dj ? di + D * dj : dj + D * di; };
     const push = (f, q) => { let i = H.length; H.push([f, q]); while (i > 0) { const p = (i - 1) >> 1; if (H[p][0] <= f) break; H[i] = H[p]; i = p; } H[i] = [f, q]; };
@@ -60,7 +63,7 @@ export class GridNav {
     while (i < cells.length - 1) { let lo = i + 1, step = 1; const max = k => { let m = 1; for (let q = i; q <= k; q++) if (w[cells[q]] > m) m = w[cells[q]]; return m; }, see = k => this.clear(px, pz, ...this.at(cells[k]), max(k));
       let k = i + 1; while (k < cells.length - 1 && see(Math.min(cells.length - 1, k + step))) { k = Math.min(cells.length - 1, k + step); step *= 2; } while (step > 1) { step >>= 1; if (k + step < cells.length && see(k + step)) k += step; } lo = k;
       i = lo; [px, pz] = this.at(cells[i]); out.push([px, pz]); }
-    if (out.length) out[out.length - 1] = end; else out.push(end);
+    { if (out.length) out.pop(); const q = out.length ? out[out.length - 1] : [x, z]; out.push(...finish(...q)); }
     if (out.length > 1 && this.free(...end)) { const p = out.length > 2 ? out[out.length - 3] : [x, z], m = out[out.length - 2]; if (this.clear(p[0], p[1], end[0], end[1]) && Math.hypot(m[0] - p[0], m[1] - p[1]) < 60) out.splice(out.length - 2, 1); }
     return out;
   }
