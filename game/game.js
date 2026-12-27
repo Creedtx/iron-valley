@@ -11219,8 +11219,8 @@ function boltStep(dt, sp){
   if (bolt.path.todo && wayFree()) { const g = bolt.path[bolt.path.length - 1]; bolt.path = dogPath(g[0], g[1]); if (!bolt.path.length) return true; }   // 0.72: set off on the net's way with the ground not looked at yet: asked again at once, like everybody
   const p = bolt.o.position, [tx, tz] = bolt.path[0], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), ghost = bolt.ghost > T;
   // 0.74: his legs follow the ground he really covers, never the speed he would like. Measured from step to step, for whoever stands in his way pushes him back after his own
-  // step: held up by somebody in a narrow door he stands there and waits
-  const was = bolt.was, net = was && T - was[2] < dt * 1.6 ? Math.hypot(p.x - was[0], p.z - was[1]) / dt : 1e9, stuck = !ghost && net < (bolt.v || 0) * .4; if (stuck) bolt.v = net; bolt.was = null;   // (only a step he really tried counts: at a bend of his way he takes none)
+  // step: held up by somebody in a narrow door he stands there and waits. (Only the legs: how he moves is the business of what follows. Braked as well, he never quite got to his place beside the owner and tried for ever)
+  const was = bolt.was, net = was && T - was[2] < dt * 1.6 ? Math.hypot(p.x - was[0], p.z - was[1]) / dt : 1e9, stuck = !ghost && net < (bolt.v || 0) * .4; bolt.was = null;   // (only a step he really tried counts: at a bend of his way he takes none)
   const want = Math.atan2(-dz, dx); let da = want - bolt.o.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
   bolt.o.rotation.y += Math.sign(da) * Math.min(Math.abs(da), dt * 7.5);   // at most about 430 degrees a second
   const turnK = Math.max(.25, Math.cos(Math.min(Math.abs(da), 1.5)));     // a sharp turn: he slows into it
