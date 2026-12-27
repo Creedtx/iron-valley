@@ -19,6 +19,6 @@ Approved by the owner with `plans/trust_plan.png` (26 Dec 2026): dispensary $600
 - Nobody is ill or hurt because of the works (D-31): the nurse sees the valley: a cough, a check-up, a baby to weigh.
 
 ## People
-- Ivy Tranter, district nurse (Matron from Level 13): off and on the bus with the others, at her desk, in the ward, at the cabinet; callers from the valley, two at a time at most.
+- Ivy Lockett, district nurse (Matron from Level 13): off and on the bus with the others, at her desk, in the ward, at the cabinet; callers from the valley, two at a time at most.
 - Nell Garrity, night driver.
 - No red cross on anything: the emblem is protected by law. The house has a red lamp, as the doctors' houses of the time had.

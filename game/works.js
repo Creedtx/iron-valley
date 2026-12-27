@@ -26,7 +26,7 @@ export const WORKS = [
     up:'The canopy is up, and the bus is on its way along Mill Road.' },
   // Level 10 (build 0.75): the dispensary beside the lodge, then the late bus. What is built for the bus are the lamps along its drive
   { id:'disp10', lv:10, own:1, needs:['bus8'], name:'Dispensary', it:'the dispensary', price:600000, secs:60, kind:'hall', wall:'brick', h:2.8, box:[52.0, 30.4, 59.0, 38.0], at:[60.4, 29.5], from:[60.2, 38.72], far:'trust', come:[92.2, 18.6], men:3, sign:[60.9, 38.3, 0], pile:[61.2, 36.4], icon:'heart', note:'A nurse and two beds: better breaks, and a fresh crew works 4% quicker',
-    up:'The dispensary is open. Nurse Tranter has leaned her bicycle against its wall for good.' },
+    up:'The dispensary is open. Nurse Lockett has leaned her bicycle against its wall for good.' },
   { id:'late10', lv:10, own:1, needs:['disp10'], name:'Late bus', it:'the lamps for the late bus', price:100000, secs:30, kind:'mast', h:3.6, box:[54.6, 24.3, 55.4, 25.1], near:[53.6, 23.9], at:[56.8, 29.5], from:[57.6, 28.4], far:'trust', come:[92.2, 18.6], men:2, icon:'truck', note:'Brings the night crew and takes them home; lamps along the drive', when:s => !!(s.l10 && s.l10.signed),
     up:'Five lamps along the drive, and a driver for the dark. Tonight the night crew comes by bus.' },
   // ---- Level 8, Steel Works
