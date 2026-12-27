@@ -11220,7 +11220,7 @@ function boltStep(dt, sp){
   const p = bolt.o.position, [tx, tz] = bolt.path[0], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), ghost = bolt.ghost > T;
   // 0.74: his legs follow the ground he really covers, never the speed he would like. Measured from step to step, for whoever stands in his way pushes him back after his own
   // step: held up by somebody in a narrow door he stands there and waits
-  const was = bolt.was, net = was && T - was[2] < dt * 1.6 ? Math.hypot(p.x - was[0], p.z - was[1]) / dt : 1e9, stuck = !ghost && net < (bolt.v || 0) * .4; if (stuck) bolt.v = net; bolt.was = [p.x, p.z, T];
+  const was = bolt.was, net = was && T - was[2] < dt * 1.6 ? Math.hypot(p.x - was[0], p.z - was[1]) / dt : 1e9, stuck = !ghost && net < (bolt.v || 0) * .4; if (stuck) bolt.v = net; bolt.was = null;   // (only a step he really tried counts: at a bend of his way he takes none)
   const want = Math.atan2(-dz, dx); let da = want - bolt.o.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
   bolt.o.rotation.y += Math.sign(da) * Math.min(Math.abs(da), dt * 7.5);   // at most about 430 degrees a second
   const turnK = Math.max(.25, Math.cos(Math.min(Math.abs(da), 1.5)));     // a sharp turn: he slows into it
@@ -11245,6 +11245,7 @@ function boltStep(dt, sp){
     if (bolt.blocked > 1.8) { bolt.blocked = 0; dogSlips(.8, 'vehicle'); } return false; }
   bolt.blocked = 0; const ox = p.x, oz = p.z; p.x = nx; p.z = nz; if (!ghost) collide(p, false);
   bolt.sp = stuck ? net : bolt.v;
+  bolt.was = [ox, oz, T];
   // over all of it, whatever the cause: never more than three seconds round one spot while he has somewhere to go
   const pin = bolt.pin && Math.hypot(bolt.pin.x - p.x, bolt.pin.z - p.z) < 1.1 && T - bolt.pin.at < .5 ? bolt.pin : (bolt.pin = { x:p.x, z:p.z, t:0 }); pin.at = T; if (sp > .6 && Math.hypot(goal[0] - p.x, goal[1] - p.z) > .5 && !ghost && (pin.t += dt) > 3) { bolt.pin = null; dogSlips(1, 'pinned'); return false; }
   // headway: what is left of the way must shrink. Three things in turn when it does not for .7 s: he slips between the people round him and asks the way again;
