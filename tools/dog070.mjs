@@ -46,6 +46,18 @@ if (has('walk')) {
   check(D.treadMax < 1, `Level ${lv}: he never treads on the spot (${D.treadMax.toFixed(1)} s${D.treadMax ? ' at ' + D.treadAt : ''})`);
   check(D.held < 3, `Level ${lv}: he is never held up on the way (${D.held.toFixed(1)} s in all)`); check(D.inside < .5, `Level ${lv}: he never stands inside anything (${D.inside.toFixed(1)} s)`); check(!D.jumps.length, `Level ${lv}: he never jumps ${D.jumps.slice(0, 3).join(' | ')}`); check(n <= 1, `Level ${lv}: he hardly ever has to squeeze through (${n})`); }
 await trace();
+// 0.74: face to face in a narrow door: a man waits in the doorway for the dog to come out, the dog waits for the man, and the owner walks away from them
+if (has('door')) {
+  const R = await ev(() => { const v = window.__iv, H = window.__h, B = v.bolt, b = H.b, out = [], L = (v.M.gateLeaves || []).map((q, i) => { const p = q.g.position; return { i, x:p.x, z:p.z, on:q.g.visible && !!q.g.parent }; }).filter(q => q.on), D = [];
+    for (const p of L) for (const q of L) if (q.i > p.i && Math.abs(p.z - q.z) < .1 && Math.abs(p.x - q.x) > .5 && Math.abs(p.x - q.x) < 1.6) D.push([(p.x + q.x) / 2, p.z, 0, 1]); else if (q.i > p.i && Math.abs(p.x - q.x) < .1 && Math.abs(p.z - q.z) > .5 && Math.abs(p.z - q.z) < 1.6) D.push([p.x, (p.z + q.z) / 2, 1, 0]);
+    const man = [...v.staffObj.values()].find(c => c.o.visible && c.st);
+    for (const [x, z, ax, az] of D) for (const s of [1, -1]) { const at = [x + ax * s * .25, z + az * s * .25], dog = [x - ax * s * .23, z - az * s * .23], far = H.near(x + ax * s * 3, z + az * s * 3), p = v.findPath(...at, ...far); if (!p.length || p.cut) continue;
+      H.owner(...far); H.dog(...dog); b.x = dog[0]; b.z = dog[1]; v.S.dogSlip = 0; const goals = v.findPath(...far, 4.5, 11.5); v.owner.autoPath = goals.map(q => q.slice()); let legs = 0, most = 0, h = [];
+      const free = H.go(12, () => Math.hypot(b.x - dog[0], b.z - dog[1]) > 1.5, () => { man.o.position.x = at[0]; man.o.position.z = at[1]; man.path = []; man.o.visible = true; h.push([b.x, b.z]); const q = h[h.length - 9]; if (q && B.sp > .5 && Math.hypot(b.x - q[0], b.z - q[1]) < .1) { legs += .05; most = Math.max(most, legs); } else legs = 0; });
+      out.push([+x.toFixed(1), +z.toFixed(1), s, +free.toFixed(1), +most.toFixed(2), v.S.dogSlip || 0]); }
+    v.S.dogSlip = 0; v.S.dogSlipAt = []; return out; });
+  console.log('   doors [x, z, side, away after s, legs running on the spot s, squeezed]:', JSON.stringify(R));
+  check(R.length > 1, `Level ${lv}: narrow doors tried: ${R.length / 2}`); check(R.every(r => r[4] < .3), `Level ${lv}: held up in a narrow door his legs stand still ${JSON.stringify(R.filter(r => r[4] >= .3))}`); check(R.every(r => r[3] >= 0 && r[3] < 4), `Level ${lv}: and he is out of it within four seconds, though the owner walks on ${JSON.stringify(R.filter(r => !(r[3] >= 0 && r[3] < 4)))}`); }
 if (has('places')) {
   const R = await ev(() => { const v = window.__iv, B = v.bolt, H = window.__h, { b } = H, R = [], spots = [[2, 5], [16, 11.5], [-12, 8], [20, -10], [17, v.siteBounds()[3] > 17 ? Math.min(21, v.siteBounds()[3] - .3) : 11]];
     for (const [name, on] of [['nap', () => { H.owner(9, 8); }], ['hide', () => v.setWx('storm')], ['shade', () => v.setWx('heat')]]) for (const s of spots) { H.owner(-6, 7); H.go(.2); H.dog(...s); on(); const t = H.go(45, () => B.mode === name || B.mode === 'down' && H.dist() < 5, () => { if (name !== 'hide') B.lastMove = -1e9; }); R.push([`${name} from ${s}`, t, b.x, b.z]); v.setWx('clear'); }

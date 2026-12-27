@@ -11218,6 +11218,9 @@ function boltStep(dt, sp){
   if (!bolt.path || !bolt.path.length) { bolt.v = Math.max(0, (bolt.v || 0) - dt * 9); bolt.sp = bolt.v; return true; }
   if (bolt.path.todo && wayFree()) { const g = bolt.path[bolt.path.length - 1]; bolt.path = dogPath(g[0], g[1]); if (!bolt.path.length) return true; }   // 0.72: set off on the net's way with the ground not looked at yet: asked again at once, like everybody
   const p = bolt.o.position, [tx, tz] = bolt.path[0], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), ghost = bolt.ghost > T;
+  // 0.74: his legs follow the ground he really covers, never the speed he would like. Measured from step to step, for whoever stands in his way pushes him back after his own
+  // step: held up by somebody in a narrow door he stands there and waits
+  const was = bolt.was, net = was && T - was[2] < dt * 1.6 ? Math.hypot(p.x - was[0], p.z - was[1]) / dt : 1e9, stuck = !ghost && net < (bolt.v || 0) * .4; if (stuck) bolt.v = net; bolt.was = [p.x, p.z, T];
   const want = Math.atan2(-dz, dx); let da = want - bolt.o.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
   bolt.o.rotation.y += Math.sign(da) * Math.min(Math.abs(da), dt * 7.5);   // at most about 430 degrees a second
   const turnK = Math.max(.25, Math.cos(Math.min(Math.abs(da), 1.5)));     // a sharp turn: he slows into it
@@ -11240,13 +11243,14 @@ function boltStep(dt, sp){
   if (vw && !known) { bolt.v = 0; bolt.sp = 0; bolt.blocked = (bolt.blocked || 0) + dt; if (drives && bolt.blocked < 12) return false;
     if (car && !(bolt.roundT > T)) { bolt.roundT = T + 1.5; bolt.path = dogPath(goal[0], goal[1], clearBox(vw.round || footBox(car[0], car[1], car[2] - .2, .3))); }
     if (bolt.blocked > 1.8) { bolt.blocked = 0; dogSlips(.8, 'vehicle'); } return false; }
-  bolt.blocked = 0; const ox = p.x, oz = p.z; p.x = nx; p.z = nz; if (!ghost) collide(p, false); bolt.sp = bolt.v;
+  bolt.blocked = 0; const ox = p.x, oz = p.z; p.x = nx; p.z = nz; if (!ghost) collide(p, false);
+  bolt.sp = stuck ? net : bolt.v;
   // over all of it, whatever the cause: never more than three seconds round one spot while he has somewhere to go
   const pin = bolt.pin && Math.hypot(bolt.pin.x - p.x, bolt.pin.z - p.z) < 1.1 && T - bolt.pin.at < .5 ? bolt.pin : (bolt.pin = { x:p.x, z:p.z, t:0 }); pin.at = T; if (sp > .6 && Math.hypot(goal[0] - p.x, goal[1] - p.z) > .5 && !ghost && (pin.t += dt) > 3) { bolt.pin = null; dogSlips(1, 'pinned'); return false; }
   // headway: what is left of the way must shrink. Three things in turn when it does not for .7 s: he slips between the people round him and asks the way again;
   // he steps aside into the open and goes on from there; and at the last he squeezes through, as a dog does (counted, so that a test sees where it is needed)
   let left = Math.hypot(tx - p.x, tz - p.z); for (let i = 1; i < bolt.path.length; i++) left += Math.hypot(bolt.path[i][0] - bolt.path[i - 1][0], bolt.path[i][1] - bolt.path[i - 1][1]);
-  const hw = bolt.hw && Math.hypot(bolt.hw.g[0] - goal[0], bolt.hw.g[1] - goal[1]) < .5 ? bolt.hw : (bolt.hw = { g:goal, best:left, t:0, n:T - (bolt.hwAt || -9) < 3 && bolt.hw ? bolt.hw.n : 0 });
+  const hw = bolt.hw && Math.hypot(bolt.hw.g[0] - goal[0], bolt.hw.g[1] - goal[1]) < .5 ? bolt.hw : (bolt.hw = { g:goal, best:left, t:bolt.hw && Math.hypot(bolt.hw.x - p.x, bolt.hw.z - p.z) < .15 ? bolt.hw.t : 0, x:p.x, z:p.z, n:T - (bolt.hwAt || -9) < 3 && bolt.hw ? bolt.hw.n : 0 });   // (0.74: a goal that moves on, the owner walking away, does not start the clock again while he is still held on the same spot)
   if (left > (hw.last ?? left) + .5) { hw.best = left; hw.t = 0; } hw.last = left;   // another, longer way: measured from here (going to and fro between two ways is caught above)
   if (left < hw.best - .08) { hw.best = left; hw.t = 0; if (T - (bolt.hwAt || -9) > 3) hw.n = 0; } else if (sp > .1 && (hw.t += dt) > .7) { hw.t = 0; hw.best = Infinity; hw.n++; bolt.hwAt = T; bolt.slip = T + 1.5;
     if (hw.n < 3) bolt.roundT = T + 1.2;   // the way found now is walked, the footprints do not call him back to the spot he could not get past
