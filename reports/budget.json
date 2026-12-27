@@ -3100,7 +3100,57 @@
         "renders/trust_hd_open.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 315228,
+      "kib": 307.8,
+      "triangles": 12768,
+      "vertices": 21323,
+      "draw_calls": 7,
+      "materials": 2,
+      "nodes": [
+        "td_base",
+        "td_chart",
+        "td_lit",
+        "td_name",
+        "td_notice",
+        "td_red",
+        "td_roof",
+        "td_smoke",
+        "td_south",
+        "tr_glow",
+        "tr_lamps",
+        "disp_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 915.8,
+      "validator": {
+        "errors": 0,
+        "warnings": 4
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 72.1
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 44.8
+        }
+      ],
+      "name": "disp_hd",
+      "kind": "building",
+      "budget_kib": 390,
+      "seconds": 306.2,
+      "renders": [
+        "renders/disp_hd.png",
+        "renders/disp_hd_open.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 12540.6
+  "total_kib": 12848.4
 }

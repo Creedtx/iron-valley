@@ -24,6 +24,11 @@ export const WORKS = [
     up:'The Trust Lodge is open. Gus Mallory has hung his coat on the hook behind the chairman\'s door.' },
   { id:'bus8', lv:8, own:1, needs:['lodge8'], name:'Workers\' bus and its stand', it:'the bus stand', price:45000, secs:30, kind:'frame', box:[39.95, 28.95, 50.05, 30.25], h:2.1, at:[52.4, 29.5], from:[52.0, 28.4], near:[43.4, 28.5], far:'trust', come:[92.2, 18.6], men:2, sign:[53.8, 30.2, 0], icon:'truck', note:'The crew is at work on time in any weather',
     up:'The canopy is up, and the bus is on its way along Mill Road.' },
+  // Level 10 (build 0.75): the dispensary beside the lodge, then the late bus. What is built for the bus are the lamps along its drive
+  { id:'disp10', lv:10, own:1, needs:['bus8'], name:'Dispensary', it:'the dispensary', price:600000, secs:60, kind:'hall', wall:'brick', h:2.8, box:[52.0, 30.4, 59.0, 38.0], at:[60.4, 29.5], from:[60.2, 38.72], far:'trust', come:[92.2, 18.6], men:3, sign:[60.9, 38.3, 0], pile:[61.2, 36.4], icon:'heart', note:'A nurse and two beds: breaks do the crew more good',
+    up:'The dispensary is open. Nurse Tranter has leaned her bicycle against its wall for good.' },
+  { id:'late10', lv:10, own:1, needs:['disp10'], name:'Late bus', it:'the lamps for the late bus', price:100000, secs:30, kind:'mast', h:3.6, box:[54.6, 24.3, 55.4, 25.1], near:[53.6, 23.9], at:[56.8, 29.5], from:[57.6, 28.4], far:'trust', come:[92.2, 18.6], men:2, icon:'truck', note:'Brings the night crew and takes them home; lamps along the drive', when:s => !!(s.l10 && s.l10.signed),
+    up:'Five lamps along the drive, and a driver for the dark. Tonight the night crew comes by bus.' },
   // ---- Level 8, Steel Works
   { id:'siding8', lv:8, req:1, name:'Railway siding and raw bays', it:'the siding', price:30000, secs:45, kind:'track', line:[-46, -21.9, 2], box:[-12.4, -20.6, -1.6, -16.8], at:[-16.2, -2.9], from:[-13.05, -13.4], men:3, icon:'truck', note:'Lease the railway strip: scrap and ore come by train',
     up:'The siding is laid behind the back fence, and the scrap and ore bays stand beside it. No. 7 "Valley Belle" is on the timetable from today.' },

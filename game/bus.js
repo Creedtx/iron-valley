@@ -1,6 +1,7 @@
 // THE WORKERS' BUS (build 0.74, the Ashford Trust). In the morning it sets the crew down at the works gate, drives on to its stand by the
 // Trust Lodge and stays there for the day. Before the whistle it takes the Trust's people on, comes back along Mill Road, waits across the
-// road from the gate, and takes everybody home. On the road it is a vehicle like every other: it goes by the same rules (game.js: roadYield, HEED).
+// road from the gate, and takes everybody home. From Level 10 the late bus (build 0.75): with the day crew gone it comes back with the night
+// crew, and in the morning, when it has turned round by the Trust's drive, it takes them home and comes back to its stand. On the road it is a vehicle like every other: it goes by the same rules (game.js: roadYield, HEED).
 const PI = Math.PI, PHI = Math.atan(.22), TH = 66.957 * PI / 180;
 export const AX_BUS = 1.95, BUS_L = { front:3.5, back:3.5, half:1.12 };   // its body on the road; whoever goes on foot keeps clear of the mirrors too:
 export const BUS_ALL = { front:3.62, back:3.56, half:1.3 };
@@ -8,7 +9,7 @@ const STAND_X = 46.95, STOP_N = -2.55, STOP_S = -3.85, DOOR_N = [2.16, 13.72], D
 
 export function makeBus(D){
   const { THREE } = D, B = { bus:true, on:false, state:'', s:0, v:0, path:null, q:[], ad:null }, S = () => D.S, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), E = D.ROAD_Z - .9;
-  let IN = null, OUT = null, inStop = 0, outStop = 0, gate = 0, wide = null, n = null, slots = null, driver = null;
+  let IN = null, OUT = null, inStop = 0, outStop = 0, gate = 0, wide = null, n = null, slots = null, driver = null, nell = null;
   // its ways, by the line of its rear axle. The road is wider by the bridge from Level 13 on (inWide)
   function ways(){ const w = D.wide(); if (wide === w && IN) return; wide = w;
     const road = w ? D.inWide(-72, 68.4) : [{ p:[[-72, E], [68.4, E]] }];
@@ -28,7 +29,7 @@ export function makeBus(D){
     const side = D.textTex([['THE ASHFORD TRUST', 62, 48]], 900, 92, { bg:G0, fg:'#ecdcae' }); sign('name_n', side, 2.7, .276, PI); sign('name_s', side, 2.7, .276, 0); sign('name_r', D.textTex([['WORKS BUS', 60, 46]], 420, 88, { bg:G0, fg:'#ecdcae' }), 1.0, .21, -PI / 2);
     const crest = D.tex(128, 128, (g, w, h) => { g.fillStyle = G0; g.fillRect(0, 0, w, h); g.beginPath(); g.arc(64, 64, 52, 0, 7); g.fillStyle = '#ecdcae'; g.fill(); g.beginPath(); g.arc(64, 64, 45, 0, 7); g.fillStyle = G0; g.fill(); g.fillStyle = '#ecdcae'; g.font = '700 46px Oswald, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('AT', 64, 67); }); sign('crest_n', crest, .34, .34, PI); sign('crest_s', crest, .34, .34, 0);
     const pl = D.textTex([['IV 74 T', 52, 36]], 240, 66, { bg:'#e9e4d4', fg:'#1c1b18' }); sign('plate_f', pl, .42, .115, PI / 2); sign('plate_r', pl, .42, .115, -PI / 2);
-    const seat = o.getObjectByName('driver'); driver = D.driver(); if (seat && driver) { o.add(driver.o); D.seat(driver, seat.position); }
+    const seat = o.getObjectByName('driver'); driver = D.driver(); if (seat && driver) { o.add(driver.o); D.seat(driver, seat.position); } B.seat = seat;
     lamps(false); doors(0); pax(0); return true; }
   const lamp = (m, c, e) => m && D.setLamp(m, c, e), lamps = on => { if (!n) return; lamp(n.lamp_head, '#fff2c8', on ? 1.6 : 0); lamp(n.lamp_brake, '#ff2a1a', on ? .5 : 0); lamp(n.lamp_rev, '#ffffff', 0); };
   let door = 0, doorTo = 0; function doors(f){ door = f; if (n.bu_doorA) n.bu_doorA.rotation.y = f * 1.45; if (n.bu_doorB) n.bu_doorB.rotation.y = -f * 1.45; }
@@ -39,23 +40,26 @@ export function makeBus(D){
   /* ------------------------------------------------------------- where it is in its day
      stopN: at the works gate in the morning; east: on to its stand; stand: there all day; board: the Trust's people get on; ask: waits for the road;
      west: back along Mill Road; stopS: across the road from the gate; gone: home; away: not on the map */
-  const DRIVES = ['east', 'west', 'gone'], ROAD = ['stopN', 'east', 'west', 'stopS', 'gone'];
-  function to(st){ B.state = st; B.t = 0; B.yieldFor = null; B.queueFor = null; B.crossSince = null; if (!B.o) return; B.o.visible = st !== 'away'; if (driver) driver.o.visible = !['stand', 'board', 'away'].includes(st); lamps(['stopN', 'stopS', ...DRIVES].includes(st)); solid(st === 'stand' || st === 'board' || st === 'ask'); if (!['stopN', 'stopS', 'stand'].includes(st)) doorTo = 0;
+  // in: on its way in with the night crew (0.75)
+  const DRIVES = ['in', 'east', 'west', 'gone'], ROAD = ['in', 'stopN', 'east', 'west', 'stopS', 'gone'];
+  // who sits at the wheel: Joe Merrick by day, Nell Garrity in the evening
+  function wheel(late){ B.late = late; if (late && !nell && B.seat) { nell = D.driver('nell'); B.o.add(nell.o); D.seat(nell, B.seat.position); } if (B.blind) { B.blind.visible = !late; if (late && !B.blind2) { B.blind2 = D.board(D.textTex([['LATE BUS', 62, 50]], 460, 92, { bg:'#15140f', fg:'#f4e2a0' }), 1.2, .24); B.blind.parent.add(B.blind2); B.blind2.position.copy(B.blind.position); B.blind2.rotation.copy(B.blind.rotation); } if (B.blind2) B.blind2.visible = late; } }
+  function to(st){ B.state = st; B.t = 0; B.yieldFor = null; B.queueFor = null; B.crossSince = null; if (!B.o) return; B.o.visible = st !== 'away'; { const at = !['stand', 'board', 'away'].includes(st); if (driver) driver.o.visible = at && !B.late; if (nell) nell.o.visible = at && !!B.late; } lamps(['stopN', 'stopS', ...DRIVES].includes(st)); solid(st === 'stand' || st === 'board' || st === 'ask'); if (!['stopN', 'stopS', 'stand'].includes(st)) doorTo = 0;
     if (st === 'stopS') { B.boardT = .3; B.boarded = 0; B.rode = 0; openDoor(1); } }   // whichever way it got there: driven, or already there when the game is opened shortly before five (then its door was shut, the count to the first one on was never begun, and forty-four stood in a perfect queue till the night)
   function solid(on){ if (on === B.solid) return; B.solid = on; if (on) D.addCol([41.4, 26.4, 48.6, 28.8], 'trBus'); else D.COL.delete('trBus'); D.ground(); }
   const put = (path, s) => { B.path = path; B.s = s; B.v = 0; B.lastS = s; place(); };
-  B.go = (st, s) => { ways(); if (st === 'stopN' || st === 'east') put(IN, s ?? (st === 'stopN' ? inStop : 0)); else if (st === 'stand') put(OUT, 0); else if (st === 'stopS') put(OUT, outStop); to(st); };
+  B.go = (st, s) => { ways(); wheel(false); homeward(); if (st === 'stopN' || st === 'east') put(IN, s ?? (st === 'stopN' ? inStop : 0)); else if (st === 'stand') put(OUT, 0); else if (st === 'stopS') put(OUT, outStop); to(st); };
   B.home = () => B.state === 'stand'; B.out = () => ROAD.includes(B.state);
   // on Mill Road itself, and which way (1: towards the east); the lorries, the car and the shuttle ask these
-  B.dir = () => B.state === 'stopN' || B.state === 'east' && B.o.position.z < 17.6 ? 1 : (B.state === 'west' && B.s > gate - .3) || B.state === 'stopS' || B.state === 'gone' ? -1 : 0;
+  B.dir = () => B.state === 'in' || B.state === 'stopN' || B.state === 'east' && B.o.position.z < 17.6 ? 1 : (B.state === 'west' && B.s > gate - .3) || B.state === 'stopS' || B.state === 'gone' ? -1 : 0;
   B.onRoad = () => B.dir() !== 0;
-  B.westing = () => B.state === 'west' || B.state === 'stopS' || B.state === 'gone' && B.o.position.x > -40;       // the westward lane is the bus's: nobody comes towards it, no lorry pulls out across it
+  B.westing = () => B.state === 'west' || B.state === 'stopS' || B.state === 'gone' && (B.back || B.o.position.x > -40);   /* B.back: in the morning, with the night crew: the lorries come in on the same road, so it is the bus's till it is out of the valley (0.75: they stood nose to nose) */       // the westward lane is the bus's: nobody comes towards it, no lorry pulls out across it
   B.near = () => B.state === 'west' && B.s > gate && D.T - (B.goesT ?? -9) < (B.yieldFor && B.yieldT > D.T - .4 ? 10 : 3);                                    // it comes along the road (held up by something else for three seconds, it is not waited for; while it only lets people finish crossing, it is)
-  B.asks = () => B.state === 'board' || B.state === 'ask' || (B.state === 'stopN' || B.state === 'east' && B.o.position.x < 34 && B.o.position.z < 17.6);   // no new lorry sets off for the works meanwhile
+  B.asks = () => B.state === 'board' || B.state === 'ask' || B.state === 'in' || (B.state === 'stopN' || B.state === 'east' && B.o.position.x < 34 && B.o.position.z < 17.6);   // no new lorry sets off for the works meanwhile
   B.holds = () => B.state === 'ask' || B.state === 'west';                                                          // a loaded lorry in its bay lets it go first; while it stands at its stop west of the gateway they leave to the east
   // is the evening's bus still going to take somebody?
   B.takes = () => wake() && (B.state === 'stopS' || ['board', 'ask', 'west'].includes(B.state) && !(S().day && S().day.closing && S().day.closing.t > 42));
-  B.done = () => !B.on || ['away', 'stand', ''].includes(B.state) || B.state === 'gone' && B.o.position.x < -11 || !S().day || !S().day.closing;                  // the gates are not shut before it has gone
+  B.done = () => !B.on || ['away', 'stand', ''].includes(B.state) || B.late && B.state === 'east' && B.o.position.x > 9 /* the late bus is past the gate: they can be shut behind the night crew */ || B.state === 'gone' && B.o.position.x < -11 || !S().day || !S().day.closing;                  // the gates are not shut before it has gone
 
   // one step along its way, braking for the end of it, slower round a bend; anybody in its way: it stops
   function drive(dt, end){ const p = B.path, o = B.o, left = end - B.s, rs = 7.2 + B.v * B.v / 7, off = B.state === 'gone';
@@ -91,23 +95,42 @@ export function makeBus(D){
   B.morning = L => { if (!B.on || !build()) return; B.come = false; B.go('stopN'); B.q.length = 0; doors(1); doorTo = 1; pax(1); const k = Math.min(L.length, Math.max(3, Math.ceil(L.length * .45))); L.slice(L.length - k).forEach((c, i) => { c.gone = true; c.o.visible = false; c.comeAt = D.T + .9 + i * .42; c.comeBy = 'bus'; }); B.offN = k; };
   B.stepOff = c => { c.o.position.set(DOOR_N[0], 0, DOOR_N[1]); D.sfxAt('tap', ...DOOR_N, .3); pax(clamp(D.crew().filter(q => q.comeAt && q.comeBy === 'bus').length / Math.max(1, B.offN || 1), 0, 1) * .8); return [[DOOR_N[0] + .5, 13.5], [4.55, 13.45], [4.55, 12.0]]; };
 
+  /* ------------------------------------------------------------- the late bus (Level 10, build 0.75) */
+  // the evening: out of sight in the west it turns round and comes in with the night crew. False: not now (the day crew's bus is still in view, or the road is not free)
+  B.lateRun = () => { if (!wake() || !(B.state === 'away' || B.state === 'gone' && B.o.position.x < -46) || !D.lorryIn(B, IN)) return false; put(IN, 10); B.v = 7; wheel(true); pax(1); to('in'); return true; };
+  B.atGate = () => B.late && B.state === 'stopN';
+  // the night crew are on it: they step off one after another, like the day crew in the morning
+  B.setDown = L => { L.forEach((c, i) => { c.comeAt = D.T + .7 + i * .34; c.comeBy = 'bus'; }); B.offN = L.length; };
+  // the morning: those who worked the night wait across the road, in the line that forms there every evening. They are not on the payroll's list of who is in the yard: they stand here, and go home
+  const rid = B.riders = []; let turn = false;
+  function homeward(L){ for (const c of rid.splice(0)) D.drop(c); turn = !!(L && L.length); if (turn) L.forEach((st, i) => { const at = B.slot(0, i), c = D.hand(st, at[0], at[1]); c.play('idle'); c.faceNow(PI); c.mt = 3 + Math.random() * 14; rid.push(c); }); }
+  B.homeward = L => { if (B.on && B.state === 'stopN' && !B.late) homeward(L); };
+  B.turning = () => turn;
+  function riders(dt){ const at = B.state === 'stopS' && door > .9; let k = 0;
+    for (const c of rid) { const s = k ? B.slot(0, k) : at ? DOOR_S : B.slot(0, 0), p = c.o.position, d = Math.hypot(p.x - s[0], p.z - s[1]); if (d > .1) { c.path = [s.slice()]; c.goal = s.slice(); D.walk(c, dt); } else { c.path = null; c.play('idle'); c.faceTo([s[0] - (k ? .8 : 0), 17], dt); } k++; if ((c.mt -= dt) <= 0) { c.mt = 14 + Math.random() * 20; c.say = { text:D.pick(NIGHT), until:D.T + 2.8 }; } }
+    if (!at) return; if ((B.boardT -= dt) > 0 || !rid.length) return; const c = rid[0], p = c.o.position; if (Math.hypot(p.x - DOOR_S[0], p.z - DOOR_S[1]) > .7) return; rid.shift(); D.drop(c); B.boardT = .4; B.rode = (B.rode || 0) + 1; B.boarded = B.t; pax(Math.min(1, B.rode / 14)); D.sfxAt('tap', ...DOOR_S, .3); }
+  const NIGHT = ['Morning. Or goodnight. One of the two.', 'My bed is calling me.', 'She ran sweet as a nut all night.', 'Look, the sun is up. That is my cue.', 'Bacon first, then bed.', 'Four hours on the pipes and I still hum.'];
+
   function day(){ return S().day && S().day.closing; }
   // where it is when the game is opened. Whoever asks for it first wakes it: the crew of an evening that was opened again asked a moment before its first step, got no answer, and all went home on foot
-  function wake(){ if (B.on) return true; if (!D.bought() || !build()) return false; B.on = true; ways(); const c = day(), m = D.dayMin(); if (B.first) { B.first = false; B.go('away'); B.come = true; } else B.go(c ? (c.shut ? 'away' : 'stopS') : m >= 590 ? 'stopS' : 'stand'); return true; }
+  function wake(){ if (B.on) return true; if (!D.bought() || !build()) return false; B.on = true; ways(); const c = day(), m = D.dayMin(); if (B.first) { B.first = false; B.go('away'); B.come = true; } else B.go(c ? (c.shut || D.nightOn() && !D.late() ? 'away' : D.nightOn() ? 'stand' : 'stopS') : m >= 590 ? 'stopS' : 'stand'); return true; }
   B.step = dt => { if (!wake()) return;
-    B.t += dt; if (Math.abs(door - doorTo) > .001) doors(door + clamp(doorTo - door, -dt * 2.4, dt * 2.4)); const c = day(), st = B.state, m = D.dayMin();
-    if (c && c.shut && st !== 'away' && st !== 'gone') { B.q.length = 0; B.go('away'); return; }
-    if (st === 'away') { if (B.come && !c && m < 560 && D.lorryIn(B, IN)) { B.come = false; B.go('east', 0); pax(0); D.sfxAt('horn', -60, E, .5); } return; }
-    if (st === 'stopN') { const left = D.crew().some(q => q.comeAt && q.comeBy === 'bus'); if (B.t > 2 && !left && !D.crew().some(q => !q.gone && q.o.visible && q.o.position.z > 13.1 && q.o.position.z < 14.6 && q.o.position.x > 1.6 && q.o.position.x < 2.9) || B.t > 25) { doorTo = 0; if (door < .1) to('east'); } return; }
-    if (st === 'east') { if (drive(dt, IN.len)) { put(OUT, 0); to('stand'); openDoor(1); D.sfxAt('horn', 45, 27.6, .4); D.arrived(); pax(0); } return; }
-    if (st === 'stand') { if (B.t > 9) doorTo = 0; if (c ? c.t < 20 : m >= 560 && m < 600 /* 16:20: with a few minutes to spare for whoever is on a crossing */) { B.left = D.aboard(); to('board'); openDoor(1); } return; }
+    B.t += dt; if (Math.abs(door - doorTo) > .001) doors(door + clamp(doorTo - door, -dt * 2.4, dt * 2.4)); const c = day(), st = B.state, m = D.dayMin(); if (rid.length) { if (c) homeward(); else riders(dt); }
+    if (c && c.shut && st !== 'away' && st !== 'gone' && !(B.late && (st === 'east' || st === 'stand'))) { B.q.length = 0; B.go('away'); return; }
+    if (st === 'in') { if (drive(dt, inStop)) { to('stopN'); openDoor(1); B.setAt = B.t; } return; }
+    if (st === 'away') { if ((B.come || B.back && (D.quiet() || m > 280)) && !c && m < 560 && D.lorryIn(B, IN)) { B.come = B.back = false; B.go('east', 0); pax(0); D.sfxAt('horn', -60, E, .5); } return; }
+    if (st === 'stopN') { if (B.late && c && c.ns && c.ns.st === 'wait' && B.t < 4) return;   /* it stands at the gate: the night crew clock on this moment */ const left = D.crew().some(q => q.comeAt && q.comeBy === 'bus'); if (B.t > 2 && !left && !D.crew().some(q => !q.gone && q.o.visible && q.o.position.z > 13.1 && q.o.position.z < 14.6 && q.o.position.x > 1.6 && q.o.position.x < 2.9) || B.t > 25) { doorTo = 0; if (door < .1) to('east'); } return; }
+    if (st === 'east') { if (drive(dt, IN.len)) { put(OUT, 0); to('stand'); openDoor(1); pax(0); if (!c) { D.sfxAt('horn', 45, 27.6, .4); D.arrived(!turn); } } return; }
+    if (st === 'stand') { if (turn && !c) { if (!rid.length || m > 200) turn = false; else if (B.t > 3 && !D.landing()) { doorTo = 0; if (door < .1) to('ask'); } return; }   /* the Trust's people are off: round again, for the night crew */
+      if (B.t > 9) doorTo = 0; if (B.late && c) return; if (c ? c.t < 20 : m >= 560 && m < 600 /* 16:20: with a few minutes to spare for whoever is on a crossing */) { B.left = D.aboard(); to('board'); openDoor(1); } return; }
     if (st === 'board') { B.left = D.aboard(); if (B.left <= 0 && B.t > 1.5 || B.t > 12) { doorTo = 0; if (door < .1) { to('ask'); pax(.17); } } return; }
     if (st === 'ask') { if (c && c.t > 45) return; if (D.roadFree(B)) to('west'); return; }
     if (st === 'west') { if (B.s > gate - .25 && B.s < gate + .6 && !D.clear()) { B.v = 0; return; } if (drive(dt, outStop)) to('stopS'); return; }
+    if (st === 'stopS' && turn && !c) { if (!rid.length && B.t - (B.boarded || 0) > 1 || B.t > 24) { doorTo = 0; if (door < .1) { turn = false; for (const q of rid.splice(0)) D.drop(q); B.rode = 0; B.boarded = 0; B.back = true; to('gone'); } } return; }
     if (st === 'stopS') { if (!c) return; { const L = D.crew(); if (B.q.some(q => !L.includes(q))) B.q = B.q.filter(q => L.includes(q)); } order(); if ((B.boardT -= dt) <= 0 && B.q.length) { const q = [0, 1].map(k => B.q.find(c => c.busArm === k)).find(c => c && Math.hypot(c.o.position.x - DOOR_S[0], c.o.position.z - DOOR_S[1]) < .8);   /* the first of either line, whoever is at the door */ if (q) { B.q.splice(B.q.indexOf(q), 1); q.gone = true; q.leaving = false; q.bus = false; q.o.visible = false; q.path = null; B.boardT = .34; B.boarded = B.t; B.rode = (B.rode || 0) + 1; pax(Math.min(1, .17 + B.rode / 22)); D.sfxAt('tap', ...DOOR_S, .3); } }
       const some = B.q.length || B.coming(), more = D.crew().some(q => !q.gone && !q.leaving && q.st.posted !== false && !D.nightOn()), idle = B.t - (B.boarded || 0);
       if (!some && (!more && B.t > 2 || c.t > 26 && idle > 7) || c.t > 52 && idle > 2 && !B.q.length && !D.crew().some(q => q.bus && !q.gone && q.o.position.z > 11 && Math.abs(q.o.position.x) < 12) /* the driver sees somebody coming over the road: he waits for them */ || c.t > 58 || D.nightOn() && !some) { for (const q of B.q.splice(0)) { q.bus = false; D.walkHome(q); } doorTo = 0; if (door < .1) { B.rode = 0; B.boarded = 0; to('gone'); } } return; }
     if (st === 'gone' && drive(dt, OUT.len)) to('away'); };
-  B.paxOf = () => B.full; B.doorS = DOOR_S; B.build = build;
+  B.paxOf = () => B.full; B.doorS = DOOR_S; B.doorN = DOOR_N; B.build = build;
   return B;
 }
