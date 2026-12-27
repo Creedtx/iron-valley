@@ -154,6 +154,8 @@ export function makeLevel13(G, K, V){
       if (n[0] < N.topUp) drink(p); p.do({ k:'call', f:() => { p.away = ''; } }); return true; }
     if (tired(p)) { const s = seatsOf(p).find(q => !q.by); p.away = 'break'; p.leaveCart(); if (s) { s.by = p; p.do(p.go(...s.from), { k:'sit', at:s.at, h:.46, f:(q, dt) => { n[2] += dt * 100 / N.sitMins; return n[2] >= N.breather || off(); } }, { k:'call', f:() => { s.by = null; p.away = ''; } }); } else p.do({ k:'until', clip:'idle', f:(q, dt) => { n[2] += dt * 100 / N.standMins; return n[2] >= N.breather || off(); } }, { k:'call', f:() => { p.away = ''; } }); return true; }
     return false; }
+  // 0.75: before a long job nobody can leave (a test flight: up to two and a half hours with the wait for the flag) whoever has not enough left for it goes first; true = off you go
+  X.fitFor = (p, thirst, toilet) => { const n = p.st.n; if (n[0] >= thirst && n[1] >= toilet) return true; p.away = 'break'; p.leaveCart(); if (n[1] < toilet) wc(p); if (n[0] < thirst) drink(p); p.do({ k:'call', f:() => { p.away = ''; } }); return false; };
   const fed = p => { const n = p.st.n; n[0] = 100; n[1] = Math.max(0, n[1] - G.NEEDS.drinkBladder); n[2] = Math.min(100, n[2] + G.NEEDS.dinnerEnergy); };
   // the nearest free cubicle; the stand's hand uses the lab's own, drawn from outside
   const rows = p => (p.site.wcs || V.wc).filter(b => !b.guard || p.post === 'guard' || p.post === 'driver').sort((a, b) => Math.hypot(a.tap[0] - p.x, a.tap[1] - p.z) - Math.hypot(b.tap[0] - p.x, b.tap[1] - p.z));
