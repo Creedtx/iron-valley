@@ -51,6 +51,10 @@ A Trust hospital, a Trust school and a bus for the workers, run by office staff.
 - A Trust Secretary, a Matron and a transport clerk are new; Mr. Alder is headmaster; Harold and Margaret help from the office. Nobody is hurt at work (D-31), no punishment when money is short, no daily chores, the bus follows the lorries' road rules (`HEED`), every building is a work of `works.js`.
 - Mill Road is drawn only to x 75 before Level 16: draw it further east first. A Level 16 save already takes about 58 of 64 KB: make room first.
 
+## Build 0.75.1 (27 Dec 2026): the dispensary after a level-up
+From Level 9 to 10 in one sitting the dispensary was paid for, built and not seen: its model (`disp_hd`, loaded with Level 10) was looked for once, when the lodge was put up at Level 8. Now `model()` in `trust.js` looks for a later level's model until it is there.
+**Rule:** whatever comes with a later level has to be tested by *changing the level in the running game* (`startLevel`), not only with a save loaded at that level. Test: `trust075 up 9`.
+
 ## Build 0.75: the Ashford Trust, second part: the dispensary and the late bus (test: `IV_SAVES=<folder with save_l7..l15.json> node tools/trust075.mjs <url> <outDir> <build|home|walk|nurse|effect|load|foot|lorry|drive|dawn|pave|old> [level]`)
 From the approved map, prices and effects (`plans/trust10_spec.md` holds the numbers). Two more works of `works.js` after the bus, both `own:1`: `disp10` $600,000 and, once Level 10's night shift is signed, `late10` $100,000.
 - **The dispensary** (`disp_hd`, `house2()` in `trust.js`): waiting room, nurse's room, a ward with two beds; red lamp over the door (never a red cross: a protected emblem). Ivy Lockett, district nurse, comes on the bus, has her round of chores, and sees callers from the valley, two at the most at a time, none from half an hour before noon. The hospital (Level 13) grows out of it: it is to become the west wing.

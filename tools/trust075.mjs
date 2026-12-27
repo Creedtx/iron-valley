@@ -12,6 +12,7 @@
 // dawn:   whoever is still on Mill Road when the night ends has driven on by seven: the bus comes to the gate of an empty road
 // pave:   no vehicle's way leads over a pavement of Mill Road, but where a drive crosses it
 // old:    a save without the Trust, and one with the Trust of 0.74
+// up:     from Level 9 to 10 in one sitting, without loading the page again: the dispensary is seen as soon as it is built (level 9)
 import { openWorks } from './level_base.mjs';
 import { trustKit } from './trust_base.mjs';
 import { trackRoad } from './road_watch.mjs';
@@ -42,6 +43,8 @@ if (part === 'build') {
   for (const [n, a, b, f] of [['the north wall', [57.5, 29.4], [57.5, 33], p => p.z < 30.4], ['the east wall', [60, 34.4], [57, 34.4], p => p.x > 59], ['the south wall', [55.4, 39.2], [55.4, 36], p => p.z > 38], ['the wall between the rooms', [53.6, 32.6], [53.6, 35], p => p.z < 33.6]]) { await ev(a => { window.__iv.owner.o.position.set(a[0], 0, a[1]); }, a); await walk([b], null, 5); const p = await ev(() => { const q = window.__iv.owner.o.position; return { x:q.x, z:q.z }; }); check(f(p), `nobody walks through ${n} (${f1(p.x)}, ${f1(p.z)})`); }
   const fin = await T.office('finance'); check(/600,000|Dispensary/.test(fin), 'the Finance page names it');
 }
+if (part === 'up') { await buy(IDS.slice(0, 3)); await run(2); await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); v.S.levelUp = true; v.S.nextLevel = 0; await v.startLevel(10); while (v.cardOpen) v.nextCard(); }); await run(2); await buy(['disp10']); await run(2);
+  const r = await ev(() => { const v = window.__iv, o = v.TR.m2 && v.TR.m2.getObjectByName('td_base'); return { level:v.S.level, seen:!!(o && o.visible), walls:[...v.COL.keys()].filter(k => /^tr:disp/.test(k)).length }; }); check(r.level === 10 && r.seen && r.walls > 5, `Level 10 without a reload: the dispensary stands there with its walls (${JSON.stringify(r)})`); }
 if (part === 'home' || part === 'walk') { await buy(IDS); await run(3); await SETUP(); await day(0, 100); await run(20);
   for (const wd of LV === 10 ? [1, 2, 3] : [1, 2]) { const n = await night(wd, part), nm = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'][wd]; const pre = `Level ${LV}, ${nm}, the owner ${part === 'home' ? 'goes home' : 'stays'}: `;
     check(n.hand !== null && n.late && n.st === 'stopN' && Math.abs(n.x + .6) < .3 && n.by === 'on', `${pre}the night begins when the late bus stands at the gate (${n.hand && f1(n.hand)} s after the whistle, ${n.st} at ${n.x}, ${n.by})`); check(n.gone !== undefined && n.hand - n.gone < 42 && n.t < 105, `at the latest 42 s after the day crew's bus drove off (${n.gone !== undefined && f1(n.hand - n.gone)} s), and the whole evening under 105 s (${f1(n.t)} s)`); check(n.off !== null && n.off - n.hand < 9, `all ${n.n} step off within ${n.off && f1(n.off - n.hand)} s`); if (n.shut) check(/east|stand/.test(n.shut), `the gates shut when it is past (${n.shut})`);
