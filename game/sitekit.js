@@ -180,14 +180,17 @@ export function makeKit(G){
       c.face(nx - x0, nz - z0, dt); this.pose(this.load || c.cart ? 'carry' : 'walk', v / 2.72); return false; }
     // is something on wheels coming over the next step, or a barrier down across it?
     held(x, z, dt){ const p = this.c.o.position; for (const b of this.site.barriers) if (b.down && x > b.box[0] && x < b.box[2] && z > b.box[1] && z < b.box[3] && !(p.x > b.box[0] && p.x < b.box[2] && p.z > b.box[1] && p.z < b.box[3])) return true;
-      let hit = null; for (const v of this.site.vehicles) { if (!v.g.visible) continue; const mv = v.v > .15; if (inOutline(v.g.position, v.g.rotation.y, v.L, x, z, mv ? 1.6 + v.v * .5 : .12, .1, mv ? .3 : .12) && !inOutline(v.g.position, v.g.rotation.y, v.L, p.x, p.z, mv ? 1.0 : .05, .05, .2)) hit = v; }
+      let hit = null; for (const v of G.stands ? [...this.site.vehicles, ...G.stands(this.site)] : this.site.vehicles) { if (!v.g.visible) continue; const mv = v.v > .15; if (inOutline(v.g.position, v.g.rotation.y, v.L, x, z, mv ? 1.6 + v.v * .5 : .12, .1, mv ? .3 : .12) && !inOutline(v.g.position, v.g.rotation.y, v.L, p.x, p.z, mv ? 1.0 : .05, .05, .2)) hit = v; }
       if (!hit) { // the same for whatever drives by the road's rules: the workers' bus on the Trust's drive, a lorry on Mill Road (0.75: somebody at the bus stand walked against its side as it drew up)
         if (G.comes && !((this.roadT || 0) > 6) && G.comes(x, z, .3, this.site) && !G.comes(p.x, p.z, .26, this.site)) { this.roadT = (this.roadT || 0) + dt; return true; }
         this.roadT = Math.max(0, (this.roadT || 0) - dt); this.vehT = this.rounds = 0; return false; } this.vehT = (this.vehT || 0) + dt; if (hit.v > .15) return this.vehT < 3;   // three seconds at the most: then he goes, and it stops for him
       if (this.vehT > .5 && !((this.rounds || 0) > 4)) { this.replan = false; const f = this.round(hit); if (f) { this.vehT = 0; this.rounds = (this.rounds || 0) + 1; this.path.unshift(...f); } } return this.vehT < 2.5; }   // wedged between two parked ones, with no way round: after two and a half seconds they squeeze past
-    // round a vehicle that stands in the way: by the nearer of its corners
-    round(v){ const o = v.g.position, a = v.g.rotation.y, c = Math.cos(a), n = -Math.sin(a), m = .55, L = v.L, q = [[L.front + m, L.half + m], [L.front + m, -L.half - m], [-L.back - m, L.half + m], [-L.back - m, -L.half - m]].map(([f, s]) => [o.x + c * f - n * s, o.z + n * f + c * s]), t = this.path[0], nav = this.site.nav; let best = null, bd = 1e9;
-      for (const k of q) { if (!nav.free(...k) || !nav.clear(this.x, this.z, ...k, 9)) continue; const d = Math.hypot(k[0] - this.x, k[1] - this.z) + Math.hypot(t[0] - k[0], t[1] - k[1]); if (d < bd) { bd = d; best = k; } } return best ? [best] : null; }
+    // round a vehicle that stands in the way: past its corners, the shorter way about, until the way ahead is free of it (0.75: only ever the nearest corner was asked for. From there the way led through it
+    // again, the nearest corner was the one he stood at, and after some seconds he went through the workers' bus)
+    round(v){ const o = v.g.position, a = v.g.rotation.y, c = Math.cos(a), n = -Math.sin(a), m = .55, L = v.L, q = [[L.front + m, L.half + m], [L.front + m, -L.half - m], [-L.back - m, -L.half - m], [-L.back - m, L.half + m]].map(([f, s]) => [o.x + c * f - n * s, o.z + n * f + c * s]), t = this.path[0], nav = this.site.nav, me = [this.x, this.z];
+      const free = (p, r, m = .25) => { const d = Math.hypot(r[0] - p[0], r[1] - p[1]), k = Math.ceil(d / .15); for (let i = 1; i < k; i++) if (inOutline(o, a, L, p[0] + (r[0] - p[0]) * i / k, p[1] + (r[1] - p[1]) * i / k, m, m, m)) return false; return true; }, ok = (p, r) => nav.free(...r) && nav.clear(p[0], p[1], ...r, 9) && free(p, r, p === me ? .02 : .25);
+      let best = null, bd = 1e9; for (let i = 0; i < 4; i++) for (const way of [1, 3]) { const w = []; let at = me, d = 0; for (let k = 0; k < 4; k++) { const r = q[(i + way * k) % 4]; if (!ok(at, r)) break; d += Math.hypot(r[0] - at[0], r[1] - at[1]); w.push(r); at = r; if (free(at, t) || k === 2) { d += Math.hypot(t[0] - at[0], t[1] - at[1]) + (free(at, t) ? 0 : 50); if (d < bd) { bd = d; best = w; } break; } } }
+      return best; }
   }
 
   /* ------------------------------------------------------------- something on wheels */
