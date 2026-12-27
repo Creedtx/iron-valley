@@ -9975,7 +9975,7 @@ function updateShovels(dt){
   if (owner.shovel && (!on || owner.stack.length || owner.cart)) dropShovel(owner);
   ownerShovel(dt);
   // a shovel only in the hands of somebody on a stint (or between two of them): put down for anything else
-  for (const c of staffObj.values()) if (c.shovel && !SHOVEL_ST.includes(c.state) && !(c.state === 'idle' && on)) dropShovel(c);
+  for (const c of staffObj.values()) { if (!c.shovel || SHOVEL_ST.includes(c.state)) { c.shovelIdle = 0; continue; } c.shovelIdle = (c.shovelIdle || 0) + dt; if (!(c.state === 'idle' && on) || c.shovelIdle > .1) dropShovel(c); }   // 0.74: with nothing to do in the snow it stayed in the hands for as long as they stood there
   // fresh snow falling hard covers the lanes again; once the snow has gone the map and the heaps go with it
   clrT += dt; if (clrT > .5) { const f = snowFall(), lie = snowLying(), cover = f > .6 ? clrT / 300 : 0; clrT = 0;
     if (lie < .04) { if (heaps.length) { for (const h of heaps) h.m.removeFromParent(); heaps.length = 0; } if (clrData[0] || clrDirty) { for (let i = 0; i < clrData.length; i += 4) clrData[i] = 0; clrDirty = true; } }
