@@ -2,7 +2,8 @@
 // Trust Lodge and stays there for the day. Before the whistle it takes the Trust's people on, comes back along Mill Road, waits across the
 // road from the gate, and takes everybody home. On the road it is a vehicle like every other: it goes by the same rules (game.js: roadYield, HEED).
 const PI = Math.PI, PHI = Math.atan(.22), TH = 66.957 * PI / 180;
-export const AX_BUS = 1.95, BUS_L = { front:3.5, back:3.5, half:1.12 };
+export const AX_BUS = 1.95, BUS_L = { front:3.5, back:3.5, half:1.12 };   // its body on the road; whoever goes on foot keeps clear of the mirrors too:
+export const BUS_ALL = { front:3.62, back:3.56, half:1.3 };
 const STAND_X = 46.95, STOP_N = -2.55, STOP_S = -3.85, DOOR_N = [2.16, 13.72], DOOR_S = [-8.56, 18.5];   // where its rear axle stands on its stand and at its two stops; where people step off and on
 
 export function makeBus(D){

@@ -28,7 +28,7 @@ import { makeSquare16 } from './square16.js';
 import { CAL, makeWorks, cutOut, WORKS } from './works.js';
 import { makeCards16, PEOPLE16 } from './cards16.js';
 import { makeTrust, PEOPLE_TR, SHARE } from './trust.js';
-import { makeBus, BUS_L } from './bus.js';
+import { makeBus, BUS_L, BUS_ALL } from './bus.js';
 import { NAMES as NAMES16, LIVERY as LIVERY16, titleOf as titleOf16, sayN as sayN16 } from './endless16.js';
 
 // 0.55: a copy of a material keeps its shader additions (the snow, the HD wear). three's clone() drops them, so a copy
@@ -11215,7 +11215,7 @@ const dogInside = p => { for (const { b } of COL.at(p.x, p.z)) if (p.x > b[0] - 
   if (dogCars().some(([m, half, hw]) => m && m.visible && inFoot(m, p.x, p.z, half + .3, half + .3, hw + .25))) return true;
   for (const c of [...staffObj.values(), ...folk.values()]) if (c && c.o && c.o.visible && Math.hypot(c.o.position.x - p.x, c.o.position.z - p.z) < .5) return true; return false; };
 function boltStep(dt, sp){
-  if (!bolt.path || !bolt.path.length) { bolt.v = Math.max(0, (bolt.v || 0) - dt * 9); bolt.sp = bolt.v; return true; }
+  if (!bolt.path || !bolt.path.length) { bolt.v = Math.max(0, (bolt.v || 0) - dt * 9); bolt.sp = Math.min(bolt.v, Math.max(0, (bolt.sp || 0) - dt * 30)); return true; }   // (0.74: at the end of his way he covers no more ground: the legs are still in a tenth of a second, whatever speed he came with)
   if (bolt.path.todo && wayFree()) { const g = bolt.path[bolt.path.length - 1]; bolt.path = dogPath(g[0], g[1]); if (!bolt.path.length) return true; }   // 0.72: set off on the net's way with the ground not looked at yet: asked again at once, like everybody
   const p = bolt.o.position, [tx, tz] = bolt.path[0], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), ghost = bolt.ghost > T;
   // 0.74: his legs follow the ground he really covers, never the speed he would like. Measured from step to step, for whoever stands in his way pushes him back after his own
@@ -12085,7 +12085,7 @@ const LORRY_L = { front:2.75, back:2.65, half:1.24 }, CAR_L = { front:2.02, back
 const HEED = makeHeed({ now:() => T, moving(){ const out = [], w = V => V.yieldT > T - .3 && !!V.yieldFor && V.yieldFor.includes(bolt);
   for (const V of [truck, sup, truckB]) { const m = meshOf(V); if (m && m.visible && V.path && ['arrive', 'leave'].includes(V.state)) out.push(onPath(V, m, V.path, V.s, LORRY_L, w(V))); }
   if (trip && M.car && M.car.visible) { const ph = trip.phase, path = ph === 'out' || ph === 'wait' ? CAR_OUT : ph === 'back' ? CAR_BACK : ph === 'park' ? CAR_REV : null; if (path) out.push(onPath(CAR, M.car, path, ph === 'wait' ? 0 : CAR.s, CAR_L, w(CAR))); }
-  if (BUS && BUS.out() && BUS.path && M.bus.visible) out.push(onPath(BUS, M.bus, BUS.path, BUS.s, BUS_L, w(BUS)));
+  if (BUS && BUS.out() && BUS.path && M.bus.visible) out.push(onPath(BUS, M.bus, BUS.path, BUS.s, BUS_ALL, w(BUS)));
   if (crane && ['flatIn', 'out'].includes(crane.st) && crane.flat.visible) { const a = crane.st === 'out' ? FLAT_OUT : FLAT_IN; if (crane.fd < a.len) out.push(onPath(crane, crane.flat, a, crane.fd, LORRY_L, dogAhead(a, crane.fd, LORRY_L, 3))); }
   if (crane && crane.g.visible && ['in', 'out'].includes(crane.st)) out.push(onPath(crane, crane.g, crane.st === 'in' ? CRANE_IN : CRANE_OUT, crane.d, { front:3.35, back:3.25, half:1.15 }, w(crane)));
   if (L13 && L13.ground) for (const site of [L13.p2, L13.west, L13.hill && L13.hill.site, L13.air]) for (const o of (site && site.vehicles) || []) if (o.g.visible && o.way && !out.some(e => e.m === o.g)) out.push({ V:o, m:o.g, at:d => { const q = o.way.at(d); return o.rev ? { x:q.x, z:q.z, yaw:q.yaw + Math.PI } : q; }, s:o.s, len:o.way.len, L:o.L, waits:o.blockBy === bolt });
