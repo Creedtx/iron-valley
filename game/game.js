@@ -10783,7 +10783,8 @@ const DAY_S = 600;                                        // Bible v2.0 3.1: one
 const SHIFT_MIN = 600, LUNCH = [300, 330];                // minutes after 07:00: lunch from 12:00 to 12:30 (30 s of play)
 const PAY_MIN = 570;                                      // Friday 16:30: pay packets at the pay hatch (v2.0 3.3)
 const dayNo = () => Math.floor(S.time / DAY_S);
-const dayMin = () => (S.time % DAY_S) / DAY_S * SHIFT_MIN;
+// 0.75: until the whistle has closed the day it is five o'clock, not seven the next morning. For one step in every day whoever asked was told "minute 0": the works bus took it for the morning and set off, and the night crew came on foot
+const dayMin = () => S.day && !S.day.closing && S.day.n < dayNo() ? SHIFT_MIN : (S.time % DAY_S) / DAY_S * SHIFT_MIN;
 const lunchTime = () => mealNow() || !!(S.day && S.day.lunch === dayNo() && dayMin() >= LUNCH[0] && dayMin() < LUNCH[1]);
 // 0.55: at a walk the far posts are 10-20 clock minutes from the mess (a second of play is a minute on the clock), so each
 // one sets off in time to sit down as the whistle goes and lunch is spent at the table, not on the way to it (the half
