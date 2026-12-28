@@ -1108,6 +1108,7 @@ function repathAround(){
 // every step a walker overlapping it is put back outside it, and a forklift standing still (parked, waiting at the
 // ramp, loading) is a box the path search walks round, like a parked lorry.
 const FORK_FOOT = [-0.98, 1.72, -0.62, 0.62], FORK_STILL = new Map();
+const forkStill = f => { const k = f === fork ? 'f4' : f === fork8 ? 'f8' : 'f12'; let w = FORK_STILL.get(k); if (!w) FORK_STILL.set(k, w = { x:f.o.position.x, z:f.o.position.z, r:f.o.rotation.y, t:0, box:null }); return w; };
 const forkList = () => [fork, typeof fork8 !== 'undefined' ? fork8 : null, typeof fork12 !== 'undefined' ? fork12 : null].filter(f => f && f.o && f.o.visible && f.o.parent);
 function forkLocal(f, x, z){ const o = f.o, c = Math.cos(o.rotation.y), s = Math.sin(o.rotation.y), dx = x - o.position.x, dz = z - o.position.z; return [dx * c - dz * s, dx * s + dz * c, c, s]; }
 function pushOffFork(p, f, pad = RAD){
@@ -1128,17 +1129,32 @@ function inForkFoot(w, x, z, pad = FORK_NAV_PAD){ const c = Math.cos(w.r), s = M
 function forkOff(w, x, z){ const c = Math.cos(w.r), s = Math.sin(w.r), dx = x - w.x, dz = z - w.z, lx = dx * c - dz * s, lz = dx * s + dz * c, [x0, x1, z0, z1] = w.foot || FORK_FOOT; return Math.max(x0 - lx, lx - x1, z0 - lz, lz - z1); }   // how far off it somebody stands (below 0: in it)
 function segHitsFork(w, ax, az, bx, bz, pad = FORK_NAV_PAD){ const c = Math.cos(w.r), s = Math.sin(w.r), [x0, x1, z0, z1] = w.foot || FORK_FOOT, L = (x, z) => [(x - w.x) * c - (z - w.z) * s, (x - w.x) * s + (z - w.z) * c];
   const [la, lb] = [L(ax, az), L(bx, bz)]; return segHitsBox(la[0], la[1], lb[0], lb[1], x0 - pad, z0 - pad, x1 + pad, z1 + pad); }
+// 0.81: every vehicle there is, on its way or parked for good: what drives (HEED), and whatever stands on the later sites with no way of its own just now (a bulldozer in its bay, a forklift at its
+// charger, the tug, a lorry that has arrived this moment). The dog and the owner walked through all of these
+let bodiesT = -1, bodyList = [];
+const laterSites = () => L13 && L13.ground ? [L13.p2, L13.west, L13.hill, L13.air].filter(Boolean) : [];
+function bodies(){ if (bodiesT === T) return bodyList; bodiesT = T; const L = HEED.all(), out = [...L]; if (L13 && L13.ground) { const seen = new Set(L.map(e => e.m)); for (const site of laterSites()) for (const o of site.vehicles) if (o.g && o.L && o.g.visible && o.g.parent && !seen.has(o.g)) { seen.add(o.g); out.push({ V:o, m:o.g, L:o.L, v:Math.abs(o.v || 0), parked:true }); } }
+  return bodyList = out; }
+const bodyFoot = (e, p = e.m.position) => ({ x:p.x, z:p.z, r:e.m.rotation.y, foot:[-e.L.back, e.L.front, -e.L.half, e.L.half] }), bodyNear = (e, x, z, r) => { const o = e.m.position, dx = x - o.x, dz = z - o.z, R = Math.max(e.L.front, e.L.back) + e.L.half + r; return dx * dx + dz * dz < R * R; };
+const inBody = (x, z, r = .2) => bodies().some(e => bodyNear(e, x, z, r) && inForkFoot(bodyFoot(e), x, z, r));   // is this spot under one?
+const bodyBetween = (ax, az, bx, bz) => bodies().some(e => { const d = Math.hypot(bx - ax, bz - az); return bodyNear(e, (ax + bx) / 2, (az + bz) / 2, d / 2 + .2) && !inForkFoot(bodyFoot(e), ax, az, 0) && segHitsFork(bodyFoot(e), ax, az, bx, bz, .08); });   // is one between here and there?
 // 0.72: and every other body that drives or has stopped on its way is as solid: whoever walks into its side is kept off it (a driver never drives into anybody: roadYield)
-function bodiesSolid(){ const L = HEED.all(); if (!L.length) return; for (const c of [...staffObj.values(), ...folk.values(), owner, ...(walker ? [walker.c] : []), bolt]) { if (!c || !c.o || !c.o.visible || c.gone || c.riding || c.seated || c.seated8 || c === owner && trip || c === bolt && bolt.ghost > T) continue; const p = c.o.position; if (p.y > 1) continue;
-  for (const e of L) { const o = e.m.position, dx = p.x - o.x, dz = p.z - o.z; if (dx * dx + dz * dz > 14) continue; const a = e.m.rotation.y, C = Math.cos(a), s = Math.sin(a), x = dx * C - dz * s, z = dx * s + dz * C, r = .16, L_ = e.L, out = [x + L_.back + r, L_.front + r - x, z + L_.half + r, L_.half + r - z], m = Math.min(...out); if (m <= 0) continue;
-    const i = out.indexOf(m), nx = i === 0 ? -m : i === 1 ? m : 0, nz = i === 2 ? -m : i === 3 ? m : 0, k = Math.min(1, .12 / m), qx = p.x + (nx * C + nz * s) * k, qz = p.z + (-nx * s + nz * C) * k; if (!segBlocked(p.x, p.z, qx, qz, 0)) { p.x = qx; p.z = qz; } } } }
+function bodiesSolid(dt = .05){ const L = bodies(), most = Math.max(.12, 5 * dt); /* 0.81: never less than anybody walks in this moment: on a slow phone the dog, jumping aside at 3.6 m/s, came through the whole lorry a few centimetres at a time */ if (!L.length) return; for (const c of [...staffObj.values(), ...folk.values(), owner, ...(walker ? [walker.c] : []), bolt]) { if (!c || !c.o || !c.o.visible || c.gone || c.riding || c.seated || c.seated8 || c === owner && trip || c === bolt && bolt.ghost > T) continue; const p = c.o.position; if (p.y > 1) continue;
+  for (const e of L) { const o = e.m.position, dx = p.x - o.x, dz = p.z - o.z; if (dx * dx + dz * dz > 14 && !bodyNear(e, p.x, p.z, .2)) continue; const a = e.m.rotation.y, C = Math.cos(a), s = Math.sin(a), x = dx * C - dz * s, z = dx * s + dz * C, r = .16, L_ = e.L, out = [x + L_.back + r, L_.front + r - x, z + L_.half + r, L_.half + r - z], m = Math.min(...out); if (m <= 0) continue;
+    for (const i of [0, 1, 2, 3].sort((a, b) => out[a] - out[b])) { const w = out[i], nx = i === 0 ? -w : i === 1 ? w : 0, nz = i === 2 ? -w : i === 3 ? w : 0, k = Math.min(1, most / w), qx = p.x + (nx * C + nz * s) * k, qz = p.z + (-nx * s + nz * C) * k; if (!segBlocked(p.x, p.z, qx, qz, 0)) { p.x = qx; p.z = qz; break; } } } } }   // (0.81: off it by the nearest side that is open: one against a wall let him in)
 // 0.72: whatever has stopped on its way (a lorry in the queue for the gate, the car, the crane, the shuttle) is walked round like a standing forklift, each by its own turned outline:
 // every way over the road led straight through a lorry waiting there, and the dog, the owner and the crew stood against its side until it drove on
-function vehiclesStill(dt){ const on = new Set(), B = siteBounds(); for (const e of HEED.all()) { const p = e.m.position; if (p.x < B[0] - 6 || p.x > B[1] + 6 || p.z < B[2] - 6 || p.z > Math.max(B[3], 19) + 6) continue;
+function vehiclesStill(dt){ const on = new Set(), B = siteBounds(), by = [owner, bolt].filter(c => c && c.o && c.o.visible).map(c => c.o.position); for (const e of bodies()) { const p = e.m.position, home = !(p.x < B[0] - 6 || p.x > B[1] + 6 || p.z < B[2] - 6 || p.z > Math.max(B[3], 19) + 6); if (!home && !by.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 18)) continue;   // 0.81: on the later sites too, wherever the owner or the dog is
     const k = 'v' + e.m.id, w = FORK_STILL.get(k) || { x:p.x, z:p.z, r:e.m.rotation.y, t:0, box:null, foot:[-e.L.back, e.L.front, -e.L.half, e.L.half], R:Math.hypot(Math.max(e.L.back, e.L.front), e.L.half) + .4 }, gone = Math.hypot(p.x - w.x, p.z - w.z), moved = gone > .004 || Math.abs(e.m.rotation.y - w.r) > .004;
-    on.add(k); w.x = p.x; w.z = p.z; w.r = e.m.rotation.y; if (dt > 0) w.slow = gone / dt < .15 && w.t > .2; w.t = moved ? 0 : w.t + dt; const was = !!w.box; w.box = w.t > .6 ? [p.x - w.R, p.z - w.R, p.x + w.R, p.z + w.R] : null; FORK_STILL.set(k, w); if (w.box && !was) repathAround(); }
+    on.add(k); w.x = p.x; w.z = p.z; w.r = e.m.rotation.y; if (dt > 0) w.slow = gone / dt < .15 && w.t > .2; w.t = moved ? 0 : w.t + dt; const was = !!w.box; w.box = w.t > .6 ? [p.x - w.R, p.z - w.R, p.x + w.R, p.z + w.R] : null; FORK_STILL.set(k, w); if (w.box && !was && home) repathAround(); }
   for (const k of FORK_STILL.keys()) if (k[0] === 'v' && !on.has(k)) FORK_STILL.delete(k); }
-function forkBodies(dt){ bodiesSolid(); vehiclesStill(dt);
+// 0.81: a step that the body of something would only take back again. The way round is planned as near as 10 cm to a forklift, whoever comes nearer than 27 is put off it: with a way point in
+// between he trod on the spot against its corner, and it stood and waited for him to walk on. Now he stops, takes a way round it as it stands, or steps aside (walk)
+function pressed(c, nx, nz, tx, tz, d, st, pad = bodyPad(c)){ const q = { x:nx, y:c.o.position.y, z:nz }, off = f => pushOffFork(q, f, pad) && (collide(q, false), true);   // (off its body and off the gate post behind him: between the two there was no way on)
+  for (const f of forkList()) if (Math.hypot(f.o.position.x - nx, f.o.position.z - nz) < 2.6 && c.state !== 'toFork' && c.state !== 'toFork8' && off(f) && Math.hypot(tx - q.x, tz - q.z) > d - st * .3) return { m:f.o, f };
+  return null; }
+const bodyPad = c => c.slimT > T ? .1 : RAD;   // with no other way he passes it closely, a shoulder turned (0.81; the push knew nothing of that)
+function forkBodies(dt){ bodiesSolid(dt); vehiclesStill(dt);
   const fl = forkList(); if (!fl.length) { for (const k of FORK_STILL.keys()) if (k[0] === 'f') FORK_STILL.delete(k); return; }
   for (const f of fl) { const k = f === fork ? 'f4' : f === fork8 ? 'f8' : 'f12' /* 0.72: the export depot's too: people brushed through it */, w = FORK_STILL.get(k) || { x:f.o.position.x, z:f.o.position.z, r:f.o.rotation.y, t:0, box:null };
     const gone = Math.hypot(f.o.position.x - w.x, f.o.position.z - w.z), moved = gone > .01 || Math.abs(f.o.rotation.y - w.r) > .01; if (dt > 0) w.slow = gone / dt < .15;   /* 0.70: not driving, though it may still be turning on the spot: solid for the dog from this moment */ w.x = f.o.position.x; w.z = f.o.position.z; w.r = f.o.rotation.y;
@@ -1146,7 +1162,7 @@ function forkBodies(dt){ bodiesSolid(); vehiclesStill(dt);
   const riders = new Set([...staffObj.values()].filter(c => c.seated || c.seated8));
   for (const c of [...staffObj.values(), ...folk.values(), owner, bolt].filter(Boolean)) { if (!c.o || !c.o.visible || riders.has(c) || c.gone || c === bolt && bolt.ghost > T) continue;
     if (c.state === 'toFork' || c.state === 'toFork8') continue;   // the driver climbing onto his seat
-    let hit = false; for (const f of fl) if (pushOffFork(c.o.position, f)) hit = true; if (hit) collide(c.o.position, c === owner); }   // the crew are never clamped to the yard (they may be out on the road)
+    let hit = false; for (const f of fl) if (pushOffFork(c.o.position, f, bodyPad(c))) hit = true; if (hit) collide(c.o.position, c === owner); }   // the crew are never clamped to the yard (they may be out on the road)
 }
 // 0.70, for the dog: does the forklift stand in this leg? Right beside it (he is pushed off its body to a hand's breadth) the margin shrinks to where he stands instead of falling away:
 // from inside the margin every leg counted as free, the one straight through it too
@@ -3267,10 +3283,10 @@ function spawnInspector(){
 function updateInspector(dt){
   const L = S.lv3;
   if (L.licence === 1) { L.licT += dt; if (L.licT >= LICENCE_WAIT) { L.licence = 3; L.step = 0; L.check = {}; toast('Inspector Ada Hale is at the gate with her checklist. She walks the site now.', 'gold'); sfx('horn', .5); save(); } }
-  if (L.licence !== 3) { if (inspector && inspector.state === 'leave') { if (walk(inspector, dt)) { inspector.o.removeFromParent(); mixers.splice(mixers.indexOf(inspector.mixer), 1); inspector = null; } else inspector.play('walk'); } return; }
+  if (L.licence !== 3) { if (inspector && inspector.state === 'leave') { if (walk(inspector, dt)) { inspector.o.removeFromParent(); mixers.splice(mixers.indexOf(inspector.mixer), 1); inspector = null; } } return; }
   if (!inspector) { inspector = spawnInspector(); inspector.step = L.step || 0; goTo(inspector, ...INSPECT[inspector.step].at()); }
   const c = inspector, item = INSPECT[c.step];
-  if (c.state === 'walk') { if (walk(c, dt)) { c.state = 'look'; c.wait = 2.6; c.say = { text:`Checking: ${item.text.toLowerCase()}`, until:T + 2.4 }; } else c.play('walk'); return; }
+  if (c.state === 'walk') { if (walk(c, dt)) { c.state = 'look'; c.wait = 2.6; c.say = { text:`Checking: ${item.text.toLowerCase()}`, until:T + 2.4 }; } return; }
   if (c.state === 'look') { c.play('inspect'); c.wait -= dt; if (c.wait > 0) return;
     const ok = item.ok(); L.check[item.id] = ok; floatText(`${ok ? '✓' : '✗'} ${item.text}`, c.o.position.x, 2.3, c.o.position.z, ok ? 'info' : 'warn'); sfx(ok ? 'tick' : 'alarm', .5);
     c.step++; L.step = c.step;
@@ -3893,7 +3909,7 @@ function pointTaken(c, x, z){ for (const o of [owner, ...staffObj.values(), ...o
 function walk(c, dt){
   if (!c.path || !c.path.length) return true;
   if (c.path.todo && wayFree()) { const g = c.path[c.path.length - 1]; c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); c.wd = null; }   /* set off on the net's way, the ground not looked at yet (0.72) */
-  if (c.ofSat) ofUp(c);   // up out of an office chair first (build 0.58)
+  if (deskOut(c, dt)) return false;   // up out of an office chair first (build 0.58), and out round the end of the desk
   if (c.msAt != null && !msLeave(c, dt)) return false;   /* out of the melt shop's pulpit or off its slag-door platform the way he came in (build 0.58) */
   if (c.pauseUntil > T) { c.play('idle'); return false; }   /* stepped out of a vehicle's line: waits there while it goes by */
   if (c.outQ) { c.play('idle'); if (stepOut(c)) c.wallN = 0; if (c.outQ) return false; if (!c.path.length) return true; }   /* still looking for the way out of a box he stands in */
@@ -3931,8 +3947,14 @@ function walk(c, dt){
   const s = Math.min(d, sp * dt);
   // nobody walks into a vehicle: a moving one (the forklift, a lorry, the flatbed, the car) is waited for; a stopped forklift
   // is walked round (it is waiting for somebody in front of it, so standing still would never end)
-  const vw = vehInWay(c, c.o.position.x + dx / d * s, c.o.position.z + dz / d * s);
+  const vw = vehInWay(c, c.o.position.x + dx / d * s, c.o.position.z + dz / d * s) || pressed(c, c.o.position.x + dx / d * s, c.o.position.z + dz / d * s, tx, tz, d, s);
   if (vw === 'wait') { wd.t = 0; c.play('idle'); c.face(dx, dz, dt); return false; }
+  if (vw && vw.f && !(c.slimT > T) && Math.abs(vw.f.v || 0) < .05 && !pressed(c, c.o.position.x + dx / d * s, c.o.position.z + dz / d * s, tx, tz, d, s, .1)) { c.slimT = T + 2.5; wd.t = 0; return false; }   // it stands, and there is room beside it for one who turns a shoulder: past it at once
+  if (vw && vw.f) { c.rnd = (c.rnd || 0) + dt; c.rndSum = (c.rndSum || 0) + dt; wd.t = 0; c.play('idle'); c.face(dx, dz, dt); const w = forkStill(vw.f), P2 = c.path[1];
+    if (!last && P2 && !wallCrossKey(c.o.position.x, c.o.position.z, P2[0], P2[1]) && !segBlocked(c.o.position.x, c.o.position.z, P2[0], P2[1], .1) && !segHitsFork(w, c.o.position.x, c.o.position.z, P2[0], P2[1], .24)) { const h = c.path[0].hold; c.path.shift(); c.wd = null; if (h) c.pauseUntil = T + h; return false; }   // the point beside it is as good as passed: the next one is open from here
+    if (!(c.roundT > T)) { c.roundT = T + 1.5; const g = c.goal || c.path[c.path.length - 1], b = w.box; w.box = forkAABB(vw.f); try { c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); } finally { w.box = b; } c.wd = null; if (!c.path.length) return true; return false; }
+    if (c.rnd > .8) { c.rnd = 0; const e = vw.f.blockBy === c ? stepAside(c, vw.m) : null; if (e) { e.hold = 1; c.path.unshift(e); c.wd = null; } else c.slimT = T + 2.5; }
+    return false; }
   if (vw && vw.round) { c.rnd = (c.rnd || 0) + dt; c.rndSum = (c.rndSum || 0) + dt; wd.t = 0;
     if (!(c.roundT > T)) { c.roundT = T + 1.5; const g = c.goal || c.path[c.path.length - 1]; COL.set('vehTmp', vw.round); c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); COL.delete('vehTmp'); c.wd = null; }
     else if (c.rnd > .8 && !(vw.m === M.bus && ['stopN', 'stopS'].includes(BUS.state)) /* a bus at its stop waits for people: nobody lets it go by */) { const e = letPast(c, vw.m) || stepAside(c, vw.m, vw.m !== M.car); if (e) { c.path.unshift(e); c.rnd = 0; } }   // no way round: step out of its way and let it pass
@@ -4789,6 +4811,14 @@ function held(c){
 }
 // a crowd at the kerb never pushes anybody off the pavement onto Mill Road (0.74: the front one of those who waited there was pushed over the edge, and once on the road he walked on, in front of the bus)
 const offKerb = (c, z0) => { if (!onCarriage(z0) && onCarriage(c.o.position.z)) c.o.position.z = z0; };
+// 0.81: how near the closest box is (0 inside one, .27 and more: as far as anybody is kept). A push by the crowd never takes anybody nearer to a wall than he was, and never throws him back
+// from it either: the ways pass a corner at some 15 cm, the push put him at 27. Two at a corner at the same moment touched, and were both thrown back from the point they were
+// walking to, every step again, until the watchdog let them through (on every level from 4 on, several times a day)
+const elbow = (x, z) => { let m = RAD; for (const { b } of COL.at(x, z)) m = Math.min(m, Math.hypot(x - clamp(x, b[0], b[2]), z - clamp(z, b[1], b[3]))); return m; };
+function nudge(c, ux, uz, k){ const p = c.o.position, x0 = p.x, z0 = p.z, e0 = elbow(x0, z0);
+  if (c === owner || e0 < 1e-3) { p.x += ux * k; p.z += uz * k; offKerb(c, z0); collide(p, c === owner); if (!wallAt(x0, z0) && (wallAt(p.x, p.z) || wallCrossed(x0, z0, p.x, p.z))) p.set(x0, p.y, z0); traceMove(c, 'crowd', x0, z0); return; }
+  for (const [dx, dz] of Math.abs(ux) > Math.abs(uz) ? [[ux, uz], [ux, 0], [0, uz]] : [[ux, uz], [0, uz], [ux, 0]]) { const x = x0 + dx * k, z = z0 + dz * k; if (elbow(x, z) < e0 - 1e-4 || wallCrossed(x0, z0, x, z)) continue; p.x = x; p.z = z; offKerb(c, z0); break; }   // along the wall, if not straight away from him
+  traceMove(c, 'crowd', x0, z0); }
 function separate(dt){
   const all = [...staffObj.values(), ...others(), owner];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
@@ -4796,8 +4826,7 @@ function separate(dt){
     if (d > .52 || d < 1e-4) continue;
     const pa = held(a) ? 0 : 1, pb = held(b) ? 0 : 1; if (!pa && !pb) continue;
     const push = Math.min(.52 - d, dt * 1.6) / (pa + pb), nx = dx / d, nz = dz / d;
-    if (pa) { const x0 = a.o.position.x, z0 = a.o.position.z; a.o.position.x -= nx * push; a.o.position.z -= nz * push; offKerb(a, z0); collide(a.o.position, a === owner); if (!wallAt(x0, z0) && (wallAt(a.o.position.x, a.o.position.z) || wallCrossed(x0, z0, a.o.position.x, a.o.position.z))) a.o.position.set(x0, a.o.position.y, z0); traceMove(a, 'crowd', x0, z0); }
-    if (pb) { const x0 = b.o.position.x, z0 = b.o.position.z; b.o.position.x += nx * push; b.o.position.z += nz * push; offKerb(b, z0); collide(b.o.position, b === owner); if (!wallAt(x0, z0) && (wallAt(b.o.position.x, b.o.position.z) || wallCrossed(x0, z0, b.o.position.x, b.o.position.z))) b.o.position.set(x0, b.o.position.y, z0); traceMove(b, 'crowd', x0, z0); }
+    if (pa) nudge(a, -nx, -nz, push); if (pb) nudge(b, nx, nz, push);
   }
 }
 // a worker whose routine throws is put back on its feet: needs and jobs released, back to idle. The error is
@@ -7112,6 +7141,12 @@ const OF_TEA = [   // Kevin's rounds at 10:30 and 15:00
 function finishWing(){}
 function ofSitNow(c, s){ c.o.position.set(s.seat[0], OF_SIT(c), s.seat[1]); c.ofSat = true; c.faceNow(s.face); c.play('sit'); c.path = null; }
 function ofUp(c){ if (!c.ofSat) return; c.ofSat = false; c.o.position.y = 0; }
+// 0.81: whoever calls June from her chair (the whistle, dinner, Gus's farewell), she comes out round the end of her desk, the way she sat down. The whistle sent her straight at the wall
+// behind the chair: a hand's breadth is no way, and she trod there for eight seconds every evening. From her door on it is the way she was given
+function deskOut(c, dt){ const s = c.st && c.st.role === 'clerk' && OF_SEATS.june; if (c.ofSat) { ofUp(c); if (s) c.outPts = [...s.via].reverse().concat([s.door]).map(p => p.slice()); }
+  else if (s && c.ofPts && c.ofPts.length && c.state !== 'sitDown' && c.state !== 'standUp') { c.ofPts = null; c.outPts = [s.via[0].slice(), s.door.slice()]; }   // called away halfway into it, or out of it
+  if (!c.outPts) return false; if (!ofSlide(c, c.outPts, dt)) return true; c.outPts = null; const L = c.path; if (!L || !L.length) return false;
+  let k = L.findIndex(q => Math.hypot(q[0] - s.seat[0], q[1] - s.seat[1]) > 3); if (k < 0) k = L.length - 1; c.path = [...findPath(c.o.position.x, c.o.position.z, L[k][0], L[k][1]), ...L.slice(k + 1)]; c.wd = null; return false; }
 function ofSlide(c, pts, dt){ while (pts.length) { if (folkGo(c, pts[0], dt, .8)) { pts.shift(); continue; } return false; } return true; }
 // --- the field: bought from Abel Thorne, walled along Mill Road, the path and the car park laid
 function openOfficePlot(fx){
@@ -7616,7 +7651,7 @@ function dayLedger(what, amt, by = 'You'){ if (!S.l6) return; const d = dateOf(c
 const hatchCalls = c => { const pd = payDay(); return isFriday() && !!S.restored.hatch && dayMin() >= PAY_MIN - 35 && !(S.day && S.day.closing) && !(pd && payNeeded().every(st => pd.paid[st.id] || st.id === c.st.id)); };   // somebody still to be paid at the hatch
 function updateClerk(c, dt){
   if (c.st.posted === false) c.st.posted = true;
-  const s = OF_SEATS.june, toDesk = () => { ofUp(c); goTo(c, ...s.door); c.state = 'toDesk'; };
+  const s = OF_SEATS.june, toDesk = () => { ofUp(c); c.ofPts = null; goTo(c, ...s.door); c.state = 'toDesk'; };
   const out = to => { ofUp(c); c.ofPts = [...s.via].reverse().concat([s.door]).map(p => p.slice()); c.state = 'standUp'; c.next = to; };
   if (c.state === 'arrive' || c.state === 'idle' || !c.state) toDesk();
   if (c.state === 'toDesk') { if (walk(c, dt)) { c.ofPts = s.via.map(p => p.slice()).concat([s.seat.slice()]); c.state = 'sitDown'; } return; }
@@ -7660,7 +7695,7 @@ function updateInspector6(dt){
   const L = S.l6; if (!L || S.level < 6) return;
   if (L.insp === 0 && calDay() % 5 === 3 && dayMin() >= 180 && dayMin() < 420 && !cardOpen && !(S.day && S.day.closing)) { L.insp = 1; L.inspStep = 0; L.inspRes = {}; toast('The factory inspector, Mr Hollins, is at the gate with his clipboard: guards, lanes, the service book and the wiring.', 'gold'); }
   if (L.insp === 4 && dayMin() >= 120 && dayMin() < 420 && L.inspDay !== dayNo() && !cardOpen) { L.insp = 1; L.inspStep = 0; L.inspRes = {}; toast('Mr Hollins is back for his re-inspection.', ''); }
-  if (L.insp !== 1) { if (insp6 && insp6.state === 'leave') { if (walk(insp6, dt)) { insp6.o.removeFromParent(); mixers.splice(mixers.indexOf(insp6.mixer), 1); insp6 = null; } else insp6.play('walk'); } return; }
+  if (L.insp !== 1) { if (insp6 && insp6.state === 'leave') { if (walk(insp6, dt)) { insp6.o.removeFromParent(); mixers.splice(mixers.indexOf(insp6.mixer), 1); insp6 = null; } } return; }
   if (!insp6) { insp6 = makeChar('worker', ...comeFrom(P.frontIn), { parts:['clipboard', 'hat_cap', 'stache', 'hair_short'], cols:{ suit:'#3c4148', shirt:'#e8e2d4', skin:'#e0ac85', hair:'#8a8378', hat:'#3c4148', stache:'#8a8378' } });
     insp6.st = { id:-2100, name:'Mr Hollins', role:'inspector', lv:1, energy:100, focus:100 }; insp6.state = 'walk'; goTo(insp6, ...INSPECT6[L.inspStep].at()); }
   const c = insp6, chk = INSPECT6[L.inspStep];
@@ -8343,7 +8378,7 @@ function l8Html(){
 // Joe Brennan walks the yard between the machines with his clipboard (and Gus's whistle)
 function updateForeman(c, dt){ if (!c.route || !c.path || !c.path.length) { const pts = [P.sawFix, P.pfix, [P.drop[0] - 1.5, P.drop[1]], M.melt ? MS.joe : [FURN_DOOR0[0], FURN_DOOR0[1] + .5]]; c.ri = ((c.ri ?? -1) + 1) % pts.length; goTo(c, ...pts[c.ri]); c.route = true; c.wait = 0; c.state = 'patrol'; }   /* the furnace stop: at the door, on the walkway in front of the cooling bed */
   if (c.wait > 0) { c.wait -= dt; c.play('inspect'); return; } if (walk(c, dt)) { c.wait = 4; c.path = null; const inShop = M.melt && near(c.o, MS.joe, .35); if (inShop) c.faceNow(-Math.PI / 2);   /* on the melt shop's walkway: he watches the heat */
-    if (Math.random() < .3) c.say = { text:pick(inShop ? ['Mind the tap, lads.', 'Good heat, that.', 'Furnace\'s drawing well.'] : ['Look lively, lads.', 'Every post manned, boss.', 'Furnace\'s drawing well.']), until:T + 2.2 }; } else c.play('walk'); }
+    if (Math.random() < .3) c.say = { text:pick(inShop ? ['Mind the tap, lads.', 'Good heat, that.', 'Furnace\'s drawing well.'] : ['Look lively, lads.', 'Every post manned, boss.', 'Furnace\'s drawing well.']), until:T + 2.2 }; } }   // (0.81: walk() moves the legs, and only while the feet move: here he trod on the spot whenever it had told him to wait. The same for the inspectors and Vera)
 /* =====================================================================
    LEVEL 9 (build 0.59): Assembly Plant (Bible v2.0 7; plans/act3_build_spec.md, plans/level9_plan.png approved 22 Dec
    2026). September 1975: the assembly shed stands on the old dairy plot, through a new gate in the yard's east fence. Two
@@ -9248,7 +9283,7 @@ const whitOpen = () => S.level > 11 || (S.level === 11 && M.l11Built && (S.l11.w
 const nextVisit = () => { const L = S.l11, d = dayNo(); if (L.vis !== d && L.back === d) return 0; if (L.book >= d && !(L.book === d && L.vis === d)) return L.book - d; return null; };
 function bookWhitlow(){ const L = S.l11, d = dayNo(); if (!whitOpen() || nextVisit() !== null || (L.back || 0) > d) return; const today = L.vis !== d && dayMin() < 330 && !closingTime(); L.book = today ? d : d + 1; L.bookAt = today ? Math.max(dayMin() + 25, 60) : 120; sfx('phone10'); toast(today ? 'Mr. Whitlow has an hour free today. A minute\'s warning when the car turns in: rig true, nothing broken, bills paid.' : 'Mr. Whitlow is in the book for tomorrow morning.', 'gold'); save(); renderOffice(); }
 const ownVisit11 = () => { const wd = weekday(); return S.level === 11 ? wd === 3 : S.level > 11 && (wd === 1 || wd === 3); };
-function updateWhitlow(dt){ const L = S.l11, d = dayNo(), m = dayMin(); if (whit11 && whit11.state === 'leave') { if (walk(whit11, dt)) dropWhit(); else whit11.play('walk'); }
+function updateWhitlow(dt){ const L = S.l11, d = dayNo(), m = dayMin(); if (whit11 && whit11.state === 'leave') { if (walk(whit11, dt)) dropWhit(); }
   if (!L.wst) { if (whit11 || cardOpen || closingTime() || L.vis === d || (S.level === 11 && !L.whit)) return; const due = L.back === d ? 60 : L.book === d ? L.bookAt || 120 : ownVisit11() && m < 400 ? 150 : null; if (due === null || m < due || m > 480 || (m > 275 && m < 336)) return;
     L.wst = 1; L.wt = 60; L.vis = d; L.back = 0; L.wres = {}; L.wi = 0; sfx('hire'); toast(`Mr. Whitlow's car is at the end of Mill Road: at the gate in a minute. ${INSPECT11.filter(k => !k.ok()).map(k => k.fix).join('. ') || 'Everything he looks at is in order'}.`, INSPECT11.every(k => k.ok()) ? 'gold' : 'bad'); save(); return; }
   if (L.wst === 1) { L.wt -= dt; if (L.wt > 0) return; L.wst = 2; L.wi = 0; }
@@ -11307,8 +11342,13 @@ const nightWatch = () => boltHere() ? 'Bolt keeps watch' : 'The gates are locked
 // What had held him: the crew's no-go strip by the lorry gate counted as a wall for him, so he could not "see" the footprint in front of his nose; the limits of the
 // home yard held him at a line that the owner had crossed; a sight test as wide as his body failed beside every post the owner had brushed past; and a lorry that
 // stood was waited for as if it drove. Now where the owner has walked, the dog can walk.
-const dogSees = (ax, az, bx, bz, pad = .2) => { navFree = true; try { return !segBlocked(ax, az, bx, bz, pad) && !lorryBlocked(ax, az, bx, bz); } finally { navFree = false; } };
-function dogPath(x, z, box){ const p = bolt.o.position; navFree = true; if (box) COL.set('vehTmp', box); try { const r = findPath(p.x, p.z, x, z); if (!r || !r.length) return [[x, z]];
+const dogSees = (ax, az, bx, bz, pad = .2) => { const f = navFree; navFree = true; try { return !segBlocked(ax, az, bx, bz, pad) && !lorryBlocked(ax, az, bx, bz); } finally { navFree = f; } };
+// 0.81: away from the home works the ways are the site's own, those its people walk (sitekit.js: round its walls, its machines and whatever is parked there). The home map ends at the fence: beyond it he only
+// knew the straight line, and sat down before every parked bulldozer until he went under it
+function siteWay(ax, az, bx, bz){ const B = siteBounds(), out = (x, z) => x < B[0] || x > B[1] || z < B[2] || z > B[3]; if (!out(ax, az) && !out(bx, bz)) return null;
+  for (const s of [...laterSites(), ...(TR && TR.site ? [TR.site] : [])]) if (s.nav.cellAt(ax, az) >= 0 && s.nav.cellAt(bx, bz) >= 0) { if (dogSees(ax, az, bx, bz) && !bodyBetween(ax, az, bx, bz)) return [[bx, bz]]; const r = s.nav.path(ax, az, bx, bz); return r && r.length ? r : null; }
+  return null; }
+function dogPath(x, z, box){ const p = bolt.o.position; navFree = true; if (box) COL.set('vehTmp', box); try { const r = siteWay(p.x, p.z, x, z) || findPath(p.x, p.z, x, z); if (!r || !r.length) return [[x, z]];
   // the map of ways is drawn with every gate open: each leg is looked at as it is now, and the way ends before one that is shut
   // (a way point in the middle of a gateway lies inside the gate when that is shut: only where he stands and where he is going to may be inside something, no point between)
   const in0 = wallAt(p.x, p.z), shut = (x0, z0, x1, z1) => { const w = wallAt(x1, z1); return wallCrossKey(x0, z0, x1, z1) || (w && w !== in0 ? w : null) || (forkThru(x0, z0, x1, z1) ? 'fork' : null); };
@@ -11323,6 +11363,7 @@ function clearBox(q){ const p = bolt.o.position, r = q.slice(); for (let i = 0; 
 function boltGo(x, z){ bolt.path = dogPath(x, z); bolt.goal = [x, z]; }
 // a point a dog's body fits at: clear of every collider by his radius, inside the bounds unless he is still a stray outside
 function boltFree(x, z, inside = true){ for (const { k, b:[x0, z0, x1, z1] } of COL.at(x, z)) { if (k === 'truck' || k === 'supply') continue; if (x > x0 - RAD && x < x1 + RAD && z > z0 - RAD && z < z1 + RAD) return false; }
+  if (inBody(x, z)) return false;   // 0.81: nor under anything on wheels
   if (inside) { const b = siteBounds(); if (x < b[0] || x > b[1] || z < b[2] || z > b[3]) return false;
     if (z > 13.75 && !(M.cornerBuilt && x > CORNER[0] && x < CORNER[2] && z > CORNER[1] + .3)) return false; }   // build 0.58: a sniff, a dodge, never out in Mill Road or on its far verge (only Ada's old plot, once it is ours)
   return true; }
@@ -11548,7 +11589,9 @@ function dogHeed(dt){ const b = bolt.o.position, L = HEED.all(); if (!L.length) 
   const f = Math.cos(bolt.o.rotation.y), g = -Math.sin(bolt.o.rotation.y), walking = (bolt.v || 0) > .5;
   if (!bolt.off) { const e = L.find(e => (e.v > .12 || e.waits) && HEED.reach(e, b.x, b.z, .34, HEED.soon(e)) < Infinity); if (!e) { bolt.dueT = 0; return false; }
     if (walking && HEED.reach(e, b.x + f * 1.3, b.z + g * 1.3, .3, HEED.soon(e)) === Infinity && (bolt.dueT = (bolt.dueT || 0) + dt) < 1.2) return false;   // a few steps more and he is out of it: he trots on
-    const road = q => onCarriage(q[1]) ? 3 : 0, free = q => boltFree(q[0], q[1], false) && !dogCars().some(([m, h, w]) => m && m.visible && inFoot(m, q[0], q[1], h, h, w + .2)), to = HEED.refuge(b.x, b.z, q => free(q) && dogSees(b.x, b.z, q[0], q[1], .1), 14, road) || HEED.refuge(b.x, b.z, free, 14, road);
+    const road = q => onCarriage(q[1]) ? 3 : 0, free = q => boltFree(q[0], q[1], false) && !dogCars().some(([m, h, w]) => m && m.visible && inFoot(m, q[0], q[1], h, h, w + .2)), seen = q => !bodyBetween(b.x, b.z, q[0], q[1]);
+    let to = HEED.refuge(b.x, b.z, q => free(q) && seen(q) && dogSees(b.x, b.z, q[0], q[1], .1), 14, road) || HEED.refuge(b.x, b.z, q => free(q) && seen(q), 14, road);   // 0.81: never to its other side, through it: whatever stands between him and a place is in his way like a wall
+    if (!to && (to = HEED.refuge(b.x, b.z, free, 14, road))) dogSlips(1.2, 'under');   // shut in on every side: under it, as a last resort (counted)
     if (!to) return false; bolt.off = { to, m:e.m, t:0, best:9 }; bolt.dueT = 0; }
   const D = bolt.off, dx = D.to[0] - b.x, dz = D.to[1] - b.z, d = Math.hypot(dx, dz); D.t += dt; bolt.path = null; bolt.goal = null; if (!['sit', 'nap'].includes(bolt.mode) || d > .1) bolt.mode = 'follow';
   if (d > .08 && D.t < 3) { const st = Math.min(d, 3.6 * dt), x = b.x, z = b.z; b.x += dx / d * st; b.z += dz / d * st; if (D.t < 1.6) collide(b, false);   /* held by something for so long: over it, as a dog would */ bolt.v = bolt.sp = Math.max(1, Math.hypot(b.x - x, b.z - z) / Math.max(dt, 1e-3)); boltTurn(Math.atan2(-dz, dx), dt, 14); return true; }
@@ -11727,16 +11770,16 @@ function updateVeraVisit(dt){
   if (!w) { if (S.level !== 2 || S.met.vera || !S.tutDone || cardOpen || closingTime() || (S.gus && S.gus.party) || dayMin() < 90 || dayMin() > SHIFT_MIN - 90) return;
     const c = spawnFolk('vera', VERA_FROM, 0); if (!c) return; c.path = [VERA_PIN]; veraWalk = { c, st:'verge', t:0 }; return; }
   const c = w.c; c.home = [c.o.position.x, c.o.position.z]; w.t += dt;   // the badge and the meeting go wherever she is
-  if (w.st === 'verge') { if (walk(c, dt)) { w.st = 'pin'; w.t = 0; c.faceNow(Math.PI / 2); c.play('work'); } else c.play('walk'); return; }
+  if (w.st === 'verge') { if (walk(c, dt)) { w.st = 'pin'; w.t = 0; c.faceNow(Math.PI / 2); c.play('work'); } return; }
   if (w.st === 'pin') { c.play('work'); if (w.t > 2.2) { w.st = 'in'; w.t = 0; c.path = [P.frontOut]; sfxAt('tap', c.o.position.x, c.o.position.z, .4); } return; }
-  if (w.st === 'in') { if (walk(c, dt)) { w.st = 'seek'; w.t = 0; c.rp = 0; } else c.play('walk'); return; }
+  if (w.st === 'in') { if (walk(c, dt)) { w.st = 'seek'; w.t = 0; c.rp = 0; } return; }
   if (w.st === 'seek') {   // to the owner: re-aimed every second; with the owner away in the car she waits by the gate counter
     if (S.met.vera) { w.st = 'out'; c.say = { text:'I\'ll leave you to it. Good luck with the works.', until:T + 3 }; goTo(c, ...P.frontOut); return; }
     const o = owner.o.position, away = !!trip || !owner.o.visible, d = Math.hypot(o.x - c.o.position.x, o.z - c.o.position.z);
     if (!away && d < 1.5) { c.play('idle'); c.faceTo([o.x, o.z], dt); if (!cardOpen) meet('vera'); return; }
     if (T - (c.rp || 0) > 1) { c.rp = T; const at = away ? TRADE : [o.x + (o.x > c.o.position.x ? -.9 : .9), o.z]; goTo(c, ...at); if (!w.hi && !away) { w.hi = true; c.say = { text:'Hello! Have you a minute?', until:T + 3 }; } }
-    if (walk(c, dt)) c.play('idle'); else c.play('walk'); return; }
-  if (w.st === 'out') { if (walk(c, dt)) { if (!w.back) { w.back = true; c.path = [VERA_PIN, VERA_FROM]; } else { despawnFolk('vera'); veraWalk = null; } } else c.play('walk'); }
+    if (walk(c, dt)) c.play('idle'); return; }
+  if (w.st === 'out') { if (walk(c, dt)) { if (!w.back) { w.back = true; c.path = [VERA_PIN, VERA_FROM]; } else { despawnFolk('vera'); veraWalk = null; } } }
 }
 
 /* =====================================================================
@@ -12244,7 +12287,7 @@ const HEED = makeHeed({ now:() => T, moving(){ const out = [], w = V => V.yieldT
   if (BUS && BUS.out() && BUS.path && M.bus.visible) out.push(onPath(BUS, M.bus, BUS.path, BUS.s, BUS_ALL, w(BUS)));
   if (crane && ['flatIn', 'out'].includes(crane.st) && crane.flat.visible) { const a = crane.st === 'out' ? FLAT_OUT : FLAT_IN; if (crane.fd < a.len) out.push(onPath(crane, crane.flat, a, crane.fd, LORRY_L, dogAhead(a, crane.fd, LORRY_L, 3))); }
   if (crane && crane.g.visible && ['in', 'out'].includes(crane.st)) out.push(onPath(crane, crane.g, crane.st === 'in' ? CRANE_IN : CRANE_OUT, crane.d, { front:3.35, back:3.25, half:1.15 }, w(crane)));
-  if (L13 && L13.ground) for (const site of [L13.p2, L13.west, L13.hill && L13.hill.site, L13.air]) for (const o of (site && site.vehicles) || []) if (o.g.visible && o.way && !out.some(e => e.m === o.g)) out.push({ V:o, m:o.g, at:d => { const q = o.way.at(d); return o.rev ? { x:q.x, z:q.z, yaw:q.yaw + Math.PI } : q; }, s:o.s, len:o.way.len, L:o.L, waits:o.blockBy === bolt });
+  if (L13 && L13.ground) for (const site of [L13.p2, L13.west, L13.hill, L13.air]) for (const o of (site && site.vehicles) || []) if (o.g.visible && o.way && !out.some(e => e.m === o.g)) { const way = o.way, rev = o.rev; /* kept for this moment: it may arrive in the middle of it, and then has no way any more (0.81: the dog who looked at it just then threw an error) */ out.push({ V:o, m:o.g, at:d => { const q = way.at(d); return rev ? { x:q.x, z:q.z, yaw:q.yaw + Math.PI } : q; }, s:o.s, len:way.len, L:o.L, waits:o.blockBy === bolt }); }
   return out; } });
 // the driver sees the dog on the ground his own vehicle will cover next: he stops, as for anybody
 // anybody at all on it (the crane and the makers' flatbed, which come once: people, the owner, a customer, the dog); whoever it touches already may walk off
@@ -13901,7 +13944,7 @@ function proSwap(){
 function proTailStep(dt){
   const t = proTail, c = t.c; if (!folk.has('gus') || folk.get('gus') !== c || S.tutDone) { proTail = null; return; }
   if (!t.go) { t.go = true; goTo(c, P.gus[0], P.gus[1]); }
-  if (walk(c, dt * .55)) { c.faceNow(Math.PI * .8); c.play('idle'); proTail = null; } else c.play('walk', .55);
+  if (walk(c, dt * .55)) { c.faceNow(Math.PI * .8); c.play('idle'); proTail = null; } else if (c.clip === 'walk') c.play('walk', .55);
 }
 async function proHandoff(){
   const R = PRO, B = PROB; R.natural = true; proApply(); proSwap();
