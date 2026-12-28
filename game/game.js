@@ -10497,7 +10497,7 @@ function updateGuide(o){ if (!trail) buildTrail(); const edge = $('guideEdge'), 
   // the owner is already on the spot and doing it: no arrow, no pulsing ring; step off and they come back (a little
   // hysteresis so standing on the ring's edge does not make them flicker)
   { const op0 = owner.o.position, dh = Math.hypot(at[0] - op0.x, at[1] - op0.z); guideHere = dh < (guideHere ? .95 : .6); if (guideHere) { off(); return; } }
-  guide.visible = true; guide.position.set(at[0], groundY(at[0], at[1]) + 2.1 + Math.sin(T * 4) * .15, at[1]); guide.rotation.set(-.5, 0, 0); guide.material.color.set(col);
+  guide.visible = true; guide.position.set(at[0], groundY(at[0], at[1]) + (to.say || to.k === 'ring' ? 2.75 : 2.1) + Math.sin(T * 4) * .15, at[1]); guide.rotation.set(-.5, 0, 0); guide.material.color.set(col);
   // a ring of the arrow's own only at a bare work stand: a ring, a plate and a person are plain enough, and a gateway on the way is no job
   guideRing.visible = to.k === 'stand'; if (guideRing.visible) { guideRing.material.color.set(col); const k = (T * 1.1) % 1; guideRing.position.set(at[0], groundY(at[0], at[1]) + .035, at[1]); guideRing.scale.setScalar(.75 + k * .55); guideRing.material.opacity = .9 * (1 - k); }
   // off the screen: a round arrow at the edge, pointing the way (clear of the board and, since 0.69, the message strip at the top and the plates at the bottom)
@@ -10713,8 +10713,18 @@ window.__ivSound = () => Object.fromEntries([..._snd].map(([k, s]) => [k, +s.out
    HUD, LABELS, INSPECTION CARD, TOASTS
    ===================================================================== */
 const labs = new Map(), v3 = new THREE.Vector3();
+// build 0.80, one rule for every board that says "stand here": whoever stands there is not told so (a player's video: he ran the crate machine, and "Run the machine, stand here" lay over
+// him the whole time). A step away (.35 m past the ring's edge) and it is back. The place: the board's own ring, the arrow's stand, or the ring next to it
+const standKeep = new Map(), STAND_HERE = /stand here/i;
+function standsThere(key, x, z){
+  if (!owner || !owner.o || !owner.o.visible || trip) return false; if (key === 'gstand') return guideHere;
+  let c = [x, z], r = .62; const own = key[0] === 'r' ? M.rings[key.slice(1)] : null, take = q => { c = [q.g.position.x, q.g.position.z]; r = Math.max(.6, (q.r || .6) - .04); };
+  if (own) take(own); else if (key === 'gen') { c = P.genFix; r = .85; } else { let bd = 2.2, q = null; for (const id in M.rings) if (ringOn(id)) { const g = M.rings[id].g.position, d = Math.hypot(g.x - x, g.z - z); if (d < bd) { bd = d; q = M.rings[id]; } } if (q) take(q); }
+  const d = Math.hypot(owner.o.position.x - c[0], owner.o.position.z - c[1]), on = d < r + (standKeep.get(key) ? .35 : 0); if (on) standKeep.set(key, 1); else standKeep.delete(key); return on;
+}
 function lab(key, html, x, y, z){
   if (fwStage() && !html.startsWith('<div class="bubble')) return;   // Gus's farewell: what is said, and nothing else over their heads
+  if (STAND_HERE.test(html) && standsThere(key, x, z)) { if (html.startsWith('<div class="pad')) return; html = html.replace(/Stand here: send for/, 'Sending for').replace(/( · )?stand here[^<]*/i, ''); }
   v3.set(x, y, z).project(cam); if (v3.z > 1) return;   // behind the camera: it would be thrown onto the picture, upside down (0.79)
   let e = labs.get(key); if (!e) { e = document.createElement('div'); e.className = 'lab'; e.appendChild(document.createElement('div')); $('labels').appendChild(e); labs.set(key, e); }
   if (e._h !== html) { e.firstChild.outerHTML = html; e._h = html; const top = html.startsWith('<div class="bubble') ? '2' : ''; if (e.style.zIndex !== top) e.style.zIndex = top; }   // what somebody says lies on top of the boards (0.78)
@@ -10740,7 +10750,7 @@ function updateLabels(){
     if (S.level >= 4) {
       if (M.saw2 || S.lv4.saw2) { const r = saw2Reason().label; lab('saw2', mtag('saw2', r), P.saw2[0], 1.75, P.saw2[1]); }
       if (fork.o) { const d = forkDriver(), [, txt] = d ? statusOf(d) : ['', '']; lab('fork', `<div class="tagw"><span class="lv" style="background:#e8ab2c;color:#1b1408">FORK</span><span>${d ? `${d.st.name} · ${txt}` : 'No driver: hire one'}</span></div>`, fork.o.position.x, 2.45, fork.o.position.z); }
-      if (M.stall && ringOn('stall')) lab('stall', `<div class="pad"><b>Rusty's stall</b>Spare parts ${fmt(RUSTY_PART)} · stand here</div>`, P.stallRing[0], .35, P.stallRing[1] + .5);
+      if (M.stall && ringOn('stall')) lab('stall', `<div class="pad"><b>Rusty's stall</b>Spare parts ${fmt(RUSTY_PART)} · stand here</div>`, P.stallRing[0], .35, P.stallRing[1] - .75);
     }
     if (S.level >= 5 && M.l5Built) {
       if (M.mill2 || S.l5.mill2) { const r = mill2Reason().label; lab('mill2', mtag('mill2', r), P.mill2[0], 1.85, P.mill2[1]); }
@@ -10755,7 +10765,7 @@ function updateLabels(){
     for (const [id, c] of folk) if (c.o.visible) lab('folk' + id, `<div class="tagw"><span class="lv" style="background:${PEOPLE[id].bg};color:#1b1408">${S.met[id] ? PEOPLE[id].name.split(' ')[0] : '!'}</span><span>${PEOPLE[id].role}</span></div>`, c.o.position.x, 1.72 + tagLift(), c.o.position.z);
     for (const id of Object.keys(PLOTS)) { const p = S.plots[id], pl = PLOTS[id];
       if (p.st === 1 || p.st === 2) lab('plot' + id, `<div class="mtag"><b>${pl.name}: ${p.st === 1 ? 'council permit' : 'site work'}</b>${p.st === 1 ? `${Math.max(0, Math.ceil(p.permit - p.t))} s` : `${Math.floor(p.t / ACT_TIMERS.site * 100)}%`}</div>`, pl.sign[0], 2.3, pl.sign[1]);
-      else if (p.st === 0 && S.level >= pl.lv && S.tutDone) { if (pl.ring && ringOn(id)) lab('plot' + id, `<div class="pad"><b>For sale</b>${fmt(pl.price)} · stand here</div>`, pl.ring[0], .35, pl.ring[1] + .5); else lab('plot' + id, `<div class="mtag"><b>For sale: ${pl.name}</b>${fmt(pl.price)} · offers in the office</div>`, pl.sign[0], 2.3, pl.sign[1]); } }
+      else if (p.st === 0 && S.level >= pl.lv && S.tutDone) { if (pl.ring && ringOn(id)) lab('plot' + id, `<div class="pad"><b>For sale</b>${fmt(pl.price)} · stand here</div>`, pl.ring[0], .35, pl.ring[1] - .75); else lab('plot' + id, `<div class="mtag"><b>For sale: ${pl.name}</b>${fmt(pl.price)} · offers in the office</div>`, pl.sign[0], 2.3, pl.sign[1]); } }
     if (owner.o.visible && behindRoof(owner.o.position.x, owner.o.position.z)) lab('me', '<div class="tagw"><span class="lv">YOU</span><span>The boss</span></div>', owner.o.position.x, 1.62 + tagLift() + carryTop(owner), owner.o.position.z);
     const crowd = [...staffObj.values(), ...temps].filter(c => c.o.visible).sort((a, b) => (b.state === 'slack') - (a.state === 'slack') || dist2(a.o, [owner.o.position.x, owner.o.position.z]) - dist2(b.o, [owner.o.position.x, owner.o.position.z])), tags = [];
     for (const c of crowd) { const [i] = statusOf(c), st = c.st, ready = st.id > 0 && xpReady(st);
@@ -10794,8 +10804,8 @@ function updateLabels(){
     if (S.order && S.order.ready && truck.state === 'docked') lab('sign', `<div class="pad">${icon('sign', '#e8ab2c')}<b>Sign</b>${hasRole('supervisor') ? 'Supervisor signs' : 'Stand here'}</div>`, P.drop[0], LDOCK.H + .5, P.drop[1] - .4);
     for (const f of S.faults) { const mk = WHERE[f.where].mark, def = FAULTS[f.kind];
       lab('f' + f.id, f.diag ? `<div class="fault diag">${icon(ROLE[def.trade].icon, '#1b1408', 2.4)}<span><b>${def.name}</b>${faultStatus(f)}</span></div>` : `<div class="fault">${icon('help', '#fff', 2.6)}<span><b>Fault</b>Inspect it</span></div>`, mk[0], mk[1], mk[2]); }
-    if (guideTo && guideTo.say && (guideRing.visible || guideHere)) lab('gstand', `<div class="pad"><b>${guideTo.say}</b>Stand here</div>`, guideTo.at[0], .35, guideTo.at[1] + .3);
-    for (const id in M.rings) if (ringOn(id)) { const t = ringSay(id); if (t) lab('r' + id, `<div class="pad"><b>${t}</b>Stand here</div>`, M.rings[id].g.position.x, .35, M.rings[id].g.position.z + .3); }   // 0.79: no ring without a word what it is for
+    if (guideTo && guideTo.say && guideRing.visible) lab('gstand', `<div class="pad"><b>${guideTo.say}</b>Stand here</div>`, guideTo.at[0], .35, guideTo.at[1] - .62);   // behind the spot, not over it (0.80)
+    for (const id in M.rings) if (ringOn(id)) { const t = ringSay(id); if (t) lab('r' + id, `<div class="pad"><b>${t}</b>Stand here</div>`, M.rings[id].g.position.x, .35, M.rings[id].g.position.z - (M.rings[id].r || .6) - .05); }   // 0.79: no ring without a word what it is for
     W.labels(lab);
     for (const p of visiblePads()) { const left = p.price - (S.padPaid[p.id] || 0); lab('p' + p.id, `<div class="pad">${p.label}<b>${p.price ? fmt(left) : 'Free'}</b>${p.note ? `<small>${p.note}</small>` : ''}</div>`, p.at[0], .35, p.at[1] - .6); }
   }
