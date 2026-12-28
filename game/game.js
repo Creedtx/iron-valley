@@ -1742,13 +1742,13 @@ function buildWorld(){
   for (const T_ of [M.truck, M.flat]) for (const n of ['wheel_fl', 'wheel_fr']) findNode(T_, n).rotation.order = 'YXZ';
   M.bundles = [];
   M.rings = {};
-  const ring = (id, x, z, col, r = .62) => { const g = new THREE.Group(); g.userData.dyn = true; g.position.set(x, .034, z); world.add(g);
+  const ring = (id, x, z, col, r = .62) => { const old = M.rings[id]; if (old) { old.g.position.x = old.x = x; old.g.position.z = old.z = z; old.g.visible = true; return old; } const g = new THREE.Group(); g.userData.dyn = true; g.position.set(x, .034, z); world.add(g);
     const m = new THREE.Mesh(new THREE.RingGeometry(r - .08, r, 48), new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:.85, depthWrite:false })); m.rotation.x = -Math.PI / 2; g.add(m);
     const f = new THREE.Mesh(new THREE.CircleGeometry(r - .08, 48), new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:.12, depthWrite:false })); f.rotation.x = -Math.PI / 2; g.add(f);
     const prog = new THREE.Mesh(new THREE.RingGeometry(r + .02, r + .12, 48, 1, Math.PI / 2, 0.001), new THREE.MeshBasicMaterial({ color:'#ffffff', transparent:true, opacity:.95, depthWrite:false })); prog.rotation.x = -Math.PI / 2; prog.visible = false; g.add(prog);
     M.rings[id] = { g, m, f, prog, r, x, z, col }; return M.rings[id]; };
   M.ring = ring;
-  ring('car', ...P.carDoor, '#e2a72c', .6);   // build 0.21g: stand in it and you get in the car
+  ring('car', ...P.carDoor, DOOR_COL, .6);   // build 0.21g: stand in it and you get in the car
   ring('drop', ...P.drop, '#e8ab2c', .72).g.position.y = LDOCK.H + .02; ring('cash', ...P.cash, '#9bd26f', .8); ring('desk', ...P.deskRing, '#6fa6d6', .6).g.position.y = .03;
   const n = 140, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = rand(wx0 + .5, wx1 - .5); pos[i * 3 + 1] = rand(.3, 3.4); pos[i * 3 + 2] = rand(wz0 + .5, wz1 - .5); }
   const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -3250,6 +3250,8 @@ const INSPECT = [
   { id:'parts',   text:'Spare parts on the shelf', fix:'Buy spare parts (Stock)', at:() => [P.parts[0], P.parts[1] + .8], ok:() => S.parts >= 1 },
 ];
 const licReady = () => INSPECT.every(c => c.ok());
+// where the owner can put it right himself: the open fault's ring; everything else on the list is done at the desk
+const licJob = c => { const f = S.faults.find(f => !FAULTS[f.kind].svc && FAULTS[f.kind].trade === (c.id === 'fire' ? 'electrician' : 'mechanic')); return c.id === 'fire' ? f ? WHERE[f.where].spot() : null : c.id === 'guards' ? f ? WHERE[f.where].spot() : null : P.deskRing; };
 let inspector = null;
 function applyLicence(){
   if (S.level < 3 || ![0, 4].includes(S.lv3.licence || 0)) return;
@@ -3745,6 +3747,7 @@ function updateOwner(dt){
   // the owner's own hands: goods on and off his back, a machine nobody runs, a fault nobody is fixing yet
   ownerHands(dt); if (fullNoteAt && !near(o, fullNoteAt, .9)) fullNoteAt = null;
   const handFix = ownerStill() && handsFree(owner) && S.faults.find(f => near(o, WHERE[f.where].spot(), .6) && !(f.by && staffObj.has(f.by) && staffObj.get(f.by).state === 'fixing') && !f.contractor);
+  if (!ownerStill() || handsFree(owner)) { if (!ownerStill()) owner.fullAt = 0; } else if (!owner.fullAt && S.faults.some(f => near(o, WHERE[f.where].spot(), .6) && !f.contractor)) { if (owner.shovel) dropShovel(owner); else owner.fullAt = 1; if (owner.fullAt) toast('Your hands are full: put down what you carry, then you can repair it.', ''); }
   if (handFix) { if (!handFix.diag) diagnose(handFix, owner);
     if (needsPart(handFix) && handFix.part === undefined) { handFix.part = S.parts > 0; if (handFix.part) { S.parts--; syncParts(); } }
     handFix.prog += dt * .5 / FAULTS[handFix.kind].time * (needsPart(handFix) && handFix.part === false ? .35 : 1); handFix.workT = T;
@@ -3770,7 +3773,7 @@ function updateOwner(dt){
   if (atDesk && !inDesk) openOffice(billFirst ? 'finance' : S.call ? 'orders' : (curObj && curObj.alert && curObj.at === P.deskRing && obTab(curObj)) || undefined); inDesk = atDesk;
   ownerL5(dt);
   // sign the delivery note
-  const dr = M.rings.drop; dr.g.visible = truck.state === 'docked';
+  const dr = M.rings.drop;
   if (S.order && S.order.ready && near(o, P.drop, .75)) { signT += dt; dr.prog.visible = true; setArc(dr, signT / 1.0); if (signT >= 1.0) { signT = 0; signOrder(owner); } }
   else { signT = Math.max(0, signT - dt * 2); dr.prog.visible = signT > 0; setArc(dr, signT); }
   actT -= dt; if (actT > 0) return;
@@ -3799,11 +3802,45 @@ function syncPads(){
     o.g.visible = vis.includes(p.id); o.fill.scale.y = p.price ? Math.max(.001, (S.padPaid[p.id] || 0) / p.price) : .001;
   }
 }
+// build 0.79, the rule of the rings. A ring on the ground is there only while standing in it does something, and a board over it says what. One table for all of
+// them: when it is on, and what its board says (null: the place has a board of its own). Yellow: something for you to do now. Blue: a door, open whenever you
+// like (it turns yellow while the arrow leads there). Red: something is broken. Green: money. A ring made by a later level's own code sets itself on and
+// off with its job and names it (r.say). None while the owner is away, asleep or in the film. Tests: tools/marks079.mjs
+const DOOR_COL = '#6fa6d6', worksOpen = () => S.tutDone && !(S.day && S.day.closing), plotOn = id => () => S.tutDone && plotSt(id) === 0 && S.level >= PLOTS[id].lv;
+// what the owner carries, and the lorry at that dock still wants it
+const lorryTakes = d => { const t = owner.carryType, k = DOCK_KIND[t]; return !!owner.stack.length && (d === 2 ? !!k && wants2(k) > 0 : k ? wants1(k) > 0 : t === 'valve' ? needValves() > 0 : t === 'part' ? needParts() > 0 : false); };
+const RING = {
+  car:{ door:true, on:() => !!M.car && M.car.visible && worksOpen() }, desk:{ door:true, keep:true, on:() => true },
+  drop:{ on:() => truck.state === 'docked' && (!!(S.order && S.order.ready) || lorryTakes(1)), say:() => S.order && S.order.ready ? null : 'Load the lorry' },
+  drop2:{ on:() => truckB.state === 'docked' && (!!(S.order2 && S.order2.ready) || lorryTakes(2)), say:() => S.order2 && S.order2.ready ? null : 'Load dock 2\'s lorry' },
+  cash:{ on:() => S.cashPile > 0 }, north:{ door:true, on:plotOn('north') }, scrap:{ door:true, on:plotOn('scrap') }, road:{ door:true, on:plotOn('road') }, shop:{ door:true, on:plotOn('shop') }, office:{ door:true, on:plotOn('office') },
+  stall:{ door:true, on:() => !!M.stall && S.parts < partsCap() && worksOpen() },
+  board7:{ door:true, on:() => boardOn() && S.l7.board.length > 0 && worksOpen(), say:() => `Order board: ${S.l7.board.length} to pick from` }, board10:{ door:true, on:() => S.level >= 10 && !closingTime(), say:() => 'Night board: who works tonight' },
+  survey:{ on:() => S.l7.siding === 1 && !!cyrus && cyrus.state === 'wait', say:() => 'Walk the siding with Cyrus Bell' }, sign8:{ on:() => !!rail && rail.st === 'sign', say:() => 'Sign for the wagons' },
+  dairy:{ on:() => S.l8.krane.st === 1 && S.level === 8, say:() => `The old dairy plot: ${fmt(S.l8.krane.price)}` },
+  stormfix:{ on:() => S.l9.storm === 1 }, farewell:{ say:() => 'Gus\'s farewell' }, flood:{ say:() => 'Reset the lamps' }, clock10:{ say:() => 'Clock off for the night' }, cal11:{ say:() => 'Set the test rig true' },
+  sign12:{ say:() => S.l12.go ? 'Sign the train away' : 'The crane\'s first lift' }, sub12:{ door:true }, shovel:{ say:() => 'Take a shovel' }, photo:{ say:() => 'Join the photograph' }, stray:{ on:() => !!bolt && bolt.mode === 'stray', say:() => 'A stray dog at the gate' },
+  pay:{ say:() => 'Pay out the wages' }, ice:{ say:() => 'Ices for the crew' },
+};
+for (const k of ['A', 'B', 'C']) RING['zone' + k] = { door:true, on:() => !!S.l8.zonesShown && !S.l8.pad, say:() => `Beam store: zone ${k}` };
+// before each step every ring without a line `on` goes out; the job that wants it lights it again in the same step. (A job that stopped being looked after,
+// at dinner time or at the whistle, left its ring burning on the ground)
+function ringsOut(){ for (const id in M.rings) if (!(RING[id] && RING[id].on)) M.rings[id].g.visible = false; }
+let ringGoal = '';   // the ring the arrow leads to
+function syncRings(){
+  if (S.level >= 8 && S.l8 && S.l8.zonesShown && !S.l8.pad) for (const [k, [x, z]] of Object.entries(PADS8)) if (!M.rings['zone' + k]) M.ring('zone' + k, x, z, DOOR_COL, 1.1);   // after a reload too
+  if (S.level >= 9 && S.l9 && S.l9.storm === 1 && !M.rings.stormfix) M.ring('stormfix', ...S9.coil, '#d2493a', .62);
+  const here = !!owner && owner.o.visible && !trip && !fwStage();
+  for (const id in M.rings) { const r = M.rings[id], R = RING[id]; if (R && R.on) r.g.visible = !!R.on(); r.m.visible = r.f.visible = here || !!(R && R.keep); if (!ringOn(id)) { r.prog.visible = false; continue; }
+    if (R && R.door || r.door) { const c = ringGoal === id ? '#e8ab2c' : r.col; if (r.now !== c) { r.now = c; r.m.material.color.set(c); r.f.material.color.set(c); } } } }
+const ringOn = id => !!(M.rings && M.rings[id] && M.rings[id].g.visible && M.rings[id].m.visible);
+const ringSay = id => { const r = M.rings[id], R = RING[id]; return R && R.say ? R.say() : r.say || null; };
 // fault rings on the floor where someone has to stand
 const faultRings = new Map();
 function syncFaultRings(){
   for (const f of S.faults) if (!faultRings.has(f.id)) { const sp = WHERE[f.where].spot(); faultRings.set(f.id, M.ring('f' + f.id, sp[0], sp[1], FAULTS[f.kind].svc ? '#e8ab2c' : '#d2493a', .62)); }
   for (const [id, r] of faultRings) { const f = faultById(id); if (!f) { r.g.removeFromParent(); faultRings.delete(id); delete M.rings['f' + id]; continue; }
+    r.g.visible = !f.contractor && !(f.by && staffObj.has(f.by) && staffObj.get(f.by).state === 'fixing');   // 0.79: not while somebody is at it
     const k = f.diag ? f.prog : (dwell.key === 'f' + id ? dwell.t / .9 : 0); r.prog.visible = k > 0; setArc(r, k); r.m.material.color.set(f.diag ? '#e8ab2c' : '#d2493a'); }
 }
 
@@ -6118,9 +6155,6 @@ function buildPlots(){
   if (plotSt('scrap') >= 1) M.scrapSign.userData.sold.visible = true; if (plotSt('north') >= 1) M.fieldSign.userData.sold.visible = true; if (plotSt('road') >= 1) M.roadSign.userData.sold.visible = true;
   M.ring('north', ...PLOTS.north.ring, '#6fa6d6', .55); M.ring('scrap', ...PLOTS.scrap.ring, '#6fa6d6', .55); if (PLOTS.road.ring) M.ring('road', ...PLOTS.road.ring, '#6fa6d6', .55);
 }
-function syncPlotRings(){
-  for (const id of Object.keys(PLOTS)) { const r = M.rings[id]; if (!r) continue; r.g.visible = plotSt(id) === 0 && S.level >= PLOTS[id].lv && S.tutDone; }
-}
 // --- level 3 issues on a schedule (Master Design Doc): jam, worn part, power cut, about one every 3 minutes
 const ISSUE_EVERY = 180;
 let sessionT = 0;
@@ -6553,7 +6587,7 @@ function buildLevel4(){
 function buildForkYard(){
   if (M.stall) return;
   M.stall = put(inst('l4_stall'), ...P.stall, 0); M.stall.userData.dyn = true; addCol([P.stall[0] - .95, P.stall[1] - .45, P.stall[0] + .95, P.stall[1] + .45], 'stall');
-  M.ring('stall', ...P.stallRing, '#e8ab2c', .5);
+  M.ring('stall', ...P.stallRing, DOOR_COL, .5);
   // the forklift runs on bottled gas: a mesh cage of cylinders beside its park
   const cage = new THREE.Group(), mesh = std('#4a4f55', .6, .4), gas = std('#c23b2a', .5, .2);
   for (const [w, h, d, x, y, z] of [[1.2, .05, .7, 0, 1.4, 0], [.05, 1.4, .7, -.6, .7, 0], [.05, 1.4, .7, .6, .7, 0], [1.2, 1.4, .04, 0, .7, -.35]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mesh); b.position.set(x, y, z); cage.add(b); }
@@ -6943,7 +6977,7 @@ function financeHtml(){
 let sign2T = 0;
 function ownerL5(dt){
   if (S.level < 5 || !M.l5Built) return; const o = owner.o, r2 = M.rings.drop2;
-  if (r2) { r2.g.visible = truckB.state === 'docked';
+  if (r2) {
     if (S.order2 && S.order2.ready && near(o, P.drop2, .75)) { sign2T += dt; r2.prog.visible = true; setArc(r2, sign2T); if (sign2T >= 1) { sign2T = 0; signOrder2(owner); } }
     else { sign2T = Math.max(0, sign2T - dt * 2); r2.prog.visible = sign2T > 0; setArc(r2, sign2T); } }
   // Level 5: Priya calls at the owner's desk with the ledger (from Level 6 she has her own desk in the offices)
@@ -7790,7 +7824,7 @@ function buildBoard(){
   const head = board(textTex([['ORDERS', 34, 30]], 256, 44, { bg:'#2f3a22', fg:'#ece2c6', border:'#c9a24a', bw:3 }), .6, .1); head.position.set(0, 2.42, .05); g.add(head);
   M.boardCards = []; for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.34, .44), new THREE.MeshBasicMaterial({ color:'#ffffff' })); m.rotation.z = (i % 2 ? .04 : -.03); g.add(m);
     const pin = new THREE.Mesh(new THREE.SphereGeometry(.022, 8, 6), std('#c23b2a', .4)); pin.position.set(0, .18, .02); m.add(pin); M.boardCards.push(m); }
-  world.add(g); M.board7 = g; M.ring('board7', ...BOARD_RING, '#e8ab2c', .55).g.position.y = .06; boardTex();
+  world.add(g); M.board7 = g; M.ring('board7', ...BOARD_RING, DOOR_COL, .55).g.position.y = .06; boardTex();
 }
 function boardTex(){
   if (!M.boardCards || !S.l7) return; const B = S.l7.board, two = boardN() > 4;   // from five cards on (build 0.61): two rows of three
@@ -8254,13 +8288,12 @@ function updateL8Events(dt){
     for (const c of [...S.l7.board]) if (c.krane && S.time > c.krane) { S.l7.board.splice(S.l7.board.indexOf(c), 1); S.l7.refillAt = S.time + 3; boardTex(); toast(`Victor Krane took ${c.client}'s order. Another card goes up.`, ''); } }
   if (K.st === 1 && S.time > K.end) { K.st = 2; K.back = S.time + 300; toast('Victor Krane has the dairy plot... for now. His bank has doubts: it comes back in five minutes at 20% more.', 'bad'); }
   if (K.st === 2 && S.time > K.back) { K.st = 1; K.price = Math.round(K.price / 1.1 * 1.2); K.end = S.time + 300; toast(`The dairy plot is for sale again: ${fmt(K.price)}. Five minutes.`, 'gold'); }
+  if (K.st === 1 && near(owner.o, DAIRY_PAD, .6) && ownerStill() && S.cash < K.price && !cardOpen) { if (!K.told) { K.told = true; toast(`The old dairy plot costs ${fmt(K.price)}. You have ${fmt(S.cash)}.`, ''); } } else if (!near(owner.o, DAIRY_PAD, 1.2)) K.told = false;
   if (K.st === 1 && near(owner.o, DAIRY_PAD, .6) && ownerStill() && S.cash >= K.price && !cardOpen) { K.t = (K.t || 0) + dt; if (K.t > 1) { S.cash -= K.price; ledger8('The old dairy plot', -K.price); K.st = 3; L.plot = true; sfx('level', .5); toast('The old dairy plot is yours. Victor Krane drives off without a word.', 'gold'); if (M.dairySign) M.dairySign.userData.sold = true; checkCharter(); save(); } } else if (K.t) K.t = 0;
   if (!M.dairySign && K.st >= 1 && !M.ground9) { M.dairySign = put(inst('env_sale_sign'), DAIRY[0] + .8, 3.0, -Math.PI / 2); M.dairySign.userData.dyn = true; M.ring('dairy', ...DAIRY_PAD, '#e8ab2c', .6); }
-  if (M.rings && M.rings.dairy) M.rings.dairy.g.visible = K.st === 1;
   // the build zones go up on Thursday
-  if (wd >= 3 && !L.zonesShown) { L.zonesShown = true; for (const [k, [x, z]] of Object.entries(PADS8)) M.ring('zone' + k, x, z, '#5aa8ff', 1.1); toast('Build zones are marked out: choose the beam store\'s pad (A, B or C) in the office (Machines) or stand in a blue ring.', 'gold'); }
-  if (L.zonesShown && !L.pad) for (const [k, [x, z]] of Object.entries(PADS8)) if (near(owner.o, [x, z], 1.0) && ownerStill() && !cardOpen && !officeOpen) { L.zoneT = (L.zoneT || 0) + dt; if (L.zoneT > 1.2) { L.zoneT = 0; openOffice('plant'); } }
-  if (L.pad && M.rings) for (const k of Object.keys(PADS8)) if (M.rings['zone' + k]) M.rings['zone' + k].g.visible = false;
+  if (wd >= 3 && !L.zonesShown) { L.zonesShown = true; toast('Build zones are marked out: choose the beam store\'s pad (A, B or C) in the office (Machines) or stand in a blue ring.', 'gold'); }
+  if (L.zonesShown && !L.pad) { if (!Object.values(PADS8).some(q => near(owner.o, q, 1.0))) L.zoneT = 0; else if (ownerStill() && !cardOpen && !officeOpen) { L.zoneT = (L.zoneT || 0) + dt; if (L.zoneT > 1.2) { L.zoneT = -1e6; openOffice('plant'); } } }   // once a visit
   if (M.storeBuilder && (!M.store8 || M.storeBuilder.state === 'leave')) runBuilder('storeBuilder', PADS8[L.pad], L, 'padT', 24, () => buildStore(true), dt);   // and out of the gate once it stands
   // Friday: Dolores offers her fixed-price contract
   if (wd === 4 && !L.doloresAsked && m > 20 && !cardOpen) { L.doloresAsked = true; story({ kind:'dolores' }); }
@@ -8946,7 +8979,7 @@ function orderT3(k){ const R = REFIT[k], pr = t3Price(k); if (S.level < 10 || !t
 function buildBoard10(){ if (M.board10) return; const g = new THREE.Group(); g.position.set(S10.board[0], 0, S10.board[1]); g.userData.dyn = true; const fr = std('#3a2a1c', .7);
   M.board10m = new THREE.Mesh(new THREE.PlaneGeometry(1.34, .94), new THREE.MeshBasicMaterial({ color:'#ffffff' })); M.board10m.position.set(0, 1.78, .035); const bk = new THREE.Mesh(BX(1.4, 1, .05), std('#26352c', .9)); bk.position.y = 1.78; g.add(bk, M.board10m);
   for (const [w, h, x, y] of [[1.5, .06, 0, 2.3], [1.5, .06, 0, 1.26], [.06, 1.05, -.73, 1.78], [.06, 1.05, .73, 1.78]]) { const b = new THREE.Mesh(BX(w, h, .07), fr); b.position.set(x, y, .01); g.add(b); }
-  world.add(g); M.board10 = g; M.ring('board10', ...S10.boardAt, '#e8ab2c', .55).g.position.y = .06; board10Tex(); }
+  world.add(g); M.board10 = g; M.ring('board10', ...S10.boardAt, DOOR_COL, .55).g.position.y = .06; board10Tex(); }
 function board10Tex(){ if (!M.board10m) return; const L = S.l10, sig = JSON.stringify([L.crew, L.lines, Object.keys(LINES10).map(k => line10(k) ? nightOut(k) : 0), L.rec && L.rec.n]); if (M.board10sig === sig) return; M.board10sig = sig;
   const t = tex(384, 270, (g, w, h) => { g.fillStyle = '#26352c'; g.fillRect(0, 0, w, h); g.fillStyle = '#e9e6d6'; g.font = '700 26px Oswald, Arial'; g.fillText('SHIFT BOARD', 14, 34); g.font = '600 17px Oswald, Arial'; g.fillStyle = '#e8c25a'; g.fillText('DAY', 176, 62); g.fillText('NIGHT', 270, 62); let y = 92;
     for (const k in LINES10) { if (!line10(k)) continue; g.fillStyle = '#e9e6d6'; g.font = '500 21px Oswald, Arial'; g.fillText(LINES10[k].name, 14, y); g.fillText('ON', 176, y); g.fillStyle = L.crew && L.lines[k] ? '#a8e0a8' : '#7d8a80'; g.fillText(L.crew && L.lines[k] ? String(nightOut(k)) : 'off', 270, y); y += 33; }
@@ -8961,7 +8994,7 @@ function objective10(){ const L = S.l10; if (S.level < 10 || !M.l10Built) return
   return null; }
 function updateLevel10(dt){ if (S.level < 10 || !M.l10Built) return; updateNightLight(dt); updateBoard10(dt); updateL10Events(dt); if (S.restored.ncanteen && !M.ncanteen) fitCanteen10(); }
 function nightLine10(){ const n = ns10(); if (!n || S.day.closing.shut) return null; if (n.st === 'ask') return { t:'17:00: the whistle. Who has the works tonight?', at:null }; if (n.st === 'wait' && n.mode === 'walk') return { t:'The day crew are clocking off. The night crew clock on when the yard is clear', at:null }; if (n.st !== 'on') return null;
-  if (n.trip && !n.trip.ok) return { t:`A bank of lamps is out at the ${TOWER_AT[n.trip.i]}: stand at its box to reset it`, at:S10.stand[n.trip.i], alert:true }; if (mealNow()) return { t:'Midnight: the night crew are at supper in the mess. Ma Pelling has a mug for you', at:S10.maAt };
+  if (n.trip && !n.trip.ok) return { t:`A bank of lamps is out at the ${TOWER_AT[n.trip.i]}: stand at its box to reset it`, at:S10.stand[n.trip.i], alert:true }; if (mealNow()) return { t:'Midnight: the night crew are at supper in the mess. Ma Pelling has a mug for you', at:n.tea ? null : S10.maAt, stand:'A mug of tea' };
   return { t:`The night shift: walk the works till two, or clock off by the gate and leave it to them`, at:null }; }
 
 /* =====================================================================
@@ -9092,7 +9125,7 @@ function updateRig(dt){ const L = S.l11, N = M.lbN, by = circuitOn('lab') ? hand
   const why = rigOn ? null : rigReason(); rigStall = why && why.stall ? rigStall + dt : 0; if (rigStall > 6) { rigStall = 0; if (rescueOp(rigOp(), S11.rig)) L.rescues = (L.rescues || 0) + 1; } }
 function calDone(who){ const L = S.l11; L.cal = 100; L.acc.cal = 0; L.calO = 0; L.calN = (L.calN || 0) + 1; if (L.knock === 1) L.knock = 2; sfxAt('clank', ...S11.calM, .4); floatText('Rig back in true', S11.calM[0] + .6, 1.7, S11.calM[1], 'info'); toast(`${who} ${who === 'You' ? 'have' : 'has'} set the rig true against the master rings.`, 'good'); checkCharter(); save(); }
 // the owner at the calibration bench
-function updateCal(dt){ const L = S.l11, on = near(owner.o, S11.cal, .6) && ownerStill() && L.cal < 92 && !cardOpen && handsFree(owner) && circuitOn('lab'); if (!M.rings.cal11) M.ring('cal11', ...S11.cal, '#e8ab2c', .55); const r = M.rings.cal11; r.g.visible = L.cal < 70 && L.tested > 0; L.calO = on ? (L.calO || 0) + dt : Math.max(0, (L.calO || 0) - dt * 2);
+function updateCal(dt){ const L = S.l11, able = handsFree(owner) && circuitOn('lab'), on = near(owner.o, S11.cal, .6) && ownerStill() && L.cal < 92 && !cardOpen && handsFree(owner) && circuitOn('lab'); if (!M.rings.cal11) M.ring('cal11', ...S11.cal, '#e8ab2c', .55); const r = M.rings.cal11; r.g.visible = able && L.cal < 70 && L.tested > 0; L.calO = on ? (L.calO || 0) + dt : Math.max(0, (L.calO || 0) - dt * 2);
   if (on) { owner.play('fix'); owner.working = T; } if (r.prog) { r.prog.visible = on || L.calO > 0; setArc(r, L.calO / calS()); } if (L.calO >= calS()) calDone('You'); }
 const calLate = () => { const L = S.l11; return L.knock === 1 ? L.knockT > 95 : L.cal < 45; };
 
@@ -9318,7 +9351,7 @@ function updateLevel11(dt){ if (S.level < 11 || !M.l11Built) return; const L = S
   for (const c of staffOf('helper')) if (c.state === 'waiting' && helperOf(c) === 'lab') c.labIdle = (c.labIdle || 0) + dt; tag11T += dt; if (tag11T > .5) { tag11T = 0; tags11(); growPartCard(); if (nightOn() && S.l10.lines.q && L.beams <= 1 && !staffOf('forklift').some(c => c.seated8)) { L.beams = 6; syncBeams11(); } } }
 function objective11(){ const L = S.l11; if (S.level < 11 || !M.l11Built) return null;
   if (L.wst === 1) return { t:`Mr. Whitlow is at the gate in ${Math.ceil(L.wt)} s${INSPECT11.every(k => k.ok()) ? ': all in order' : ': ' + INSPECT11.find(k => !k.ok()).fix.toLowerCase()}`, at:L.cal < 60 ? S11.cal : null, alert:true };
-  for (const [op, w, at] of [[latheOp(), 'a turner for the lathe', S11.lathe], [rigOp(), 'a tester for the test rig', S11.rig]]) if (!op) return staffOf('operator').length < capOf('operator') ? { t:`Hire ${w} (Staff)`, at:P.deskRing, alert:S.cash >= hireCost('operator') } : { t:`The lab wants ${w}: free an operator, or run it yourself`, at };
+  for (const [op, w, at] of [[latheOp(), 'a turner for the lathe', S11.lathe], [rigOp(), 'a tester for the test rig', S11.rig]]) if (!op) return staffOf('operator').length < capOf('operator') ? { t:`Hire ${w} (Staff)`, at:P.deskRing, alert:S.cash >= hireCost('operator') } : { t:`The lab wants ${w}: free an operator, or run it yourself`, at, stand:'Run it yourself' };
   if (L.knock === 1 || L.cal < 50) return { t:'The test rig is out of true and spoils good parts: set it at the calibration bench in the lab', at:S11.cal, alert:true };
   if (!L.beams && !L.job && beamsAbout() < 1) return { t:'No beams for the lathe: keep the furnace fed (scrap and ore by the train)', at:P.deskRing, alert:true };
   if (S.level === 11 && L.whit && (L.best11 || 0) < 3 && nextVisit() === null && L.vis !== dayNo() && !((L.back || 0) > dayNo()) && INSPECT11.every(k => k.ok()) && dayMin() < 330) return { t:'The works is in good order: ring Mr. Whitlow for a visit (office, Machines)', at:P.deskRing };
@@ -9618,10 +9651,11 @@ function updateSub(dt){ const L = S.l12, r = M.rings.sub12; if (!L.sub) { if (r)
   if (r) r.g.visible = false; if (L.sub === 1) { if (!M.subBuilder) M.subBuilder = makeBuilder([46.4, -9.3], -98); runBuilder('subBuilder', [46.4, -9.3], L, 'subT', SUB_T, () => { L.sub = 2; showSub(1); sfxAt('hum10', ...S12.subM, .8); for (let i = 0; i < 12; i++) spark(...[S12.subM[0] + rand(-2, 2), 2, S12.subM[1]]); toast('The second substation is live: eighty kilowatts more, and every machine at full speed.', 'gold'); beat('sub12'); checkCharter(); save(); }, dt); if (L.sub === 1) showSub(clamp((L.subT || 0) / SUB_T, .08, 1)); else showSub(1); } else if (M.subBuilder) runBuilder('subBuilder', [46.4, -9.3], L, 'subT', SUB_T, () => {}, dt); }
 
 // ---- the week ---------------------------------------------------------------------------------------------------------------------
-function updateL12Events(dt){ const L = S.l12, wd = weekday(), m = dayMin(); if (S.level < 12 || closingTime() || lunchTime() || nightOn()) return; const late = S.level > 12 || dayNo() - (L.d0 || 0) > 4;
+function updateL12Events(dt){ const L = S.l12, wd = weekday(), m = dayMin(); if (S.level < 12 || closingTime() || nightOn()) return; const late = S.level > 12 || dayNo() - (L.d0 || 0) > 4;
   // the first lift: the owner's word in the ring by the hut, or after an hour and a half without it
   const r = M.rings.sign12, o = S.order3, want = !L.go || (o && o.ready && tr12.st === 'here'); if (r) { r.g.visible = !!want; const on = want && near(owner.o, S12.sign, .65) && ownerStill() && !cardOpen; L.ringT = on ? (L.ringT || 0) + dt : 0; if (r.prog) { r.prog.visible = !!on; setArc(r, L.ringT / 1); }
     if (L.ringT > 1) { L.ringT = 0; if (!L.go) { L.go = 1; owner.play('point'); owner.lock = .8; sfx('buy'); toast('You raise a hand: "Take her up." The crane\'s motors start to whine.', 'gold'); save(); } else signExport(owner); } else if (!L.go && (m > 90 || wd > 0 || late)) { L.go = 1; toast('Big Tom gives the crane driver the word: the first lift.', 'gold'); save(); } }
+  if (lunchTime()) return;
   // a gale is an hour long: the plan for the day has it on Tuesday
   if (gale12() && !L.galeTold && wxK('gale') > .3) { L.galeTold = true; toast('A gale off the hills: the crane is chained down till it blows itself out. The packer works on.', 'bad'); } if (wxK('gale') <= .3) L.galeTold = false;
   if (cardOpen) return;
@@ -9897,7 +9931,7 @@ function termCard(id, row){ const L = S.l12, o = S.order3, head = (t, s, ic = 'b
 function objective12(){ const L = S.l12, o = S.order3; if (S.level < 12 || !M.l12Built) return null;
   if (!L.go) return { t:'Give the container crane the word: its first lift (the amber ring by the dispatch hut)', at:S12.sign, alert:true };
   if (o && o.ready && tr12.st === 'here' && !hank12()) return { t:'The export train is loaded: sign it away', at:S12.sign, alert:true };
-  if (o && !packOp()) return staffOf('operator').length < capOf('operator') ? { t:'Hire a packer for the containers (Staff)', at:P.deskRing, alert:S.cash >= hireCost('operator') } : { t:'The packer wants an operator: free one, or run it yourself', at:S12.packer };
+  if (o && !packOp()) return staffOf('operator').length < capOf('operator') ? { t:'Hire a packer for the containers (Staff)', at:P.deskRing, alert:S.cash >= hireCost('operator') } : { t:'The packer wants an operator: free one, or run it yourself', at:S12.packer, stand:'Pack the boxes' };
   if (L.hank && !hasRole('dispatcher')) return { t:'Take on Hank Odell as dispatcher (Staff)', at:P.deskRing, alert:S.cash >= hireCost('dispatcher') };
   if (L.offer && !o && !hasRole('dispatcher')) return { t:`An export order is waiting: ${L.offer.boxes} containers for ${L.offer.dest} (office, Orders)`, at:P.deskRing, alert:true };
   if (trainCan() && !hank12()) return { t:'A container is sealed: ring for the train (office, Orders)', at:P.deskRing, alert:true };
@@ -10010,7 +10044,7 @@ function ownerShovel(dt){ if (!owner.shovel) return; const moving = inputDir()[2
   if (owner.load > 6) { const t = throwSide(owner); if (t) heapAt(t[0], t[1], owner.load); owner.load = 0; } }
 function updateShovels(dt){
   const on = shovelTime(); if (!M.shovelRack && on) { M.shovelRack = TOOL.make('shovel'); M.shovelRack.position.set(SHOVEL_AT[0] - .3, 0, SHOVEL_AT[1] - .5); M.shovelRack.rotation.x = -.95; world.add(M.shovelRack); M.ring('shovel', ...SHOVEL_AT, '#9fd0e6', .5); }   // leant against the workshop wall, blade down
-  if (M.rings && M.rings.shovel) M.rings.shovel.g.visible = on && !owner.shovel; if (M.shovelRack) M.shovelRack.visible = on && !owner.shovel;
+  if (M.rings && M.rings.shovel) M.rings.shovel.g.visible = on && !owner.shovel && !owner.stack.length && !owner.cart; if (M.shovelRack) M.shovelRack.visible = on && !owner.shovel;
   if (on && !owner.shovel && !owner.stack.length && !owner.cart && near(owner.o, SHOVEL_AT, .55) && ownerStill()) { giveShovel(owner); toast('You take a shovel and pitch in with the crew: push it along a lane to clear it.', 'good'); }
   if (owner.shovel && (!on || owner.stack.length || owner.cart)) dropShovel(owner);
   ownerShovel(dt);
@@ -10214,19 +10248,19 @@ const ownerCrates = () => owner && owner.carryType === 'crate' ? owner.stack.len
 const TUT = [   // day one (Gameplay Bible, level 1): the owner and old Gus open the gates; the owner works the first order, then hires and posts the crew
   { t:'Answer the phone in the workshop office', at:() => P.deskRing, alert:true, done:() => !!S.order || S.delivered > 0,
     text:() => S.call ? 'Answer the phone in the workshop office' : 'Wait for the phone to ring', gus:'That\'s the telephone in the office. Go on, answer it.' },
-  { t:'Stand at the crate machine: you run it yourself', at:() => P.op, done:() => (S.order && S.order.cut >= S.order.qty) || S.delivered > 0,
+  { t:'Stand at the crate machine: you run it yourself', at:() => P.op, do:'Run the machine', done:() => (S.order && S.order.cut >= S.order.qty) || S.delivered > 0,
     text:() => sawBy === owner ? `Making crates: ${S.order ? S.order.cut : 0} / ${S.order ? S.order.qty : 0}. Stay at the machine` : owner && owner.cart ? 'Park the trolley in the bay, then stand on the white spot at the crate machine: it takes both hands' : 'Stand on the white spot at the crate machine: you run it yourself', gus:'Stand at the machine and she runs. Your grandfather did it the same way.' },
-  { t:'Pick up the crates at the output pallet', at:() => P.pallet, done:() => ownerCrates() > 0 || S.bed > 0 || S.delivered > 0, gus:'Grab the crates off the pallet. Two in your arms, or fetch a trolley from the bay and take five.' },
+  { t:'Pick up the crates at the output pallet', at:() => P.pallet, do:'Pick up crates', done:() => ownerCrates() > 0 || S.bed > 0 || S.delivered > 0, gus:'Grab the crates off the pallet. Two in your arms, or fetch a trolley from the bay and take five.' },
   { t:'Carry the crates to the truck', at:() => P.drop, done:() => (S.order && S.order.ready) || S.delivered > 0,
     text:() => truck.state !== 'docked' ? 'The customer\'s truck is on its way. Wait in the loading bay' : ownerCrates() ? `Load the truck: stand beside it at the yellow ring (${S.bed} / ${S.order ? S.order.qty : 0})` : `Fetch more crates from the pallet (${S.bed} / ${S.order ? S.order.qty : 0} on the truck)`,
-    atFn:() => truck.state === 'docked' && !ownerCrates() && S.pallet > 0 ? P.pallet : P.drop, gus:'Stand by the truck and they go on the bed.' },
+    do:'Pick up crates', atFn:() => truck.state !== 'docked' ? null : ownerCrates() ? P.drop : S.pallet > 0 ? P.pallet : null, gus:'Stand by the truck and they go on the bed.' },
   { t:'Sign the delivery note at the truck', at:() => P.drop, done:() => S.delivered > 0, gus:'Sign the note and the money\'s yours.' },
   { t:'Collect the payment', at:() => P.cash, done:() => S.cashPile === 0 && S.delivered > 0, gus:'Pick up the cash before the wind does.' },
   { t:'Hire an operator in the office', at:() => P.deskRing, done:() => hasRole('operator'), gus:'You can\'t do it all yourself. Hire an operator for the machine.' },
-  { t:'Walk your operator to the crate machine', atFn:() => leadTarget('operator'), done:() => S.staff.some(x => x.role === 'operator' && x.posted !== false),
+  { t:'Walk your operator to the crate machine', do:'Bring them here', atFn:() => leadTarget('operator'), done:() => S.staff.some(x => x.role === 'operator' && x.posted !== false),
     text:() => leadText('operator', 'the crate machine'), gus:'Show the new hand the machine. Walk over and they\'ll follow you.' },
   { t:'Hire a loader in the office', at:() => P.deskRing, done:() => hasRole('loader'), gus:'And a loader to carry the crates to the truck.' },
-  { t:'Walk your loader to the output pallet', atFn:() => leadTarget('loader'), done:() => S.staff.some(x => x.role === 'loader' && x.posted !== false),
+  { t:'Walk your loader to the output pallet', do:'Bring them here', atFn:() => leadTarget('loader'), done:() => S.staff.some(x => x.role === 'loader' && x.posted !== false),
     text:() => leadText('loader', 'the output pallet'), gus:'There. Now you run the business and they run the yard.' },
 ];
 function leadTarget(role){ const st = S.staff.find(x => x.role === role && x.posted === false), c = st && staffObj.get(st.id); return !c ? P.deskRing : c.follow ? (role === 'operator' ? P.op : P.pallet) : [c.o.position.x, c.o.position.z]; }
@@ -10247,21 +10281,21 @@ function plotBeat(id){
   const p = S.plots[id], pl = PLOTS[id], who = PEOPLE[pl.seller].name;
   if (S.level < pl.lv || p.st >= 3) return null;
   if (p.st === 1) return { t:`Council permit for the ${pl.name}: ${Math.max(0, Math.ceil(p.permit - p.t))} s`, at:null };
-  if (p.st === 2) return { t:`Big Tom's crew is preparing the ${pl.name}: ${Math.floor(p.t / ACT_TIMERS.site * 100)}%`, at:pl.sign };
+  if (p.st === 2) return { t:`Big Tom's crew is preparing the ${pl.name}: ${Math.floor(p.t / ACT_TIMERS.site * 100)}%`, at:null };
   if (S.cash < offerPrice(id, 'neg')) return null;
   const what = pl.name.startsWith(who + '\'s ') ? 'her ' + pl.name.slice(who.length + 3) : 'the ' + pl.name;   // not 'Ada Finch is selling the Ada Finch's corner plot'
   if (pl.office) return { t:`${who} is selling ${what} across Mill Road. Make an offer in the office (Town)`, at:P.deskRing, alert:S.cash >= offerPrice(id, 'pay') };
   return { t:`${who} is selling ${what}. Stand at the sign to see the offers`, at:pl.ring, alert:S.cash >= offerPrice(id, 'pay') };
 }
 function objective(){
-  if (showUpg && T < showUpg.until && !officeOpen) return { t:`New: ${showUpg.name}. Take a look`, at:showUpg.at };
+  if (showUpg && T < showUpg.until && !officeOpen) return { t:`New: ${showUpg.name}. Take a look`, at:null };
   if (trip && trip.kind === 'night') return { t:['home', 'back', 'park'].includes(trip.phase) ? '07:00: driving in to open up the works' : trip.phase === 'away' ? `Night: you have gone home. ${nightWatch()}` : '17:00: driving home for the night', at:null };
   if (trip) { const d = trip.kind === 'ad' ? ADS[trip.key] : PLACES[trip.key], left = Math.max(0, Math.ceil(trip.min * .8 - trip.t));
     return { t:trip.phase === 'wait' ? 'Waiting for the lorry to clear the gateway' : trip.phase === 'away' ? `On the road to ${d.name} (${left} s). Gus is minding the yard` : trip.phase === 'home' ? `Driving back from ${d.name} (${left} s)` : trip.phase === 'out' ? `Driving out to ${d.name}` : 'Back at the works: parking the car', at:null }; }
   { const o = nightLine10(); if (o) return o; }
   { const o = farewellLine(); if (o) return o; }
   if (S.tutDone && S.day && S.day.closing) { const N = S.day.closing.night || {}; return { t:S.day.closing.shut ? (N.kind === 'office' ? `Night: you sleep in the office. ${nightWatch()}` : `Night: you have gone home. ${nightWatch()}`) : N.st === 'walk' || N.st === 'cart' ? (N.kind === 'office' ? '17:00: off to the office to sleep' : '17:00: off home in the car') : '17:00: the crew is clocking off. Finish what is in your hands: no new work after the whistle', at:null }; }
-  if (!S.tutDone) { const s = TUT[Math.min(S.tut, TUT.length - 1)]; return { t:s.text ? s.text() : s.t, at:s.atFn ? s.atFn() : s.at && s.at(), alert:s.alert }; }
+  if (!S.tutDone) { const s = TUT[Math.min(S.tut, TUT.length - 1)]; return { t:s.text ? s.text() : s.t, at:s.atFn ? s.atFn() : s.at && s.at(), alert:s.alert, stand:s.do || 'Here' }; }
   const und = S.faults.find(f => !f.diag);
   const guided = S.faults.find(f => f.guided);
   if (guided) return { t:`${FAULTS[guided.kind].name}! Stand in the red ring to fix it by hand (${Math.round(guided.prog * 100)}%)`, at:WHERE[guided.where].spot(), alert:true };
@@ -10273,9 +10307,9 @@ function objective(){
   { const o = W.objective(); if (o && o.alert) return o; }   /* build 0.73: what the level cannot do without, once there is money for it */
   const wb = walkBeat(); if (wb) return wb;
   const sp = ownerSurplus(); if (sp) return sp;
-  if (S.blade && owner.o.visible) return { t:`The crate machine's blade is blunt (60% speed). Stand at the side of the machine to fit a new one (${fmt(BLADE_COST)})`, at:P.sawFix, alert:true };
-  if (!owner.cart && ownerCrates() >= HAND_CRATES && S.pallet > 0 && freeCart() && near(owner.o, P.pallet, 1.6) && ((!loadersHired() && needCrates() - truckCrates() > 0) || walkWant('crate') > HAND_CRATES)) { const k = freeCart(); return { t:'Two crates is all you can carry by hand. Take a trolley from the trolley bay for more', at:cartSpot(k.slot) }; }
-  if (S.order && !S.order.briefed) { const sp = orderSup(), op = orderOp(S.order), away = sp && supAway(sp); return sp ? { t:supOrderNote(sp), at:away && op ? posOfC(op) : null } : op ? { t:`Brief ${op.st.name} at the ${op.st.mach === 'pipe' ? 'pipe mill' : op.st.mach === 'tool' ? 'tool press' : 'saw'} about the new order`, at:posOfC(op) } : gusOnSaw() && S.order.qty ? { t:'Tell Gus about the new order: he\'ll run the saw', at:posOfC(gusOnSaw()) } : { t:'Stand at the saw to start the order', at:P.op }; }
+  if (S.blade && owner.o.visible) return { t:`The crate machine's blade is blunt (60% speed). Stand at the side of the machine to fit a new one (${fmt(BLADE_COST)})`, at:P.sawFix, alert:true, stand:'' };   // (it has a board of its own)
+  if (!owner.cart && ownerCrates() >= HAND_CRATES && S.pallet > 0 && freeCart() && near(owner.o, P.pallet, 1.6) && ((!loadersHired() && needCrates() - truckCrates() > 0) || walkWant('crate') > HAND_CRATES)) { const k = freeCart(); return { t:'Two crates is all you can carry by hand. Take a trolley from the trolley bay for more', at:cartSpot(k.slot), stand:'Take a trolley' }; }
+  if (S.order && !S.order.briefed) { const sp = orderSup(), op = orderOp(S.order), away = sp && supAway(sp); return sp ? { t:supOrderNote(sp), at:away && op ? posOfC(op) : null } : op ? { t:`Brief ${op.st.name} at the ${op.st.mach === 'pipe' ? 'pipe mill' : op.st.mach === 'tool' ? 'tool press' : 'saw'} about the new order`, at:posOfC(op) } : gusOnSaw() && S.order.qty ? { t:'Tell Gus about the new order: he\'ll run the saw', at:posOfC(gusOnSaw()) } : { t:'Stand at the saw to start the order', at:P.op, stand:'Start the order' }; }
   if (S.store + S.timber + S.feed === 0 && !onWay('timber')) return { t:'Out of timber! Order more in the office (Stock)', at:P.deskRing, alert:true };
   if (timberLow()) return { t:`Timber is running low (${S.store + S.timber + S.feed} planks). Order more in the office`, at:P.deskRing };
   if (S.order && S.order.ready && !hasRole('supervisor')) return { t:'Truck loaded. Sign the delivery note at the dock', at:P.drop };
@@ -10292,16 +10326,16 @@ function objective(){
   { const o = objective10(); if (o) return o; }
   if (M.l9Built && S.level >= 9) { const L = S.l9;
     if (L.storm === 1) return { t:`The storm has torn a sheet off the coil bay's roof: stand at the bay to send for Big Tom (${fmt(STORM_BILL)})`, at:S9.coil, alert:true };
-    if (!benchOp()) return staffOf('operator').length < capOf('operator') ? { t:'Hire an operator for the assembly bench (Staff)', at:P.deskRing, alert:S.cash >= hireCost('operator') } : { t:'Nobody at the assembly bench: fit the valves yourself, or free an operator', at:P.bop };
+    if (!benchOp()) return staffOf('operator').length < capOf('operator') ? { t:'Hire an operator for the assembly bench (Staff)', at:P.deskRing, alert:S.cash >= hireCost('operator') } : { t:'Nobody at the assembly bench: fit the valves yourself, or free an operator', at:P.bop, stand:'Fit the valves' };
     if (L.convOpen && conveyorsLaid() < 3) { const pd = PADS.find(q => q.id === 'conv' + (conveyorsLaid() + 1)); if (pd && !W.going(pd.id) && S.cash >= pd.price) return { t:`Lay conveyor ${conveyorsLaid() + 1} in the assembly shed (${fmt(pd.price)})`, at:pd.at, alert:true }; }
     if (!L.job && !benchFed() && L.out < BENCH_V && (L.pr + L.bp + L.belt[0] < VALVE_P || L.tr + L.bt + L.belt[1] < VALVE_T)) { const k = L.pr + L.bp + L.belt[0] < VALVE_P ? 'p' : 't', any = supSrc(k, true)[1];
-      return { t:`The bench is short of ${k === 'p' ? 'pipes' : 'tools'}: ${any > 0 ? (k === 'p' ? 'carry some over from the pipe rack or the warehouse' : 'carry some over from the tool rack or the warehouse') : k === 'p' ? 'keep the pipe mills running' : 'keep the tool press running'}`, at:any > 0 ? (k === 'p' ? P.prackSpot : P.trackSpot) : k === 'p' ? P.pmill : P.tpress, alert:true }; }
+      return { t:`The bench is short of ${k === 'p' ? 'pipes' : 'tools'}: ${any > 0 ? (k === 'p' ? 'carry some over from the pipe rack or the warehouse' : 'carry some over from the tool rack or the warehouse') : k === 'p' ? 'keep the pipe mills running' : 'keep the tool press running'}`, at:any > 0 ? (k === 'p' ? P.prackSpot : P.trackSpot) : null, alert:true, stand:'Pick them up' }; }
     if (palletRoom() <= 0 && !S.order) return { t:'The valve pallet is full: take a valve order off the board', at:boardOn() ? BOARD_RING : P.deskRing, alert:true };
     if (S.level === 9 && L.quill && !L.everInsured) return { t:'Mr. Quill\'s insurance is on offer (office, Finance): it pays most of a storm\'s bill', at:P.deskRing }; }
   { const o = W.waiting(); if (o) return o; }
   if (S.level >= 8 && M.l8Built) { const L = S.l8;
     if (rail && rail.st === 'sign') return { t:'The train is in: sign for the wagons at the back gate', at:SIGN_RING, alert:true };
-    if (!L.lit && L.hd) return { t:'Light the furnace: its pad in the forklift yard', at:[-19.0, -2.9], alert:true };
+    if (!L.lit && L.hd) return { t:'Light the furnace: its pad in the forklift yard', at:padAt('furnace'), alert:true };
     if (furnOps().length < 2 && staffOf('operator').length < capOf('operator')) return { t:'Hire two operators for the furnace (Staff)', at:P.deskRing, alert:true };
     if (L.krane.st === 1) return { t:`Victor Krane is bidding for the dairy plot: buy it at the pad by the east fence (${Math.max(0, Math.ceil((L.krane.end - S.time) / 60))} min left)`, at:DAIRY_PAD, alert:true };
     if (rawLeft() === 0) return { t:'The furnace is starved: buy at the spot price (Machines) or wait for the train', at:P.deskRing, alert:true };
@@ -10314,65 +10348,65 @@ function objective(){
     const s2 = staffOf('supervisor')[1]; if (s2 && !s2.st.post && s2.state === 'follow') return { t:`Walk to where the second zone should be and stand still: ${s2.st.name} takes post there`, at:null }; }
   if (S.level >= 6 && M.l6Built) { const L = S.l6, R = L.refit;
     if (!S.staff.some(x => x.role === 'clerk') && capOf('clerk') > 0) return { t:`Take June Finch on as your clerk (Staff${hireCost('clerk') ? ', ' + fmt(hireCost('clerk')) : ', no fee'})`, at:P.deskRing, alert:S.cash >= hireCost('clerk') };
-    if (R && R.k === 'saw' && crane) return { t:crane.st === 'in' ? 'The mobile crane is turning in at the main gate' : crane.hailTold ? 'Hail: the crane waits for the worst to pass' : 'The crane is swapping in the tier 2 crate machine', at:CRANE_AT };
+    if (R && R.k === 'saw' && crane) return { t:crane.st === 'in' ? 'The mobile crane is turning in at the main gate' : crane.hailTold ? 'Hail: the crane waits for the worst to pass' : 'The crane is swapping in the tier 2 crate machine', at:null };
     if (R && R.k === 'saw' && R.st === 'book') return { t:'The crane is booked from Valley Plant Hire', at:null };
-    if (R && R.st === 'fit') return { t:`Big Tom's crew is refitting the ${REFIT[R.k].name.toLowerCase()}: ${Math.floor((R.t || 0) / REFIT_T * 100)}%`, at:REFIT[R.k].at() };
+    if (R && R.st === 'fit') return { t:`Big Tom's crew is refitting the ${REFIT[R.k].name.toLowerCase()}: ${Math.floor((R.t || 0) / REFIT_T * 100)}%`, at:null };
     const due = Object.keys(REFIT).find(k => REFIT[k].has() && svcDue(k)); if (due && !hasRole('mechanic')) return { t:`Service due on the ${REFIT[due].name.toLowerCase()}: stand in its amber ring (16 s, one spare part)`, at:REFIT[due].fix() };
     if ((L.refits || 0) < 3 && !R) { const k = Object.keys(REFIT).find(k => REFIT[k].has() && tierOf(k) < 2); if (k && S.cash >= REFIT[k].price) return { t:'Choose a machine for its tier 2 refit (office, Machines)', at:P.deskRing, alert:true }; }
-    if (L.insp === 1) return { t:'Mr Hollins, the factory inspector, is walking the yard', at:insp6 ? [insp6.o.position.x, insp6.o.position.z] : null }; }
+    if (L.insp === 1) return { t:'Mr Hollins, the factory inspector, is walking the yard', at:null }; }
   if (S.level >= 5 && M.l5Built) { const o2 = S.order2, A = S.l5;
     if (A.acc && !A.acc.paid && S.cash >= A.acc.total) return { t:`Pay the week's accounts (${fmt(A.acc.total)}) at your desk: ${ofOpen() ? 'Harold Whitcombe brings the ledger' : 'Priya brings the ledger'}`, at:P.deskRing, alert:!!A.acc.missed };
     if (o2 && o2.ready && truckB.state === 'docked' && !hasRole('supervisor')) return { t:'Dock 2 is loaded: sign the note on its deck', at:P.drop2 };
     if (S.plots.shop.st < 3) { const ps = plotBeat('shop'); if (ps) return ps; }
-    if (S.plots.shop.st >= 3 && !A.mill2) return { t:`Install the second pipe mill on Ada's corner plot: stand on its pad (${fmt(MILL2_PRICE)})`, at:[15.5, 22.4], alert:S.cash >= MILL2_PRICE };
-    if (A.mill2 === 1) return { t:`Big Tom's crew is installing the second pipe mill: ${Math.floor(A.mill2T / MILL2_BUILD * 100)}%`, at:P.mill2 };
+    if (S.plots.shop.st >= 3 && !A.mill2) return { t:`Install the second pipe mill on Ada's corner plot: stand on its pad (${fmt(MILL2_PRICE)})`, at:padAt('mill2'), alert:S.cash >= MILL2_PRICE };
+    if (A.mill2 === 1) return { t:`Big Tom's crew is installing the second pipe mill: ${Math.floor(A.mill2T / MILL2_BUILD * 100)}%`, at:null };
     if (mill2Ready() && !pipe2Op()) return { t:`Hire an operator for the second pipe mill (${fmt(hireCost('operator'))})`, at:P.deskRing, alert:S.cash >= hireCost('operator') };
-    if (o2 && truckB.state === 'docked' && S.l5.rack2 === 0 && !mill2On) return { t:'Dock 2 is waiting for pipes: keep the second mill running', at:P.mill2 };
+    if (o2 && truckB.state === 'docked' && S.l5.rack2 === 0 && !mill2On) return { t:'Dock 2 is waiting for pipes: keep the second mill running', at:null };
     if (S.level === 5) { if (S.plots.office.st < 3) { const po = plotBeat('office'); if (po) return po; }
-      else if (!ofSt()) return { t:`Sign Big Tom's contract for the new offices: stand on its pad on the field (${fmt(OF_PRICE)})`, at:[1.3, 21.3], alert:S.cash >= OF_PRICE };
+      else if (!ofSt()) return { t:`Sign Big Tom's contract for the new offices: stand on its pad on the field (${fmt(OF_PRICE)})`, at:padAt('offices'), alert:S.cash >= OF_PRICE };
       else if (!A.of.done) return { t:`Big Tom's crew is building the offices: ${Math.floor((A.of.t || 0) / OF_STAGE[3] * 100)}%`, at:null }; }
   }
   // level 4 beats (Level Bible): the second crate machine and the forklift, the promoted supervisor and the post,
   // Generator Mk III when four machines overload Mk II, the road frontage permit
   if (S.level >= 4) {
     const sup = supervisor();
-    if (sup && sup.state === 'follow') return { t:`${sup.st.name} follows you: walk to where the crew needs watching (between the machines) and stand still`, at:zoneHint(), alert:true };
+    if (sup && sup.state === 'follow') return { t:`${sup.st.name} follows you: walk to where the crew needs watching (between the machines) and stand still`, at:zoneHint(), alert:true, stand:'Stand still here' };
     if (S.order && S.order.guided4 && !hasRole('supervisor')) return { t:'A 70-piece order: promote a worker to supervisor in the office (Staff)', at:P.deskRing, alert:true };
     if (S.plots.scrap.st < 3) { const ps = plotBeat('scrap'); if (ps) return ps; }
     if (!S.lv4.saw2 && S.plots.scrap.st >= 3) { const free = S.perks.freeCrateMachine; return { t:`Install the second crate machine in the forklift yard: stand on the pad (${free ? 'free: Rusty\'s old machine' : fmt(SAW2_PRICE)})`, at:PADS.find(p => p.id === 'saw2').at, alert:free || S.cash >= SAW2_PRICE }; }
-    if (S.lv4.saw2 === 1) return { t:`Big Tom's crew is installing the second crate machine: ${Math.floor(S.lv4.saw2T / SAW2_BUILD * 100)}%`, at:P.saw2 };
+    if (S.lv4.saw2 === 1) return { t:`Big Tom's crew is installing the second crate machine: ${Math.floor(S.lv4.saw2T / SAW2_BUILD * 100)}%`, at:null };
     if (saw2Ready() && !saw2Op()) return { t:`Hire an operator for the second crate machine (${fmt(hireCost('operator'))})`, at:P.deskRing, alert:S.cash >= hireCost('operator') };
-    if (S.plots.scrap.st >= 3 && !forkOwned()) return { t:`Buy the forklift at its bay in the forklift yard (${fmt(FORK_PRICE)})`, at:[-23.4, 7.4], alert:S.cash >= FORK_PRICE };
+    if (S.plots.scrap.st >= 3 && !forkOwned()) return { t:`Buy the forklift at its bay in the forklift yard (${fmt(FORK_PRICE)})`, at:padAt('fork'), alert:S.cash >= FORK_PRICE };
     if (saw2Ready() && !hasRole('forklift')) return { t:`Hire a forklift driver (${fmt(hireCost('forklift'))}): the yard's crates and timber go by forklift`, at:P.deskRing, alert:S.cash >= hireCost('forklift') };
-    if (overloaded() && (S.up.gen3 || 0) < upSteps(UPGRADES.find(u => u.id === 'gen3'))) return { t:`Four machines overload the generator (${load().toFixed(1)} / ${genKW()} kW): buy Generator Mk III (Upgrades)`, at:P.gen, alert:true };
+    if (overloaded() && (S.up.gen3 || 0) < upSteps(UPGRADES.find(u => u.id === 'gen3'))) return { t:`Four machines overload the generator (${load().toFixed(1)} / ${genKW()} kW): buy Generator Mk III (Upgrades)`, at:P.deskRing, alert:true };
     if (!hasRole('supervisor') && S.staff.length >= 5) return { t:'Promote your best worker to supervisor (office, Staff)', at:P.deskRing };
     const pr = plotBeat('road'); if (pr) return pr;
   }
   // level 3 beats: buy the field, install the press, staff it, give it steel, keep spare parts, get the licence
   if (S.level >= 3) {
     const pn = plotBeat('north'); if (pn) return pn;
-    if (S.lv3.press === 0) return { t:`Install the tool press on the North field: stand on the pad (${fmt(PRESS_PRICE)})`, at:[14.0, -13.5], alert:S.cash >= PRESS_PRICE };
-    if (S.lv3.press === 1) return { t:`Big Tom's crew is installing the tool press: ${Math.floor(S.lv3.pressT / PRESS_BUILD * 100)}%`, at:P.tpress };
+    if (S.lv3.press === 0) return { t:`Install the tool press on the North field: stand on the pad (${fmt(PRESS_PRICE)})`, at:padAt('press'), alert:S.cash >= PRESS_PRICE };
+    if (S.lv3.press === 1) return { t:`Big Tom's crew is installing the tool press: ${Math.floor(S.lv3.pressT / PRESS_BUILD * 100)}%`, at:null };
     if (S.lv3.jam && !hasRole('mechanic')) return { t:`Hire a mechanic in the office (${fmt(hireCost('mechanic'))}): jams and worn parts are their trade`, at:P.deskRing, alert:true };
-    if (S.order && S.order.tq && !pressOp() && toolLeft() > 0) return { t:'Stand at the tool press to stamp the tools yourself, or hire an operator', at:P.top, alert:!ownerOn(P.top) };
+    if (S.order && S.order.tq && !pressOp() && toolLeft() > 0) return { t:'Stand at the tool press to stamp the tools yourself, or hire an operator', at:P.top, alert:!ownerOn(P.top), stand:'Stamp the tools' };
     if (!pressOp() && S.lv3.jam) return { t:`Hire an operator for the tool press in the office (${fmt(hireCost('operator'))})`, at:P.deskRing, alert:S.cash >= hireCost('operator') };
     if (S.order && S.order.tq && steelTools() < toolLeft() && canBuy('steel')) return { t:'Not enough steel for these tools: order coils in the office (Stock)', at:P.deskRing, alert:true };
     if (S.parts === 0 && S.cash >= PARTS_LOT[1] + 100) return { t:'No spare parts on the shelf: repairs will crawl. Buy some in the office (Stock)', at:P.deskRing };
-    if (S.lv3.licence === 3 && inspector) return { t:`Inspector Ada Hale is checking the site (${Object.keys(S.lv3.check || {}).length}/${INSPECT.length})`, at:[inspector.o.position.x, inspector.o.position.z] };
-    if (S.lv3.licence === 1 && !licReady()) { const c = INSPECT.find(x => !x.ok()); return { t:`Inspector due in ${Math.max(0, Math.ceil(LICENCE_WAIT - S.lv3.licT))} s. Not ready: ${c.text.toLowerCase()}. ${c.fix}`, at:c.at(), alert:true }; }
-    if (S.lv3.licence === 4) { const c = INSPECT.find(x => !x.ok()); return c ? { t:`Licence failed. Fix: ${c.text.toLowerCase()} (${c.fix})${c.id === 'fire' ? ` · wiring now ${Math.round(S.cond.wiring)}%${hasRole('mechanic') ? '' : ': hire a mechanic'}` : ''}`, at:c.at(), alert:true } : { t:`Everything is ready: book a re-inspection in the office (Town, ${fmt(REINSPECT_PRICE)})`, at:P.deskRing, alert:true }; }
+    if (S.lv3.licence === 3 && inspector) return { t:`Inspector Ada Hale is checking the site (${Object.keys(S.lv3.check || {}).length}/${INSPECT.length})`, at:null };
+    if (S.lv3.licence === 1 && !licReady()) { const c = INSPECT.find(x => !x.ok()); return { t:`Inspector due in ${Math.max(0, Math.ceil(LICENCE_WAIT - S.lv3.licT))} s. Not ready: ${c.text.toLowerCase()}. ${c.fix}`, at:licJob(c), alert:true }; }
+    if (S.lv3.licence === 4) { const c = INSPECT.find(x => !x.ok()); return c ? { t:`Licence failed. Fix: ${c.text.toLowerCase()} (${c.fix})${c.id === 'fire' ? ` · wiring now ${Math.round(S.cond.wiring)}%${hasRole('mechanic') ? '' : ': hire a mechanic'}` : ''}`, at:licJob(c), alert:true } : { t:`Everything is ready: book a re-inspection in the office (Town, ${fmt(REINSPECT_PRICE)})`, at:P.deskRing, alert:true }; }
     if (!S.lv3.licence && S.cash >= LICENCE_PRICE + 200) return { t:`Trading licence: check the council's list and apply in the office (Town, ${fmt(LICENCE_PRICE)})`, at:P.deskRing };
     const ps = plotBeat('scrap'); if (ps) return ps;
   }
   // level 2 beats: install the mill, staff it, feed it steel, then fix the power limit
   if (S.level >= 2) {
     if (S.lv2.mill === 0) return { t:`Level 2: install the pipe machine. Stand on its pad beside the crate machine (${fmt(MILL_PRICE)})`, at:PADS.find(p => p.id === 'mill').at, alert:S.cash >= MILL_PRICE };
-    if (S.lv2.mill === 1) return { t:`The contractor is installing the pipe mill: ${Math.floor(S.lv2.buildT / MILL_BUILD * 100)}%`, at:P.pmill };
+    if (S.lv2.mill === 1) return { t:`The contractor is installing the pipe mill: ${Math.floor(S.lv2.buildT / MILL_BUILD * 100)}%`, at:null };
     if (!pipeOp()) return { t:`Hire an operator for the pipe mill in the office (${fmt(hireCost('operator'))})`, at:P.deskRing, alert:S.cash >= hireCost('operator') };
     if (steelPipes() === 0) return { t:'No steel for the pipe mill. Order coils in the office (Stock)', at:P.deskRing, alert:true };
     if (S.order && S.order.pq && steelPipes() < pipeLeft() && canBuy('steel')) return { t:`Not enough steel for this order: order coils in the office (Stock)`, at:P.deskRing, alert:true };
-    if (S.lv2.wh === 1) return { t:`The contractor is building the warehouse: ${Math.floor(S.lv2.whT / WH_BUILD * 100)}%`, at:P.wh };
-    if (!S.up.gen2 && overloaded()) return { t:`The generator is overloaded (${load().toFixed(1)} / ${genKW()} kW). Buy Generator Mk II in the office`, at:P.gen, alert:true };
+    if (S.lv2.wh === 1) return { t:`The contractor is building the warehouse: ${Math.floor(S.lv2.whT / WH_BUILD * 100)}%`, at:null };
+    if (!S.up.gen2 && overloaded()) return { t:`The generator is overloaded (${load().toFixed(1)} / ${genKW()} kW). Buy Generator Mk II in the office`, at:P.deskRing, alert:true };
     const pn = plotBeat('north'); if (pn) return pn;
   }
   if (S.cashPile > 0 && !(typeof clerkOn === 'function' && clerkOn())) return { t:`Collect ${fmt(S.cashPile)} by the dock`, at:P.cash };
@@ -10381,9 +10415,9 @@ function objective(){
   for (const r of ['mechanic', 'electrician', 'supervisor']) if (!hasRole(r) && capOf(r) > 0 && S.cash >= hireCost(r) && (r !== 'mechanic' || S.mechIntro || S.delivered >= 2)) return { t:`Hire a ${ROLE[r].title.toLowerCase()} in the office (${fmt(hireCost(r))})`, at:P.deskRing };
   const loaders = S.staff.filter(s => s.role === 'loader').length;
   if (loaders < capOf('loader') && (loaders < 2 || millReady()) && S.cash >= hireCost('loader') + 50) return { t:`Hire ${loaders === 0 ? 'a' : loaders === 1 ? 'a second' : 'a third'} loader in the office`, at:P.deskRing };
-  const pad = visiblePads().find(p => S.cash >= Math.min(p.price, 40)); if (pad && (pad.id === 'yard' || S.cash >= pad.price * .6)) return { t:`Stand on the pad: ${pad.label}`, at:pad.at };
+  const pad = visiblePads().find(p => S.cash >= p.price - (S.padPaid[p.id] || 0)); if (pad) return { t:`Stand on the pad: ${pad.label}`, at:pad.at };
   const line = charter().find(c => !lineDone(c)); if (line) return { t:`Charter: ${line.text} (${lineText(line)})`, at:null };
-  if (S.order && !S.order.ready && orderLeft() > 0 && sawOn && !ownerFeeds() && S.level <= 2) return { t:'Lend a hand: feed planks at the crate machine (+25% speed), or wheel crates to the lorry', at:P.feedRing };
+  if (S.order && !S.order.ready && orderLeft() > 0 && sawOn && !ownerFeeds() && S.level <= 2) return { t:'Lend a hand: feed planks at the crate machine (+25% speed), or wheel crates to the lorry', at:P.feedRing, stand:'Feed planks' };
   return { t:'Keep the orders moving', at:null };
 }
 
@@ -10416,39 +10450,38 @@ function buildTrail(){
   guideRing = new THREE.Mesh(new THREE.RingGeometry(.5, .62, 40), new THREE.MeshBasicMaterial({ color:'#f08a24', transparent:true, depthWrite:false, toneMapped:false })); guideRing.rotation.x = -Math.PI / 2; guideRing.renderOrder = 5; scene.add(guideRing);
 }
 const _tm = new THREE.Matrix4(), _tq = new THREE.Quaternion(), _ts = new THREE.Vector3(1, 1, 1), _tp = new THREE.Vector3(), _ty = new THREE.Vector3(0, 1, 0);
-let guideHere = false;
-function updateGuide(o){ if (L13 && L13.ground && o && o.at) { const v = L13.via(owner.o.position, o.at); if (v !== o.at) o = { ...o, at:v }; }
-  if (!trail) buildTrail();
-  // the arrow is for events in the yard only (sign a lorry, brief a new order, a gate customer, land for sale, a new pad or
-  // unlock, a sales trip): never for office work such as hiring or training, and no line on the ground, just the arrow
-  const ev = o && o.at && !(o.at === P.deskRing || (Math.abs(o.at[0] - P.deskRing[0]) < .01 && Math.abs(o.at[1] - P.deskRing[1]) < .01)) && !/office|train/i.test(o.t || '');
-  const at = ev ? o.at : null, show = !!at && !officeOpen && !cardOpen && !trip && owner && owner.o.visible, col = o && o.alert ? '#b3412e' : '#e2b54a';
-  guide.visible = !!at && !officeOpen; guideFoot.visible = false; trail.visible = false; guideRing.visible = show; const edge = $('guideEdge');
-  if (!at) { if (edge) edge.hidden = true; return; }
+const padAt = id => PADS.find(p => p.id === id).at, padLeft = p => p.price - (S.padPaid[p.id] || 0);
+let guideHere = false, guideMiss = '', guideTo = null;
+// build 0.79, the rule of the arrow: it shows only for a job the owner can do there and now, and it points at the exact place, taken from the thing itself: the
+// ring that is on, the price plate whose rest can be paid, the person, or a work stand (the line names it: stand:'Feed planks'). A line for the office, for
+// waiting or for looking has no arrow. A line with a place where none of these is found is a mistake in the line: no arrow, and guideMiss names it for the tests
+function guideSpot(o){ guideMiss = ''; const at = o && o.at; if (!at || at === P.deskRing || Math.abs(at[0] - P.deskRing[0]) < .01 && Math.abs(at[1] - P.deskRing[1]) < .01) return null;
+  let b = null, bd = .35; for (const id in M.rings) if (id !== 'desk' && ringOn(id)) { const p = M.rings[id].g.position, d = Math.hypot(p.x - at[0], p.z - at[1]); if (d < bd) { bd = d; b = { k:'ring', id, at:[p.x, p.z] }; } } if (b) return b;
+  bd = .35; let poor = false; for (const p of visiblePads()) { const d = Math.hypot(p.at[0] - at[0], p.at[1] - at[1]); if (d < bd) { bd = d; poor = S.cash < padLeft(p); b = { k:'plate', id:p.id, at:p.at }; } } if (b) return poor ? null : b;
+  if (o.go) return { k:'go', at };
+  const stand = typeof o.stand === 'string'; bd = stand ? .15 : .8; for (const c of [...staffObj.values(), ...folk.values()]) { if (!c.o.visible) continue; const p = c.o.position, d = Math.hypot(p.x - at[0], p.z - at[1]); if (d < bd) { bd = d; b = { k:'who', at:[p.x, p.z] }; } } if (b) return b;
+  if (stand) return { k:'stand', at, say:o.stand }; guideMiss = o.t; return null; }
+// where on the screen's edge the way to a place on the ground leaves it: from the owner's own feet, along the ground (a point behind the camera is thrown to
+// the wrong side when it is projected, and the arrow pointed north for a job in the south). null: the place is on the screen
+const _eg = new THREE.Vector3();
+function edgeWay(x, z, top, bot, m){ const W = innerWidth, H = innerHeight, y = groundY(x, z) + .5; _eg.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); if (_eg.z < -.5) { v3.set(x, y, z).project(cam); const sx = (v3.x + 1) / 2 * W, sy = (1 - v3.y) / 2 * H; if (sx >= m && sx <= W - m && sy >= top && sy <= bot) return null; }
+  const o = owner.o.position, dx = x - o.x, dz = z - o.z, L = Math.hypot(dx, dz) || 1, scr = (px, pz) => { v3.set(px, o.y + .5, pz).project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; };
+  const a = scr(o.x, o.z), b = scr(o.x + dx / L, o.z + dz / L), ux = b[0] - a[0], uy = b[1] - a[1], cx = clamp(a[0], m, W - m), cy = clamp(a[1], top, bot);
+  let t = Infinity; if (ux) t = Math.min(t, ((ux > 0 ? W - m : m) - cx) / ux); if (uy) t = Math.min(t, ((uy > 0 ? bot : top) - cy) / uy); if (!isFinite(t)) return null; return { x:cx + ux * t, y:cy + uy * t, a:Math.atan2(uy, ux) }; }
+function updateGuide(o){ if (!trail) buildTrail(); const edge = $('guideEdge'), off = () => { guide.visible = guideRing.visible = false; if (edge) edge.hidden = true; }; guideFoot.visible = trail.visible = false;
+  let to = guideSpot(o); const here = !!owner && (owner.o.visible || !!(o && o.go)); guideTo = to; ringGoal = to && to.k === 'ring' ? to.id : '';
+  if (!to || !here || officeOpen || cardOpen || trip) { guideTo = null; guideHere = false; off(); return; }
+  if (L13 && L13.ground) { const v = L13.via(owner.o.position, to.at); if (v !== to.at) to = { k:'via', at:v }; }   // over the bridge or through the gate first
+  const at = to.at, col = o.alert ? '#b3412e' : '#e2b54a';
   // the owner is already on the spot and doing it: no arrow, no pulsing ring; step off and they come back (a little
   // hysteresis so standing on the ring's edge does not make them flicker)
-  { const op0 = owner.o.position, dh = Math.hypot(at[0] - op0.x, at[1] - op0.z); guideHere = dh < (guideHere ? .95 : .6);
-    if (guideHere) { guide.visible = false; guideRing.visible = false; if (edge) edge.hidden = true; return; } }
-  guide.position.set(at[0], groundY(at[0], at[1]) + 2.1 + Math.sin(T * 4) * .15, at[1]); guide.rotation.set(-.5, 0, 0); guide.material.color.set(col);
-  trail.material.color.set(col); guideRing.material.color.set(col);
-  const k = (T * 1.1) % 1; guideRing.position.set(at[0], groundY(at[0], at[1]) + .035, at[1]); guideRing.scale.setScalar(.75 + k * .55); guideRing.material.opacity = .9 * (1 - k);
-  // the route: the people's paths from the owner to the target, worked out again every half second or when the target changes
-  const op = owner.o.position, key = at[0].toFixed(1) + ',' + at[1].toFixed(1), d0 = Math.hypot(at[0] - op.x, at[1] - op.z);
-  if (key !== trailKey || T - trailT > .5) { trailKey = key; trailT = T; const p = findPath(op.x, op.z, at[0], at[1]); trailPath = [[op.x, op.z], ...p]; }
-  else if (trailPath) trailPath[0] = [op.x, op.z];
-  let n = 0; if (false && show && d0 > 1.3 && trailPath) { const off = (T * 1.6) % TRAIL_GAP; let carry = TRAIL_GAP - off + .5;   // starts half a metre ahead of the owner, flows towards the target
-    for (let i = 1; i < trailPath.length && n < TRAIL_N; i++) { const a = trailPath[i - 1], b = trailPath[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1e-3) continue; const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
-      _tq.setFromAxisAngle(_ty, Math.atan2(-uz, ux));
-      for (let s = carry; s < L && n < TRAIL_N; s += TRAIL_GAP) { const x = a[0] + ux * s, z = a[1] + uz * s; if (Math.hypot(at[0] - x, at[1] - z) < .7) { s = L; break; }
-        _tp.set(x, groundY(x, z) + .03, z); _tm.compose(_tp, _tq, _ts); trail.setMatrixAt(n++, _tm); }
-      carry = ((carry - L) % TRAIL_GAP + TRAIL_GAP) % TRAIL_GAP; } }
-  trail.count = n; trail.instanceMatrix.needsUpdate = true;
+  { const op0 = owner.o.position, dh = Math.hypot(at[0] - op0.x, at[1] - op0.z); guideHere = dh < (guideHere ? .95 : .6); if (guideHere) { off(); return; } }
+  guide.visible = true; guide.position.set(at[0], groundY(at[0], at[1]) + 2.1 + Math.sin(T * 4) * .15, at[1]); guide.rotation.set(-.5, 0, 0); guide.material.color.set(col);
+  // a ring of the arrow's own only at a bare work stand: a ring, a plate and a person are plain enough, and a gateway on the way is no job
+  guideRing.visible = to.k === 'stand'; if (guideRing.visible) { guideRing.material.color.set(col); const k = (T * 1.1) % 1; guideRing.position.set(at[0], groundY(at[0], at[1]) + .035, at[1]); guideRing.scale.setScalar(.75 + k * .55); guideRing.material.opacity = .9 * (1 - k); }
   // off the screen: a round arrow at the edge, pointing the way (clear of the board and, since 0.69, the message strip at the top and the plates at the bottom)
-  if (!edge) return; v3.set(at[0], groundY(at[0], at[1]) + .5, at[1]).project(cam); const W = innerWidth, H = innerHeight, sx = (v3.x + 1) / 2 * W, sy = (1 - v3.y) / 2 * H;
-  const top = Math.min(H * .45, Math.max(moneyBottom() + 70, (placeCam.hud ? placeCam.hud[0] : 0) * H + 36)), bot = H - 120, l = 34, r = W - 34, off = sx < l || sx > r || sy < top || sy > bot;
-  edge.hidden = !show || !off; if (edge.hidden) return; const cx = W / 2, cy = (top + bot) / 2, dx = sx - cx, dy = sy - cy;
-  let t = Infinity; if (dx) t = Math.min(t, ((dx > 0 ? r : l) - cx) / dx); if (dy) t = Math.min(t, ((dy > 0 ? bot : top) - cy) / dy);
-  edge.style.transform = `translate(${cx + dx * t}px, ${cy + dy * t}px)`; edge.firstElementChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; edge.classList.toggle('alert', !!o.alert);
+  if (!edge) return; const H = innerHeight, w = edgeWay(at[0], at[1], Math.min(H * .45, Math.max(moneyBottom() + 70, (placeCam.hud ? placeCam.hud[0] : 0) * H + 36)), H - 120, 34); edge.hidden = !w; if (!w) return;
+  edge.style.transform = `translate(${w.x}px, ${w.y}px)`; edge.firstElementChild.style.transform = `rotate(${w.a}rad)`; edge.classList.toggle('alert', !!o.alert);
 }
 
 /* =====================================================================
@@ -10500,8 +10533,8 @@ function updateFx(dt){
   if (wx.light) { const L = wx.light; hemi.intensity *= L.hemi; sun.intensity *= L.sun; sun.color.copy(SUN_COL).multiply(L.tint); renderer.toneMappingExposure = 1.12 * L.exp; hemi.intensity += wx.flash * 1.6; }   // v2.0 17: the weather's light, and the lightning flash
   nightTint();   // Level 10: the dark, and the floodlights that lift it
   const pos = M.dust.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { let y = pos.getY(i) + dt * .05, x = pos.getX(i) + Math.sin(T * .3 + i) * dt * .05; if (y > 3.3) y = .3; pos.setXY(i, x, y); } pos.needsUpdate = true;
-  for (const [k, r] of Object.entries(M.rings)) { if (k.startsWith('f')) { r.m.material.opacity = .7 + Math.sin(T * 7) * .25; r.f.material.opacity = .15; continue; }
-    const want = k === 'drop' ? !!(S.order && S.order.ready) : k === 'cash' ? S.cashPile > 0 : true; r.m.material.opacity = want ? .75 + Math.sin(T * 6) * .2 : .3; r.f.material.opacity = want ? .16 : .05; }
+  for (const [k, r] of Object.entries(M.rings)) { if (/^f\d/.test(k)) { r.m.material.opacity = .7 + Math.sin(T * 7) * .25; r.f.material.opacity = .15; continue; }
+    r.m.material.opacity = .75 + (r.door || RING[k] && RING[k].door && ringGoal !== k ? 0 : Math.sin(T * 6) * .2); r.f.material.opacity = .16; }   // a job pulses, a door does not
   syncPads(); syncFaultRings(); updatePowerFx(); updateBeacons();
 }
 
@@ -10661,9 +10694,10 @@ window.__ivSound = () => Object.fromEntries([..._snd].map(([k, s]) => [k, +s.out
 const labs = new Map(), v3 = new THREE.Vector3();
 function lab(key, html, x, y, z){
   if (fwStage() && !html.startsWith('<div class="bubble')) return;   // Gus's farewell: what is said, and nothing else over their heads
+  v3.set(x, y, z).project(cam); if (v3.z > 1) return;   // behind the camera: it would be thrown onto the picture, upside down (0.79)
   let e = labs.get(key); if (!e) { e = document.createElement('div'); e.className = 'lab'; e.appendChild(document.createElement('div')); $('labels').appendChild(e); labs.set(key, e); }
   if (e._h !== html) { e.firstChild.outerHTML = html; e._h = html; const top = html.startsWith('<div class="bubble') ? '2' : ''; if (e.style.zIndex !== top) e.style.zIndex = top; }   // what somebody says lies on top of the boards (0.78)
-  v3.set(x, y, z).project(cam); e._x = (v3.x + 1) / 2 * innerWidth; e._y = (1 - v3.y) / 2 * innerHeight; e._w0 = (key[0] === 'p' ? 1e5 : 0) + z * 100 + x; if (html.startsWith('<div class="pad')) { e._seen = 2; return; }   // a price board: boardsApart puts it in its place
+  e._gx = x; e._gz = z; e._x = (v3.x + 1) / 2 * innerWidth; e._y = (1 - v3.y) / 2 * innerHeight; e._w0 = (key[0] === 'p' ? 1e5 : 0) + z * 100 + x; if (html.startsWith('<div class="pad')) { e._seen = 2; return; }   // a price board: boardsApart puts it in its place
   e.style.transform = `translate(${e._x.toFixed(1)}px,${e._y.toFixed(1)}px)`; e._seen = true;
 }
 // build 0.78: price boards never cover one another, and one whose plate can be seen is not cut off by the edge of the screen. Always in the same order (the price plates first, then
@@ -10685,7 +10719,7 @@ function updateLabels(){
     if (S.level >= 4) {
       if (M.saw2 || S.lv4.saw2) { const r = saw2Reason().label; lab('saw2', mtag('saw2', r), P.saw2[0], 1.75, P.saw2[1]); }
       if (fork.o) { const d = forkDriver(), [, txt] = d ? statusOf(d) : ['', '']; lab('fork', `<div class="tagw"><span class="lv" style="background:#e8ab2c;color:#1b1408">FORK</span><span>${d ? `${d.st.name} · ${txt}` : 'No driver: hire one'}</span></div>`, fork.o.position.x, 2.45, fork.o.position.z); }
-      if (M.stall) lab('stall', `<div class="pad"><b>Rusty's stall</b>Spare parts ${fmt(RUSTY_PART)} · stand here</div>`, P.stallRing[0], .35, P.stallRing[1] + .5);
+      if (M.stall && ringOn('stall')) lab('stall', `<div class="pad"><b>Rusty's stall</b>Spare parts ${fmt(RUSTY_PART)} · stand here</div>`, P.stallRing[0], .35, P.stallRing[1] + .5);
     }
     if (S.level >= 5 && M.l5Built) {
       if (M.mill2 || S.l5.mill2) { const r = mill2Reason().label; lab('mill2', mtag('mill2', r), P.mill2[0], 1.85, P.mill2[1]); }
@@ -10700,14 +10734,14 @@ function updateLabels(){
     for (const [id, c] of folk) if (c.o.visible) lab('folk' + id, `<div class="tagw"><span class="lv" style="background:${PEOPLE[id].bg};color:#1b1408">${S.met[id] ? PEOPLE[id].name.split(' ')[0] : '!'}</span><span>${PEOPLE[id].role}</span></div>`, c.o.position.x, 1.72 + tagLift(), c.o.position.z);
     for (const id of Object.keys(PLOTS)) { const p = S.plots[id], pl = PLOTS[id];
       if (p.st === 1 || p.st === 2) lab('plot' + id, `<div class="mtag"><b>${pl.name}: ${p.st === 1 ? 'council permit' : 'site work'}</b>${p.st === 1 ? `${Math.max(0, Math.ceil(p.permit - p.t))} s` : `${Math.floor(p.t / ACT_TIMERS.site * 100)}%`}</div>`, pl.sign[0], 2.3, pl.sign[1]);
-      else if (p.st === 0 && S.level >= pl.lv && S.tutDone) { if (pl.ring) lab('plot' + id, `<div class="pad"><b>For sale</b>${fmt(pl.price)} · stand here</div>`, pl.ring[0], .35, pl.ring[1] + .5); else lab('plot' + id, `<div class="mtag"><b>For sale: ${pl.name}</b>${fmt(pl.price)} · offers in the office</div>`, pl.sign[0], 2.3, pl.sign[1]); } }
+      else if (p.st === 0 && S.level >= pl.lv && S.tutDone) { if (pl.ring && ringOn(id)) lab('plot' + id, `<div class="pad"><b>For sale</b>${fmt(pl.price)} · stand here</div>`, pl.ring[0], .35, pl.ring[1] + .5); else lab('plot' + id, `<div class="mtag"><b>For sale: ${pl.name}</b>${fmt(pl.price)} · offers in the office</div>`, pl.sign[0], 2.3, pl.sign[1]); } }
     if (owner.o.visible && behindRoof(owner.o.position.x, owner.o.position.z)) lab('me', '<div class="tagw"><span class="lv">YOU</span><span>The boss</span></div>', owner.o.position.x, 1.62 + tagLift() + carryTop(owner), owner.o.position.z);
     const crowd = [...staffObj.values(), ...temps].filter(c => c.o.visible).sort((a, b) => (b.state === 'slack') - (a.state === 'slack') || dist2(a.o, [owner.o.position.x, owner.o.position.z]) - dist2(b.o, [owner.o.position.x, owner.o.position.z])), tags = [];
     for (const c of crowd) { const [i] = statusOf(c), st = c.st, ready = st.id > 0 && xpReady(st);
       v3.set(c.o.position.x, 1.62 + tagLift() + carryTop(c), c.o.position.z).project(cam); const px = (v3.x + 1) / 2 * innerWidth, py = (1 - v3.y) / 2 * innerHeight, hw = (58 + st.name.length * 6.6 + (c.zone ? 30 : 0)) / 2; if (tags.some(q => Math.abs(q[1] - py) < 13 && Math.abs(q[0] - px) < (q[2] + hw) * .8)) continue; tags.push([px, py, hw]);   // 0.68: names piled on each other in a crowd: the nearest to the owner is shown, the one under it waits
       lab('s' + st.id, `<div class="tagw ${c.state === 'slack' ? 'bad' : ''}"><span class="lv ${ready ? 'ready' : ''}"${ready ? '' : ` style="background:${ROLE[st.role].col.suit};color:#ece6d9"`}>${st.id > 0 ? 'LV' + st.lv : 'HIRE'}</span>${icon(i, STATUS_COL[i] || '#e8ab2c')}<span>${st.name}</span>${c.zone ? '<span class="zone">+15%</span>' : ''}</div>`,
         c.o.position.x, 1.62 + tagLift() + carryTop(c), c.o.position.z); }
-    if (M.car && S.tutDone && !trip && M.car.visible) lab('car', `<div class="pad"><b>Grandad's car</b>Find work in town · stand here</div>`, P.carDoor[0], .35, P.carDoor[1] - .3);
+    if (ringOn('car')) lab('car', `<div class="pad"><b>Grandad's car</b>Find work in town · stand here</div>`, P.carDoor[0], .35, P.carDoor[1] - .3);
     if (S.blade) lab('blade', `<div class="fault diag">${icon('wrench', '#1b1408', 2.4)}<span><b>Blunt blade</b>Fit a new one here · ${fmt(BLADE_COST)}</span></div>`, P.sawFix[0], 1.6, P.sawFix[1]);
     const sawState = sawReason().label;
     lab('saw', mtag('saw', sawState), P.saw[0], 1.75, P.saw[1]);
@@ -10733,13 +10767,15 @@ function updateLabels(){
     if (M.goodsIn && goodsIn() > 0) lab('goodsin', `<div class="mtag"><b>Goods in: ${goodsIn()} ${S.delivery.kind === 'steel' ? 'coils' : 'planks'}</b>Loaders take them to the ${S.delivery.kind === 'steel' ? 'coil bay' : 'stock room'}</div>`, P.goodsIn[0], 1.5, P.goodsIn[1]);
     lab('gen', `<div class="mtag ${stalled() ? 'warn' : !powerOn() ? 'bad' : S.power.fuel < 25 ? 'warn' : ''}"><b>${stalled() ? 'Stalled' : powerOn() ? 'Generator' : 'Power off'}</b>${stalled() ? 'Restarting by itself' : S.level < 8 ? `${load().toFixed(1)} of ${genKW()} kW in use` : `Diesel ${Math.round(S.power.fuel)}%${!loadersHired() && S.power.fuel < 60 ? ' · stand here to refuel' : ''}`}</div>`, P.gen[0], 2.5, P.gen[1]);
     if (S.lv2.mill === 0 && S.level >= 2) lab('tarp', `<div class="mtag"><b>${S.level >= 2 ? 'Pipe machine' : 'Level 2'}</b>${S.level >= 2 ? 'Pay in at the pad' : 'Pipe machine'}</div>`, P.pmill[0], 1.0, P.tarp[1]);
-    if (S.cashPile > 0) lab('cash', `<div class="pad"><b>${fmt(S.cashPile)}</b>Collect</div>`, P.cash[0], .9, P.cash[1]);
+    if (ringOn('cash')) lab('cash', `<div class="pad"><b>${fmt(S.cashPile)}</b>Collect</div>`, P.cash[0], .9, P.cash[1]);
     const bill = S.level >= 5 && S.l5.bill;
     lab('desk', S.call ? `<div class="fault ring">${icon('phone', '#fff', 2.4)}<span><b>Phone ringing</b>${S.call.client}</span></div>` : bill ? `<div class="fault ${bill.late ? '' : 'diag'}">${icon('coins', bill.late ? '#fff' : '#1b1408', 2.4)}<span><b>${bill.late ? 'Bill overdue' : 'Bill due'}</b>${fmt(bill.total)} · ${bill.late ? 'pay now' : Math.ceil(bill.due - S.time) + ' s'}</span></div>` : `<div class="mtag"><b>Office</b>Orders · staff · stock</div>`, P.desk[0], 1.55, P.desk[1]);
     if (S.order && S.order.ready && truck.state === 'docked') lab('sign', `<div class="pad">${icon('sign', '#e8ab2c')}<b>Sign</b>${hasRole('supervisor') ? 'Supervisor signs' : 'Stand here'}</div>`, P.drop[0], LDOCK.H + .5, P.drop[1] - .4);
     for (const f of S.faults) { const mk = WHERE[f.where].mark, def = FAULTS[f.kind];
       lab('f' + f.id, f.diag ? `<div class="fault diag">${icon(ROLE[def.trade].icon, '#1b1408', 2.4)}<span><b>${def.name}</b>${faultStatus(f)}</span></div>` : `<div class="fault">${icon('help', '#fff', 2.6)}<span><b>Fault</b>Inspect it</span></div>`, mk[0], mk[1], mk[2]); }
-    syncPlotRings(); W.labels(lab);
+    if (guideTo && guideTo.say && (guideRing.visible || guideHere)) lab('gstand', `<div class="pad"><b>${guideTo.say}</b>Stand here</div>`, guideTo.at[0], .35, guideTo.at[1] + .3);
+    for (const id in M.rings) if (ringOn(id)) { const t = ringSay(id); if (t) lab('r' + id, `<div class="pad"><b>${t}</b>Stand here</div>`, M.rings[id].g.position.x, .35, M.rings[id].g.position.z + .3); }   // 0.79: no ring without a word what it is for
+    W.labels(lab);
     for (const p of visiblePads()) { const left = p.price - (S.padPaid[p.id] || 0); lab('p' + p.id, `<div class="pad">${p.label}<b>${p.price ? fmt(left) : 'Free'}</b>${p.note ? `<small>${p.note}</small>` : ''}</div>`, p.at[0], .35, p.at[1] - .6); }
   }
   for (const [k, e] of labs) if (!e._seen) { e.remove(); labs.delete(k); }
@@ -10748,11 +10784,8 @@ function updateLabels(){
 // when the office is off screen, a ringing phone badge sits on the screen edge pointing at it
 function updateCallEdge(){
   const el = $('callEdge'); if (!S.call || officeOpen) { el.hidden = true; return; }
-  v3.set(P.desk[0], 1.0, P.desk[1]).project(cam); const W = innerWidth, H = innerHeight;
-  let x = (v3.x + 1) / 2 * W, y = (1 - v3.y) / 2 * H; const top = moneyBottom() + 30, m = 34;
-  if (x > m && x < W - m && y > top && y < H - 90) { el.hidden = true; return; }
-  const cx = W / 2, cy = (top + H - 90) / 2, dx = x - cx, dy = y - cy, k = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), ((H - 90 - top) / 2) / Math.abs(dy || 1e-6));
-  x = cx + dx * k; y = cy + dy * k; el.hidden = false; el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; el.firstChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+  const w = edgeWay(P.desk[0], P.desk[1], moneyBottom() + 30, innerHeight - 90, 34); el.hidden = !w; if (!w) return;
+  el.style.transform = `translate(${w.x.toFixed(1)}px,${w.y.toFixed(1)}px)`; el.firstChild.style.transform = `rotate(${w.a}rad)`;
 }
 let floatN = 0;
 function floatText(t, x, y, z, cls = ''){ const e = document.createElement('div'); e.className = 'flab'; e.innerHTML = `<div><div class="float ${cls}">${t}</div></div>`; $('labels').appendChild(e);
@@ -12004,15 +12037,15 @@ function ownerSurplus(){
   const t = owner.carryType, n = owner.stack.length; if (!n || !['crate', 'pipe', 'toolbox'].includes(t) || trip) return null;
   const excl = ownerNeeds(DOCK_KIND[t]) + ownerWant(DOCK_KIND[t]); if (n <= walkWant(t) + Math.max(0, excl)) return null;
   const name = t === 'crate' ? 'crates' : t === 'pipe' ? 'pipes' : 'tools', at = t === 'crate' ? P.pallet : t === 'pipe' ? P.prackSpot : P.trackSpot;
-  return { t:`Nobody needs the ${n} ${name} you are holding${S.order && !S.order.ready ? ' (the lorry has enough)' : ''}: put them back on the ${t === 'crate' ? 'pallet' : t === 'pipe' ? 'pipe rack' : 'tool rack'}${whReady() ? ' or in the warehouse' : ''}`, at };
+  return { t:`Nobody needs the ${n} ${name} you are holding${S.order && !S.order.ready ? ' (the lorry has enough)' : ''}: put them back on the ${t === 'crate' ? 'pallet' : t === 'pipe' ? 'pipe rack' : 'tool rack'}${whReady() ? ' or in the warehouse' : ''}`, at, stand:'Put them back' };
 }
 function walkBeat(){
   if (!walkWaiting() || walker.state !== 'wait') return null;
   const w = walker, left = w.n - w.got, type = w.def.want, what = `${left} ${type}${left === 1 ? '' : 's'}`, price = fmt(walkPrice(w)), urgent = walkPatience() - w.t < 30;
   const holding = owner.carryType === type ? owner.stack.length : 0, g = gateSrc(type), have = g.have;
-  if (holding >= left || (holding && have === 0)) return { t:`Hand ${w.def.name} the ${type}s at the gate (${price} cash)`, at:TRADE, alert:urgent };
-  if (have === 0 && !holding) return { t:`${w.def.name} wants ${what} at the gate, but the ${type === 'pipe' ? 'pipe rack' : 'pallet'}${whReady() ? ' and the warehouse are' : ' is'} empty. ${type === 'pipe' ? 'The mill' : 'The saw'} is making more`, at:type === 'pipe' ? P.pmill : P.saw, alert:urgent };
-  return { t:`${w.def.name} is at the gate for ${what} (${price}, cash). Fetch them from the ${g.name}${g.wh ? ' stock' : ''}`, at:g.at, alert:urgent };
+  if (holding >= left || (holding && have === 0)) return { t:`Hand ${w.def.name} the ${type}s at the gate (${price} cash)`, at:TRADE, alert:urgent, stand:'Hand them over' };
+  if (have === 0 && !holding) return { t:`${w.def.name} wants ${what} at the gate, but the ${type === 'pipe' ? 'pipe rack' : 'pallet'}${whReady() ? ' and the warehouse are' : ' is'} empty. ${type === 'pipe' ? 'The mill' : 'The saw'} is making more`, at:null, alert:urgent };
+  return { t:`${w.def.name} is at the gate for ${what} (${price}, cash). Fetch them from the ${g.name}${g.wh ? ' stock' : ''}`, at:g.at, alert:urgent, stand:'Pick them up' };
 }
 
 /* =====================================================================
@@ -12543,7 +12576,6 @@ const CAR_TIP = ['Quiet, isn\'t it? Nobody in the valley knows we\'re open again
   'It\'s parked by the front fence. Stand by it and pick where to go: a buyer for an order, or the Courier for an advert. I\'ll mind the phone.'];
 // stand at the driver's door: the town map; step away and back to open it again
 function updateCarDoor(){
-  if (M.rings && M.rings.car) M.rings.car.g.visible = !!M.car && !trip && S.tutDone && !(S.day && S.day.closing);
   if (!M.car || trip || cardOpen || officeOpen) return;
   if (S.day && S.day.closing) { owner.carDoorArm = false; return; }   /* after the whistle the car only takes the owner home: no trips into the valley */
   const at = near(owner.o, P.carDoor, .6);
@@ -14203,13 +14235,14 @@ function step(dt){
   if (PRO) { if (!paused) proStep(dt); return; }   // the opening film runs on its own clock; the works waits
   if (paused || cardOpen) return;
   const before = [...staffObj.values(), ...folk.values()].map(c => [c, c.o.position.x, c.o.position.z, c.o.visible, c.state]);
-  stepInner(dt);
+  if (M.rings) ringsOut(); stepInner(dt);
   // the safety net: whatever code moved somebody this step (a crowd, a walk, a push), a short move never goes through a wall or a
   // post; it is taken back. (A crossing is never meant; sitting down on a bench or stepping into a stand ends inside a box.)
   for (const [c, x0, z0, vis] of before) { if (c.outStep) { c.outStep = false; continue; } const p = c.o.position, m = Math.hypot(p.x - x0, p.z - z0); if (!vis || !c.o.visible || m < .15 || m > 1) continue;
     const goal = c.goal || (c.path && c.path.length ? c.path[c.path.length - 1] : null), kin = !wallAt(x0, z0) && c.path && c.path.length && wallAt(p.x, p.z);
     const k = wallCrossKey(x0, z0, p.x, p.z) || (kin && !(goal && wallAt(goal[0], goal[1]) === kin) ? kin : null); if (k) {   /* through a wall, or into one on the way to somewhere else */ if (TRACE && TRACE.length < 3000) TRACE.push(`reverted ${c.st ? c.st.name : c.folk || '?'} (${c.state}) ${x0.toFixed(2)},${z0.toFixed(2)} -> ${p.x.toFixed(2)},${p.z.toFixed(2)} ${k}`); p.x = x0; p.z = z0; } }
   if (dt > 0) for (const m of mixers) if (m.__c && !m.__c.far) hopTick(m.__c, dt);
+  guard('rings', syncRings);
   if (TRACE) for (const [c, x0, z0, vis, st0] of before) { const p = c.o.position; if (!vis || !c.o.visible || wallAt(x0, z0)) continue;   /* a whole step that put somebody in or across a wall, by whatever code did it */
     const k = wallAt(p.x, p.z) || wallCrossKey(x0, z0, p.x, p.z); if (k && TRACE.length < 3000 && !(c.trK === k && c.trD === dayNo())) { c.trK = k; c.trD = dayNo(); TRACE.push(`wholeStep ${c.st ? c.st.name : c.folk || '?'} (${st0} -> ${c.state}${c.lunch ? ', lunch ' + c.lunch : ''}${c.path ? ', path ' + c.path.length : ''}) ${x0.toFixed(2)},${z0.toFixed(2)} -> ${p.x.toFixed(2)},${p.z.toFixed(2)} ${k} #${c.st?.id}`); } }
 }
@@ -14316,7 +14349,7 @@ async function boot(){
   // (build 0.42: a new game opens on the film, which shows the letter in the office desk and ends with the phone ringing)
   if (!S.letter) { if (!(proOn && proStart(false))) { if (PROB) { scene.remove(PROB.root); proDispose(PROB.root); PROB = null; } S.letter = true; story({ kind:'letter' }); meet('gus'); save(); } }
   else { loginCalendar(); restoreNight(); eveningAgain(); }
-  window.__iv = { drawnAt:c => { const p = c.o.position, e = c.hop, q = e ? hopLeft(e) : 0; return e ? [p.x + e.x * q, p.y + e.y * q, p.z + e.z * q] : [p.x, p.y, p.z]; }, gaits:(c, dt) => { if (c.hd && !c.shove) gaitTick(c, dt); shoveTick(c, dt); }, W, NEEDS:NEED, nameK, PEOPLE, get TR(){ return TR; }, get BUS(){ return BUS; }, lateBy, ownerRoute, wxAt, trustShare, weekProfit, STANDS, upgOpen, ON_MACHINE, HEED, machineCopies:() => [sawAsset(), millAsset(), pressAsset(), A.assembly_hd, A.lab_hd].filter(Boolean).map(a => a.scene), sprites, dogPath, dogCars, FORK_FOOT, behindRoof, syncTools, BED70, bedFull, trimBeds, GOODS70, MATS70, matOpen, lotsNow, noOrder, orderMat, onWay, lowGoods, skyTop, roofTopAt, roofOpen, beforeOpen, overhead, roofsNear, readRoofs, rainFx, get hailFx(){ return hailFx; }, get snowFx(){ return snowFx; }, camPos, boltPatrol, dogSees, NIGHT:() => NIGHT_ROUND(), get booked(){ return booked; }, errands:{ n:errandN, left:errandLeft, of:errandOf, ERRANDS, ON_ERRAND, OVER, REROUTE, POST_WALK, OWN_EYE, FORK_OVER, FORK_LOADED }, plan68:planDocks, get FW(){ return FW; }, partyPlan,  kerbFree, nightMorning, get L13(){ return L13; }, get C13(){ return C13; }, get L14(){ return L14; }, get C14(){ return C14; }, get L15(){ return L15; }, get C15(){ return C15; }, get L16(){ return L16; }, get C16(){ return C16; }, MR, roadPaths:() => ({ ARRIVE, LEAVE, SUP_ARRIVE, SUP_LEAVE, ARRIVE2, LEAVE2, CAR_OUT, CAR_BACK, CAR_REV }), placesMenu, upE, rx, own15, rail15:() => rail, peg15, tommyOver, arm11, renderOffice, NAV12, showSub, delivered12, syncBoxes, syncRack12, supplyKW, load12:() => load(), CHARTERS,  S12, LANE12, BOX_AT, PER_BOX, RACK12, EXPORT_Z, SUB_PRICE, cr12, tr12, fork12, pack12, boxObj, boxOf, packed12, want12, spare12, rackN, rackRoom, top12, putTop, packOp, hank12, termDriver, nextGood, nextLift, packReason, craneSay, packedAll, sealedOf, aboardOf, exportSpec, acceptExport, signExport, callTrain12, trainCan, trackThree, orderSub, subLive, hooksTex, tags12, pick12, termTask, updateLevel12, buildLevel12, objective12, nightPack12, snap12, back12, inYard12, cardLine, craneBlock, towers12, packK, craneK, termCard, hooksHtml, l12Html, gale12, get packOn(){ return packOn; }, LAB11, S11, NAV11, RACK11, STAND_A, STAND_B, latheOp, rigOp, labHelperOn, takePart, givePart, partsHome, needParts, truckParts, siteParts, siteA, siteB, standFor, loadPart, syncParts11, syncBeams11, syncGBed, latheReason, rigReason, gradeNext, badShare, shareA, trayCap, latheK, rigK, calS, labWants, labRoute8, partCall, partSpec, bookWhitlow, whitOpen, nextVisit, INSPECT11, buildLevel11, objective11, labCard, standIn, partsReady, l11DayEnd, rejectShare, PART_PRICE, TEST_T, PART_T, LAB_L, forkTask, wcSites, get latheOn(){ return latheOn; }, get rigOn(){ return rigOn; }, get whit11(){ return whit11; }, NL10, putTower, t3Cabinet, S10, LINES10, MACH10, offShift:() => offShift, nightOut, otOut, nightLines, nightRota, nightReady, nightPay, nightK, tierK, t3Price, t3Open, orderT3, toggleLine, takeNightCrew, signRosa, choose10, endWalk, handOver, handBack, ns10, nightOn, towersUp, dayCap, SHED, CABIN9, S9, NAV9, RACK9, LEGS, BELT, beltIt, beltOn, syncShed, syncValves, benchOp, benchReason, benchLeg, shedWant, shedLow, supplyTask, supSrc, siteValves, valveCap, palletRoom, valveCall, bigValveOrder, hireDoris, insure, dropInsurance, stormHit, callTom, coilOpen, coilsOut, stormFixT, ownerShed, layConveyor, wcAt, TAPS, get benchOn(){ return benchOn; }, A, makeChar, freeSpot, forkLanes, forkRoute, fly, handsFree, cartPen, CART_PTS, CART_R, engineOn, flights:() => flights, personModel, get peopleHD(){ return peopleHD; }, tagLift, sitDY, carriedHD, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, pressAsset, pressNodes, genAsset, genSpots, genCols, placeGen2, genFeed, swapWorkshop, wsGlass, genTurn, genActive, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, get uploadsN(){ return uploadsN; }, warmUploads, fitShadow, shadowSquare, updateFade, crewSpeed, walkK, get shadowBox(){ const c = sun.shadow.camera; return [c.left, c.right, c.bottom, c.top, sun.shadow.mapSize.x, sun.shadow.mapSize.y]; }, screenFlash, FOOT_AT, footAt, HD_GAIT, gaitRate, gaitTick, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, MS, MS_OPS, MS_NAV, msY, msTarget, get msA(){ return msA; }, buildMeltShop, furnOps, FURN, BED, FURN_DOOR, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, stockWh:() => ({ c:crates.wh, p:pipesArr.wh, t:toolsArr.wh }), swapWh, swapCanopy, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, get CAR_OUT(){ return CAR_OUT; }, get CAR_BACK(){ return CAR_BACK; }, get CAR_REV(){ return CAR_REV; }, get CAR_YAW(){ return CAR_YAW; }, carHomeOffice, openOffices, openOfficePlot, startOfficeBuild, updateOfficeBuild, ofSt, ofOpen, OF_SEATS, OF_BOX, OF_TEA, OF_SAL, fieldNav, ofCols, ofFolkSpawn, updateOfficeFolk, SLEEP_AT, buildWorkshopBay, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, walkerGone, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, wcBy, get tapBy(){ return tapUse[0]; }, tapUse, buildLevel9, BOLT_HIDE, roomAt, stepOut, get MESS9(){ return MESS9; }, cardHtml, welToday, startNeed, endNeed, updateNeeds, hasNeeds, needsMorning, wcEngaged, wcDoorOpen, welDay, tiredK, breakDue, startBreak, swapWC, WC_FRONT, WC_Q, TAP_SPOT, TAP_Q, acceptCall, declineCall, orderTimber, orderSteel, startLevel:async n => { await startLevel(n); if (!window.__works) W.all(n); },   /* the tests' way: a level with its works standing; window.__works leaves them to be paid for */  showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
+  window.__iv = { get ringsOn(){ return Object.keys(M.rings).filter(ringOn); }, ringSay, guideSpot, get guideMiss(){ return guideMiss; }, get guideTo(){ return guideTo; }, edgeWay, boards:() => [...labs].map(([k, e]) => [k, e.textContent, e._gx, e._gz]), get officeOpen(){ return officeOpen; }, drawnAt:c => { const p = c.o.position, e = c.hop, q = e ? hopLeft(e) : 0; return e ? [p.x + e.x * q, p.y + e.y * q, p.z + e.z * q] : [p.x, p.y, p.z]; }, gaits:(c, dt) => { if (c.hd && !c.shove) gaitTick(c, dt); shoveTick(c, dt); }, W, NEEDS:NEED, nameK, PEOPLE, get TR(){ return TR; }, get BUS(){ return BUS; }, lateBy, ownerRoute, wxAt, trustShare, weekProfit, STANDS, upgOpen, ON_MACHINE, HEED, machineCopies:() => [sawAsset(), millAsset(), pressAsset(), A.assembly_hd, A.lab_hd].filter(Boolean).map(a => a.scene), sprites, dogPath, dogCars, FORK_FOOT, behindRoof, syncTools, BED70, bedFull, trimBeds, GOODS70, MATS70, matOpen, lotsNow, noOrder, orderMat, onWay, lowGoods, skyTop, roofTopAt, roofOpen, beforeOpen, overhead, roofsNear, readRoofs, rainFx, get hailFx(){ return hailFx; }, get snowFx(){ return snowFx; }, camPos, boltPatrol, dogSees, NIGHT:() => NIGHT_ROUND(), get booked(){ return booked; }, errands:{ n:errandN, left:errandLeft, of:errandOf, ERRANDS, ON_ERRAND, OVER, REROUTE, POST_WALK, OWN_EYE, FORK_OVER, FORK_LOADED }, plan68:planDocks, get FW(){ return FW; }, partyPlan,  kerbFree, nightMorning, get L13(){ return L13; }, get C13(){ return C13; }, get L14(){ return L14; }, get C14(){ return C14; }, get L15(){ return L15; }, get C15(){ return C15; }, get L16(){ return L16; }, get C16(){ return C16; }, MR, roadPaths:() => ({ ARRIVE, LEAVE, SUP_ARRIVE, SUP_LEAVE, ARRIVE2, LEAVE2, CAR_OUT, CAR_BACK, CAR_REV }), placesMenu, upE, rx, own15, rail15:() => rail, peg15, tommyOver, arm11, renderOffice, NAV12, showSub, delivered12, syncBoxes, syncRack12, supplyKW, load12:() => load(), CHARTERS,  S12, LANE12, BOX_AT, PER_BOX, RACK12, EXPORT_Z, SUB_PRICE, cr12, tr12, fork12, pack12, boxObj, boxOf, packed12, want12, spare12, rackN, rackRoom, top12, putTop, packOp, hank12, termDriver, nextGood, nextLift, packReason, craneSay, packedAll, sealedOf, aboardOf, exportSpec, acceptExport, signExport, callTrain12, trainCan, trackThree, orderSub, subLive, hooksTex, tags12, pick12, termTask, updateLevel12, buildLevel12, objective12, nightPack12, snap12, back12, inYard12, cardLine, craneBlock, towers12, packK, craneK, termCard, hooksHtml, l12Html, gale12, get packOn(){ return packOn; }, LAB11, S11, NAV11, RACK11, STAND_A, STAND_B, latheOp, rigOp, labHelperOn, takePart, givePart, partsHome, needParts, truckParts, siteParts, siteA, siteB, standFor, loadPart, syncParts11, syncBeams11, syncGBed, latheReason, rigReason, gradeNext, badShare, shareA, trayCap, latheK, rigK, calS, labWants, labRoute8, partCall, partSpec, bookWhitlow, whitOpen, nextVisit, INSPECT11, buildLevel11, objective11, labCard, standIn, partsReady, l11DayEnd, rejectShare, PART_PRICE, TEST_T, PART_T, LAB_L, forkTask, wcSites, get latheOn(){ return latheOn; }, get rigOn(){ return rigOn; }, get whit11(){ return whit11; }, NL10, putTower, t3Cabinet, S10, LINES10, MACH10, offShift:() => offShift, nightOut, otOut, nightLines, nightRota, nightReady, nightPay, nightK, tierK, t3Price, t3Open, orderT3, toggleLine, takeNightCrew, signRosa, choose10, endWalk, handOver, handBack, ns10, nightOn, towersUp, dayCap, SHED, CABIN9, S9, NAV9, RACK9, LEGS, BELT, beltIt, beltOn, syncShed, syncValves, benchOp, benchReason, benchLeg, shedWant, shedLow, supplyTask, supSrc, siteValves, valveCap, palletRoom, valveCall, bigValveOrder, hireDoris, insure, dropInsurance, stormHit, callTom, coilOpen, coilsOut, stormFixT, ownerShed, layConveyor, wcAt, TAPS, get benchOn(){ return benchOn; }, A, makeChar, freeSpot, forkLanes, forkRoute, fly, handsFree, cartPen, CART_PTS, CART_R, engineOn, flights:() => flights, personModel, get peopleHD(){ return peopleHD; }, tagLift, sitDY, carriedHD, applyUpgradeVisuals, hdOn, isHD, hdApply, hdSwitch, hdLook, sawAsset, sawLamp, hdLamp, millAsset, millNodes, pressAsset, pressNodes, genAsset, genSpots, genCols, placeGen2, genFeed, swapWorkshop, wsGlass, genTurn, genActive, hdStep, hdTier, PG, inst, lorryOrder, syncL2Marks, syncCoilFeed, syncTFeed, syncCoil2, syncGoodsIn, solidProps:() => solidProps(), wallCrossKey, stockLeftT, pipeLeft, rebuildNav, navGraph:() => NAV, wayIn, charterWhistle, carLane, get officeOpenNow(){ return officeOpen; }, get trace(){ return TRACE; }, set trace(v){ TRACE = v; }, BIBLE_K:() => ({ SAW_CYCLE, PIPE_CYCLE, TOOL_CYCLE, FURN_T, DAY_S, PAY_MIN, SHIFT_MIN }), machinesNow:() => [['saw', sawOn, sawBy, P.op], ['pipe', pipeOn, pipeBy, P.pop], ['tool', toolOn, toolBy, P.top], ['saw2', saw2On, saw2By, P.op2], ['mill2', mill2On, mill2By, P.pop2]], closingTime, finishWing, placeFolk, updateGates, NAVOUT, wallAt, iceCreamVan, ownerStill, boltAnim, get TRACKS(){ return TRACKS; }, trackPrint, newCall, get T(){ return T; }, get keys(){ return keys; }, leaveScene, THREE, get CARFX(){ return CARFX; }, updateCarFx, confetti, get furnOnNow(){ return furnOn; }, get limiter(){ return LIMITER; }, get AC(){ return AC; }, audioOn, CUT_AT, setSawT:t => { sawT = t; }, sawOnNow:() => sawOn, get warmN(){ return warmN; }, get uploadsN(){ return uploadsN; }, warmUploads, fitShadow, shadowSquare, updateFade, crewSpeed, walkK, get shadowBox(){ const c = sun.shadow.camera; return [c.left, c.right, c.bottom, c.top, sun.shadow.mapSize.x, sun.shadow.mapSize.y]; }, screenFlash, FOOT_AT, footAt, HD_GAIT, gaitRate, gaitTick, get SOUNDS(){ return SOUNDS; }, get sndState(){ return _snd; }, noiseS, get spritePool(){ return spritePool; }, get CARs(){ return CAR; }, get nightState(){ return S.day && S.day.closing && S.day.closing.night; }, ownerOff, nightKind, NIGHT_ROUND, TABS, findRoofs, ROOF_N, ROOF_R, ROOF_Y, get roofKey(){ return roofKey; }, set roofKey(v){ roofKey = v; }, siteBounds, updateGuide, get guideHere(){ return guideHere; }, get guideShown(){ return !!(guide && guide.visible); }, get guideRingShown(){ return !!(guideRing && guideRing.visible); }, get pageHidden(){ return pageHidden; }, audioAllowed, toast, placeToasts, segBlocked, STRAY_RING, SITE, stateWord, VERA_FROM, STRAY_AT, KENNEL, buildKennel, boltFeed, slotFree, parkSlotNear, officeHours, get veraWalk(){ return veraWalk; }, svcAt, FAULTS, upgVisible, upCost, lineText, applyMains, stockLedger, get beats(){ return beats; }, learnSkill, canPromote, staffOf, linesHtml, coverHtml, settingsHtml, SHOVEL_AT, syncPallet2, syncRack2, statusOf, GATE5, CORNER, crossZone, orderSup, supAway, supOrderNote, rightColTop, clearAt, snowLanes, get heaps(){ return heaps; }, shovelTime, PHOTO_AT, milestonePhoto, repaintSigns, COLKEYS:() => [...COL.keys()], get rail(){ return rail; }, buyRaw, chooseStore, goLiveHD, lightFurnace, l8DayEnd, get furnOn(){ return furnOn; }, get fork8(){ return fork8; }, fork8Route, MS, MS_OPS, MS_NAV, msY, msTarget, get msA(){ return msA; }, buildMeltShop, furnOps, FURN, BED, FURN_DOOR, clearLane, PADS8, SIGN_RING, DAIRY_PAD, hurryOk, set hurry(v){ hurry = v; }, openGap, takeCard, makeCard, refillBoard, boardHtml, cardFits, l7Delivered, zoneCentres, zonesLive, get cyrus(){ return cyrus; }, PEGS, SURVEY_RING, BOARD_RING, hireTommy, buildClockTower, buildDockLamps, REFIT, orderRefit, finishRefit, bookService, svcDue, svcPost, tierOf, get crane(){ return crane; }, craneGone, INSPECT6, get insp6(){ return insp6; }, clerkChar, clerkOn, juneSettle, ledger, buildCanteen, hailShelter, updateCrane, cutDark, buildLevel6, acceptCall2, finishPlot, rainK, noWalkIns, wxLorryLate, stormOn, helperOf, walkPatience, PAY_Q, goTo, walk, collide, coilWants, steelShort, wh2Need, ICE_AT, ICE_PARK, ICE_ROAM, iceRoamOn, iceHint, iceBox, BOLT_NAP, BOLT_SHADE, setWx:k => { wxForce = k; wxForceT = 1e9; wx.from = wx.kind = k; wx.k = 1; }, wxFlash:() => { wx.flash = 1; }, rainbowNow:() => { wx.rainbow = .7; }, get wx(){ return wx; }, bolt, chalkProg, CHALK, loginCalendar, wxPlan, wxSummary, migrate, DAY_S, PAY_MIN, PAY_AT, LV_START, calDay, weekday, isFriday, dateOf, dueAt, seasonOf, payTime, payDay, payStep, ownerAtHatch, payNeeded, knockOff, get M_hatch(){ return M.hatch; }, get gateHolder(){ return gateHolder === CAR ? 'car' : gateHolder === truck ? 'lorry' : gateHolder === sup ? 'flatbed' : gateHolder ? '?' : null; }, samplePath, syncParts, syncStore, inFoot, vehInWay, LANE4, laneRoute, openScrapyard, groundY, saw2Reason, syncCoilBay, syncWh, stockWh:() => ({ c:crates.wh, p:pipesArr.wh, t:toolsArr.wh }), swapWh, swapCanopy, objective, applyRestore, Box3:THREE.Box3, poolOf, step, set hold(v){ hold = v; }, carriers, palletCap, get sawBy(){ return sawBy; }, CAR, unloadBed, gateSrc, tooLate, loadModels, buildLevel3, finishMill, visiblePads, goodsIn, onLorry, buildGoodsIn, gateSwinging, carTip, pathAt, startRain, get rain(){ return rain; }, bladeK, rivalPick, accounts, targetProg, newTarget, withTerms, termsOk, set evNext(v){ evNext = v; }, ownerFeeds, get trip(){ return trip; }, startTrip, interest, callGap, placeSpec, PLACES, ADS, buyAd, pickOffer, sales, get CAR_OUT(){ return CAR_OUT; }, get CAR_BACK(){ return CAR_BACK; }, get CAR_REV(){ return CAR_REV; }, get CAR_YAW(){ return CAR_YAW; }, carHomeOffice, openOffices, openOfficePlot, startOfficeBuild, updateOfficeBuild, ofSt, ofOpen, OF_SEATS, OF_BOX, OF_TEA, OF_SAL, fieldNav, ofCols, ofFolkSpawn, updateOfficeFolk, SLEEP_AT, buildWorkshopBay, carts, freeCart, takeCart, parkCart, cartSpot, BAY, giveCarry:(ch, type, n) => { while (ch.stack.length) ch.stack.pop().removeFromParent(); ch.carryType = n ? type : null; for (let i = 0; i < n; i++) { const m = type === 'pipe' ? inst('prop_pipe') : crateMesh(); ch.o.add(m); ch.stack.push(m); } layoutCarry(ch); }, carriedPos, CART_FROM, gateShut, get gateRot(){ return M.gateLeaves.map(L => +L.g.rotation.y.toFixed(2)); }, gateLeft, whistle, get audio(){ return AC && AC.state; }, yardEmpty, clockIn, walkerGone, get walker(){ return walker; }, syncPallet, syncPipes, spawnWalker, walkPrice, lunchTime, dayMin, dayNo, endOfDay, dayDate, morning, nightWatch, SEATS, MESS_UNITS, SMOKE_C, messTables, messChairs, messBox, MESS_N, eatsInMess, forkStandDown, spawnStaff, newLook, bakeWatch, bakeGhosts, bakedCount:() => BAKED.size, lowLoaders, FORK_ROAD_GATE, BACK_GATE, FORK_GATE, ROAD_Z,  messEaters, syncMess, isSmoker, get lunchTalk(){ return talkReply; }, LDOCK, previewL2Layout, buyForklift, pushOffFork, forkLocal, FORK_STILL, lorryBlocked, inForkStill, get forkOwned(){ return forkOwned(); }, FORK_PRICE, feedK, PADS, folkMap:folk, gusChar, gusDoing, giveGift, gusFarewellDone, get partyT(){ return partyT; }, get truckB(){ return truckB; }, payAccounts, closeWeek, weekAccounts, takeLoan, repayLoan, signOrder2, need2, short2, mill2Ready, startMill2Build, finishMill2, rushHaulier, dock2Spec, buildLevel5, get mill2On(){ return mill2On; }, mill2Reason, zoneHint, zoneCentre, get zoneRing(){ return zoneRing; }, showZone, promote, movePost, fork, saw2Ready, startSaw2Build, finishSaw2, get saw2On(){ return saw2On; }, zoneR, supervisor, plotOwned, whCapT, story, INSPECT, licReady, get inspector(){ return inspector; }, newGame, WHERE, PLOTS, offerPrice, openDeal, makeOffer, giveUpOrder, nextCard, get cardOpen(){ return cardOpen; }, ownerOn, plotSt, folk, repBand, get stalled(){ return stalled(); }, handOn, pressReady, pressOp, toolReason, toolLeft, buyField, startPressBuild, finishPress, applyLicence, orderParts, get toolOn(){ return toolOn; }, whReady, whMaking, whCapC, whCapP, startWhBuild, finishWh, whUnlocked, siteCrates, sitePipes, orderLeft, stockLeftC, stockLeftP,  TX, set speed(v){ SPEED = v; }, set paused(v){ paused = v; }, set camLock(v){ camLock = v; }, set camZoom(v){ camZoom = v; }, cam, scene, get frames(){ return frames; }, S, get owner(){ return owner; }, truck, M, P, staffObj, temps, hire, train, buyUpgrade, openOffice, closeOffice, save, capOf, maxLv, upSteps, UPGRADES, wcBy, get tapBy(){ return tapUse[0]; }, tapUse, buildLevel9, BOLT_HIDE, roomAt, stepOut, get MESS9(){ return MESS9; }, cardHtml, welToday, startNeed, endNeed, updateNeeds, hasNeeds, needsMorning, wcEngaged, wcDoorOpen, welDay, tiredK, breakDue, startBreak, swapWC, WC_FRONT, WC_Q, TAP_SPOT, TAP_Q, acceptCall, declineCall, orderTimber, orderSteel, startLevel:async n => { await startLevel(n); if (!window.__works) W.all(n); },   /* the tests' way: a level with its works standing; window.__works leaves them to be paid for */  showLevelUp, startMillBuild, pipeReason, sawReason, get pipeOn(){ return pipeOn; }, get sawOn(){ return sawOn; }, pf, load, genKW, charter, lineDone, briefOrder, sup, startTalk, renderer, get dpr(){ return dpr; }, get trolleyBy(){ return trolleyBy; },
     COL, NAV, findPath, netPath, WAY, TOOL, tools:{ kevinTray, makeCart, layoutCarry, fwHold }, mixers, get PRO(){ return PRO; }, get PROB(){ return PROB; }, get proTail(){ return proTail; }, proStart, proSkip, proTap, proWanted, addFault, diagnose, project:(x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, faultById, get target(){ return target; }, powerOn, circuitOn, signOrder };
 }
 boot().catch(e => { $('loading').innerHTML = `<div style="padding:24px;color:#aab0b7">The workshop could not load: ${e.message}</div>`; console.error(e); });

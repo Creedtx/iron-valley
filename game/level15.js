@@ -219,8 +219,8 @@ export function makeLevel15(G, K, V, X, Y14){
 
   /* ------------------------------------------------------------- the owner's own hands: the crane's lever, the power station's switch */
   function hands(dt){ const q = L(), o = G.owner, r = G.M.rings.work15; let at = null, sec = 1, f = null, tick = null; const m = q.th;
-    if (m.k === 1 && !m.low && m.t >= T15.iron * .5) { at = spot13('Big Tom\'s controls'); sec = 3.2; tick = k => { Y.lowK = k; }; f = () => { m.low = 1; Y.lowK = 1; G.sfxAt('creak15', -9.5, 117, 1); G.shake(.08); G.buzz(40); G.confettiAt(-9.5, 117); G.toast('Down, down, stop. The turret settles on its ring with a creak, and the whole hall breathes out.', 'gold'); G.save(); }; }
-    else if (q.pw.st === 1 && !q.pw.on && q.pw.oil > 0) { at = spot13b('turbine switch'); f = live; }
+    if (m.k === 1 && !m.low && m.t >= T15.iron * .5) { at = spot13('Big Tom\'s controls'); r.say = 'Lower the turret'; sec = 3.2; tick = k => { Y.lowK = k; }; f = () => { m.low = 1; Y.lowK = 1; G.sfxAt('creak15', -9.5, 117, 1); G.shake(.08); G.buzz(40); G.confettiAt(-9.5, 117); G.toast('Down, down, stop. The turret settles on its ring with a creak, and the whole hall breathes out.', 'gold'); G.save(); }; }
+    else if (q.pw.st === 1 && !q.pw.on && q.pw.oil > 0) { at = spot13b('turbine switch'); f = live; r.say = 'Switch on the turbine'; }
     r.g.visible = !!at; if (!at) { Y.hT = 0; if (r.prog) r.prog.visible = false; return; } r.g.position.set(at[0], .05, at[1]); const on = G.near(o.o, at, .75) && G.ownerStill() && !G.cardOpen(); Y.hT = on ? (Y.hT || 0) + dt : Math.max(0, (Y.hT || 0) - (tick ? 0 : 9)); if (tick) tick(Y.hT / sec); if (r.prog) { r.prog.visible = !!on; G.setArc(r, Y.hT / sec); } if (Y.hT > sec) { Y.hT = 0; f(); } }
   function dayEnd(){ if (Y.man) { Y.man.remove(); Y.man = null; } }
 

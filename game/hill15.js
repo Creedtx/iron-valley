@@ -28,7 +28,7 @@ export function makeHill15(G, K, V, X, Y){
     const S = X.hill = new K.Site('hill', { box:[-84, -86, 18, -13], root:V.hill, slow:xs, gate:p => [-62.3, -15 - (p.i % 4) * .85] }); S.wcs = V.wcH; S.near = false; S.barriers.push(BAR); for (const b of OPEN15) if (!X.OPEN.includes(b)) X.OPEN.push(b);
     { const sf = X.siteFor; X.siteFor = r => HILLMEN.has(r[0]) && (r[0] !== 'mic' || H().on) ? X.hill : sf(r); } { const r = X.ROSTER.find(q => q[0] === 'mic'); if (r) r[1] = H().on ? 'tdrive' : 'driver'; }
     Object.assign(X.ROLE_OF, { tdrive:'driver' }); Object.assign(X.POST_NAME, { tdrive:'Ironhill, test driver' }); X.SUIT.tdrive = X.SUIT.driver; Object.assign(X.HOMES, { tdrive:() => spotH('Mickey Flynn at the start'), recover:() => [-11.3, -57.4], marshal:() => spotH('test clerk at the hut'), chain:k => [spotH('chaining the tank down')[0] + k * 6, -30.2] });
-    Object.assign(X.JOB, { tdrive, recover, marshal, chain }); travelling(); for (let i = 0; i < 2; i++) LL.push(lowLoader(i)); train(); restore(); G.ring('drive15', W[0], -57.6, '#e8ab2c', .7); G.M.rings.drive15.g.visible = false;
+    Object.assign(X.JOB, { tdrive, recover, marshal, chain }); travelling(); for (let i = 0; i < 2; i++) LL.push(lowLoader(i)); train(); restore(); G.ring('drive15', W[0], -57.6, '#e8ab2c', .7).say = 'Drive her round the course'; G.M.rings.drive15.g.visible = false;
     { const b = X.shStops; X.shStops = w => [...(b ? b(w) : []), ...ZL.stops(w, X.sh.L, () => X.sh)]; }   // the shuttle's way home turns in the mouth of the lane
     if (H().on) crew(true); S.rebuild();
   }
