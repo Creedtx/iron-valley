@@ -9125,7 +9125,7 @@ function labStep(c, dt){ const L = S.l11; if (c.state === 'labCal') { if (c.calT
   if (k === 'rl') { c.stack.pop().removeFromParent(); if (!c.stack.length) c.carryType = null; L.rw++; L.reworked = (L.reworked || 0) + 1; c.wait = .3; sfxAt('drop', c.o.position.x, c.o.position.z, .5); return true; }
   if (k === 'rf') { c.stack.pop().removeFromParent(); if (!c.stack.length) c.carryType = null; L.melted = (L.melted || 0) + 1; S.l8.scrap = Math.min(rawCap(), Math.round((S.l8.scrap + .5) * 10) / 10); syncHeaps(); c.wait = .25; sfxAt('clank', ...FURN_DOOR, .4); return true; }
   const to = k === 'rt' ? g : g === 'b' ? 'sb' : 'sa', cap = k === 'rt' ? trayCap() : g === 'b' ? STAND_B : STAND_A;
-  if (L[to] >= cap) { c.lw = (c.lw || 0) + dt; if (k === 'ts' && c.lw > 3) { c.lk = 'rt'; goTo(c, ...S11.trays); c.state = 'labBring'; } else if (c.lw < 12) c.wait = .4; else if (givePart(c, to)) c.lw = 6; return true; }   // no room: the stand's go back to the trays; a full tray takes one on top after a while, never a tester standing for good
+  if (L[to] >= cap) { c.lw = c.lw || T; const w = T - c.lw /* by the clock: it used to count only its own tries, one in .4 s, and the twelve seconds were minutes (0.77) */; if (k === 'ts' && w > 3) { c.lk = 'rt'; c.lw = 0; goTo(c, ...S11.trays); c.state = 'labBring'; } else if (w < 12 && !(closingTime() && !nightOn())) c.wait = .4; else if (givePart(c, to)) { c.lw = T - 6; c.wait = .2; } return true; }   // no room: the stand's go back to the trays; a full tray takes one on top after a while, never a tester standing for good
   if (givePart(c, to)) { c.wait = .2; c.lw = 0; sfxAt('drop', c.o.position.x, c.o.position.z, .4); tags11(); } return true; }
 // the turner and the tester between their machines' cycles (true while away)
 function labHand(c, dt){ const L = S.l11; if (/^lab/.test(c.state)) return labStep(c, dt); if (c.stack.length) { startLab(c); return true; }
@@ -10990,8 +10990,13 @@ function nightRoutine(dt){
     if (idle && !owner.stepTo && !(owner.autoPath && owner.autoPath.length)) ownerRoute(to); }
 }
 // goods still in the owner's hands at the end of the evening go back where they came from (the pallet, the racks)
-function returnHeld(){ const t = owner.carryType, n = owner.stack.length, held = [...owner.stack]; if (!n) return; while (owner.stack.length) owner.stack.pop().removeFromParent(); owner.carryType = null;
-  if (t === 'crate') { S.pallet += n; syncPallet(); } else if (t === 'pipe') { S.pipes += n; syncPipes(); } else if (t === 'valve') { S.l9.pal += n; syncValves(); } else if (t === 'part') { partsHome(held); syncParts11(); } else if (t === 'toolbox') { S.tools = (S.tools || 0) + n; if (typeof syncTools === 'function') syncTools(); }
+// what somebody has in hand, laid back where it belongs: the owner in the evening, and whoever of the crew cannot get rid of it after the whistle
+function layBack(o){ const t = o.carryType, n = o.stack.length, held = [...o.stack]; if (!n) return 0; while (o.stack.length) o.stack.pop().removeFromParent(); o.carryType = null;
+  if (t === 'crate') { S.pallet += n; syncPallet(); } else if (t === 'pipe') { S.pipes += n; syncPipes(); } else if (t === 'valve') { S.l9.pal += n; syncValves(); } else if (t === 'part') { partsHome(held); syncParts11(); } else if (t === 'toolbox') { S.tools = (S.tools || 0) + n; syncTools(); } else if (t === 'plank' || t === 'timber') { S.store += n; syncStore(); } else if (t === 'coil') { S.coils += n; syncCoilBay(); }
+  return n; }
+// after the whistle everybody finishes what is in hand first, but not for good: who has stood with it for ten seconds, and neither moved nor got rid of any of it (the place is full, the machine behind it has stopped), lays it back and goes home (0.77: the tester stood before full trays until the gates shut, and the bus left without them)
+function stuckHand(c, dt){ const k = c.stack.length + ' ' + c.o.position.x.toFixed(1) + ' ' + c.o.position.z.toFixed(1); if (c.handK !== k) { c.handK = k; c.handT = 0; return; } if ((c.handT += dt) < 10) return; c.handT = 0; if (layBack(c)) { c.dest = c.coilDest = c.lk = null; c.fromWh = false; c.task = null; c.state = 'idle'; } }
+function returnHeld(){ const t = owner.carryType, n = layBack(owner); if (!n) return;
   if (owner.cart) layoutCarry(owner); toast(`You put the ${n} ${t === 'toolbox' ? 'tool' : t}${n === 1 ? '' : 's'} back on the stack for the morning.`, ''); }
 // the two-minute fail-safe: the owner is off for the night at once (into the office, or the car gone up the road)
 function nightNow(){ const C = S.day.closing, N = C.night ||= { st:'work' }; if (['asleep', 'gone'].includes(N.st)) return; returnHeld(); if (owner.cart) parkCart(owner, parkSlotNear(owner)); owner.autoPath = null; owner.stepTo = null;
@@ -11019,7 +11024,7 @@ function closingStep(c, dt){
   if (!(S.day && S.day.closing) || nightOn()) return false;
   if (c.gone) return true;
   if (!c.leaving) {
-    if ((c.st.role === 'forklift' && (c.seated || c.seated8)) || c.stack.length || c.trolley || (c.tplanks && c.tplanks.length) || c.state === 'fixing') return false;   // finish what is in hand first
+    if ((c.st.role === 'forklift' && (c.seated || c.seated8)) || c.stack.length || c.trolley || (c.tplanks && c.tplanks.length) || c.state === 'fixing') { if (c.stack.length && !c.trolley && !c.seated && !c.seated8) stuckHand(c, dt); return false; }   // finish what is in hand first
     if (c.lunch) { leaveSeat(c); c.lunch = null; c.lunchI = undefined; }
     releaseCart(c); c.state = 'leave'; if (cartHome(c, dt)) return true;
     if (S.day.closing.shut) { c.gone = true; c.o.visible = false; return true; }   // done after the gates were shut: out by the wicket door, the day book is already open

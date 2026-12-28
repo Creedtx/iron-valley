@@ -3,10 +3,10 @@
 // reloaded and carried on.
 //   node tools/level11.mjs <url> <outDir> [parts]   parts, any of: a the owner alone: the first part · b the crew at work and
 //   every part counted · c grades, tags, tools, the rig knocked and set · d Mr. Whitlow · e the night's parts · f premium
-//   orders, the offer, Friday's order · g the truck's three routes, the saves, the upgrades. Parts do not depend on each other.
+//   orders, the offer, Friday's order · g the truck's three routes, the saves, the upgrades · h full trays at the whistle. Parts do not depend on each other.
 //   IV_SAVE10=<file> starts from a saved finished Level 10 (a localStorage dump); without it IV_SAVE9 is played on from Level 10.
 import { openWorks } from './level_base.mjs';
-const [url, out, PARTS = 'abcdefg'] = process.argv.slice(2), part = k => PARTS.includes(k);
+const [url, out, PARTS = 'abcdefgh'] = process.argv.slice(2), part = k => PARTS.includes(k);
 const T = await openWorks(url, out, process.env.IV_SAVE10 || process.env.IV_SAVE9), { ev, check, run, dump, load, reload, startAt, day, card, press, office, keep, cardLike, shot } = T;
 if (!process.env.IV_SAVE10) { await startAt(10); await ev(() => { const v = window.__iv, S = v.S; S.l10.towers = 4; S.l10.raise = 1; S.l10.terms = 2; v.signRosa(); S.l10.pell = 1; v.takeNightCrew(); while (v.cardOpen) v.nextCard(); }); await run(3); }
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 4e6); S.faults.length = 0; S.blade = null; for (const k in S.cond) S.cond[k] = 100; }); await startAt(11); const base = await dump();
@@ -96,5 +96,15 @@ if (part('g')) {
   check(await ev(() => { const v = window.__iv; return (v.WC_F || v.wcBy).length >= 6 || v.wcBy.length >= 6; }), 'a third pair of toilets for the west side');
   // an old Level 10 save opens as it was
   check(await ev(() => { const v = window.__iv, S = v.S; return S.l11 && S.gbed === 0 && typeof S.cond.lathe === 'number' && !!S.power.breakers.lab; }), 'the new books are in the save');
+}
+if (part('h')) {   // 0.77: the tester stood before full trays with a part in hand until the gates shut, and missed the bus; and the rule for everybody: goods nobody takes after the whistle are laid back
+  const full = 'const v = window.__iv, S = v.S, L = S.l11; L.a = L.b = v.trayCap(); L.sa = 40; L.sb = 40; L.wait = ""; L.job = 0; L.rj = null; L.tout = "aab"; L.rework = 0; S.order = null; S.call = null; v.syncParts11();';
+  const test = () => ev(() => { const c = [...window.__iv.staffObj.values()].find(q => q.st.mach === 'rig'); return c && { state:c.state, n:c.stack.length, gone:!!(c.gone || c.leaving), tray:window.__iv.S.l11.a + window.__iv.S.l11.b }; });
+  await works(4, 200); await ev(`(() => { ${full} })()`); let t = await run(60, "[...v.staffObj.values()].some(q => q.st.mach === 'rig' && q.state === 'labGive')"), q = await test(); check(q && q.state === 'labGive' && q.n > 0, 'the trays are full, and the tester stands before them with parts in hand ' + JSON.stringify(q));
+  t = await run(120, "[...v.staffObj.values()].some(q => q.st.mach === 'rig' && !q.stack.length)"); check(t > 8 && t < 26, `after twelve seconds they go on top (hands free after ${t.toFixed(1)} s)`);
+  await works(4, 200); await ev(`(() => { ${full} })()`); await run(60, "[...v.staffObj.values()].some(q => q.st.mach === 'rig' && q.state === 'labGive')"); const n0 = await count(); await ev(() => { const v = window.__iv; v.S.time += 598.5 - v.dayMin(); }); await run(30, 'S.day.closing'); q = await test(); check(q.state === 'labGive' && q.n === 3, 'the whistle blows while the tester stands there with three parts ' + JSON.stringify(q));
+  await ev(() => { const v = window.__iv, c = window.__c = [...v.staffObj.values()].find(q => q.st.role === 'loader' && !q.stack.length && !q.gone); window.__at = [c.o.position.x, c.o.position.z]; c.path = null; c.leaving = false; for (let i = 0; i < 2; i++) { const m = v.owner.o.clone(false); m.userData = {}; c.stack.push(m); }; c.carryType = 'crate'; window.__p0 = v.S.pallet; window.__each = () => { if (c.stack.length) { c.state = 'dropTFeed'; c.wait = 1; c.path = null; c.o.position.set(window.__at[0], 0, window.__at[1]); } }; });
+  t = await run(30, "[...v.staffObj.values()].filter(q => q.st.mach === 'rig').every(q => q.leaving || q.gone)"); q = await test(); check(t > .3 && t < 6, `nobody waits any more: the parts go on top, and the tester is on the way home after ${t.toFixed(1)} s ${JSON.stringify(q)}`); const n1 = await count(); check(n0.made - n0.site - n0.out === n1.made - n1.site - n1.out, `and no part is lost (${JSON.stringify([n0, n1])})`);
+  t += await run(30, '!window.__c.stack.length'); const b = await ev(() => [window.__iv.S.pallet - window.__p0, window.__c.leaving || window.__c.gone]); check(t > 8 && t < 16 && b[0] >= 2, `a loader nobody takes the crates from lays them back on the pallet (after ${t.toFixed(1)} s, ${b[0]} crates)`); await run(3); check(await ev(() => window.__c.leaving || window.__c.gone), 'and goes home');
 }
 await T.done();
