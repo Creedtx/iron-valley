@@ -5,11 +5,11 @@
 //   lowered by hand · d over the bridge, up the lane, a lap, the wagon · e the owner drives · f a thrown track · g the level crossing ·
 //   h reloads in the middle of everything · i a whole day: needs, dinner, home, nobody stuck · j the office, the upgrades, Peg ·
 //   k what the projects bring · l the power station · m the first train of tanks · n nothing drives through anything, no two touch ·
-//   q nothing of plant 2 stands still for good.
+//   q nothing of plant 2 stands still for good · s the shuttle and a low-loader · t a booked turn on the ring road stays booked.
 //   Parts do not depend on each other. IV_SAVE14=<file> starts from a saved finished Level 14 (a localStorage dump).
 import { openWorks } from './level_base.mjs';
 import { watchDrive, driven, watchTouch, touched } from './drive_through.mjs';
-const [url, out, PARTS = 'abcdefghijklmnopqr'] = process.argv.slice(2), part = k => PARTS.includes(k);
+const [url, out, PARTS = 'abcdefghijklmnopqrst'] = process.argv.slice(2), part = k => PARTS.includes(k);
 const T = await openWorks(url, out, process.env.IV_SAVE14, { fast:true }), { ev, check, run, dump, load, reload, startAt, card, press, office, shot, cardLike } = T;
 await ev(() => { const v = window.__iv, S = v.S; S.cash = Math.max(S.cash, 2e8); S.faults.length = 0; for (const k in S.cond) S.cond[k] = 100; S.blade = null; }); await startAt(15); const base = await dump();
 const at = (x, z) => ev(([x, z]) => { const o = window.__iv.owner; o.o.position.set(x, 0, z); o.stepTo = null; o.autoPath = null; }, [x, z]), A = 'l,m,q,v,X,Y,S', args = '[S.l13,S.l14,S.l15,v,v.L13,v.L15,S]';
@@ -137,6 +137,12 @@ if (part('s')) {   // the shuttle pulls out while a low-loader comes down the la
     await ev(() => { window.__each = v => { const X = v.L13; if (X.shAt !== 1 || X.sh.v > 0) X.stopAt(1); X.shT = 0; }; }); await until(140, 'Y.LL.some(u => u.at === "down" && u.v.g.position.z > -52 && u.v.g.position.x > -78)'); await run(off); await watchTouch(ev);
     await ev(() => { const X = window.__iv.L13; window.__each = null; window.__low = window.__iv.L15.LL.find(u => u.at === 'down'); X.stopAt(1); X.send(); }); await run(2.6); if (await ev(() => window.__iv.L13.lowDown() && window.__iv.L13.sh.s < 7)) held++; if (!await got(60, 'X.sh.g.position.z > 34 && (window.__low.at !== "down" || window.__low.v.g.position.z > 34)')) late.push(off); bad.push(...await touched(ev)); }
   check(!late.length, `the shuttle pulls out as the low-loader comes down, eight moments (in ${held} it has to let it by): both get through` + (late.length ? ', not at ' + late.join(', ') : '')); check(held > 2, 'the moments are the right ones'); check(!bad.length, 'and they never touch' + (bad.length ? ': ' + [...new Set(bad)].slice(0, 4).join(' | ') : ''));
+}
+if (part('t')) {   // a low-loader stands at the barrier and has the next turn booked. While the convoy (or the ford, or the Major) has the ring road the hall may send a machine out on its west side: that took the booking away, and others went first (0.77: a hundred minutes, with the county's lorry behind her)
+  await plant(4, 60, READY + ' l.hl.k = "";'); await at(-40.6, 77); await set(`window.__who = []; let was; X.WEST_OK.test = 1; X.ext.step.push(() => { if (X.lock !== was) window.__who.push(was = X.lock); if (Y.LL.some(u => u.at === 'load')) window.__there = 1; });`);
+  check(await got(170, 'Y.LL.some(u => u.at === "down" && u.v.g.position.z > 20 && u.v.g.position.x > -50)'), 'a low-loader comes for a tank'); await set('X.lock = "test"; X.nextUp = "";'); check(await got(40, 'Y.LL.some(u => u.at === "down" && u.v.g.position.z > 54 && u.v.v < .05)') && await got(5, '/^il/.test(X.nextUp)'), 'she stands at the barrier, the road is taken, and the next turn is hers');
+  await set('m.batt = { st:1, q:100 }; l.hl.k = "tarn"; l.hl.t = 30; l.hl.o = "tarn";'); await until(45, 'X.outQ'); let w = await l('({ hall:l.hl.k, moving:X.moving, out:X.outQ, next:X.nextUp })'); check(w.hall === 'tarn' && w.moving === 'tarn' && !w.out && /^il/.test(w.next), 'a Tarn is finished in the hall: she waits for her word, and the booking stands ' + JSON.stringify(w));
+  await set('X.freeTrack("test"); window.__who = []; window.__there = 0;'); const both = await got(300, 'window.__there && X.outQ'), who = (await ev(() => window.__who)).filter(Boolean); check(/^il/.test(who[0]), `the road is free: the low-loader is next (${who.join(', ')})`); check(both, 'and the Tarn drives out after her'); check(await got(120, '!X.outQ && !X.moving'), 'and is parked');
 }
 if (part('o')) {   // whoever holds a stretch of road drives on and asks for nothing more: both of these once stopped the plant for good
   await plant(4, 40, READY); await at(-40.6, 77); await ev(() => { const X = window.__iv.L13, Y = window.__iv.L15, W = window.__own = { lane:0, bell:0, lock:0, call:0 }; X.ext.step.push(() => { const u = Y.LL.find(q => q.at === 'down'); if (!u) return; const z = u.v.g.position.z;

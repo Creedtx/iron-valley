@@ -53,7 +53,9 @@ export function makeLevel13(G, K, V){
 
   /* ------------------------------------------------------------- the track, the gate, the crossroads: one user at a time */
   // the ring road: one heavy vehicle at a time has it till he gives it back
-  const lockTrack = who => { if (X.lock) return X.lock === who; if (X.nextUp && X.nextUp !== who && !(X.turnK === X.nextUp && X.p2.t - X.turnT > 3)) return false; X.nextUp = ''; X.lock = who; return true; }, freeTrack = who => { if (X.lock === who) X.lock = null; };
+  // somebody else has the next turn booked, and still stands there and asks for it
+  const nextTaken = X.nextTaken = who => !!X.nextUp && X.nextUp !== who && !(X.turnK === X.nextUp && X.p2.t - X.turnT > 3);
+  const lockTrack = who => { if (X.lock) return X.lock === who; if (nextTaken(who)) return false; X.nextUp = ''; X.lock = who; return true; }, freeTrack = who => { if (X.lock === who) X.lock = null; };
   // somebody who has passed the barrier already stands there and waits for a turn on the ring road: whoever comes behind cannot get by, and must not take the turn away (the oil tanker once did that to the Major's car, 0.66)
   const inFront = v => X.p2.vehicles.some(o => o !== v && o !== X.sh && o.way && o.s < o.way.len - .1 && Math.abs(o.g.position.x + 46.4) < 1.5 && o.g.position.z > v.g.position.z + 1 && o.g.position.z < 71);
   // a fair turn on the ring road: whoever asks books the next one, so that a line of machines out of the hall cannot keep somebody waiting all day. ok: nothing but the others' turns is in the way; if anything is, the booking falls, and so it does when nobody has asked for three seconds (0.66)
