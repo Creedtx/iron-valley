@@ -57,7 +57,7 @@ const play = (secs, lv) => ev(([secs, lv]) => { const v = window.__iv, S = v.S; 
       const tCap = S.level >= 4 ? 48 : 24, cCap = S.level >= 9 ? 15 : S.level >= 5 ? 10 : 6, room = tCap - S.store, lot = [48, 24, 12].find(q => q <= room && (q < 48 || S.level >= 4));
       const sLot = [12, 8, 4, 2].find(n => S.coils + n <= cCap && (n < 8 || S.level >= 5) && (n < 12 || S.level >= 9));
       const dry = lot && S.store + S.timber < 6 && (S.coils > 2 || A.sup === 's');   // the saws stand without a plank: planks next, even with the coil bay low, if the last lorry brought steel (steel first every time left Level 7's saws empty for 50 minutes of 56)
-      if (!dry && (S.coils <= 2 || (lv >= 12 && S.wh.c >= 90 && S.store + S.timber >= 12 && S.coils < cCap - 3)) && sLot) v.orderSteel(sLot); else if (lot && S.store + S.timber < tCap * .6) v.orderTimber(lot); else if (sLot && S.coils < cCap - 3) v.orderSteel(sLot);
+      if (!dry && (S.coils <= 2 || (lv >= 12 && S.wh.c >= 90 && S.store + S.timber >= 12 && S.coils < cCap - 3)) && sLot) v.orderSteel(sLot); else if (lot && S.store + S.timber < tCap * .6) v.orderTimber(lot); else if (sLot && S.coils < cCap - 3 && (S.level !== 9 || sLot >= 8 /* Level 9 lives on this one lorry (it is on the road 95 % of the time), and four coils take it as long as twelve: eight such trips made a play of 55 minutes one of 79 (0.77) */)) v.orderSteel(sLot);
       if (S.delivery) A.sup = S.delivery.kind === 'steel' ? 's' : 't'; }
     for (const f of S.faults) if (v.FAULTS && v.FAULTS[f.kind] && v.FAULTS[f.kind].svc && !f.booked) v.bookService(v.FAULTS[f.kind].svc);   // service-book reminders: book them
     if (S.cashPile > 0 && !(v.clerkOn && v.clerkOn())) { S.cash += S.cashPile; S.earned += S.cashPile; S.cashPile = 0; }
