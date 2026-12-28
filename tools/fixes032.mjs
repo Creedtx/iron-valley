@@ -23,7 +23,7 @@ await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); c
 await run(25, 'S.call || S.order'); await ev(() => { const v = window.__iv; if (v.S.call) v.acceptCall(); v.closeOffice(); while (v.cardOpen) v.nextCard(); });
 // the guide is driven here with a yard objective (the crate machine's in-feed ring), the frame loop held so it is the only caller
 const G = o => ev(o => { const v = window.__iv; v.hold = true; v.updateGuide(o); return { here:v.guideHere, shown:v.guideShown, ring:v.guideRingShown }; }, o);
-const OBJ = await ev(() => ({ t:'Making crates: 1 / 20. Stay at the machine', at:window.__iv.P.feedRing }));
+const OBJ = await ev(() => ({ t:'Making crates: 1 / 20. Stay at the machine', at:window.__iv.P.feedRing, stand:'Feed planks' }));   // (0.79: a work stand has a name)
 await ev(() => { const v = window.__iv; v.owner.o.position.set(v.P.feedRing[0] + 3, 0, v.P.feedRing[1] + 1.5); });
 let g = await G(OBJ); check(g.shown && g.ring && !g.here, 'away from the spot: the arrow and the pulsing ring show the way');
 await ev(() => { const v = window.__iv; v.owner.o.position.set(v.P.feedRing[0], 0, v.P.feedRing[1]); });

@@ -3841,7 +3841,7 @@ function syncFaultRings(){
   for (const f of S.faults) if (!faultRings.has(f.id)) { const sp = WHERE[f.where].spot(); faultRings.set(f.id, M.ring('f' + f.id, sp[0], sp[1], FAULTS[f.kind].svc ? '#e8ab2c' : '#d2493a', .62)); }
   for (const [id, r] of faultRings) { const f = faultById(id); if (!f) { r.g.removeFromParent(); faultRings.delete(id); delete M.rings['f' + id]; continue; }
     r.g.visible = !f.contractor && !(f.by && staffObj.has(f.by) && staffObj.get(f.by).state === 'fixing');   // 0.79: not while somebody is at it
-    const k = f.diag ? f.prog : (dwell.key === 'f' + id ? dwell.t / .9 : 0); r.prog.visible = k > 0; setArc(r, k); r.m.material.color.set(f.diag ? '#e8ab2c' : '#d2493a'); }
+    const k = f.diag ? f.prog : (dwell.key === 'f' + id ? dwell.t / .9 : 0); r.prog.visible = k > 0; setArc(r, k); }   // red: broken, amber: a service, from beginning to end (it turned amber once looked at, while the words said "the red ring")
 }
 
 /* =====================================================================
@@ -10464,9 +10464,15 @@ function guideSpot(o){ guideMiss = ''; const at = o && o.at; if (!at || at === P
 // where on the screen's edge the way to a place on the ground leaves it: from the owner's own feet, along the ground (a point behind the camera is thrown to
 // the wrong side when it is projected, and the arrow pointed north for a job in the south). null: the place is on the screen
 const _eg = new THREE.Vector3();
-function edgeWay(x, z, top, bot, m){ const W = innerWidth, H = innerHeight, y = groundY(x, z) + .5; _eg.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); if (_eg.z < -.5) { v3.set(x, y, z).project(cam); const sx = (v3.x + 1) / 2 * W, sy = (1 - v3.y) / 2 * H; if (sx >= m && sx <= W - m && sy >= top && sy <= bot) return null; }
+// the round arrow keeps clear of what hangs on the screen: the job line and the messages on the left, the order cards on the right (it lay half under a message);
+// read twice a second, and it slides, it does not jump
+const etop = { t:-9, want:[0, 0], now:null };
+function edgeTops(){ const H = innerHeight; if (T - etop.t > .5 || T < etop.t) { etop.t = T; const low = L => L.reduce((y, e) => { if (!e || e.hidden || e.offsetParent === null) return y; const q = e.getBoundingClientRect(); return q.height && q.width ? Math.max(y, q.bottom) : y; }, moneyBottom() + 30), m = [H * .6];
+    etop.want = [Math.min(...m, low([$('obj'), ...$('toasts').children]) + 36), Math.min(...m, low([$('ticket'), $('ticket2'), $('ticket3'), $('callc')]) + 36)]; etop.now ||= etop.want.slice(); }
+  for (const i of [0, 1]) etop.now[i] += (etop.want[i] - etop.now[i]) * .12; return etop.now; }
+function edgeWay(x, z, tops, bot, m){ const W = innerWidth, H = innerHeight, y = groundY(x, z) + .5; _eg.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); if (_eg.z < -.5) { v3.set(x, y, z).project(cam); const sx = (v3.x + 1) / 2 * W, sy = (1 - v3.y) / 2 * H; if (sx >= m && sx <= W - m && sy >= tops[sx < W / 2 ? 0 : 1] - 36 && sy <= bot) return null; }
   const o = owner.o.position, dx = x - o.x, dz = z - o.z, L = Math.hypot(dx, dz) || 1, scr = (px, pz) => { v3.set(px, o.y + .5, pz).project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; };
-  const a = scr(o.x, o.z), b = scr(o.x + dx / L, o.z + dz / L), ux = b[0] - a[0], uy = b[1] - a[1], cx = clamp(a[0], m, W - m), cy = clamp(a[1], top, bot);
+  const a = scr(o.x, o.z), b = scr(o.x + dx / L, o.z + dz / L), ux = b[0] - a[0], uy = b[1] - a[1], top = tops[ux < 0 ? 0 : 1], cx = clamp(a[0], m, W - m), cy = clamp(a[1], top, bot);
   let t = Infinity; if (ux) t = Math.min(t, ((ux > 0 ? W - m : m) - cx) / ux); if (uy) t = Math.min(t, ((uy > 0 ? bot : top) - cy) / uy); if (!isFinite(t)) return null; return { x:cx + ux * t, y:cy + uy * t, a:Math.atan2(uy, ux) }; }
 function updateGuide(o){ if (!trail) buildTrail(); const edge = $('guideEdge'), off = () => { guide.visible = guideRing.visible = false; if (edge) edge.hidden = true; }; guideFoot.visible = trail.visible = false;
   let to = guideSpot(o); const here = !!owner && (owner.o.visible || !!(o && o.go)); guideTo = to; ringGoal = to && to.k === 'ring' ? to.id : '';
@@ -10480,7 +10486,7 @@ function updateGuide(o){ if (!trail) buildTrail(); const edge = $('guideEdge'), 
   // a ring of the arrow's own only at a bare work stand: a ring, a plate and a person are plain enough, and a gateway on the way is no job
   guideRing.visible = to.k === 'stand'; if (guideRing.visible) { guideRing.material.color.set(col); const k = (T * 1.1) % 1; guideRing.position.set(at[0], groundY(at[0], at[1]) + .035, at[1]); guideRing.scale.setScalar(.75 + k * .55); guideRing.material.opacity = .9 * (1 - k); }
   // off the screen: a round arrow at the edge, pointing the way (clear of the board and, since 0.69, the message strip at the top and the plates at the bottom)
-  if (!edge) return; const H = innerHeight, w = edgeWay(at[0], at[1], Math.min(H * .45, Math.max(moneyBottom() + 70, (placeCam.hud ? placeCam.hud[0] : 0) * H + 36)), H - 120, 34); edge.hidden = !w; if (!w) return;
+  if (!edge) return; const w = edgeWay(at[0], at[1], edgeTops(), innerHeight - 120, 34); edge.hidden = !w; if (!w) return;
   edge.style.transform = `translate(${w.x}px, ${w.y}px)`; edge.firstElementChild.style.transform = `rotate(${w.a}rad)`; edge.classList.toggle('alert', !!o.alert);
 }
 
@@ -10784,7 +10790,7 @@ function updateLabels(){
 // when the office is off screen, a ringing phone badge sits on the screen edge pointing at it
 function updateCallEdge(){
   const el = $('callEdge'); if (!S.call || officeOpen) { el.hidden = true; return; }
-  const w = edgeWay(P.desk[0], P.desk[1], moneyBottom() + 30, innerHeight - 90, 34); el.hidden = !w; if (!w) return;
+  const w = edgeWay(P.desk[0], P.desk[1], edgeTops(), innerHeight - 90, 34); el.hidden = !w; if (!w) return;
   el.style.transform = `translate(${w.x.toFixed(1)}px,${w.y.toFixed(1)}px)`; el.firstChild.style.transform = `rotate(${w.a}rad)`;
 }
 let floatN = 0;
@@ -12499,11 +12505,15 @@ function endTrip(){
 }
 // on the way home from the west end of the road, wherever the car stood last: opened again in the night it was still in its parking place, and gave way to everybody between there and the road
 function carHomeward(){ const q = pathAt(CAR_BACK, 0); trip.phase = 'back'; CAR.s = 0; CAR.v = 8; M.car.position.set(q.x, 0, q.z); M.car.rotation.y = q.yaw; M.car.visible = true; }
+// build 0.79: out of the M.D.'s bay the car waits with its nose short of the kerb while anything comes along the road there or stands in the way (Level 16: lorries that go the
+// same way may follow each other, and one from dock 2 drove past just as the car swung out)
+const KERB_AT = [[10.2, 18.2], [9.4, 17.4], [7, 17.35], [4, 17.35]];
+function carKerb(){ const z = M.car.position.z; if (!M.carOffice || z < 20.35 || z > 22) return false; return HEED.all().some(e => e.m !== M.car && onCarriage(e.m.position.z) && (KERB_AT.some(q => HEED.reach(e, q[0], q[1], .9, 32) < Infinity) || Math.hypot(e.m.position.x - 7.5, e.m.position.z - 17.2) < 6)); }
 function updateTrip(dt){
   if (!trip) return; const T_ = trip; T_.t += dt;
   if (T_.phase === 'wait') { if (!carDoorBusy() && !busWest() && !busNight() && (mill16() ? roadAsk(CAR, -1) : !lorryMoving())) { T_.phase = 'out'; CAR.s = 0; T_.askT = 0; } else T_.askT = (T_.askT || 0) + dt; return; }   // the door shut first
   if (T_.phase === 'out') { const road = M.carOffice ? M.car.position.z < 18.4 : M.car.position.z > 14; 
-    if (carYield(CAR_OUT) || jnWait(CAR, M.car)) { CAR.v = 0; return; }
+    if (carYield(CAR_OUT) || jnWait(CAR, M.car) || carKerb()) { CAR.v = 0; return; }
     if (carDrive(CAR_OUT, dt, road ? 9 : 3)) { T_.phase = 'away'; T_.t = 0; M.car.visible = false; }
     if (M.car.position.x > -14) owner.o.position.set(M.car.position.x, 0, M.car.position.z); else owner.o.position.set(...P.carDoor); return; }
   const carK = S.restored.car ? .8 : 1;
