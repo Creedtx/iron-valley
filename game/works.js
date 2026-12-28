@@ -31,7 +31,7 @@ export const WORKS = [
     up:'Five lamps along the drive, and a driver for the dark. Tonight the night crew comes by bus.' },
   { id:'hosp13', lv:13, own:1, needs:['disp10'], name:'Ashford Hospital', it:'the hospital', price:9000000, secs:100, kind:'hall', wall:'brick', h:3.4, box:[59.5, 30.4, 72.6, 38.0], at:[66.0, 29.4], from:[73.8, 38.72], far:'trust', come:[92.2, 18.6], men:3, sign:[73.9, 38.3, 0], icon:'heart', note:'Twelve beds and a doctor; the dispensary becomes its west wing. A good name is worth more',
     up:'The Ashford Hospital is open: twelve beds, and every one of them made. Nurse Lockett is Matron from today.' },
-  { id:'school14', lv:14, own:1, needs:['disp10'], name:'Trust School', it:'the school', price:18000000, secs:110, kind:'hall', wall:'brick', h:3.3, box:[78.0, 30.4, 91.4, 38.0], at:[84.7, 27.4], from:[76.6, 38.72], far:'trust', come:[92.2, 18.6], men:3, sign:[76.7, 38.3, 0], icon:'star', note:'Two classrooms by day, evening classes for the works: every level costs 40% less',
+  { id:'school14', lv:14, own:1, needs:['disp10'], name:'Trust School', it:'the school', price:18000000, secs:110, kind:'hall', wall:'brick', h:3.3, box:[78.0, 30.4, 91.4, 38.0], clear:[[93.6, 29.4, 95.4, 45], [94.6, 44.2, 96.8, 46.9], [96.8, 46.7, 100, 48.3], [100, 47.7, 103, 49.3], [103, 48.7, 108, 50.3], [108, 49.7, 113, 51.3]] /* the river path */, at:[84.7, 27.4], from:[76.6, 38.72], far:'trust', come:[92.2, 18.6], men:3, sign:[76.7, 38.3, 0], icon:'star', note:'Two classrooms by day, evening classes for the works: every level costs 40% less',
     up:'The Trust School is finished: two classrooms, a yard and a bell. The first lesson is tomorrow at nine, and Mr. Alder has already looked at the ceiling twice.' },
   // ---- Level 8, Steel Works
   { id:'siding8', lv:8, req:1, name:'Railway siding and raw bays', it:'the siding', price:30000, secs:45, kind:'track', line:[-46, -21.9, 2], box:[-12.4, -20.6, -1.6, -16.8], at:[-16.2, -2.9], from:[-13.05, -13.4], men:3, icon:'truck', note:'Lease the railway strip: scrap and ore come by train',
@@ -271,7 +271,9 @@ export function makeWorks(G){
   /* ------------------------------------------------------------- pay, build, open */
   // the last coin is on the plate: the ground is opened (the level's own first step), the board comes down and the men are sent for
   // no tree stands in a house: whatever grows on the plot is felled when the work begins (and stays felled)
-  X.fell = w => { if (G.fell && w && w.box) G.fell([w.box, ...(w.cover || []).filter(b => b[2] - b[0] < 60)]); };
+  const plotOf = w => w && w.box ? [w.box, ...(w.clear || []), ...(w.cover || []).filter(b => b[2] - b[0] < 60)] : [];
+  X.fell = w => { if (G.fell && w && w.box) G.fell(plotOf(w)); };
+  X.cleared = () => WORKS.filter(w => done(w.id) || going(w.id)).flatMap(plotOf);   // and what a later level plants keeps off that ground as well
   X.start = (id, quiet) => { const p = pad(id), w = p.work; if (done(id) || going(id)) return; S().wk[id] = 0; X.fell(w); drop(id, 'plot'); if (HOOK[id] && HOOK[id].start) HOOK[id].start(true);
     if (!quiet) { G.toast(`Paid. Big Tom\'s men are on their way: ${w.it} will take them ${mins(w.secs)}.`, 'good'); G.sfx('buy'); for (let i = 0; i < 8; i++) G.puff(p.at[0] + (Math.random() - .5) * 1.6, p.at[1] + (Math.random() - .5) * 1.6, '#d8d2c4'); G.save(); } };
   const mins = s => s < 50 ? 'under an hour' : s < 75 ? 'about an hour' : `about ${Math.round(s / 60 * 2) / 2} hours`.replace('.5', ' and a half').replace('1 and a half hours', 'an hour and a half');   // a second of the game is a minute of the day

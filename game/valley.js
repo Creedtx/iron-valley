@@ -109,7 +109,7 @@ export function makeValley(G, K){
     K.merge(root); }); }
   // many copies of one of the game's own props
   const TREES = [];
-  function scatter(root, name, list, yOf){ const p = G.proto(name); if (!p) return; p.updateMatrixWorld(true); const o = new THREE.Object3D(), inv = p.matrixWorld.clone().invert(); p.traverse(m => { if (!m.isMesh) return; const I = new THREE.InstancedMesh(m.geometry, m.material, list.length), rel = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld); list.forEach(([x, z, r = 0, s = 1], i) => { o.position.set(x, -.06 + (yOf ? yOf(x, z) : 0), z); o.rotation.set(0, r, 0); o.scale.setScalar(s); o.updateMatrix(); I.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(o.matrix, rel)); }); I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); root.add(I); if (name.startsWith('env_tree')) TREES.push([I, list]); }); }
+  function scatter(root, name, list, yOf){ const p = G.proto(name); if (!p) return; p.updateMatrixWorld(true); const o = new THREE.Object3D(), inv = p.matrixWorld.clone().invert(); p.traverse(m => { if (!m.isMesh) return; const I = new THREE.InstancedMesh(m.geometry, m.material, list.length), rel = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld); list.forEach(([x, z, r = 0, s = 1], i) => { o.position.set(x, -.06 + (yOf ? yOf(x, z) : 0), z); o.rotation.set(0, r, 0); o.scale.setScalar(s); o.updateMatrix(); I.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(o.matrix, rel)); }); I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); root.add(I); if (name.startsWith('env_tree')) TREES.push([I, list]); }); if (name.startsWith('env_tree') && G.cleared) fell(G.cleared(), 1); }
   // the trees of the valley beyond the river: whatever is to be built on their ground, they are felled first
   function fell(rects, m = 1.4){ const M0 = new THREE.Matrix4().makeScale(0, 0, 0); for (const [I, list] of TREES) { let n = 0; list.forEach(([x, z], i) => { if (rects.some(r => x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m)) { I.setMatrixAt(i, M0); n++; } }); if (n) I.instanceMatrix.needsUpdate = true; } }
 
@@ -215,6 +215,8 @@ export function makeValley(G, K){
   const riverGate = k => { if (V.gateL) { V.gateL[0].rotation.y = -1.45 * k; V.gateL[1].rotation.y = 1.45 * k; } }, waterY = () => V.wat ? V.wat[0].position.y : LOW;
   function iceAway(x, z, dt){ if (!V.ice) return; let moved = false; for (const q of V.ice.userData.list) { const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz), R = 2.6 + q.s; if (d < R) { const k = (R - d) * dt * 1.8 / (d || 1); q.x += (dx || .1) * k; q.z += dz * k * .4; q.rot += dt * .3; moved = true; } } if (moved) V.ice.userData.lay(); }
   const spots = () => [...P2.spots.map(q => [q.n, 'p2', q.at, q.lv]), ...W.spots.map(q => [q.n, 'west', q.at, q.lv])].filter(q => !(q[3] > 13));
-  Object.assign(V, { fell, build, grow, crossroads, secure, trackEdge, reeds, wcRow, walls, flat, fordY, fordWet, waterY, riverGate, iceAway, spots, water, banks, runsOf, chainLink, colRuns, scatter, zebra, road, mats:{ M_TAR, M_GRAVEL, M_CONC, M_GRASS, M_BANK, M_KILN } });
+  // where trees stand now (for the tests)
+  const trees = () => { const m = new THREE.Matrix4(), out = []; for (const [I, list] of TREES) list.forEach(([x, z], i) => { I.getMatrixAt(i, m); if (I.parent && Math.abs(m.determinant()) > 1e-9) out.push([x, z]); }); return out; };
+  Object.assign(V, { fell, trees, build, grow, crossroads, secure, trackEdge, reeds, wcRow, walls, flat, fordY, fordWet, waterY, riverGate, iceAway, spots, water, banks, runsOf, chainLink, colRuns, scatter, zebra, road, mats:{ M_TAR, M_GRAVEL, M_CONC, M_GRASS, M_BANK, M_KILN } });
   return V;
 }
