@@ -5,7 +5,7 @@
 //   b the whole crew: an export order from the warehouse to the docks, every good counted · c the hooks: top card, three orders
 //   at once · d the crane: people, gale, reload in mid-lift · e the train: reloads coming, standing, going · f the substation,
 //   the upgrades, the accounts · g the terminal's night · h the week's cards · i the train over the night, and
-//   older saves that lost boxes. Parts do not depend on each other.
+//   older saves that lost boxes (about ten minutes; its five nights also one by one: j k l m n). Parts do not depend on each other.
 //   IV_SAVE11=<file> starts from a saved finished Level 11 (a localStorage dump); without it IV_SAVE10 is played on from Level 11.
 import { openWorks } from './level_base.mjs';
 const [url, out, PARTS = 'abcdefghi'] = process.argv.slice(2), part = k => PARTS.includes(k);
@@ -84,21 +84,22 @@ if (part('h')) {
 }
 
 // the night shift works on a copy of the works, but the trains are real: whatever one takes or brings between the whistle and seven stays so
-if (part('i')) {
+const nightly = k => part('i') || part(k);   // i is all five; j to n are the same nights one by one, to run side by side
+if ('ijklmn'.split('').some(part)) {
   const boxes = () => ev(() => { const v = window.__iv, L = v.S.l12, o = v.S.order3, at = L.box.map(b => b.at), here = v.tr12.st !== 'away'; return { n:L.box.length, want:3 + (here && v.tr12.st !== 'out' ? Math.min(3, o ? o.boxes : 0) : 0), one:new Set(at).size === at.length, air:['a', 'b'].some(s => at.includes(s + '1') && !at.includes(s + '0')), lost:L.box.filter(b => b.st === 's' && (!o || b.o !== o.id)).length, wag:!here && at.some(a => a[0] === 'w'), st:v.tr12.st, order:o && [o.boxes, o.ready], at:at.join() }; });
   const good = b => b.n === b.want && b.one && !b.air && !b.lost && !b.wag, night = async mode => { await run(150, 'v.cardOpen && document.querySelector("[data-n10]")'); await ev(() => { window.__keep = true; }); await press(`[data-n10="${mode}"]`); await ev(() => { window.__keep = false; }); };
   const home = async () => { await night('home'); await run(90, 'S.day.n && !S.day.closing'); await cards(); }, two = () => ev(() => { const v = window.__iv, L = v.S.l12, o = v.S.order3; Object.assign(L.box[0], { st:'s', g:'cccpppppcc', o:o.id, at:'a0' }); Object.assign(L.box[1], { st:'s', g:'pppppttvvc', o:o.id, at:'b0' }); L.box[2].at = 'p'; L.sealed = 2; L.trains = true; v.syncBoxes(); });
   const lines = () => ev(() => { const v = window.__iv; v.applyRestore('tflood', true); v.S.restored.tflood = true; v.S.l10.lines = { c:false, p:true, t:false, v:false, q:false, x:true }; });
   const evening = async m => { await works(2, m); await lines(); await hang(2); await two(); }, on = async name => { const b = await boxes(); check(good(b), `${name}: every box in its own place, none lost and none too many: ${JSON.stringify(b)}`); await reload(); await cards(); const c = await boxes(); check(good(c), 'and after a reload'); const n = await L('trainsOut'); await stock(); await run(420, `S.l12.trainsOut > ${n}`); await cards(); if (!await ev(() => window.__iv.S.order3)) { await hang(2); await stock(); } await run(560, `S.l12.trainsOut > ${n + 1}`); check(await L('trainsOut') >= n + 2, `${name}: two more trains leave (${await L('trainsOut') - n})`); };
-  await evening(400); await run(190, 'v.tr12.st === "out"'); check(await ev(() => window.__iv.tr12.st === 'out'), 'the train is signed away in the evening'); await ev(() => { const v = window.__iv; v.S.time = Math.floor(v.S.time / 600) * 600 + 598.5; }); await home(); await on('left as the night began');
-  await evening(590); await ev(() => { const v = window.__iv; v.callTrain12 ? v.callTrain12(v.owner) : 0; v.S.order3.called = true; v.tr12.t = 14; }); await home(); await on('came in the night');
-  await evening(520); await run(70, 'v.tr12.st === "here"'); check(await ev(() => window.__iv.tr12.st === 'here'), 'a train stands in the siding'); await ev(() => { const v = window.__iv; v.S.time = Math.floor(v.S.time / 600) * 600 + 598.5; }); await home(); await on('stood there all night');
+  if (nightly('j')) { await evening(400); await run(190, 'v.tr12.st === "out"'); check(await ev(() => window.__iv.tr12.st === 'out'), 'the train is signed away in the evening'); await ev(() => { const v = window.__iv; v.S.time = Math.floor(v.S.time / 600) * 600 + 598.5; }); await home(); await on('left as the night began'); }
+  if (nightly('k')) { await evening(590); await ev(() => { const v = window.__iv; v.callTrain12 ? v.callTrain12(v.owner) : 0; v.S.order3.called = true; v.tr12.t = 14; }); await home(); await on('came in the night'); }
+  if (nightly('l')) { await evening(520); await run(70, 'v.tr12.st === "here"'); check(await ev(() => window.__iv.tr12.st === 'here'), 'a train stands in the siding'); await ev(() => { const v = window.__iv; v.S.time = Math.floor(v.S.time / 600) * 600 + 598.5; }); await home(); await on('stood there all night'); }
   // loaded and signed while the owner walks the night
-  await evening(520); await run(70, 'v.tr12.st === "here"'); await ev(() => { const v = window.__iv; v.S.time = Math.floor(v.S.time / 600) * 600 + 598.5; }); await night('walk'); await run(60, 'S.day.closing && S.day.closing.ns && S.day.closing.ns.snap'); await run(240, 'S.order3 && S.order3.ready'); const mid = await ev(() => { const v = window.__iv, C = v.S.day.closing, o = v.S.order3, r = [!!(C && C.ns && C.ns.snap && !C.ns.done), !!(o && o.ready)]; if (o && o.ready) v.signExport(v.owner); return r; });
-  check(mid[0] && mid[1], 'the owner signs a train away in the middle of the night: ' + mid); await run(900, 'S.day.n && !S.day.closing'); await cards(); await on('left in the middle of the night');
+  if (nightly('m')) { await evening(520); await run(70, 'v.tr12.st === "here"'); await ev(() => { const v = window.__iv; v.S.time = Math.floor(v.S.time / 600) * 600 + 598.5; }); await night('walk'); await run(60, 'S.day.closing && S.day.closing.ns && S.day.closing.ns.snap'); await run(240, 'S.order3 && S.order3.ready'); const mid = await ev(() => { const v = window.__iv, C = v.S.day.closing, o = v.S.order3, r = [!!(C && C.ns && C.ns.snap && !C.ns.done), !!(o && o.ready)]; if (o && o.ready) v.signExport(v.owner); return r; });
+  check(mid[0] && mid[1], 'the owner signs a train away in the middle of the night: ' + mid); await run(900, 'S.day.n && !S.day.closing'); await cards(); await on('left in the middle of the night'); }
   // saves from before 0.66
-  const old = async (name, f) => { await works(2, 60); await hang(2); await two(); await ev(f); await reload(); await cards(); await on(name); };
+  if (nightly('n')) { const old = async (name, f) => { await works(2, 60); await hang(2); await two(); await ev(f); await reload(); await cards(); await on(name); };
   await old('an old save with a departed order still on the wagons', () => { const v = window.__iv, L = v.S.l12; v.S.order3.called = true; L.tr = 2; for (const w of ['w0', 'w1', 'w2']) L.box.push({ n:L.next++, c:1, st:'s', g:'pppppppppp', o:1, at:w }, { n:L.next++, c:2, st:'e', g:'', o:0, at:w }); });
-  await old('an old save without a single box', () => { const L = window.__iv.S.l12; L.box = []; L.tr = 0; });
+  await old('an old save without a single box', () => { const L = window.__iv.S.l12; L.box = []; L.tr = 0; }); }
 }
 await T.done();
