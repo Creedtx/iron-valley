@@ -20,8 +20,8 @@ Go-ahead on 28 Dec 2026, together with "a good name is worth up to 15 %" of 0.76
 ## People
 - **Mr. Alder**, headmaster (known from Level 16's cards), and **Miss Olwen Penhale**, teacher. Both on foot, not by bus: nothing changes in the bus's evening.
 - **Twelve children**, each with a name, an age and a face; six in each class. Children are the game's own figures at two thirds to three quarters of the size, with a larger head.
-- **The school day** (minutes after seven): on their way from 60; bell 120; playtime 210-245; dinner 300-360; home 500. In rain they stay in. Opened in the middle of a day, it has its first lesson the next morning.
-- **Evening class**, Monday to Thursday, seven to nine, seen during the night shift: nine of the day crew, in their own clothes, at the older ones' desks; Mr. Alder at the board with a drawing of a valve.
+- **The school day** (minutes after seven): on their way from 46 (the teachers from 34); bell 120; playtime 210-245; dinner 300-360; home 500. In rain they stay in. Opened in the middle of a day, it has its first lesson the next morning.
+- **Evening class**, Monday to Thursday, eight to ten, seen during the night shift: nine of the day crew, in their own clothes, at the older ones' desks; Mr. Alder at the board with a drawing of a valve.
 - Nobody is punished, nobody is late, nobody is hurt.
 
 ## Its effect on training (one place: `school.js`, asked by `game.js`)
@@ -33,4 +33,4 @@ Go-ahead on 28 Dec 2026, together with "a good name is worth up to 15 %" of 0.76
 ## What it touches
 - Level 16's town project "The school roof" (Mr. Alder teaches under an umbrella): with the Trust School it is the old school, where the infants are.
 - Save: a day, two flags. A finished Level 16 has 3.7 of 64 KB left; children and class are worked out from the clock, not saved.
-- The hedge in the east gets a gap when the school is begun.
+- The hedge in the east gets a gap when the school is begun, and the trees on the river path are felled. What Level 16 plants later keeps off that ground (and off every other ground that was cleared): `W.cleared()`.

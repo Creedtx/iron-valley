@@ -3879,11 +3879,11 @@ function walk(c, dt){
   // is walked round (it is waiting for somebody in front of it, so standing still would never end)
   const vw = vehInWay(c, c.o.position.x + dx / d * s, c.o.position.z + dz / d * s);
   if (vw === 'wait') { wd.t = 0; c.play('idle'); c.face(dx, dz, dt); return false; }
-  if (vw && vw.round) { c.rnd = (c.rnd || 0) + dt; wd.t = 0;
+  if (vw && vw.round) { c.rnd = (c.rnd || 0) + dt; c.rndSum = (c.rndSum || 0) + dt; wd.t = 0;
     if (!(c.roundT > T)) { c.roundT = T + 1.5; const g = c.goal || c.path[c.path.length - 1]; COL.set('vehTmp', vw.round); c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); COL.delete('vehTmp'); c.wd = null; }
-    else if (c.rnd > .8) { const e = letPast(c, vw.m) || stepAside(c, vw.m, vw.m !== M.car); if (e) { c.path.unshift(e); c.rnd = 0; } }   // no way round: step out of its way and let it pass
+    else if (c.rnd > .8 && !(vw.m === M.bus && ['stopN', 'stopS'].includes(BUS.state)) /* a bus at its stop waits for people: nobody lets it go by */) { const e = letPast(c, vw.m) || stepAside(c, vw.m, vw.m !== M.car); if (e) { c.path.unshift(e); c.rnd = 0; } }   // no way round: step out of its way and let it pass
     c.play('idle'); c.face(dx, dz, dt); return false; }
-  c.rnd = 0;
+  c.rnd = 0; if (c.rndSum > 0) c.rndSum -= dt * .3;
   // build 0.37: the fence and the walls hold for everybody: a step that would take a walker into one is not taken (a way
   // that runs through one is asked again by the watchdog above)
   { const nx = c.o.position.x + dx / d * s, nz = c.o.position.z + dz / d * s, wk = wallAt(nx, nz) || wallCrossKey(c.o.position.x, c.o.position.z, nx, nz); if (wk && !wallAt(c.o.position.x, c.o.position.z) && wallAt(tx, tz) !== wk) {   /* the whole step is checked: a long one never hops a thin rail */ /* a work spot inside a low box (the furnace men's stands at the cooling bed's edge) is still stepped to */ S.wallStops = (S.wallStops || 0) + 1; const dr = (c.detourN || 0) < 6 && detourRound(c.o.position.x, c.o.position.z, tx, tz, wk); if (dr) { c.path.unshift(dr); c.detourN = (c.detourN || 0) + 1; c.wd = null; }   /* round it, then on */
@@ -3972,6 +3972,7 @@ function vehInWay(c, x, z){
       if (sd(x, z) >= sd(...cur) - 1e-4) continue; return 'wait'; }
     if (driving) return 'wait';
     if (Math.hypot(x - m.position.x, z - m.position.z) > Math.hypot(cur[0] - m.position.x, cur[1] - m.position.z)) continue;   // stepping away from it
+    if ((c.rnd > 1 || c.rndSum > 1.5) && !inFoot(m, x, z, len + .2, len + .2, wid + .2)) continue;   /* 0.77: the way round is planned closer to it (its body and a shoulder) than a step was allowed: whoever was pushed onto that strip at a corner stood there for good. After a second it is the body that counts */
     if (m === fork.o || m === fork8.o || (m && m === fork12.o) || m && m === M.bus /* 0.74: held up on the crossing it was walked into from the side */ || ['arrive', 'leave'].includes(m === M.truck ? truck.state : m === M.flat ? sup.state : m === M.truck2 ? truckB.state : '') || (m === M.car && trip) || (mill16() && m === L13.sh.g)) return { round:footBox(m, len, wid, .3), m };
   }
   return null;
