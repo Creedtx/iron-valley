@@ -3247,7 +3247,97 @@
         "renders/ward_hd.png"
       ],
       "ok": true
+    },
+    {
+      "bytes": 286620,
+      "kib": 279.9,
+      "triangles": 10906,
+      "vertices": 20180,
+      "draw_calls": 5,
+      "materials": 2,
+      "nodes": [
+        "ts_base",
+        "ts_bell",
+        "ts_boarde",
+        "ts_boardw",
+        "ts_lit",
+        "ts_name",
+        "ts_picture",
+        "ts_pivot",
+        "ts_roof",
+        "ts_smoke",
+        "ts_south",
+        "school_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 858.1,
+      "validator": {
+        "errors": 0,
+        "warnings": 4
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 65.2
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 36.6
+        }
+      ],
+      "name": "school_hd",
+      "kind": "building",
+      "budget_kib": 398,
+      "seconds": 275.8,
+      "renders": [
+        "renders/school_hd.png",
+        "renders/school_hd_open.png"
+      ],
+      "ok": true
+    },
+    {
+      "bytes": 122456,
+      "kib": 119.6,
+      "triangles": 3012,
+      "vertices": 5556,
+      "draw_calls": 2,
+      "materials": 1,
+      "nodes": [
+        "tc_desk",
+        "tc_yard",
+        "class_hd"
+      ],
+      "animations": [],
+      "images": 2,
+      "raw_kib": 236.9,
+      "validator": {
+        "errors": 0,
+        "warnings": 2
+      },
+      "textures": [
+        {
+          "name": "hd_mask",
+          "px": 512,
+          "kib": 43.4
+        },
+        {
+          "name": "hd_normal",
+          "px": 512,
+          "kib": 25.6
+        }
+      ],
+      "name": "class_hd",
+      "kind": "building",
+      "budget_kib": 200,
+      "seconds": 213.0,
+      "renders": [
+        "renders/class_hd.png"
+      ],
+      "ok": true
     }
   ],
-  "total_kib": 13479.1
+  "total_kib": 13878.6
 }

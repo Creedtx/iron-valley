@@ -28,6 +28,7 @@ import { makeSquare16 } from './square16.js';
 import { CAL, makeWorks, cutOut, WORKS } from './works.js';
 import { makeCards16, PEOPLE16 } from './cards16.js';
 import { makeTrust, PEOPLE_TR, SHARE } from './trust.js';
+import { PRICE as SCHOOL_PRICE } from './school.js';
 import { makeBus, BUS_L, BUS_ALL } from './bus.js';
 import { NAMES as NAMES16, LIVERY as LIVERY16, titleOf as titleOf16, sayN as sayN16 } from './endless16.js';
 
@@ -694,7 +695,7 @@ const A = {}, PROTO = {};
 function b64(name){ const bin = atob(window.IV_MODELS[name]); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
 // models load by level (strategy doc: assets loaded by level). The artifact build packs them as base64 in
 // models.js; the Playables bundle ships the .glb files and fetches each one when its level needs it.
-const LEVEL_MODELS = { 1:['saw_bench', 'generator', 'workshop', 'canopy', 'truck', 'props', 'env', 'site', 'yard', 'facilities', 'worker', 'owner'], 2:['pipe_machine', 'level2', 'generator_mk2', 'warehouse'], 3:['tool_press', 'level3'], 4:['level4'], 5:['level5', 'office_hd'], 8:['melt_shop_hd', 'bus_hd', 'trust_hd'], 9:['level9', 'assembly_hd', 'cabin9_hd'], 10:['night_hd', 'disp_hd'], 11:['lab_hd'], 12:['depot_hd', 'crane_hd', 'loco_hd'], 13:['bridge_hd', 'p2north_hd', 'p2halls_hd', 'p2mach_hd', 'abel_hd', 'dunmore_hd', 'hosp_hd', 'ward_hd'], 14:['p14halls_hd', 'p14mach_hd', 'tarn_hd'], 15:['p15halls_hd', 'p15mach_hd', 'p15power_hd', 'p15hill_hd', 'bigtom_hd', 'ironhill_hd'], 16:['p16halls_hd', 'p16hangar_hd', 'p16mach_hd', 'p16hq_hd', 'p16town_hd', 'mallory_hd', 'ashcombe_hd', 'founder_hd'] };
+const LEVEL_MODELS = { 1:['saw_bench', 'generator', 'workshop', 'canopy', 'truck', 'props', 'env', 'site', 'yard', 'facilities', 'worker', 'owner'], 2:['pipe_machine', 'level2', 'generator_mk2', 'warehouse'], 3:['tool_press', 'level3'], 4:['level4'], 5:['level5', 'office_hd'], 8:['melt_shop_hd', 'bus_hd', 'trust_hd'], 9:['level9', 'assembly_hd', 'cabin9_hd'], 10:['night_hd', 'disp_hd'], 11:['lab_hd'], 12:['depot_hd', 'crane_hd', 'loco_hd'], 13:['bridge_hd', 'p2north_hd', 'p2halls_hd', 'p2mach_hd', 'abel_hd', 'dunmore_hd', 'hosp_hd', 'ward_hd'], 14:['p14halls_hd', 'p14mach_hd', 'tarn_hd', 'school_hd', 'class_hd'], 15:['p15halls_hd', 'p15mach_hd', 'p15power_hd', 'p15hill_hd', 'bigtom_hd', 'ironhill_hd'], 16:['p16halls_hd', 'p16hangar_hd', 'p16mach_hd', 'p16hq_hd', 'p16town_hd', 'mallory_hd', 'ashcombe_hd', 'founder_hd'] };
 const HD_MODELS = { worker:'worker_hd', owner:'owner_hd', saw_bench:'saw_bench_hd', pipe_machine:'pipe_machine_hd', tool_press:'tool_press_hd', generator:'generator_hd', generator_mk2:'generator_mk2_hd', workshop:'workshop_hd', warehouse:'warehouse_hd', canopy:'canopy_hd', facilities:'wc_hd' };   // the HD version of a model: with HD on it loads instead
 const HD_ONLY = ['generator_mk2', 'workshop', 'warehouse', 'canopy'];   // no file of their own without HD: the simpler Mk II is level2's l2_gen_mk2, the workshop site's site_workshop, the warehouse level2's l2_warehouse, the canopy site's site_canopy
 const hdName = n => PEOPLE_HD[n] ? (hdPeopleQ() ? PEOPLE_HD[n] : n) : hdOn() && HD_MODELS[n] ? HD_MODELS[n] : n;
@@ -4895,11 +4896,18 @@ function hire(role){
   if (carAtGate()) { c.o.visible = false; c.hideTillClear = true; }   // the car is passing the gate: they step out onto the verge once it has gone by
   sfx('hire'); toast(st.posted === false ? `${name} joins as your ${ROLE[role].title.toLowerCase()}. Meet ${name} at the gate and walk them to their post.` : `${name} joins as your ${ROLE[role].title.toLowerCase()}.`, 'good'); save(); checkCharter(); renderOffice();
 }
+// the school's line at the top of the staff page: who is ready, one button for all of them, and tonight's class
+function trainHtml(){ const all = S.staff.filter(xpReady), l = trainList(), sum = l.reduce((a, st) => a + trainCost(st.lv), 0), cls = TR && TR.school.list ? TR.school.list() : [], names = cls.map(st => st.name.split(' ')[0]);
+  return `<div class="dept"><div class="dept-h"><span class="ic">${icon('star')}</span><div><b>Trust School</b><small>Every level 40% cheaper; nobody leaves the post for it</small></div><span class="cap">${all.length ? `${all.length} ready` : 'Nobody waiting'}</span></div>${all.length ? `<div style="padding:0 11px 9px"><button class="btn ${l.length ? 'go' : ''}" type="button" data-trainall ${l.length ? '' : 'disabled'} style="width:100%;min-height:42px">${l.length === all.length || !l.length ? all.length > 1 ? `Train all ${all.length} who are ready` : `Train ${all[0].name}` : `Train ${l.length} of the ${all.length} who are ready`}<small>${fmt(l.length ? sum : trainCost(all[0].lv))}</small></button></div>` : ''}<p class="note" style="padding:0 11px 10px;margin:0">${cls.length ? `Evening class, Monday to Thursday: ${names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ')}. A quarter of a level each, by the morning.` : 'Evening class: everybody is either ready or at the top level.'}</p></div>`; }
+// what a level costs: 40% less once the Trust School stands (0.77); and with it nobody leaves the post for the training bench
+const schooled = () => !!S.restored.school14, trainCost = lv => Math.round(PG.trainCost(lv) * (schooled() ? SCHOOL_PRICE : 1)), trainList = () => { let c = S.cash; return S.staff.filter(xpReady).sort((a, b) => a.lv - b.lv).filter(st => (c -= trainCost(st.lv)) >= 0); };
+// everybody who is ready, in one go (0.77): those with the lowest level first, as far as the money reaches
+function trainAll(){ const l = trainList(); if (!l.length) return; let sum = 0; for (const st of l) { const cost = trainCost(st.lv); sum += cost; S.cash -= cost; st.xp -= PG.xpNext(st.lv); st.lv++; const c = staffObj.get(st.id); if (c) floatText(`Level ${st.lv}`, c.o.position.x, 1.6 + tagLift(), c.o.position.z, 'info'); } dayLedger('Training', -sum); sfx('levelup', .6); toast(l.length > 1 ? `${l.length} of the crew are a level up, for ${fmt(sum)}.` : `${l[0].name} is now level ${l[0].lv}.`, 'gold'); officeDot(); save(); renderOffice(); }
 function train(id){
-  const st = S.staff.find(s => s.id === id); if (!st || !xpReady(st)) return; const cost = PG.trainCost(st.lv); if (S.cash < cost) return;
+  const st = S.staff.find(s => s.id === id); if (!st || !xpReady(st)) return; const cost = trainCost(st.lv); if (S.cash < cost) return;
   S.cash -= cost; dayLedger('Training', -cost); st.xp -= PG.xpNext(st.lv); st.lv++; sfx('levelup', .6); toast(`${st.name} is now level ${st.lv}: ${Math.round(lvSpeed(st) * 100)}% speed.`, 'gold');
   const c = staffObj.get(id); if (c) floatText(`Level ${st.lv}`, c.o.position.x, 1.6 + tagLift(), c.o.position.z, 'info');
-  if (S.level >= 3 && c && st.role !== 'supervisor' && st.role !== 'clerk') { st.trainUntil = S.time + 30; toast(`${st.name} goes to the training bench in the workshop for half an hour.`, ''); }   // v2.0 12.4: off his post for 30 game minutes
+  if (S.level >= 3 && c && st.role !== 'supervisor' && st.role !== 'clerk' && !schooled()) { st.trainUntil = S.time + 30; toast(`${st.name} goes to the training bench in the workshop for half an hour.`, ''); }   // v2.0 12.4: off his post for 30 game minutes
   save(); renderOffice();
 }
 function buyUpgrade(id){
@@ -5001,12 +5009,14 @@ function renderOffice(){
   if (tabsChanged) $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { if (tab === b.dataset.tab) return; tab = b.dataset.tab; pageTurn(); renderOffice(); sfx('tap', .5); });
   const B = $('offBody'); let h = '';
   if (tab === 'staff') {
+    const ts = schooled() && !nightOn() ? trainHtml() : '', first = ts && S.staff.some(xpReady); if (first) h += ts;   // the school's button comes first when somebody is ready
     h += shiftHtml();   // Level 10: the agreement, the shift board, the night crew
     h += S.letter ? gusCard() : '';
     h += S.staff.length ? `<p class="note">Everyone works in their own trade. Machines nobody works, you can run yourself; once the crew is on them you only instruct. Train people here to make them faster.</p>`
       : `<p class="note">It is just you for now: stand at the saw to cut, carry crates to the truck, fill the generator. Each hire takes a job off your hands.</p>`;
     if (M.mess) { const c = messWant(), t = Math.ceil(Math.min(c, MESS_SIDE) / 4); h += `<p class="note">The mess: ${t} table${t > 1 ? 's' : ''} and ${c} chair${c > 1 ? 's' : ''}, a place for everyone who eats there${S.staff.some(st => st.role === 'clerk') ? ' (the clerk has her sandwiches at her desk)' : ''}. Each new hire's chair is carried in the day they start.</p>`; }   // build 0.41c
     h += welNote();
+    if (ts && !first) h += ts;
     if (nightOn()) h += '<p class="note">The day crew are at home till seven. Hiring, training and posts can wait for the morning.</p>';
     else for (const [key, title, sub, ic, roles0, open0] of DEPTS) { if (key === 'facilities') continue;   // no cleaner (Bible staffing): the night man sees to the WCs
       const shut = roles0 && roles0.every(r => capOf(r) === 0), roles = shut ? null : roles0;
@@ -5015,7 +5025,7 @@ function renderOffice(){
       const n = S.staff.filter(s => roles.includes(s.role)).length, cap = roles.reduce((a, r) => a + capOf(r), 0);
       h += `<div class="dept"><div class="dept-h"><span class="ic">${icon(ic)}</span><div><b>${title}</b><small>${sub}</small></div><span class="cap">${n} / ${cap}</span></div>`;
       for (const role of roles) {
-        for (const st of S.staff.filter(s => s.role === role)) { const c = staffObj.get(st.id), [, sl] = c ? statusOf(c) : ['', '']; const next = PG.xpNext(st.lv) || 1, ready = xpReady(st), cost = PG.trainCost(st.lv), col = ROLE[role].col.suit;
+        for (const st of S.staff.filter(s => s.role === role)) { const c = staffObj.get(st.id), [, sl] = c ? statusOf(c) : ['', '']; const next = PG.xpNext(st.lv) || 1, ready = xpReady(st), cost = trainCost(st.lv), col = ROLE[role].col.suit;
           h += `<div class="staff"><div class="av" style="border-color:${col};background:${col}55">${icon(ROLE[role].icon, '#ece6d9', 2)}</div>
             <div class="nm">${st.name} <span class="role">${ROLE[role].title}${st.mach === 'pipe' ? ' · mill' : st.mach === 'tool' ? ' · press' : st.mach === 'saw2' ? ' · saw 2' : st.mach === 'pipe2' ? ' · mill 2' : { bench:1, furnace:1, lathe:1, rig:1, packer:1, term:1 }[st.mach] ? { bench:' · valve bench', furnace:' · furnace', lathe:' · lathe', rig:' · test rig', packer:' · container packer', term:' · terminal' }[st.mach] : S.level >= 2 && role === 'operator' ? ' · saw' : ''}</span><span class="lv">LV ${st.lv}</span></div>
             ${st.lv >= maxLv() ? `<span class="note">Top level for now${S.level < PG.LAST_LEVEL ? ` (level ${S.level + 1} raises it to ${PG.workerLvCap(S.level + 1)})` : ''}</span>` : `<button class="btn ${ready ? 'go' : ''}" data-train="${st.id}" ${ready && S.cash >= cost ? '' : 'disabled'}>Train<small>${ready ? fmt(cost) : `${Math.floor(st.xp)}/${next} XP`}</small></button>`}
@@ -5181,7 +5191,7 @@ function renderOffice(){
   B.querySelectorAll('[data-decline]').forEach(b => b.onclick = () => declineCall());
   B.querySelectorAll('[data-timber]').forEach(b => b.onclick = () => orderTimber(+b.dataset.timber));
   B.querySelectorAll('[data-hire]').forEach(b => b.onclick = () => hire(b.dataset.hire));
-  B.querySelectorAll('[data-train]').forEach(b => b.onclick = () => train(+b.dataset.train));
+  B.querySelectorAll('[data-train]').forEach(b => b.onclick = () => train(+b.dataset.train)); { const b = B.querySelector('[data-trainall]'); if (b) b.onclick = trainAll; }
   B.querySelectorAll('[data-up]').forEach(b => b.onclick = () => buyUpgrade(b.dataset.up));
 }
 
@@ -10349,7 +10359,7 @@ function objective(){
   }
   if (S.cashPile > 0 && !(typeof clerkOn === 'function' && clerkOn())) return { t:`Collect ${fmt(S.cashPile)} by the dock`, at:P.cash };
   if (S.tutDone && !S.order && !S.call && !(S.book && S.book.length) && S.level <= 2 && M.car) return { t:sales().trips ? 'No work on the books: drive into town and find some (stand by grandad\'s car)' : 'Nobody knows the works is open: take grandad\'s car into town and find work (stand by the car)', at:P.carDoor, alert:!sales().trips };
-  const ready = S.staff.find(xpReady); if (ready && S.cash >= PG.trainCost(ready.lv)) return { t:`${ready.name} can be trained. Visit the office.`, at:P.deskRing };
+  const ready = S.staff.find(xpReady); if (ready && S.cash >= trainCost(ready.lv)) return { t:`${ready.name} can be trained. Visit the office.`, at:P.deskRing };
   for (const r of ['mechanic', 'electrician', 'supervisor']) if (!hasRole(r) && capOf(r) > 0 && S.cash >= hireCost(r) && (r !== 'mechanic' || S.mechIntro || S.delivered >= 2)) return { t:`Hire a ${ROLE[r].title.toLowerCase()} in the office (${fmt(hireCost(r))})`, at:P.deskRing };
   const loaders = S.staff.filter(s => s.role === 'loader').length;
   if (loaders < capOf('loader') && (loaders < 2 || millReady()) && S.cash >= hireCost('loader') + 50) return { t:`Hire ${loaders === 0 ? 'a' : loaders === 1 ? 'a second' : 'a third'} loader in the office`, at:P.deskRing };
@@ -10511,6 +10521,7 @@ function sfx(n, vol = 1){ if (!AC || paused) return; ({ pick:() => { tone(520, .
   ratchet:() => { for (let i = 0; i < 7; i++) tone(980 + i * 26, .02, 'square', .012 * vol, i * .034); noiseS(.26, 2600, .035 * vol, 'bandpass'); tone(210, .26, 'sawtooth', .016 * vol, 0, 340); },   // the nut runner: a whirr up to speed, then the clutch clicks
   roller:() => { noiseS(.16, 1300, .028 * vol, 'bandpass'); tone(420 + Math.random() * 120, .025, 'square', .008 * vol); tone(380 + Math.random() * 90, .025, 'square', .007 * vol, .07); },   // steel rollers under a pipe
   hum10:() => { tone(100, .9, 'sawtooth', .02 * vol); tone(50, 1.1, 'sine', .05 * vol); }, spark:() => { noiseS(.12, 6000, .1 * vol, 'highpass'); noiseS(.05, 3000, .1 * vol, 'bandpass'); },
+  schoolbell:() => { for (let i = 0; i < 8; i++) { tone(1046, .42, 'sine', .04 * vol, i * .42); tone(2637, .22, 'sine', .014 * vol, i * .42); tone(1568, .3, 'sine', .016 * vol, i * .42 + .01); } },   // the bell in the turret, swung by hand
   owl:() => { tone(392, .32, 'sine', .035 * vol, 0, 372); tone(372, .16, 'sine', .028 * vol, .62, 366); tone(392, .75, 'sine', .035 * vol, .86, 352); }, bell10:() => { for (let i = 0; i < 5; i++) { tone(1568, .5, 'sine', .035 * vol, i * .26); tone(2350, .25, 'sine', .014 * vol, i * .26); } },
   tank15:() => { tone(34, 1.5, 'sawtooth', .06 * vol, 0, 52); tone(51, 1.4, 'square', .02 * vol, .05, 78); noiseS(1.4, 260, .1 * vol); for (let i = 0; i < 9; i++) setTimeout(() => { noiseS(.03, 2200, .035 * vol, 'bandpass'); tone(300 + Math.random() * 60, .03, 'square', .008 * vol); }, 90 + i * 130); }, creak15:() => { for (let i = 0; i < 5; i++) setTimeout(() => tone(180 + i * 22, .22, 'sawtooth', .016 * vol, 0, 150 + i * 30), i * 170); setTimeout(() => { noiseS(.1, 300, .2 * vol); tone(58, .4, 'sine', .12 * vol, 0, 34); }, 960); }, bell15:() => { for (let i = 0; i < 8; i++) tone(1245, .3, 'sine', .034 * vol, i * .3); }, whistle15:() => { tone(2100, .16, 'sine', .03 * vol, 0, 2300); tone(2250, .5, 'sine', .036 * vol, .2, 2050); },   // a tank on the move; steel settling on steel; the crossing's bell; the marshal's whistle
   engine14:() => { tone(44, 2.4, 'sawtooth', .05 * vol, 0, 88); tone(66, 2.2, 'square', .02 * vol, .08, 132); noiseS(2.0, 420, .09 * vol); }, fault14:() => { for (let i = 0; i < 3; i++) setTimeout(() => tone(740, .16, 'square', .035 * vol, 0, 560), i * 260); }, splash14:() => { noiseS(1.5, 900, .2 * vol); noiseS(.7, 2600, .09 * vol, 'highpass'); tone(60, .5, 'sine', .1 * vol, 0, 36); }, drain14:() => { noiseS(2.2, 1700, .07 * vol, 'bandpass'); for (let i = 0; i < 6; i++) setTimeout(() => tone(500 + i * 70, .05, 'sine', .02 * vol), 200 + i * 170); },
@@ -12171,7 +12182,7 @@ function buildTrust(){ if (TR || S.level < 8 || !A.trust_hd || !A.bus_hd) return
     // may it pull out onto Mill Road: no lorry and no car on its way there (Level 16: its turn to go west)
     roadFree:V => !(crane && ['in', 'out', 'flatIn'].includes(crane.st)) && (mill16() ? roadAsk(V, -1) : ![truck, sup, truckB].some(rolling) && !(trip && ['out', 'back', 'park'].includes(trip.phase))),
     clear:() => ![M.truck, M.flat, M.truck2, trip ? M.car : null, mill16() ? L13.sh.g : null].some(m => m && m.visible && m.position.x > 20 && m.position.x < 62 && m.position.z > 14 && m.position.z < 19) });
-  Object.assign(G, { needs:NEED, dusk:() => M.lampK || 0, nightD:() => M.nightD || 0, setLamp, wet:() => showerOn(), get bus(){ return BUS; }, works:W, who:who11, next:next12, nextCard:() => nextCard(), closeOffice, render:() => { if (officeOpen) renderOffice(); }, pick, nameOf:id => PEOPLE[id] ? PEOPLE[id].name : id, roleOf:id => PEOPLE[id] ? PEOPLE[id].role : '', cold:() => ['winter', 'autumn'].includes(seasonOf()) || snowLying() > .1 || dayMin() < 120, ready8:() => S.level > 8 || W.begun('siding8'),
+  Object.assign(G, { needs:NEED, dusk:() => M.lampK || 0, nightD:() => M.nightD || 0, setLamp, wet:() => showerOn(), get bus(){ return BUS; }, works:W, who:who11, next:next12, nextCard:() => nextCard(), closeOffice, render:() => { if (officeOpen) renderOffice(); }, pick, nameOf:id => PEOPLE[id] ? PEOPLE[id].name : id, roleOf:id => PEOPLE[id] ? PEOPLE[id].role : '', cold:() => ['winter', 'autumn'].includes(seasonOf()) || snowLying() > .1 || dayMin() < 120, ready8:() => S.level > 8 || W.begun('siding8'), nightT:() => { const n = ns10(); return n && nightOn() ? n.t : -1; }, figure:st => ({ parts:st.look.parts, cols:lookCols(st) }), maxLv, xpNext:lv => PG.xpNext(lv), weekday, officeDot,
     gusBusy:() => folk.has('gus') || !S.gus.retired, airfield:() => !!(L13 && L13.V && L13.V.g16) });
   TR = makeTrust(G, K); if (TR.deed()) TR.open(); }
 /* ---- how the crew comes to work (Level 8 on). On foot in rain, hail, fog or a gale they are five minutes behind, in snow and on ice ten; the shelter at the gate takes five off that;
@@ -14138,7 +14149,7 @@ function step(dt){
 }
 function stepInner(dt){
   T += dt; S.time += dt; if (proTail) proTailStep(dt);
-  for (const m of mixers) { if (m.__c && m.__c.far) continue; if (m.__c && m.__c.hd && dt > 0) gaitTick(m.__c, dt); m.update(dt); if (m.__c && (m.__c.tool || m.__c.hands)) TOOL.pose(m.__c); if (m.__c && m.__c.cornet) icePose(m.__c); }
+  for (const m of mixers) { if (m.__c && m.__c.far) continue; if (m.__c && m.__c.hd && dt > 0) gaitTick(m.__c, dt); m.update(dt); if (m.__c && m.__c.kid) m.__c.kid.b.scale.setScalar(m.__c.kid.h); if (m.__c && (m.__c.tool || m.__c.hands)) TOOL.pose(m.__c); if (m.__c && m.__c.cornet) icePose(m.__c); }
   if (!officeOpen && !trip && !(L13 && L13.driving) && !(L15 && L15.at)) { updateOwner(dt); updateCarDoor(); } else target = null;
   healthCheck(dt); trolleyWatch(); updateWelfare(dt); updateSupplier(dt); watchHalf(dt); updateGenerator(dt); updateFaults(dt); updateStall(dt); selfFeed(dt); coilSelfFeed(dt); updatePlots(dt); updateAbel(dt); updateRusty(dt); updateCornerFolk(dt); solidProps(); updateSaw(dt); updateSaw2(dt); hdTick(dt); updateForklift(dt); updateStall4(dt); updatePipeMill(dt); updateToolPress(dt); updateBuilder(dt); updateLevel3(dt); updateLevel5(dt); updateLevel6(dt); updateLevel7(dt); W.step(dt); updateLevel8(dt); updateLevel9(dt); updateLevel10(dt); updateLevel11(dt); updateLevel12(dt); if (L13) L13.step(dt); if (L16) L16.preStep(dt); if (TR) { TR.step(dt); BUS.step(dt); } peg15(dt); updatePolish(dt); updateReorder(); updateLowLoaders(dt); if (AC && MASTER) MASTER.gain.value = S.fxVol ?? 1; updateTruck(dt); updateTrip(dt); updateCarFx(dt); carTip(); updateDay(dt); updateTarget(); updateEvents(dt); updateWalkin(dt); updateStaff(dt); updateGus(dt); updateBolt(dt); updateTracks(); updateVeraVisit(dt); updateMains(dt); updateDock(dt); updateZoneRing(dt); updateContractors(dt); updateFlights(dt); syncCarry(); pipeTurns(dt); updateTutorial(dt); updateFx(dt);
   forkBodies(dt);
@@ -14168,7 +14179,7 @@ const W = makeWorks({ THREE, PADS, get S(){ return S; }, get T(){ return T; }, g
   fell:r => { fell8(r, .7); if (L13 && L13.V.fell) L13.V.fell(r, 1); }, site:k => k === 'trust' ? TR && TR.open() && TR.site || null : L13 && L13[k] || null, placeOf:() => L13 ? L13.siteOf(owner.o.position) : 'plant1', get K(){ return kit13().K; },
   gate:() => P.frontOut, settle:() => { rebuildNav(); repathAround(); }, dropChar:c => { c.o.removeFromParent(); const i = mixers.indexOf(c.mixer); if (i >= 0) mixers.splice(i, 1); } });
 W.HOOK.trustland8 = { start:() => { if (TR) { TR.signDeed(); TR.grow(0); } }, grow:f => TR && TR.grow(f), done:() => { if (TR) { TR.signDeed(); TR.grow(1); TR.sync(); } }, had:() => false };
-W.HOOK.lodge8 = { done:() => TR && TR.sync(), had:() => false }; W.HOOK.disp10 = { done:() => TR && TR.sync(), had:() => false }; W.HOOK.late10 = { done:() => TR && TR.sync(), had:() => false }; W.HOOK.hosp13 = { done:() => { if (TR) { TR.sync(); TR.hospOpen(); } }, had:() => false }; W.HOOK.bus8 = { done:fx => { if (TR) TR.sync(); if (fx && BUS) BUS.first = true; }, had:() => false };
+W.HOOK.lodge8 = { done:() => TR && TR.sync(), had:() => false }; W.HOOK.disp10 = { done:() => TR && TR.sync(), had:() => false }; W.HOOK.late10 = { done:() => TR && TR.sync(), had:() => false }; W.HOOK.hosp13 = { done:() => { if (TR) { TR.sync(); TR.hospOpen(); } }, had:() => false }; W.HOOK.school14 = { start:() => { if (TR && TR.on) TR.school.grow(0); }, round:f => { if (TR && TR.on) TR.school.grow(f); }, done:() => { if (TR) TR.sync(); }, had:() => false }; W.HOOK.bus8 = { done:fx => { if (TR) TR.sync(); if (fx && BUS) BUS.first = true; }, had:() => false };
 for (const id of ['siding8', 'melt8', 'hd']) W.HOOK[id] = { start:() => open8(id), done:() => buildLevel8() };
 for (const id of ['shed9', 'bench9', 'cabin9', 'roof9']) W.HOOK[id] = { start:() => id === 'shed9' && ground9(), done:() => buildLevel9() };
 for (const i of [0, 1, 2, 3]) W.HOOK['tower' + (i + 1)] = { grow:f => growTower(i, f), done:fx => towerDone(i, fx), had:s => s.l10 && (s.l10.towers || 0) > i };
