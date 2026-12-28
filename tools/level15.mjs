@@ -132,6 +132,12 @@ if (part('n')) {   // a Friday with everything moving
     if (!await until(60, 'window.__who.g.position.z < -14 || (window.__who === X.sh && X.shAt === 1)')) late.push(off); bad.push(...await touched(ev)); }
     check(!bad.length, `the ${who} on its way up meets the low-loader coming down, eleven moments: no touch` + (bad.length ? ': ' + [...new Set(bad)].slice(0, 4).join(' | ') : '')); check(!late.length, 'and it gets through each time' + (late.length ? ', not at ' + late.join(', ') : '')); }
 }
+if (part('s')) {   // the shuttle pulls out while a low-loader comes down the lane beside it, at every moment: whoever waits gives back the junction (0.77: in one half second out of all the two waited for each other for good)
+  const late = [], bad = []; for (let off = 0; off <= 8; off += .5) { await plant(4, 200, 'q.hulls = q.turrets = q.tracks = 3; q.th.k = 2; q.th.t = 60; q.tom.made = 3; q.tom.crane = q.tom.rec = 1;'); await at(-52, 60);
+    await ev(() => { window.__each = v => { const X = v.L13; if (X.shAt !== 1 || X.sh.v > 0) X.stopAt(1); X.shT = 0; }; }); await until(140, 'Y.LL.some(u => u.at === "down" && u.v.g.position.z > -52 && u.v.g.position.x > -78)'); if (off) await run(off); await watchTouch(ev);
+    await ev(() => { const X = window.__iv.L13; window.__each = null; window.__low = window.__iv.L15.LL.find(u => u.at === 'down'); X.stopAt(1); X.send(); }); if (!await until(60, 'X.sh.g.position.z > 34 && (window.__low.at !== "down" || window.__low.v.g.position.z > 34)')) late.push(off); bad.push(...await touched(ev)); }
+  check(!late.length, 'the shuttle pulls out as the low-loader comes down, seventeen moments: both get through' + (late.length ? ', not at ' + late.join(', ') : '')); check(!bad.length, 'and they never touch' + (bad.length ? ': ' + [...new Set(bad)].slice(0, 4).join(' | ') : ''));
+}
 if (part('o')) {   // whoever holds a stretch of road drives on and asks for nothing more: both of these once stopped the plant for good
   await plant(4, 40, READY); await at(-40.6, 77); await ev(() => { const X = window.__iv.L13, Y = window.__iv.L15, W = window.__own = { lane:0, bell:0, lock:0, call:0 }; X.ext.step.push(() => { const u = Y.LL.find(q => q.at === 'down'); if (!u) return; const z = u.v.g.position.z;
     if (!W.lane && X.ln15 === u.v) W.lane = 1;   // it has the lane: in the same second the supply train rings
