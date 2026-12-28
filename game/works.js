@@ -45,7 +45,7 @@ export const WORKS = [
     up:'The valve bench is bolted down between its two racks. Two pipes and a tool make a valve: it wants an operator.' },
   { id:'cabin9', lv:9, req:1, needs:['shed9'], name:'Mess No. 2', it:'the second mess', price:45000, secs:45, kind:'hall', wall:'wood', h:2.6, box:[28.4, 7.6, 35.2, 10.6], at:[26.6, 9.4], from:[27.5, 11.35], men:2, sign:[36.4, 9.6, 0], pile:[36.6, 11.1], icon:'cup', note:'A timber cabin with four tables for the shed\'s people',
     up:'Mess No. 2 is open: four tables and a heater, a minute from the bench.' },
-  { id:'roof9', lv:9, req:1, name:'Roof over the coil bay', it:'the coil bay\'s roof', price:25000, secs:30, kind:'frame', h:2.7, box:[9.2, -4.4, 12.2, 1.9], at:[8.3, 2.7], men:2, sign:[12.9, 2.6, 0], icon:'window', note:'Tin on four posts: the steel stays dry',
+  { id:'roof9', lv:9, req:1, name:'Roof over the coil bay', it:'the coil bay\'s roof', price:25000, secs:30, kind:'frame', h:2.7, box:[9.2, -4.4, 12.2, 1.9], at:[10.5, 2.3], men:2, sign:[12.9, 2.6, 0], icon:'window', note:'Tin on four posts: the steel stays dry',
     up:'The coil bay has a tin roof. The steel stays dry from now on.' },
   // ---- Level 10, Night Shift
   { id:'clock10', lv:10, req:1, name:'Clocking-on clock', it:'the clocking-on clock', price:25000, secs:20, kind:'machine', h:1.7, box:[2.25, 10.95, 3.1, 11.65], at:[3.9, 10.2], men:1, icon:'wait', note:'Days 7 till 5, nights 6 till 6: every hand on a card',

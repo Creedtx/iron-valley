@@ -164,9 +164,9 @@ const PADS = [
   { id:'bell',    label:'Counter bell (trade counter, step 2)', price:250, at:[1.15, 8.75], icon:'box', after:s => s.level >= 3 && s.restored.counter, note:'You hear a walk-in from anywhere; they wait 160 s', lv:3 },
   { id:'window',  label:'Shop window (trade counter, step 3)', price:500, at:[-2.4, 9.65], icon:'window', after:s => s.level >= 4 && s.restored.bell, note:'Walk-ins every 45 to 90 s', lv:4 },
   // level 6 (v2.0 18.4): the lightning conductor, the works canteen across Mill Road, the generator's automatic changeover
-  { id:'conductor', label:'Lightning conductor', price:5000, at:[-6.2, -1.2], icon:'bolt', after:s => s.level >= 6, note:'Storm power cuts back to normal', lv:6 },
+  { id:'conductor', label:'Lightning conductor', price:5000, at:[-5.0, -.2], icon:'bolt', after:s => s.level >= 6, note:'Storm power cuts back to normal', lv:6 },
   { id:'canteen', label:'Works canteen (a servery in the mess)', price:5000, at:[-11.0, -7.4], icon:'cup', after:s => s.level >= 6, note:'Hot dinners in the mess: crew +3% for the afternoon', lv:6 },
-  { id:'clock', label:'Works clock tower', price:12000, at:[1.3, 21.3], icon:'star', after:s => s.level >= 7, note:'A landmark on the offices\' roof: +0.1 phone interest', lv:7 },
+  { id:'clock', label:'Works clock tower', price:12000, at:[2.5, 21.3], icon:'star', after:s => s.level >= 7, note:'A landmark on the offices\' roof: +0.1 phone interest', lv:7 },
   { id:'hd', label:'Heavy-duty supply (11 kV)', price:25000, at:[-25.0, -3.0], icon:'bolt', after:s => s.level >= 8, note:'A second transformer on the plinth: +40 kW for the furnace', lv:8 },
   { id:'furnace', label:'Light the furnace', price:2000, at:[-19.0, -2.9], icon:'gear', after:s => s.level >= 8 && s.l8 && s.l8.hd, note:'Coke and a match: beams every 12 s with two operators', lv:8 },
   { id:'bus', label:'Bus shelter at the gate', price:30000, at:[0.9, 11.1], icon:'people', after:s => s.level >= 8, note:'On foot in bad weather the crew loses five minutes less', lv:8 },
@@ -197,7 +197,7 @@ const PADS = [
   { id:'fork',    label:'Buy the forklift', get price(){ return FORK_PRICE; }, at:[-23.4, 7.4], icon:'truck', after:s => s.level >= 4 && s.plots.scrap.st >= 3 && !forkOwned(), note:'Second-hand, on bottled gas: it comes on a low-loader', lv:4 },
   { id:'saw2',    label:'Second crate machine', get price(){ return S.perks.freeCrateMachine ? 0 : SAW2_PRICE; }, at:[-20.6, 6.3], icon:'saw', after:s => s.level >= 4 && s.plots.scrap.st >= 3 && !s.lv4.saw2, get note(){ return S.perks.freeCrateMachine ? 'Rusty\'s machine, refitted free' : 'Big Tom\'s crew installs it'; }, lv:4 },
   { id:'mill2',   label:'Second pipe mill', get price(){ return MILL2_PRICE; }, at:[15.5, 23.5], icon:'gear', after:s => s.level >= 5 && s.plots.shop.st >= 3 && !s.l5.mill2, note:'Big Tom\'s crew installs it on Ada\'s corner plot', lv:5 },
-  { id:'offices', label:'Big Tom\'s contract: the works offices', price:12000, at:[1.3, 21.3], icon:'people', after:s => s.level >= 5 && s.plots.office && s.plots.office.st >= 3 && !(s.l5.of && s.l5.of.st), note:'Big Tom builds the offices on the Mill Road field: Level 6 moves in', lv:5 },
+  { id:'offices', label:'Big Tom\'s contract: the works offices', price:12000, at:[2.5, 21.3], icon:'people', after:s => s.level >= 5 && s.plots.office && s.plots.office.st >= 3 && !(s.l5.of && s.l5.of.st), note:'Big Tom builds the offices on the Mill Road field: Level 6 moves in', lv:5 },
   { id:'grit',    label:'Grit bin and shovels', price:2400, at:[-7.0, 1.1], icon:'brush', after:s => s.level >= 5, note:'Lanes gritted at 07:00 on icy days', lv:5 },
   { id:'chains',  label:'Snow chains and plough blade', price:2400, at:[20.8, 10.9], icon:'truck', after:s => s.level >= 5, note:'Lorries and the forklift at full speed in snow', lv:5 },
   { id:'press',   label:'Install the tool press', price:PRESS_PRICE, at:[14.0, -13.5], icon:'gear', after:s => s.level >= 3 && s.lv3.field && !s.lv3.press, note:'A contractor builds it', lv:3 },
@@ -10662,12 +10662,12 @@ const labs = new Map(), v3 = new THREE.Vector3();
 function lab(key, html, x, y, z){
   if (fwStage() && !html.startsWith('<div class="bubble')) return;   // Gus's farewell: what is said, and nothing else over their heads
   let e = labs.get(key); if (!e) { e = document.createElement('div'); e.className = 'lab'; e.appendChild(document.createElement('div')); $('labels').appendChild(e); labs.set(key, e); }
-  if (e._h !== html) { e.firstChild.outerHTML = html; e._h = html; }
-  v3.set(x, y, z).project(cam); e._x = (v3.x + 1) / 2 * innerWidth; e._y = (1 - v3.y) / 2 * innerHeight; e._w0 = z * 100 + x; if (html.startsWith('<div class="pad')) { e._seen = 2; return; }   // a price board: boardsApart puts it in its place
+  if (e._h !== html) { e.firstChild.outerHTML = html; e._h = html; const top = html.startsWith('<div class="bubble') ? '2' : ''; if (e.style.zIndex !== top) e.style.zIndex = top; }   // what somebody says lies on top of the boards (0.78)
+  v3.set(x, y, z).project(cam); e._x = (v3.x + 1) / 2 * innerWidth; e._y = (1 - v3.y) / 2 * innerHeight; e._w0 = (key[0] === 'p' ? 1e5 : 0) + z * 100 + x; if (html.startsWith('<div class="pad')) { e._seen = 2; return; }   // a price board: boardsApart puts it in its place
   e.style.transform = `translate(${e._x.toFixed(1)}px,${e._y.toFixed(1)}px)`; e._seen = true;
 }
-// build 0.78: price boards never cover one another, and one whose plate can be seen is not cut off by the edge of the screen. Always in the same order (from the front of the yard to the
-// back), so that nothing changes places; whatever has to give way moves up, softly
+// build 0.78: price boards never cover one another, and one whose plate can be seen is not cut off by the edge of the screen. Always in the same order (the price plates first, then
+// signs like the car's; from the front of the yard to the back), so that nothing changes places; whatever has to give way moves up, softly
 function boardsApart(){ const L = [], W = innerWidth, set = []; for (const e of labs.values()) if (e._seen === 2) L.push(e); if (!L.length) return; L.sort((a, b) => b._w0 - a._w0);
   for (const e of labs.values()) if (e._seen === true && e._h.startsWith('<div class="mtag')) { if (e._bh !== e._h.length) { e._bh = e._h.length; const q = e.firstChild; e._w = q.offsetWidth; e._ht = q.offsetHeight; } set.push({ x:e._x, y:e._y, h:e._w / 2, t:e._ht }); }   // a machine's own sign stands where it is, the boards go round it
   for (const e of L) { if (e._bh !== e._h) { e._bh = e._h; const q = e.firstChild; e._w = q.offsetWidth; e._ht = q.offsetHeight; } const h = e._w / 2, m = Math.max(0, h - 12); let x = e._x; if (W > e._w + 12) x += clamp(clamp(x, h + 6, W - h - 6) - x, -m, m);
@@ -11428,7 +11428,8 @@ function boltSpace(dt){ if (['arrive', 'stray', 'meet', 'eat', 'greet'].includes
   const b = bolt.o.position, fx = Math.cos(bolt.o.rotation.y), fz = -Math.sin(bolt.o.rotation.y); let mx = 0, mz = 0;
   for (const c of [...staffObj.values(), ...folk.values(), owner]) { if (!c || !c.o || !c.o.visible) continue; const p = c.o.position, rx = p.x - b.x, rz = p.z - b.z; if (rx * rx + rz * rz > .8) continue;
     const k = clamp(rx * fx + rz * fz, DOG_TAIL, DOG_NOSE), dx = fx * k - rx, dz = fz * k - rz, d = Math.hypot(dx, dz); if (d < DOG_BESIDE && d > 1e-3) { mx += dx / d * (DOG_BESIDE - d); mz += dz / d * (DOG_BESIDE - d); } }
-  const m = Math.hypot(mx, mz); if (m < 1e-4) return; const q = Math.min(1, 2.6 * dt / m); b.x += mx * q; b.z += mz * q; collide(b, false);
+  const m = Math.hypot(mx, mz), F = bolt.from || [b.x, b.z]; if (m < 1e-4) return; const q = Math.min(1, clamp(4.4 * dt - Math.hypot(b.x - F[0], b.z - F[1]), .6 * dt, 2.6 * dt) / m);   // (with his own steps in it: never quicker than he can run)
+  b.x += mx * q; b.z += mz * q; collide(b, false);
   if (m > .02) { bolt.pushT = T + .3; boltTurn(Math.atan2(-mz, mx), dt, 6); } }
 // his body turns at a dog's rate, never in a blink; true when he faces that way
 function boltTurn(a, dt, rate = 7.5, near = .12){ let da = a - bolt.o.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); bolt.o.rotation.y += Math.sign(da) * Math.min(Math.abs(da), dt * rate); return Math.abs(da) < near; }
@@ -11594,7 +11595,7 @@ function strayHtml(){ return `<div class="who"><img alt="" src="${portrait('gus'
   <p class="quote">"No collar, no tag. He's been round the back of the bakery all week." · Gus</p>
   <div class="offer"><b>Share your sandwich</b><button class="btn primary" data-feed type="button">Crouch down and share it</button><p>Half your cheese and pickle on the ground for him. A dog fed is a dog that stays.</p></div>`; }
 // nothing throws him: a gate leaf that swings into him, somebody who steps on his toes. More than he could walk in this moment is made up in the next ones
-function updateBolt(dt){ const b = bolt.o && bolt.o.position, joined = S.bolt && S.bolt.joined, x = b && b.x, z = b && b.z; boltDay(dt);
+function updateBolt(dt){ const b = bolt.o && bolt.o.position, joined = S.bolt && S.bolt.joined, x = b && b.x, z = b && b.z; if (b) bolt.from = [x, z]; boltDay(dt);
   if (b && joined) { const dx = b.x - x, dz = b.z - z, d = Math.hypot(dx, dz), most = 5 * dt + .12; if (d > most) { b.x = x + dx / d * most; b.z = z + dz / d * most; } } }
 function boltDay(dt){
   S.bolt ||= { joined:false };

@@ -11,7 +11,7 @@ p.on('request', r => { const u = r.url(), pre = 'https://cdn.jsdelivr.net/npm/th
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 const save = { v:6, level:3, cash:5000, earned:9000, rep:80, delivered:30, tut:99, tutDone:true, lv2:{ e0:0, mill:2 }, lv3:{ field:true, press:2 }, owner:[8.4, 6.0], nextId:2,
   staff:[{ id:1, name:'Walt', role:'operator', lv:3, xp:0, energy:100, focus:100, look:{ parts:['hat_hard'], skin:'#e0ac85', hair:'#3a2a1a', shirt:'#c9b28a' } }] };
-await p.evaluateOnNewDocument(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); localStorage.setItem('iron-valley-save', s); } }, JSON.stringify(save));
+await p.evaluateOnNewDocument(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.clear(); localStorage.setItem('iron-valley-save', s); localStorage.setItem('iron-valley-wide-preview', s); } }, JSON.stringify(save));
 await p.goto(url, { waitUntil:'domcontentloaded' }); await p.waitForFunction('window.__iv && window.__iv.owner', { timeout:90000 });
 const before = await p.evaluate(() => ({ level:window.__iv.S.level, staff:window.__iv.S.staff.length }));
 await p.evaluate(() => window.__iv.openOffice('charter')); await new Promise(r => setTimeout(r, 800));

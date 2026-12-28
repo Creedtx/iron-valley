@@ -56,6 +56,11 @@ if (part === 'stray') {
   check(!r.hidden.length, `and every plate that is open is on show${r.hidden.length ? ', but not ' + r.hidden.join(', ') : ''}`);
   const q = await ev(() => { const v = window.__iv, out = [], after = (a, b) => String(b.after).includes('restored.' + a.id) || ['furnace melt8', 'offices clock'].includes(a.id + ' ' + b.id), chain = (a, b) => after(a, b) || after(b, a), P = v.PADS; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j], d = Math.max(Math.abs(a.at[0] - b.at[0]), Math.abs(a.at[1] - b.at[1])); if (d < 1.4 && !chain(a, b)) out.push(`${a.id} / ${b.id} ${d.toFixed(2)} m`); } return out; });
   check(!q.length, 'no two plates in one place' + (q.length ? ': ' + q.join(', ') : ''));
+  // and none lies where the owner has to stand for something else (he pays by standing still on a plate): the rings, the shovel, the ices, the outlets of the machines
+  const w = await ev(() => { const v = window.__iv, pts = [], out = [], own = ['hatch PAY_AT', 'shed9 DAIRY_PAD', 'mill2 pop2'], crew = /sweep|priya|fork|Fix|Build/i; for (const k in v.P) if (Array.isArray(v.P[k]) && v.P[k].length === 2 && typeof v.P[k][0] === 'number' && !crew.test(k)) pts.push([v.P[k][0], v.P[k][1], k]);
+    for (const k in v.M.rings || {}) pts.push([v.M.rings[k].g.position.x, v.M.rings[k].g.position.z, 'the ring of ' + k]); for (const k of Object.keys(v)) { if (!/^[A-Z_0-9]+$/.test(k)) continue; const q = v[k]; if (Array.isArray(q) && q.length === 2 && q.every(c => typeof c === 'number')) pts.push([...q, k]); }
+    for (const p of v.PADS) for (const q of pts) { const d = Math.hypot(p.at[0] - q[0], p.at[1] - q[1]); if (d < .9 && !own.includes(p.id + ' ' + q[2])) out.push(`${p.id} / ${q[2]} ${d.toFixed(2)} m`); } return out; });
+  check(!w.length, 'none lies where the owner stands for something else' + (w.length ? ': ' + w.join(', ') : ''));
 } else if (part === 'boards') {
   // on a phone: the boards of the plates cover neither one another nor a machine's sign, and are not cut off by the edge while their plate is well in view
   await p.setViewport({ width:390, height:844, deviceScaleFactor:1 }); const bad = []; let n = 0; const at = await ev(() => { const v = window.__iv; v.hold = false; v.S.cash = 1e6; return v.visiblePads().map(p => [p.at[0], p.at[1], p.id]); });
