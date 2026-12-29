@@ -1096,10 +1096,11 @@ function segBlocked(ax, az, bx, bz, pad){
     if (!navFree) for (const [x0, z0, x1, z1] of NAVOUT) if (x > x0 && x < x1 && z > z0 && z < z1 && !(ax > x0 && ax < x1 && az > z0 && az < z1)) return true; }
   return false;
 }
+const underStill = (x, z) => { for (const w of FORK_STILL.values()) if (w.box && inForkFoot(w, x, z, .17)) return true; return false; };
 // a lorry has just parked: anybody whose way ran through its bay takes another way round
 function repathAround(){
   for (const c of [...staffObj.values(), ...folk.values()]) { if (!c.path || !c.path.length || !c.o.visible) continue;
-    let px = c.o.position.x, pz = c.o.position.z, hit = false; for (const q of c.path) { if (lorryBlocked(px, pz, q[0], q[1])) { hit = true; break; } px = q[0]; pz = q[1]; }
+    let px = c.o.position.x, pz = c.o.position.z, hit = false; for (const q of c.path) { if (lorryBlocked(px, pz, q[0], q[1]) || q !== c.path[c.path.length - 1] && underStill(q[0], q[1])) { hit = true; break; } px = q[0]; pz = q[1]; }   /* 0.81: a way may begin or end inside one (its driver climbs on), but a point on the way in there is no way: he trod on the spot against the side of the bus */
     if (hit) { const g = c.goal || c.path[c.path.length - 1]; c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); c.wd = null; } }
 }
 // only the parked lorry and flatbed (bays 1 and 2): checked when a path is asked for, since they come and go
@@ -3959,7 +3960,7 @@ function walk(c, dt){
     if (c.rnd > .8) { c.rnd = 0; const e = vw.f.blockBy === c ? stepAside(c, vw.m) : null; if (e) { e.hold = 1; c.path.unshift(e); c.wd = null; } else c.slimT = T + 2.5; }
     return false; }
   if (vw && vw.round) { c.rnd = (c.rnd || 0) + dt; c.rndSum = (c.rndSum || 0) + dt; wd.t = 0;
-    if (!(c.roundT > T)) { c.roundT = T + 1.5; const g = c.goal || c.path[c.path.length - 1]; COL.set('vehTmp', vw.round); c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); { const q = ownSide(c.o.position, g, c.path, vw.round); if (q) c.path = q; } COL.delete('vehTmp'); c.wd = null; }
+    if (!(c.roundT > T)) { c.roundT = T + 1.5; const g = c.goal || c.path[c.path.length - 1]; COL.set('vehTmp', vw.round); c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); { const q = ownSide(c.o.position, g, c.path, vw.round); if (q) c.path = q; } COL.delete('vehTmp'); { const q = pastNose(c, vw.m, g); if (q) c.path = q; } c.wd = null; }
     else if (c.rnd > .8 && !(vw.m === M.bus && ['stopN', 'stopS'].includes(BUS.state)) /* a bus at its stop waits for people: nobody lets it go by */) { const e = letPast(c, vw.m) || stepAside(c, vw.m, vw.m !== M.car); if (e) { c.path.unshift(e); c.rnd = 0; } }   // no way round: step out of its way and let it pass
     c.play('idle'); c.face(dx, dz, dt); return false; }
   c.rnd = 0; if (c.rndSum > 0) c.rndSum -= dt * .3;
@@ -4030,6 +4031,9 @@ function carLane(x, z){ if (!trip || !M.car || !M.car.visible) return false; con
 // she was sent round, back to the gate and out again, every six seconds, and the bus waited for her with the owner's car behind it (Level 16, one morning in four, for as long as ten minutes)
 const letsGo = (m, c) => { const V = m === M.truck ? truck : m === M.flat ? sup : m === M.truck2 ? truckB : m === M.car ? CAR : BUS && m === M.bus ? BUS : L13 && L13.sh && m === L13.sh.g ? SH16 : null; return !!V && V.yieldT > T - .3 && [].concat(V.yieldFor || []).includes(c); };
 const bodyLen = (m, len) => m === M.bus ? BUS_ALL.front : m === M.truck || m === M.flat || m === M.truck2 || L13 && L13.sh && m === L13.sh.g ? LORRY_L.front : len;
+// it waits for him, and he is so near its bumper that even so there is no room: a step along its nose to where there is, over, and on (null: it does not wait for him, he is not in front of it, or something is in the way)
+function pastNose(c, m, g){ if (!letsGo(m, c)) return null; const p = c.o.position, o = m.position, a = m.rotation.y, C = Math.cos(a), s = Math.sin(a), loc = (x, z) => [(x - o.x) * C - (z - o.z) * s, (x - o.x) * s + (z - o.z) * C], [lx, lz] = loc(p.x, p.z), [, gz] = loc(g[0], g[1]), n = bodyLen(m, 2) + .45, w = 1.75 * Math.sign(gz || 1);
+  if (lx < n - .7 || gz * lz > 0 && Math.abs(lz) > 1.3) return null; const at = (x, z) => [o.x + x * C + z * s, o.z - x * s + z * C], A = at(Math.max(n, lx), lz), B = at(Math.max(n, lx), w); return segBlocked(p.x, p.z, ...A, .12) || segBlocked(...A, ...B, .12) ? null : [A, B, ...findPath(...B, g[0], g[1])]; }
 // 0.81: whoever goes along one pavement goes round a vehicle on that pavement, not over Mill Road and back: onto it, and along it (null: the way he has does not do that)
 function ownSide(p, g, way, b){ const far = p.z > ROAD_Z, fz = siteBounds()[3]; if (far !== g[1] > ROAD_Z || p.z <= fz || g[1] <= fz || !way.some(q => q[1] > ROAD_Z !== far)) return null;
   const at = [p.x, far ? Math.max(ROAD_Z + 2.52, b[3] + .15) : Math.min(ROAD_Z - 2.3, b[1] - .15)]; return wallCrossKey(p.x, p.z, ...at) && wallCrossKey(p.x, p.z, ...at) !== 'vehTmp' ? null : [at, ...kerbLeg(at, [g[0], g[1]])]; }

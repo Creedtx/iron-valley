@@ -1,8 +1,9 @@
 // build 0.81: nobody is held up on their way, and nobody is under a wheel
-// IV_SAVES=<folder with save_l1..l15.json> node tools/walk081.mjs <url> <outDir> <day|front|body> <level> [seconds]     (Level 1 needs no save)
+// IV_SAVES=<folder with save_l1..l15.json> node tools/walk081.mjs <url> <outDir> <day|front|body|cross> <level> [seconds]     (Level 1 needs no save)
 //   day    a whole working day: nobody has to be freed by the watchdog, and nobody treads on the spot (the legs walk, the body stays)
 //   front  the dog is put on the ground in front of everything that really drives, over and over: never under it, and no error
 //   body   (Levels 13 to 16) every vehicle that stands on the later sites, in its bay or on its way: the dog and the owner go round it, never through it
+//   cross  (from Level 8 on) the works bus has stopped for somebody who goes over the road right in front of it, nearer and nearer: they are over in a few seconds, and it drives on
 import { openWorks } from './level_base.mjs';
 const [url, out, part, L, secs = part === 'day' ? 660 : part === 'body' ? 60 : 700] = process.argv.slice(2), lv = +L, T = await openWorks(url, `${out}/walk081_${part}${lv}`, lv === 1 ? 'new' : `${process.env.IV_SAVES}/save_l${lv - 1}.json`, { fast:true }), { ev, run, check } = T;
 await T.startAt(lv);
@@ -15,6 +16,14 @@ if (part === 'day') {
   await run(+secs); const R = await ev(() => window.__d);
   check(R.n > 500 && !R.freed.length, `Level ${lv}: nobody had to be freed on the way in ${secs} s (${R.n} steps walked)${R.freed.length ? `. BUT ${R.freed.length}: ${R.freed.slice(0, 6).join(' | ')}` : ''}`);
   check(!R.tread.length, `Level ${lv}: nobody treads on the spot${R.tread.length ? `. BUT ${R.tread.length}: ${R.tread.slice(0, 6).join(' | ')}` : ''}`);
+} else if (part === 'cross') {
+  await run(5);
+  const R = await ev(() => { const v = window.__iv, B = v.BUS, out = [], c = [...v.staffObj.values()].find(c => c.st.role === 'clerk') || [...v.staffObj.values()][0]; if (!B || !B.o) return null; let s0 = B.ways().inStop, day = v.S.time; while (v.cardOpen) v.nextCard();
+    for (let gap = .1; gap < 1.05; gap += .05) { B.go('east', s0 + 3.4); v.step(.05); B.v = 0; const x = B.o.position.x + 3.62 + gap, far = [x - .5, 22.15];   // on the road already, half a stride from the kerb by the gate, over to the far side: the line comes nearer to its bumper with every step (June's did)
+      c.need = null; c.lunch = null; c.task = null; c.seated = false; c.ofSat = false; c.ofPts = c.outPts = null; c.gone = false; c.leaving = false; c.bus = false; c.o.visible = true; c.roundT = c.rnd = c.rndSum = c.slimT = 0; c.wd = null; c.state = 'toDesk'; c.o.position.set(x, 0, 14.7); c.path = [far.slice()]; c.goal = far.slice();
+      let t = 0; for (; t < 30; t += .05) { v.S.time = day; v.step(.05); if (c.o.position.z > 17.7) break; if (c.state !== 'toDesk') break; } out.push([+gap.toFixed(2), +t.toFixed(1)]); }
+    return out; });
+  if (!R) check(false, `Level ${lv}: there is no works bus yet`); else check(R.every(r => r[1] < 5), `Level ${lv}: the bus stands, somebody goes over the road .10 to 1.00 m in front of it, ${R.length} times: over in ${Math.max(...R.map(r => r[1]))} s at most ${JSON.stringify(R.filter(r => r[1] >= 5))}`);
 } else if (part === 'body') {
   await run(+secs); const R = await ev(() => { const v = window.__iv, S = v.S, B = v.bolt, o = v.owner; S.bolt = { joined:true, at:0 }; v.step(.05); const b = B.o.position, q = o.o.position, r1 = x => +x.toFixed(1), out = [], seen = new Set(), list = [];
     for (const s of [v.L13.p2, v.L13.west, v.L13.hill, v.L13.air]) for (const e of s ? s.vehicles : []) if (e.g && e.L && !seen.has(e.g)) { seen.add(e.g); list.push(e); }
