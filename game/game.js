@@ -3959,7 +3959,7 @@ function walk(c, dt){
     if (c.rnd > .8) { c.rnd = 0; const e = vw.f.blockBy === c ? stepAside(c, vw.m) : null; if (e) { e.hold = 1; c.path.unshift(e); c.wd = null; } else c.slimT = T + 2.5; }
     return false; }
   if (vw && vw.round) { c.rnd = (c.rnd || 0) + dt; c.rndSum = (c.rndSum || 0) + dt; wd.t = 0;
-    if (!(c.roundT > T)) { c.roundT = T + 1.5; const g = c.goal || c.path[c.path.length - 1]; COL.set('vehTmp', vw.round); c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); COL.delete('vehTmp'); c.wd = null; }
+    if (!(c.roundT > T)) { c.roundT = T + 1.5; const g = c.goal || c.path[c.path.length - 1]; COL.set('vehTmp', vw.round); c.path = findPath(c.o.position.x, c.o.position.z, g[0], g[1]); { const q = ownSide(c.o.position, g, c.path, vw.round); if (q) c.path = q; } COL.delete('vehTmp'); c.wd = null; }
     else if (c.rnd > .8 && !(vw.m === M.bus && ['stopN', 'stopS'].includes(BUS.state)) /* a bus at its stop waits for people: nobody lets it go by */) { const e = letPast(c, vw.m) || stepAside(c, vw.m, vw.m !== M.car); if (e) { c.path.unshift(e); c.rnd = 0; } }   // no way round: step out of its way and let it pass
     c.play('idle'); c.face(dx, dz, dt); return false; }
   c.rnd = 0; if (c.rndSum > 0) c.rndSum -= dt * .3;
@@ -4026,6 +4026,9 @@ function kerbCourtesy(c, V, cur, x, z){
 // the strip the car will sweep while it backs into its spot or pulls out of the yard: the next 7 m of its way, 1.4 m each side
 function carLane(x, z){ if (!trip || !M.car || !M.car.visible) return false; const ph = trip.phase; if (!(ph === 'park' || (ph === 'out' && (M.carOffice ? M.car.position.z > 18.4 : M.car.position.z < 14)))) return false;
   const path = ph === 'park' ? CAR_REV : CAR_OUT; for (let s = Math.max(0, CAR.s - .5); s <= Math.min(path.len, CAR.s + 7); s += .4) { const q = pathAt(path, s); if (Math.hypot(x - q.x, z - q.z) < 1.4) return true; } return false; }
+// 0.81: whoever goes along one pavement goes round a vehicle on that pavement, not over Mill Road and back: onto it, and along it (null: the way he has does not do that)
+function ownSide(p, g, way, b){ const far = p.z > ROAD_Z, fz = siteBounds()[3]; if (far !== g[1] > ROAD_Z || p.z <= fz || g[1] <= fz || !way.some(q => q[1] > ROAD_Z !== far)) return null;
+  const at = [p.x, far ? Math.max(ROAD_Z + 2.52, b[3] + .15) : Math.min(ROAD_Z - 2.3, b[1] - .15)]; return wallCrossKey(p.x, p.z, ...at) && wallCrossKey(p.x, p.z, ...at) !== 'vehTmp' ? null : [at, ...kerbLeg(at, [g[0], g[1]])]; }
 function vehInWay(c, x, z){
   if (c.seated || c.seated8 || (c === owner && trip)) return null;
   const cur = [c.o.position.x, c.o.position.z];
@@ -4813,7 +4816,8 @@ function held(c){
   return Math.hypot(p[0][0] - c.o.position.x, p[0][1] - c.o.position.z) < .55;
 }
 // a crowd at the kerb never pushes anybody off the pavement onto Mill Road (0.74: the front one of those who waited there was pushed over the edge, and once on the road he walked on, in front of the bus)
-const offKerb = (c, z0) => { if (!onCarriage(z0) && onCarriage(c.o.position.z)) c.o.position.z = z0; };
+// (0.81: nor back up from the road once he has set off over it: that is his own step to take)
+const offKerb = (c, z0) => { if (onCarriage(z0) !== onCarriage(c.o.position.z)) c.o.position.z = z0; };
 // 0.81: how near the closest box is (0 inside one, .27 and more: as far as anybody is kept). A push by the crowd never takes anybody nearer to a wall than he was, and never throws him back
 // from it either: the ways pass a corner at some 15 cm, the push put him at 27. Two at a corner at the same moment touched, and were both thrown back from the point they were
 // walking to, every step again, until the watchdog let them through (on every level from 4 on, several times a day)
@@ -4822,10 +4826,14 @@ const elbow = (x, z) => { let m = RAD; for (const { b } of COL.at(x, z)) m = Mat
 // that side already. The push only ever pressed him straight back: two with shovels on the same strip of snow, or a man with a load behind the fitter at a machine, walked against one another till the watchdog came
 function swing(c, ux, uz){ const q = c.path && c.path[0]; if (!q) return []; const p = c.o.position, dx = q[0] - p.x, dz = q[1] - p.z, d = Math.hypot(dx, dz); if (d < .05) return []; const fx = dx / d, fz = dz / d; if (-(ux * fx + uz * fz) < .5) return [];
   const lx = fz, lz = -fx, sg = -(ux * lx + uz * lz) > .12 ? -1 : 1; return [sg, -sg].map(k => [(lx * k + ux * .3) / 1.044, (lz * k + uz * .3) / 1.044]); }
+// 0.81: the same for whatever stands on wheels, and for the edge of the road: the line for the bus is on the pavement right beside it. Swinging past the one in front took people down to the kerb, into the end of
+// the waiting bus, and the way round it led them back over Mill Road to the gate
+const offBody = (x, z) => { let m = .3; for (const e of bodies()) if (bodyNear(e, x, z, .3)) m = Math.min(m, forkOff(bodyFoot(e), x, z)); return m; };
+const toKerb = (z0, z) => z0 > ROAD_Z + 1.4 && z < Math.min(z0, ROAD_Z + 2.3) - 1e-4;
 const wdT = c => c.wd && c.path && c.wd.wp === c.path[0] ? c.wd.t : 0;   // how long he has made no headway on the point he is walking to
 function nudge(c, ux, uz, k){ c.crowdT = T; const p = c.o.position, x0 = p.x, z0 = p.z, e0 = elbow(x0, z0);
   if (c === owner || e0 < 1e-3) { p.x += ux * k; p.z += uz * k; offKerb(c, z0); collide(p, c === owner); if (!wallAt(x0, z0) && (wallAt(p.x, p.z) || wallCrossed(x0, z0, p.x, p.z))) p.set(x0, p.y, z0); traceMove(c, 'crowd', x0, z0); return; }
-  for (const [dx, dz] of [...swing(c, ux, uz), ...(Math.abs(ux) > Math.abs(uz) ? [[ux, uz], [ux, 0], [0, uz]] : [[ux, uz], [0, uz], [ux, 0]])]) { const x = x0 + dx * k, z = z0 + dz * k; if (elbow(x, z) < e0 - 1e-4 || wallCrossed(x0, z0, x, z)) continue; p.x = x; p.z = z; offKerb(c, z0); break; }   // along the wall, if not straight away from him
+  for (const [dx, dz] of [...swing(c, ux, uz), ...(Math.abs(ux) > Math.abs(uz) ? [[ux, uz], [ux, 0], [0, uz]] : [[ux, uz], [0, uz], [ux, 0]])]) { const x = x0 + dx * k, z = z0 + dz * k; if (elbow(x, z) < e0 - 1e-4 || toKerb(z0, z) || wallCrossed(x0, z0, x, z) || offBody(x, z) < offBody(x0, z0) - 1e-4) continue; p.x = x; p.z = z; offKerb(c, z0); break; }   // along the wall, if not straight away from him
   traceMove(c, 'crowd', x0, z0); }
 function separate(dt){
   const all = [...staffObj.values(), ...others(), owner];
