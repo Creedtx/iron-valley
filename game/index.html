@@ -46,7 +46,7 @@ button{font:inherit;color:inherit}
 .snote.one{padding:0 10px}.snote.one b{font-size:16px}
 .snote.red{background:#c8402c;color:#fff}.snote.amber{background:#f0b63a}.snote.blue{background:#2f8fff;color:#fff}.snote.green{background:#5da33c;color:#fff}
 .snote:not(:has(b:not(:empty))){width:26px;padding:0;justify-content:center}
-@keyframes snin{from{scale:.5;opacity:0}}
+@keyframes snin{from{translate:-50% 7px;opacity:0}}
 .sname{height:18px;margin-top:-18px;translate:-50% 0;display:flex;align-items:center;gap:5px;padding:0 8px 0 5px;border-radius:9px;white-space:nowrap;background:rgba(24,29,16,.82);color:#f3ead2;font:600 11px/1 var(--f-slab,Georgia,serif)}
 .sname i{width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
 .scard{box-sizing:border-box;width:236px;translate:-50% -100%;display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:0 9px;padding:7px 11px 8px 8px;border-radius:9px;border:2px solid #1b2010;background:linear-gradient(180deg,#f6eed8,#e6dab6);box-shadow:0 3px 0 #1b2010,0 8px 18px rgba(0,0,0,.45);opacity:0;visibility:hidden;transition:opacity .14s,visibility .14s;z-index:1}
@@ -594,7 +594,7 @@ body.cineT :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#p
 #obj{display:flex;align-items:center;min-height:32px;box-sizing:border-box;padding:5px 11px 5px 28px;position:relative;border-radius:6px;border:1.5px solid #1b2010;background:linear-gradient(180deg,#f6eed8,#e6dab6);color:#2a2416;font:600 13.5px/1.22 var(--f-slab);box-shadow:0 2px 5px rgba(0,0,0,.35);text-wrap:pretty}
 #obj::before{content:"";position:absolute;left:11px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:9px solid #1668d6;border-right:0}
 #obj.alert{background:linear-gradient(180deg,#b8402f,#96301f);color:#fff}#obj.alert::before{border-left-color:#fff}
-#obj.tap{pointer-events:auto;cursor:pointer}#obj.tap #objT::after{content:"\00a0\203A";font-size:1.2em;line-height:0;opacity:.85}
+#obj[hidden]{display:none}.ringing #objT{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#obj.tap{pointer-events:auto;cursor:pointer}#obj.tap #objT::after{content:"\00a0\203A";font-size:1.2em;line-height:0;opacity:.85}
 #orders{display:flex;flex-wrap:wrap;gap:5px}
 .slip,#callc{box-sizing:border-box;border:1.5px solid #1b2010;border-radius:6px;background:linear-gradient(180deg,#f6eed8,#e6dab6);color:#2a2416;font:600 12px/1 var(--f-slab);box-shadow:0 2px 5px rgba(0,0,0,.35);pointer-events:auto;cursor:pointer}
 .slip[hidden],#callc[hidden]{display:none}

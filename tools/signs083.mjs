@@ -1,0 +1,45 @@
+// Build 0.83: one clean system of signs. The player stands at eight places of a level, on a phone, and every frame of the page is looked at (nothing is drawn in 3D, the page's own signs are).
+// usage: node tools/signs083.mjs <url> <out> <level>     (IV_SAVES = a folder with save_l1.json ... of tools/keep_saves.mjs)
+// What has to hold: the boards at the top take 30 % of a phone's height at most | one marker for the next job and never two | at most one card, and only the four forms of a sign | no sign on another,
+// none under the boards or the buttons | no sign that flashes up and goes, none that changes its form or its words all the time | a price plate that is there stays there and changes nothing but its price
+import { openWorks } from './level_base.mjs';
+const [,, url, out, lv0 = '1'] = process.argv, lv = +lv0;
+const T = await openWorks(url, out, lv === 1 ? 'new' : `${process.env.IV_SAVES}/save_l${lv - 1}.json`, { fast:true }), { ev, run, day, check, p } = T;
+if (lv > 1) await T.startAt(lv); await run(1); await day(3, 120); await run(4); await p.setViewport({ width:393, height:752, deviceScaleFactor:1 });
+const R = await ev(async lv => {
+  const v = window.__iv, S = v.S, P = v.P, o = v.owner, $ = q => document.querySelector(q), W = innerWidth, H = innerHeight; dispatchEvent(new Event('resize')); v.renderer.render = () => {}; v.evNext = 1e9; v.setWx('clear');
+  let now = performance.now(); performance.now = () => now;   // the page's clock goes by the frame: a twentieth of a second each
+  const quiet = () => { while (v.cardOpen) v.nextCard(); v.closeOffice(); S.levelUp = false; };
+  const spots = [P.op, P.pallet, P.drop, P.trade, P.genFix, P.deskRing, ...(lv >= 2 ? [P.prackSpot] : [P.carDoor]), ...(lv >= 5 ? [P.drop2] : [P.timberRing]), ...(lv >= 3 ? [P.trackSpot] : []), ...(lv >= 13 ? [[-38, 76.4]] : []), ...(lv >= 15 ? [[-14, -57]] : []), ...(lv >= 16 ? [[99, 16.2]] : [])].filter(Boolean);
+  const M = { frames:0, hud:0, markers:0, lit:0, no:{}, both:{}, two:0, cards:0, forms:{}, onEach:{}, under:{}, flash:{}, words:{}, form2:{}, pinUnder:{}, plates:{}, pads:0, seen:0, spots:spots.length }, box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, hit = (a, b, m) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > m && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > m;
+  const vis = e => { if (!e) return false; const c = getComputedStyle(e), r = e.getBoundingClientRect(); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > .3 && r.width > 2 && r.height > 2 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H; }, add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
+  let pinN = 0; const known = new Map(), pairs = new Map(), plates = new Map(); v.hold = false; const frame = () => new Promise(r => requestAnimationFrame(() => { now += 50; r(); }));
+  for (const s of spots) { quiet(); o.o.visible = true; o.stepTo = null; o.autoPath = null; o.o.position.set(s[0], 0, s[1]); v.joy.x = v.joy.y = 0; pairs.clear(); known.clear();
+    for (let n = 0; n < 190; n++) { await frame(); quiet(); if (n < 30) continue; M.frames++; const t = n * .05;   // (the eye has come to rest)
+      // the boards at the top
+      const tops = ['#top', '#chips', '#obj', '#orders', '#lvl', '#money', '#ticket', '#ticket2', '#ticket3', '#guideTab', '#callc'].map($).filter(vis).map(box), low = Math.max(0, ...tops.map(b => b[3])); if (low < H * .8) M.hud = Math.max(M.hud, low / H); const dock = vis($('#dock')) ? box($('#dock')) : [0, H, W, H];
+      // the marker of the next job
+      const marks = ['#pin.on .pi', '#guideTab', '#guideEdge', '#callEdge'].map($).filter(vis); const lit = [...document.querySelectorAll('.lit')].filter(vis); if (marks.length) M.markers++; if (lit.length) M.lit++; if (marks.length + lit.length > 1) { M.two++; add(M.both, `${lit.map(e => e.id || e.innerText).join()} with ${$('#objT').innerText}`); } if (!marks.length && !lit.length) add(M.no, ($('#objT') || $('#obj')).innerText); { const e = marks.find(e => e.id !== 'guideTab' && [...tops, dock].some(b => hit(box(e), b, 8))); pinN = e ? pinN + 1 : 0; if (pinN === 8) add(M.pinUnder, e.id || 'the pin'); }   /* (a board that has just come pushes it down: that takes a moment) */
+      // the signs
+      const L = []; for (const e of document.getElementById('labels').children) { const on = !e.classList.contains('hid') && !(e.classList.contains('scard') && !e.classList.contains('on')) && vis(e), inner = e.classList.contains('lab') ? e.firstElementChild : e; if (!inner || e.classList.contains('flab') /* a sum that rises and is gone */) continue; let k = known.get(e); if (!k) known.set(e, k = { on:false, t0:0, t1:-9, text:'', tw:-9, changes:[], form:'', from:null, moved:0 }); if (!on) { if (k.on) { k.on = false; k.t1 = t; if (t - k.t0 < 1.5 && k.moved < 3 && k.form !== 'bubble' && k.form !== 'scard' && k.t0 > 1.6) add(M.flash, `${k.text} (${(t - k.t0).toFixed(1)} s)`); } continue; }
+        const b = box(inner), form = [...inner.classList].filter(c => !['on', 'hid', 'warn', 'bad', 'ready', 'build', 'red', 'amber', 'green', 'blue', 'one', 'far', 'mute', 'now', 'lab'].includes(c)).join(' '), text = inner.innerText.replace(/\s+/g, ' ').trim(), at = [b[0] + b[2], b[1] + b[3]]; M.seen++;
+        if (!k.on) { if (t - k.t1 < 3 && k.moved < 3 && !/bubble/.test(form) && form !== 'scard') add(M.flash, `${text} (again after ${(t - k.t1).toFixed(1)} s)`); k.on = true; k.t0 = t; k.from = at; k.text = text; k.form = form; }
+        k.moved = Math.max(k.moved, Math.hypot(at[0] - k.from[0], at[1] - k.from[1]) / 2); if (k.form !== form) { add(M.form2, `${text}: ${k.form} > ${form}`); k.form = form; } const words = text.replace(/[\d.,%/$:]+/g, '#'); if (k.w !== words) { if (k.w !== undefined && form !== 'scard') { k.changes = k.changes.filter(q => t - q < 4); k.changes.push(t); if (k.changes.length > 1) add(M.words, `${k.w} > ${words}`); } k.w = words; }
+        add(M.forms, form.split(' ')[0]); L.push([b, text, e]); }
+      M.cards = Math.max(M.cards, L.filter(q => q[2].classList.contains('scard')).length);
+      for (let i = 0; i < L.length; i++) { const [a, x, e] = L[i]; const kn = known.get(e); kn.under = [...tops, dock].some(b => hit(a, b, 6)) ? (kn.under || 0) + 1 : 0; if (kn.under === 3) add(M.under, x); for (let j = i + 1; j < L.length; j++) { const key = [x, L[j][1]].sort().join(' + '); if (hit(a, L[j][0], 5)) { const c = (pairs.get(key) || 0) + 1; pairs.set(key, c); if (c === 12) add(M.onEach, key); } else pairs.delete(key); } }
+      // the price plates
+      if (v.padObjs) for (const [id, q] of Object.entries(v.padObjs)) { const m = q.g.children[0].material, w = [q.g.visible, q.g.scale.x, m.opacity, q.g.children.length].join(); const was = plates.get(id); if (was && was !== w) add(M.plates, `${id}: ${was} > ${w}`); plates.set(id, w); } M.pads = plates.size; } }
+  // the most there can be at the top: the telephone rings with every order there is on the books
+  if (!S.call) v.newCall(); for (let n = 0; n < 12; n++) { while (v.cardOpen) v.nextCard(); await frame(); } M.call = vis($('#callc')); M.most = Math.max(...['#top', '#chips', '#obj', '#orders'].map($).filter(vis).map(e => box(e)[3])) / H; M.slips = ['#ticket', '#ticket2', '#ticket3'].map($).filter(vis).length;
+  v.hold = true; M.guide = !!v.GUIDE; return M; }, lv);
+const list = (o, n = 6) => { const L = Object.entries(o).sort((a, b) => b[1] - a[1]); return `${L.length}${L.length ? ': ' + L.slice(0, n).map(([k, c]) => `${k.slice(0, 90)} x${c}`).join(' | ') : ''}`; }, none = o => !Object.keys(o).length, FORMS = ['snote', 'sname', 'scard', 'bubble'];
+check(R.frames > 1000 && R.seen > 200, `Level ${lv}: ${R.frames} pictures at ${R.spots} places, ${R.seen} signs in them`);
+check(R.hud <= .3, `the boards at the top take ${(R.hud * 100).toFixed(0)} % of the phone's height (30 at most)`);
+check(R.most <= .3, `and ${(R.most * 100).toFixed(0)} % while ${R.call ? 'the telephone rings' : 'nobody rings'}, with ${R.slips} orders on the books`);
+check(R.two === 0 && R.markers + R.lit > 0 && R.guide, `one marker for the next job (over a place in ${R.markers} pictures, a button that is lit in ${R.lit}), two of them in ${R.two}${R.two ? ` (${list(R.both)})` : ''}; no marker with ${list(R.no)}`); check(none(R.pinUnder), `it never lies under a board: ${list(R.pinUnder)}`);
+check(Object.keys(R.forms).every(f => FORMS.includes(f)) && R.cards <= 1, `the forms of the signs: ${Object.keys(R.forms).join(', ')}; ${R.cards} card at most`);
+check(none(R.form2), `a sign that changes its form: ${list(R.form2)}`); check(none(R.words), `a sign that changes its words twice in four seconds: ${list(R.words)}`); check(none(R.flash), `a sign that flashes up and goes: ${list(R.flash)}`);
+check(none(R.onEach), `a sign on another for more than half a second: ${list(R.onEach)}`); check(none(R.under), `a sign under the boards or the buttons: ${list(R.under)}`);
+if (R.guide) check((R.pads > 0 || lv === 1 /* (the first day: nothing to buy yet) */) && none(R.plates), `${R.pads} price plates, they stay as they are: ${list(R.plates)}`);
+await T.done();
