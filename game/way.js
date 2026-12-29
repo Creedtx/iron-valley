@@ -14,7 +14,8 @@ export function makeWay(G){
     for (let j = j0; j <= j1; j++) { const z = Z(j), dz = z < c ? c - z : z > e ? z - e : 0; for (let i = i0; i <= i1; i++) { const x = X(i), dx = x < a ? a - x : x > d ? x - d : 0; if (dx * dx + dz * dz < r * r && kind[j * nx + i] > k) kind[j * nx + i] = k; } } }
   function build(){ sum = G.ver(); memo.clear(); stat.built++; const b = G.bounds(), nx1 = Math.ceil((b[1] - b[0]) / ST), nz1 = Math.ceil((b[3] - b[2]) / ST); x0 = b[0]; z0 = b[2]; nx = nx1; nz = nz1; const n = nx * nz;
     if (!g || g.length < n) { g = new Float32Array(n); came = new Int32Array(n); seen = new Uint32Array(n); done = new Uint32Array(n); dyn = new Uint32Array(n); q = 0; dynN = 0; }
-    kind = new Uint8Array(n).fill(3); strip = new Uint8Array(n); const B = G.solid();
+    kind = new Uint8Array(n).fill(G.open ? 0 : 3); strip = new Uint8Array(n); const B = G.solid();
+    if (G.open) for (const [a, c, d, e] of G.open()) for (let j = Math.max(0, Math.ceil((c - z0) / ST - .5)); j < nz && Z(j) < e; j++) for (let i = Math.max(0, Math.ceil((a - x0) / ST - .5)); i < nx && X(i) < d; i++) kind[j * nx + i] = 3;   // (only the ground he may walk on, 0.82)
     for (const s of B) mark(s, NEARW, 2); for (const s of B) mark(s, BODY, 1); for (const s of B) mark(s, SLIM, 0);
     for (const [a, c, d, e] of G.strips()) for (let j = Math.max(0, Math.ceil((c - z0) / ST - .5)); j < nz && Z(j) < e; j++) for (let i = Math.max(0, Math.ceil((a - x0) / ST - .5)); i < nx && X(i) < d; i++) strip[j * nx + i] = 1; }
   // the square to set off from or to arrive at: the nearest one a person fits in, with nothing between
