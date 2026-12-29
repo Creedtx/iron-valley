@@ -4026,6 +4026,10 @@ function kerbCourtesy(c, V, cur, x, z){
 // the strip the car will sweep while it backs into its spot or pulls out of the yard: the next 7 m of its way, 1.4 m each side
 function carLane(x, z){ if (!trip || !M.car || !M.car.visible) return false; const ph = trip.phase; if (!(ph === 'park' || (ph === 'out' && (M.carOffice ? M.car.position.z > 18.4 : M.car.position.z < 14)))) return false;
   const path = ph === 'park' ? CAR_REV : CAR_OUT; for (let s = Math.max(0, CAR.s - .5); s <= Math.min(path.len, CAR.s + 7); s += .4) { const q = pathAt(path, s); if (Math.hypot(x - q.x, z - q.z) < 1.4) return true; } return false; }
+// 0.81: does this vehicle stand and wait for exactly this one? Then its body and a shoulder are what counts, at once and at its front and back too: across the front of the bus the way was refused to June 4 cm too near,
+// she was sent round, back to the gate and out again, every six seconds, and the bus waited for her with the owner's car behind it (Level 16, one morning in four, for as long as ten minutes)
+const letsGo = (m, c) => { const V = m === M.truck ? truck : m === M.flat ? sup : m === M.truck2 ? truckB : m === M.car ? CAR : BUS && m === M.bus ? BUS : L13 && L13.sh && m === L13.sh.g ? SH16 : null; return !!V && V.yieldT > T - .3 && [].concat(V.yieldFor || []).includes(c); };
+const bodyLen = (m, len) => m === M.bus ? BUS_ALL.front : m === M.truck || m === M.flat || m === M.truck2 || L13 && L13.sh && m === L13.sh.g ? LORRY_L.front : len;
 // 0.81: whoever goes along one pavement goes round a vehicle on that pavement, not over Mill Road and back: onto it, and along it (null: the way he has does not do that)
 function ownSide(p, g, way, b){ const far = p.z > ROAD_Z, fz = siteBounds()[3]; if (far !== g[1] > ROAD_Z || p.z <= fz || g[1] <= fz || !way.some(q => q[1] > ROAD_Z !== far)) return null;
   const at = [p.x, far ? Math.max(ROAD_Z + 2.52, b[3] + .15) : Math.min(ROAD_Z - 2.3, b[1] - .15)]; return wallCrossKey(p.x, p.z, ...at) && wallCrossKey(p.x, p.z, ...at) !== 'vehTmp' ? null : [at, ...kerbLeg(at, [g[0], g[1]])]; }
@@ -4054,7 +4058,7 @@ function vehInWay(c, x, z){
       if (sd(x, z) >= sd(...cur) - 1e-4) continue; return 'wait'; }
     if (driving) return 'wait';
     if (Math.hypot(x - m.position.x, z - m.position.z) > Math.hypot(cur[0] - m.position.x, cur[1] - m.position.z)) continue;   // stepping away from it
-    if ((c.rnd > 1 || c.rndSum > 1.5) && !inFoot(m, x, z, len + .2, len + .2, wid + .2)) continue;   /* 0.77: the way round is planned closer to it (its body and a shoulder) than a step was allowed: whoever was pushed onto that strip at a corner stood there for good. After a second it is the body that counts */
+    if ((c.rnd > 1 || c.rndSum > 1.5 || letsGo(m, c)) && !inFoot(m, x, z, bodyLen(m, len) + .2, bodyLen(m, len) + .2, wid + .2)) continue;   /* 0.77: the way round is planned closer to it (its body and a shoulder) than a step was allowed: whoever was pushed onto that strip at a corner stood there for good. After a second it is the body that counts */
     if (m === fork.o || m === fork8.o || (m && m === fork12.o) || m && m === M.bus /* 0.74: held up on the crossing it was walked into from the side */ || ['arrive', 'leave'].includes(m === M.truck ? truck.state : m === M.flat ? sup.state : m === M.truck2 ? truckB.state : '') || (m === M.car && trip) || (mill16() && m === L13.sh.g)) return { round:footBox(m, len, wid, .3), m };
   }
   return null;
