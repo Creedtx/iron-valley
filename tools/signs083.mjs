@@ -11,9 +11,9 @@ const R = await ev(async lv => {
   let now = performance.now(); performance.now = () => now;   // the page's clock goes by the frame: a twentieth of a second each
   const quiet = () => { while (v.cardOpen) v.nextCard(); v.closeOffice(); S.levelUp = false; };
   const spots = [P.op, P.pallet, P.drop, P.trade, P.genFix, P.deskRing, ...(lv >= 2 ? [P.prackSpot] : [P.carDoor]), ...(lv >= 5 ? [P.drop2] : [P.timberRing]), ...(lv >= 3 ? [P.trackSpot] : []), ...(lv >= 13 ? [[-38, 76.4]] : []), ...(lv >= 15 ? [[-14, -57]] : []), ...(lv >= 16 ? [[99, 16.2]] : [])].filter(Boolean);
-  const M = { frames:0, hud:0, markers:0, lit:0, no:{}, both:{}, two:0, cards:0, forms:{}, onEach:{}, under:{}, flash:{}, words:{}, form2:{}, pinUnder:{}, plates:{}, pads:0, seen:0, spots:spots.length }, box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, hit = (a, b, m) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > m && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > m;
+  const M = { frames:0, hud:0, markers:0, lit:0, no:{}, both:{}, two:0, cards:0, forms:{}, onEach:{}, onPin:{}, under:{}, flash:{}, words:{}, form2:{}, pinUnder:{}, plates:{}, pads:0, seen:0, spots:spots.length }, box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, hit = (a, b, m) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > m && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > m;
   const vis = e => { if (!e) return false; const c = getComputedStyle(e), r = e.getBoundingClientRect(); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > .3 && r.width > 2 && r.height > 2 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H; }, add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
-  let pinN = 0; const known = new Map(), pairs = new Map(), plates = new Map(); v.hold = false; const frame = () => new Promise(r => requestAnimationFrame(() => { now += 50; r(); }));
+  let pinN = 0, onPin = 0; const known = new Map(), pairs = new Map(), plates = new Map(); v.hold = false; const frame = () => new Promise(r => requestAnimationFrame(() => { now += 50; r(); }));
   for (const s of spots) { quiet(); o.o.visible = true; o.stepTo = null; o.autoPath = null; o.o.position.set(s[0], 0, s[1]); v.joy.x = v.joy.y = 0; pairs.clear(); known.clear();
     for (let n = 0; n < 190; n++) { await frame(); quiet(); if (n < 30) continue; M.frames++; const t = n * .05;   // (the eye has come to rest)
       // the boards at the top
@@ -26,6 +26,7 @@ const R = await ev(async lv => {
         if (!k.on) { if (t - k.t1 < 3 && k.moved < 3 && !/bubble/.test(form) && form !== 'scard') add(M.flash, `${text} (again after ${(t - k.t1).toFixed(1)} s)`); k.on = true; k.t0 = t; k.from = at; k.text = text; k.form = form; }
         k.moved = Math.max(k.moved, Math.hypot(at[0] - k.from[0], at[1] - k.from[1]) / 2); if (k.form !== form) { add(M.form2, `${text}: ${k.form} > ${form}`); k.form = form; } const words = text.replace(/[\d.,%/$:]+/g, '#'); if (k.w !== words) { if (k.w !== undefined && form !== 'scard') { k.changes = k.changes.filter(q => t - q < 4); k.changes.push(t); if (k.changes.length > 1) add(M.words, `${k.w} > ${words}`); } k.w = words; }
         add(M.forms, form.split(' ')[0]); L.push([b, text, e]); }
+      { const q = marks.find(e => e.className === 'pi'), key = q && L.find(s => hit(s[0], box(q), 7)); onPin = key ? onPin + 1 : 0; if (onPin === 12) add(M.onPin, key[1]); }
       M.cards = Math.max(M.cards, L.filter(q => q[2].classList.contains('scard')).length);
       for (let i = 0; i < L.length; i++) { const [a, x, e] = L[i]; const kn = known.get(e); kn.under = [...tops, dock].some(b => hit(a, b, 6)) ? (kn.under || 0) + 1 : 0; if (kn.under === 3) add(M.under, x); for (let j = i + 1; j < L.length; j++) { const key = [x, L[j][1]].sort().join(' + '); if (hit(a, L[j][0], 5)) { const c = (pairs.get(key) || 0) + 1; pairs.set(key, c); if (c === 12) add(M.onEach, key); } else pairs.delete(key); } }
       // the price plates
@@ -40,6 +41,6 @@ check(R.most <= .3, `and ${(R.most * 100).toFixed(0)} % while ${R.call ? 'the te
 check(R.two === 0 && R.markers + R.lit > 0 && R.guide, `one marker for the next job (over a place in ${R.markers} pictures, a button that is lit in ${R.lit}), two of them in ${R.two}${R.two ? ` (${list(R.both)})` : ''}; no marker with ${list(R.no)}`); check(none(R.pinUnder), `it never lies under a board: ${list(R.pinUnder)}`);
 check(Object.keys(R.forms).every(f => FORMS.includes(f)) && R.cards <= 1, `the forms of the signs: ${Object.keys(R.forms).join(', ')}; ${R.cards} card at most`);
 check(none(R.form2), `a sign that changes its form: ${list(R.form2)}`); check(none(R.words), `a sign that changes its words twice in four seconds: ${list(R.words)}`); check(none(R.flash), `a sign that flashes up and goes: ${list(R.flash)}`);
-check(none(R.onEach), `a sign on another for more than half a second: ${list(R.onEach)}`); check(none(R.under), `a sign under the boards or the buttons: ${list(R.under)}`);
+check(none(R.onPin), `a sign and the marker on each other for more than half a second: ${list(R.onPin)}`); check(none(R.onEach), `a sign on another for more than half a second: ${list(R.onEach)}`); check(none(R.under), `a sign under the boards or the buttons: ${list(R.under)}`);
 if (R.guide) check((R.pads > 0 || lv === 1 /* (the first day: nothing to buy yet) */) && none(R.plates), `${R.pads} price plates, they stay as they are: ${list(R.plates)}`);
 await T.done();

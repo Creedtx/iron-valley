@@ -594,7 +594,7 @@ body.cineT :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#p
 #obj{display:flex;align-items:center;min-height:32px;box-sizing:border-box;padding:5px 11px 5px 28px;position:relative;border-radius:6px;border:1.5px solid #1b2010;background:linear-gradient(180deg,#f6eed8,#e6dab6);color:#2a2416;font:600 13.5px/1.22 var(--f-slab);box-shadow:0 2px 5px rgba(0,0,0,.35);text-wrap:pretty}
 #obj::before{content:"";position:absolute;left:11px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:9px solid #1668d6;border-right:0}
 #obj.alert{background:linear-gradient(180deg,#b8402f,#96301f);color:#fff}#obj.alert::before{border-left-color:#fff}
-#obj[hidden]{display:none}.ringing #objT{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#obj.tap{pointer-events:auto;cursor:pointer}#obj.tap #objT::after{content:"\00a0\203A";font-size:1.2em;line-height:0;opacity:.85}
+#obj[hidden]{display:none}@media (max-aspect-ratio:1/1){.ringing #obj:not([hidden]) ~ #orders .slip{display:none}}#obj.tap{pointer-events:auto;cursor:pointer}#obj.tap #objT::after{content:"\00a0\203A";font-size:1.2em;line-height:0;opacity:.85}
 #orders{display:flex;flex-wrap:wrap;gap:5px}
 .slip,#callc{box-sizing:border-box;border:1.5px solid #1b2010;border-radius:6px;background:linear-gradient(180deg,#f6eed8,#e6dab6);color:#2a2416;font:600 12px/1 var(--f-slab);box-shadow:0 2px 5px rgba(0,0,0,.35);pointer-events:auto;cursor:pointer}
 .slip[hidden],#callc[hidden]{display:none}

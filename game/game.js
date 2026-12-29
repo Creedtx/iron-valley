@@ -676,21 +676,21 @@ function padTex(p){ let g0; const t = tex(256, 256, g => { g0 = g; }); t.anisotr
    ICONS (SVG paths on a 24-unit grid, stroked)
    ===================================================================== */
 const ICON_PATHS = {
-  saw:'M4 14h16M6 14l2-6h8l2 6M12 8V4M9 18h6', bolt:'M13 2L4 14h7l-1 8 9-12h-7z', hand:'M7 11V5a1.5 1.5 0 0 1 3 0v5M10 10V3.5a1.5 1.5 0 0 1 3 0V10M13 10V5a1.5 1.5 0 0 1 3 0v6M16 9a1.5 1.5 0 0 1 3 0v4c0 4-3 7-7 7s-6-2-7-5l-2-4a1.5 1.5 0 0 1 2.6-1.4L7 13',
+  saw:'M2.5 8H15v8.6l-2.6-1.9-1.3 1.3-2-1.9-1.3 1.2-2-1.9-1.2 1.1-2.1-2.1zM15 6.5h4.4a2.1 2.1 0 0 1 2.1 2.1v6.8a2.1 2.1 0 0 1-2.1 2.1H15zM18.3 10.2v3.6', bolt:'M13 2L4 14h7l-1 8 9-12h-7z', hand:'M7 11V5a1.5 1.5 0 0 1 3 0v5M10 10V3.5a1.5 1.5 0 0 1 3 0V10M13 10V5a1.5 1.5 0 0 1 3 0v6M16 9a1.5 1.5 0 0 1 3 0v4c0 4-3 7-7 7s-6-2-7-5l-2-4a1.5 1.5 0 0 1 2.6-1.4L7 13',
   boxes:'M3 13h8v8H3zM13 13h8v8h-8zM8 3h8v8H8z', truck:'M2 6h12v10H2zM14 10h4l3 3v3h-7M6 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1', boot:'M7 3h5v9l7 3v4H5V3M5 15h14',
-  key:'M15 9a4 4 0 1 0-3.5 4L14 15.5h2v2h2v2h3v-3l-6-6M9.5 8.5v0', back:'M6 21V11l6-4 6 4v10M9 21v-6h6v6', bulb:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z', brush:'M14 4l6 6-8 8-6-6zM6 12l-3 3c-1 1 0 5 3 5 1 0 3-1 3-3',
+  key:'M7.6 3.6a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM10.5 10.5L20.4 20.4M17.2 17.2l2.6-2.6M13.7 13.7l2-2', back:'M6 21V11l6-4 6 4v10M9 21v-6h6v6', bulb:'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z', brush:'M4 3.5h13v5.4H4zM17 6.2h3.4v5.3H10.6v3M8.9 14.5h3.4v6H8.9z',
   cup:'M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 2v3M12 2v3', window:'M4 4h16v16H4zM12 4v16M4 12h16', broom:'M18 3l-7 9M7 11l6 4-3 6-7-4z',
-  gear:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2', box:'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9',
-  zzz:'M4 5h6l-6 7h6M13 12h5l-5 6h5', wrench:'M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9a4 4 0 0 0-2-2z', walk:'M13 4a1.5 1.5 0 1 0 0 .1M10 21l2-6 3 3v3M9 12l3-4 4 3 3 1M12 8l-1 5',
+  gear:'M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM9.7 2.7h4.6l.1 2.7.6.3 1.9-1.9 3.3 3.3-1.9 1.9.3.6 2.7.1v4.6l-2.7.1-.3.6 1.9 1.9-3.3 3.3-1.9-1.9-.6.3-.1 2.7H9.7l-.1-2.7-.6-.3-1.9 1.9-3.3-3.3L5.7 15l-.3-.6-2.7-.1V9.7l2.7-.1.3-.6-1.9-1.9 3.3-3.3L9 5.7l.6-.3z', box:'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9',
+  zzz:'M4 5h6l-6 7h6M13 12h5l-5 6h5', wrench:'M20.4 7.9A5.1 5.1 0 1 1 16.1 3.6L15.2 7.2 16.8 8.8zM10.6 11L3.9 17.7a1.7 1.7 0 0 0 2.4 2.4L13 13.4', walk:'M13 4a1.5 1.5 0 1 0 0 .1M10 21l2-6 3 3v3M9 12l3-4 4 3 3 1M12 8l-1 5',
   wait:'M12 6v6l4 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', people:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a3.5 3.5 0 0 1 0 7M19 15c2 1 3 3 3 6',
   clip:'M8 4h8v3H8zM6 6H5v15h14V6h-1M8 12h8M8 16h5', coins:'M12 6c4 0 7-1 7-2s-3-2-7-2-7 1-7 2 3 2 7 2zM5 4v5c0 1 3 2 7 2s7-1 7-2V4M5 9v5c0 1 3 2 7 2s7-1 7-2V9M5 14v4c0 1 3 2 7 2s7-1 7-2v-4',
-  alert:'M12 3l10 18H2zM12 10v5M12 18v.5', lock:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4', star:'M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.8-6.2 3.8 1.6-7L2 9.2l7.1-.6z', pipe:'M3 9h14a4 4 0 0 1 0 8H3zM3 9v8',
+  alert:'M12 3l10 18H2zM12 10v5M12 18v.5', lock:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4', star:'M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.8-6.2 3.8 1.6-7L2 9.2l7.1-.6z', pipe:'M5.5 7.5h13M5.5 16.5h13M5.5 7.5a2.6 4.5 0 1 0 0 9 2.6 4.5 0 0 0 0-9zM18.5 7.5a2.6 4.5 0 0 1 0 9',
 };
 const icon = (n, col = 'currentColor', w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON_PATHS[n]}"/></svg>`;
 Object.assign(ICON_PATHS, {
   cog:'M9.9 5.3L10.2 2.2L13.8 2.2L14.1 5.3L15.3 5.8L17.7 3.8L20.2 6.3L18.2 8.7L18.7 9.9L21.8 10.2L21.8 13.8L18.7 14.1L18.2 15.3L20.2 17.7L17.7 20.2L15.3 18.2L14.1 18.7L13.8 21.8L10.2 21.8L9.9 18.7L8.7 18.2L6.3 20.2L3.8 17.7L5.8 15.3L5.3 14.1L2.2 13.8L2.2 10.2L5.3 9.9L5.8 8.7L3.8 6.3L6.3 3.8L8.7 5.8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   cut:'M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.6 7.4L20 17M7.6 16.6L20 7', flag:'M5 21V4M5 4h13l-3 4 3 4H5',
-  drop:'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z', phone:'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',
+  drop:'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z', phone:'M3.6 10.4V9.2C3.6 6 7.6 4.2 12 4.2s8.4 1.8 8.4 5v1.2h-4.2V8.8a13 13 0 0 0-8.4 0v1.6zM8 10.4l-3 9h14l-3-9M12 12.6a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z',
   shield:'M12 3l8 3v5c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V6z', heart:'M12 20S4 15 4 9a4.200 4.200 0 0 1 8-2 4.200 4.200 0 0 1 8 2c0 6-8 11-8 11z', medal:'M8 3l4 7 4-7M12 10a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11z', plane:'M2 13l7-1.500L13 4h2l-1.500 7 5 .5L20 8h2l-1 4.500 1 4.500h-2l-1.500-3-5 .5L15 21h-2l-4-7.500z',
   eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', help:'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 1-1 1.7V15M12 18v.5',
   sign:'M4 20h16M6 16l9-9 3 3-9 9H6zM13 9l3 3', alert:'M12 3L2 20h20zM12 9v5M12 17v.5', wc:'M6 3h12v18H6zM14 12h1M9 7h6',
@@ -10624,7 +10624,7 @@ function wayEdge(way, bot, m){ const W = innerWidth, top = x => bandAt(x) + 34, 
   for (let i = 1; i < way.length; i++) { const p = way[i - 1], q = way[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(l / .5)); for (let k = 1; k <= n; k++) { len += l / n; const x = p[0] + (q[0] - p[0]) * k / n, z = p[1] + (q[1] - p[1]) * k / n, b = scrOf(x, groundY(x, z) + .3, z);
     if (len > 1.6 && !inR(b)) { const ang = Math.atan2(b[1] - a[1], b[0] - a[0]); { const x = clamp(b[0], m, W - m); return { x, y:clamp(b[1], Math.max(top(x - 26), top(x + 26)), bot), a:ang, edge:true }; } } a = b; } } return null; }
 const STAND_IC = [[/plank/i, 'saw'], [/pick|take|fetch/i, 'hand'], [/back/i, 'back'], [/bench|valve|fit/i, 'wrench'], [/rack|shed|tray|stand$|box/i, 'boxes'], [/hand them/i, 'truck'], [/trolley/i, 'boxes'], [/tea/i, 'cup'], [/lorry/i, 'truck'], [/run it|stamp|start/i, 'cog']];
-const TXT_IC = [[/slacking/i, 'phone'], [/blade|blunt|fault|inspect the|fix it/i, 'wrench'], [/phone/i, 'phone'], [/paint|floor lines/i, 'brush']];
+const TXT_IC = [[/slacking/i, 'eye'], [/blade|blunt|fault|inspect the|fix it/i, 'wrench'], [/phone/i, 'phone'], [/paint|floor lines/i, 'brush']];
 const jobPic = (o, to) => o.ic || (TXT_IC.find(q => q[0].test(o.t)) || [])[1] || (to.k === 'ring' ? ringPicOf(to.id) : to.k === 'plate' ? 'coins' : to.k === 'who' ? 'people' : (STAND_IC.find(q => q[0].test(to.say || '')) || [0, 'hand'])[1]);
 function updateGuide(o){ const to = guideSpot(o); officeMark(to ? null : o);   // a job has its mark over a place or on a button of the screen, never both
   const dt = clamp(T - (updateGuide.t ?? T), 0, .1), stop = () => { guideOn = false; foot.a = null; foot.on = false; GUIDE.way(null, dt || .016, T); GUIDE.spot(null); GUIDE.pinAt(null); }; updateGuide.t = T;
@@ -10641,7 +10641,8 @@ function updateGuide(o){ const to = guideSpot(o); officeMark(to ? null : o);   /
   const top = x => Math.max(bandAt(x - 26), bandAt(x + 26)), bot = innerHeight * (1 - (placeCam.hud ? placeCam.hud[1] : .1)) - 34, y = groundY(at[0], at[1]) + (next.k === 'who' ? 2.25 : 1.05), g = scrOf(at[0], y, at[1]), on = g[0] > 26 && g[0] < innerWidth - 26 && g[1] - 58 > top(g[0]) && g[1] < bot + 20;
   let w = on ? { x:g[0], y:g[1], a:Math.PI / 2 } : wayEdge(way || [[op.x, op.z], at], bot, 38) || { x:clamp(g[0], 38, innerWidth - 38), y:clamp(g[1], top(clamp(g[0], 38, innerWidth - 38)) + 34, bot), a:Math.atan2(g[1] - innerHeight / 2, g[0] - innerWidth / 2), edge:true };
   if (w.edge) { const f = scrOf(op.x, op.y + .8, op.z), dx = w.x - f[0], side = Math.abs(dx) > 6 ? Math.sign(dx) : f[0] > innerWidth / 2 ? -1 : 1; if (Math.abs(dx) < 62 && Math.abs(w.y - f[1]) < 74) w.x = clamp(f[0] + side * 62, 38, innerWidth - 38); }   // never on the owner himself (he stands low on the screen at the south end of the works)
-  GUIDE.pinAt(w, jobPic(o, to), bad, dt || .016); }
+  const told = !w.edge && SIGNS && SIGNS.nearAt && Math.hypot(SIGNS.nearAt[0] - at[0], SIGNS.nearAt[1] - at[1]) < 1.7;   // he is there: the card of the thing itself is open and says it better
+  GUIDE.pinAt(told ? null : w, jobPic(o, to), bad, dt || .016); }
 
 /* =====================================================================
    EFFECTS
@@ -10933,7 +10934,7 @@ function updateLabels(){
     W.labels(lab);
     for (const p of visiblePads()) { const paid = S.padPaid[p.id] || 0; lab('p' + p.id, `<div class="pad info" data-i="${p.icon}" data-p="${p.price ? fmt(p.price - paid) : 'Free'}"${paid ? ` data-f="${(paid / p.price).toFixed(3)}"` : ''}><b>${p.label}</b>${p.note || ''}</div>`, p.at[0], .35, p.at[1]); }
   }
-  const o = owner.o.position, hud = placeCam.hud || [.3, .1]; SIGNS.end(T, dt, { x:o.x, z:o.z, on:owner.o.visible && !trip, still:ownerStill() }, !officeOpen && !cardOpen && !trip && !PRO && !fwStage(), bandAt, innerHeight * (1 - hud[1]), guideOn && !GUIDE.pin.edge ? guideTo.at : null);
+  const o = owner.o.position, hud = placeCam.hud || [.3, .1]; SIGNS.end(T, dt, { x:o.x, z:o.z, on:owner.o.visible && !trip, still:ownerStill() }, !officeOpen && !cardOpen && !trip && !PRO && !fwStage(), bandAt, innerHeight * (1 - hud[1]), guideOn && !GUIDE.pin.edge ? guideTo.at : null, GUIDE.pin.on ? [GUIDE.pin.x, GUIDE.pin.y, 24] : null);
 }
 // how far down the boards at the top reach at a place across the screen: on a phone one band, on a wide screen the boards on the left and the orders on the right (read twice a second)
 const bandAt = x => { const q = placeCam.cols; return !q ? innerHeight * .3 : x < q[0] ? q[1] : x > q[2] ? q[3] : 6; };
