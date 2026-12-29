@@ -86,10 +86,10 @@ button{font:inherit;color:inherit}
 .lgc b{display:block;font:700 18px/1 Georgia,serif}
 .lgc.got{opacity:.55}.lgc.now{background:#e8ab2c;color:#2b2721;border-color:#e8ab2c}
 /* build 0.83: a job behind a button of the screen: the button itself is lit */
-.lit{animation:lit 1.3s ease-in-out infinite!important}
-.lit.alert{--lit:#ff6a52}
-@keyframes lit{0%,100%{box-shadow:0 0 0 0 var(--lit,#fff1c4),0 0 0 rgba(0,0,0,0)}50%{box-shadow:0 0 0 3px var(--lit,#fff1c4),0 0 18px 4px var(--lit,#fff1c4)}}
-@media (prefers-reduced-motion:reduce){.lit{animation:none!important;box-shadow:0 0 0 3px var(--lit,#fff1c4)!important}}
+.lit{--lit:#2f8fff;box-shadow:0 0 0 3px var(--lit),0 0 0 5px rgba(255,255,255,.9),0 0 16px 6px color-mix(in srgb,var(--lit) 70%,transparent)!important;animation:lit 1.3s ease-in-out infinite!important}
+.lit.alert{--lit:#e5452f}
+@keyframes lit{50%{box-shadow:0 0 0 4px var(--lit),0 0 0 5px rgba(255,255,255,.9),0 0 7px 2px color-mix(in srgb,var(--lit) 70%,transparent)}}
+@media (prefers-reduced-motion:reduce){.lit{animation:none!important}}
 /* build 0.83: the one marker of the guide: a round sign with the job's picture; its tip points at the goal, or at the edge of the screen to where the goal is */
 #pin{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:6;--g1:#3f9bff;--g2:#1668d6;--gi:#fff}
 #pin.alert{--g1:#e8563f;--g2:#b3301d;--gi:#fff}
@@ -103,7 +103,7 @@ button{font:inherit;color:inherit}
 #pin .pi{position:absolute;left:-21px;top:-21px;width:42px;height:42px;box-sizing:border-box;border-radius:50%;border:3px solid #fff;outline:2px solid rgba(12,20,34,.55);background:linear-gradient(180deg,var(--g1),var(--g2));color:var(--gi);display:grid;place-items:center;box-shadow:0 3px 9px rgba(0,0,0,.5)}
 #pin .pi svg{width:23px;height:23px}
 @media (prefers-reduced-motion:reduce){#pin.on .pb{animation:none}}
-#placesMenu button.want{outline:3px solid #ffb52e;outline-offset:-3px}
+#placesMenu button.want{outline:3px solid #2f8fff;outline-offset:-3px}
 /* v2.0 time skip: the office wall calendar losing its pages to the new level's date */
 .sheet.skip{background:#2b2721;color:#ece6d9}
 .calwall{position:relative;width:132px;height:150px;margin:14px auto 6px;perspective:600px}

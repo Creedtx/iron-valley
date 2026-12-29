@@ -3834,7 +3834,7 @@ function syncPads(){
   const vis = visiblePads().map(p => p.id);
   for (const p of PADS) {
     if (!padObjs[p.id] && vis.includes(p.id)) { const g = new THREE.Group(); g.position.set(p.at[0], .025, p.at[1]); world.add(g);
-      const face = padTex(p), base = new THREE.Mesh(new THREE.PlaneGeometry(1.34, 1.34), new THREE.MeshBasicMaterial({ map:face.map, transparent:true, depthWrite:false })); base.rotation.x = -Math.PI / 2; g.add(base); padObjs[p.id] = { g, face, was:'' }; }
+      const face = padTex(p), base = new THREE.Mesh(new THREE.PlaneGeometry(1.34, 1.34), new THREE.MeshBasicMaterial({ map:face.map, transparent:true, depthWrite:false })); base.rotation.x = -Math.PI / 2; base.renderOrder = 5; /* (over the dust and the stains on the ground, which are 1 to 4, and under the way, 6) */ g.add(base); padObjs[p.id] = { g, face, was:'' }; }
     const o = padObjs[p.id]; if (!o) continue;
     if (S.restored[p.id]) { o.g.removeFromParent(); delete padObjs[p.id]; continue; }
     o.g.visible = vis.includes(p.id); const paid = S.padPaid[p.id] || 0, price = padMoney(p.price - paid), part = p.price ? Math.floor(paid / p.price * 24) / 24 : 0, now = price + part; if (now !== o.was && o.g.visible) { o.was = now; o.face.draw(price, part); }
