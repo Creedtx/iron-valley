@@ -43,7 +43,7 @@ button{font:inherit;color:inherit}
 #night10{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 48%,rgba(10,18,44,0) 22%,rgba(8,14,36,.55) 62%,rgba(4,8,24,.86) 100%)}
 #vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(8,6,4,.42) 100%)}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate}
-.lab{position:absolute;left:0;top:0;will-change:transform}
+.lab{position:absolute;left:0;top:0;will-change:transform;transition:opacity .15s}.lab.thin{opacity:.16}
 .lab>div,.flab>div{transform:translate(-50%,-100%)}
 .flab{position:absolute;left:0;top:0}
 .tagw{display:flex;align-items:center;gap:4px;white-space:nowrap;font:600 11px/1 var(--f-body);background:rgba(15,17,19,.82);border-radius:10px;padding:3px 7px 3px 3px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
@@ -71,6 +71,7 @@ button{font:inherit;color:inherit}
 .mtag.bad b{color:#ff8f80}
 .pad{white-space:nowrap;text-align:center;font:600 12px/1.15 var(--f-body);background:rgba(15,17,19,.9);border:1px solid var(--yellow);border-radius:5px;padding:5px 9px}
 .pad b{display:block;font:600 17px/1 var(--f-display);color:var(--cash);margin-top:2px;letter-spacing:.03em}
+.pad.pic{padding:5px;border-radius:50%}.pad.pic svg{display:block;width:20px;height:20px}
 .pad small{display:block;color:var(--steel-200);font-weight:500;font-size:11px;margin-top:2px}
 .float{font:700 20px/1 var(--f-display);color:var(--cash);text-shadow:0 2px 6px rgba(0,0,0,.75);white-space:nowrap;transition:transform 1s ease-out,opacity 1s}
 .float.neg{color:#ff9a8a} .float.info{color:var(--chalk);font-size:16px}
@@ -97,6 +98,14 @@ button{font:inherit;color:inherit}
 .lgc b{display:block;font:700 18px/1 Georgia,serif}
 .lgc.got{opacity:.55}.lgc.now{background:#e8ab2c;color:#2b2721;border-color:#e8ab2c}
 /* the guide's edge arrow: when the next job is off the screen, a round arrow at the edge points the way */
+#guideTab{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:7}
+#guideTab svg{position:absolute;left:-17px;top:-40px;width:34px;height:34px;fill:#ffb52e;stroke:#1b1408;stroke-width:1.6;stroke-linejoin:round;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));animation:gtab 1s ease-in-out infinite}
+#guideTab.alert svg{fill:#e0503a}
+@keyframes gtab{50%{transform:translateY(-7px)}}
+#guideTab.up svg{top:5px;animation-name:gtabUp}
+@keyframes gtabUp{0%,100%{transform:rotate(180deg)}50%{transform:rotate(180deg) translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){#guideTab.up svg{transform:rotate(180deg)}}
+#placesMenu button.want{outline:3px solid #ffb52e;outline-offset:-3px}
 #guideEdge{position:absolute;left:0;top:0;width:52px;height:52px;margin:-26px 0 0 -26px;pointer-events:none;z-index:6}
 #guideEdge i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--rivets),linear-gradient(180deg,#62703f,#47522c);border:3px solid #e2b54a;box-shadow:inset 0 0 0 2px #47522c,inset 0 0 0 3px rgba(236,226,198,.5),0 3px 0 #12160a,0 6px 14px rgba(0,0,0,.45)}
 #guideEdge.alert i{background:linear-gradient(180deg,#a8392b,#8a2f24);border-color:#ece2c6}
@@ -679,8 +688,8 @@ button{font:inherit;color:inherit}
 #pro .pskip{position:absolute;top:calc(env(safe-area-inset-top,0px) + max(8px,(var(--bar) - 34px) / 2));right:max(12px,env(safe-area-inset-right,0px));z-index:5;min-height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.06);color:rgba(255,255,255,.78);font:600 12px/1 var(--f-body);letter-spacing:.16em;cursor:pointer;transition:opacity .6s}
 #pro .pskip:hover{color:#fff;border-color:rgba(255,255,255,.6)}
 #pro.out .pskip{opacity:0}
-body.cine :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#toasts,#ticket,#ticket2,#ticket3,#callc,#callEdge,#guideEdge,#prompt,#card,#joy,#fps){opacity:0!important;pointer-events:none!important;transition:none!important}
-body.cineT :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#toasts,#ticket,#ticket2,#ticket3,#callc,#callEdge,#guideEdge,#prompt,#card,#joy){transition:opacity 1.3s ease .4s}
+body.cine :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#toasts,#ticket,#ticket2,#ticket3,#callc,#callEdge,#guideEdge,#guideTab,#prompt,#card,#joy,#fps){opacity:0!important;pointer-events:none!important;transition:none!important}
+body.cineT :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#toasts,#ticket,#ticket2,#ticket3,#callc,#callEdge,#guideEdge,#guideTab,#prompt,#card,#joy){transition:opacity 1.3s ease .4s}
 </style>
 </head>
 <body>
@@ -717,6 +726,7 @@ body.cineT :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#t
   <div id="ticket3" role="button" tabindex="0" aria-label="Export train order" hidden></div>
   <div id="callc" role="button" tabindex="0" aria-label="Incoming phone call: answer it" hidden></div>
   <div id="callEdge" aria-hidden="true" hidden><i></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></div>
+  <div id="guideTab" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M9 3h6v9h5l-8 9-8-9h5z"/></svg></div>
   <div id="guideEdge" aria-hidden="true" hidden><i><svg viewBox="0 0 24 24" fill="none" stroke="#ece2c6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i></div>
   <div id="toasts" aria-live="polite"></div>
   <div id="prompt" hidden></div>
@@ -801,7 +811,7 @@ body.cineT :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#t
 })();
 </script></div>
 
-<script type="module" src="game.js?v=9f9ede519c"></script>
+<script type="module" src="game.js?v=ba71c55765"></script>
 
 </body>
 </html>
