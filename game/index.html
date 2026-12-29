@@ -27,7 +27,7 @@ button{font:inherit;color:inherit}
 #night10{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 48%,rgba(10,18,44,0) 22%,rgba(8,14,36,.55) 62%,rgba(4,8,24,.86) 100%)}
 #vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(8,6,4,.42) 100%)}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate}
-.lab{position:absolute;left:0;top:0;will-change:transform}
+.lab{position:absolute;left:0;top:0;will-change:transform;transition:opacity .15s}.lab.thin{opacity:.16}
 .lab>div,.flab>div{transform:translate(-50%,-100%)}
 .flab{position:absolute;left:0;top:0}
 .tagw{display:flex;align-items:center;gap:4px;white-space:nowrap;font:600 11px/1 var(--f-body);background:rgba(15,17,19,.82);border-radius:10px;padding:3px 7px 3px 3px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
@@ -55,6 +55,7 @@ button{font:inherit;color:inherit}
 .mtag.bad b{color:#ff8f80}
 .pad{white-space:nowrap;text-align:center;font:600 12px/1.15 var(--f-body);background:rgba(15,17,19,.9);border:1px solid var(--yellow);border-radius:5px;padding:5px 9px}
 .pad b{display:block;font:600 17px/1 var(--f-display);color:var(--cash);margin-top:2px;letter-spacing:.03em}
+.pad.pic{padding:5px;border-radius:50%}.pad.pic svg{display:block;width:20px;height:20px}
 .pad small{display:block;color:var(--steel-200);font-weight:500;font-size:11px;margin-top:2px}
 .float{font:700 20px/1 var(--f-display);color:var(--cash);text-shadow:0 2px 6px rgba(0,0,0,.75);white-space:nowrap;transition:transform 1s ease-out,opacity 1s}
 .float.neg{color:#ff9a8a} .float.info{color:var(--chalk);font-size:16px}
