@@ -685,6 +685,7 @@ const ICON_PATHS = {
 };
 const icon = (n, col = 'currentColor', w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON_PATHS[n]}"/></svg>`;
 Object.assign(ICON_PATHS, {
+  cog:'M9.9 5.3L10.2 2.2L13.8 2.2L14.1 5.3L15.3 5.8L17.7 3.8L20.2 6.3L18.2 8.7L18.7 9.9L21.8 10.2L21.8 13.8L18.7 14.1L18.2 15.3L20.2 17.7L17.7 20.2L15.3 18.2L14.1 18.7L13.8 21.8L10.2 21.8L9.9 18.7L8.7 18.2L6.3 20.2L3.8 17.7L5.8 15.3L5.3 14.1L2.2 13.8L2.2 10.2L5.3 9.9L5.8 8.7L3.8 6.3L6.3 3.8L8.7 5.8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   cut:'M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.6 7.4L20 17M7.6 16.6L20 7', flag:'M5 21V4M5 4h13l-3 4 3 4H5',
   drop:'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z', phone:'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',
   shield:'M12 3l8 3v5c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V6z', heart:'M12 20S4 15 4 9a4.200 4.200 0 0 1 8-2 4.200 4.200 0 0 1 8 2c0 6-8 11-8 11z', medal:'M8 3l4 7 4-7M12 10a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11z', plane:'M2 13l7-1.500L13 4h2l-1.500 7 5 .5L20 8h2l-1 4.500 1 4.500h-2l-1.500-3-5 .5L15 21h-2l-4-7.500z',
@@ -3855,7 +3856,7 @@ const RING = {
   board7:{ ic:'clip', door:true, on:() => boardOn() && S.l7.board.length > 0 && worksOpen(), say:() => `Order board: ${S.l7.board.length} to pick from` }, board10:{ ic:'zzz', door:true, on:() => S.level >= 10 && !closingTime(), say:() => 'Night board: who works tonight' },
   survey:{ ic:'walk', on:() => S.l7.siding === 1 && !!cyrus && cyrus.state === 'wait', say:() => 'Walk the siding with Cyrus Bell' }, sign8:{ ic:'sign', on:() => !!rail && rail.st === 'sign', say:() => 'Sign for the wagons' },
   dairy:{ ic:'coins', on:() => S.l8.krane.st === 1 && S.level === 8, say:() => `The old dairy plot: ${fmt(S.l8.krane.price)}` },
-  stormfix:{ ic:'wrench', on:() => S.l9.storm === 1 }, farewell:{ ic:'cup', say:() => 'Gus\'s farewell' }, flood:{ ic:'bulb', say:() => 'Reset the lamps' }, clock10:{ ic:'zzz', say:() => 'Clock off for the night' }, cal11:{ ic:'gear', say:() => 'Set the test rig true' },
+  stormfix:{ ic:'wrench', on:() => S.l9.storm === 1 }, farewell:{ ic:'cup', say:() => 'Gus\'s farewell' }, flood:{ ic:'bulb', say:() => 'Reset the lamps' }, clock10:{ ic:'zzz', say:() => 'Clock off for the night' }, cal11:{ ic:'cog', say:() => 'Set the test rig true' },
   sign12:{ ic:() => S.l12.go ? 'sign' : 'hand', say:() => S.l12.go ? 'Sign the train away' : 'The crane\'s first lift' }, sub12:{ ic:'bolt', door:true }, shovel:{ ic:'broom', say:() => 'Take a shovel' }, photo:{ ic:'people', say:() => 'Join the photograph' }, stray:{ on:() => !!bolt && bolt.mode === 'stray', say:() => 'A stray dog at the gate' },
   pay:{ ic:'coins', say:() => 'Pay out the wages' }, ice:{ ic:'cup', say:() => 'Ices for the crew' },
 };
@@ -3868,7 +3869,7 @@ let ringGoal = '';   // the ring the arrow leads to
 const ringPics = new Map();
 function ringPicTex(n){ let t = ringPics.get(n); if (!t) { t = tex(128, 128, g => { const letter = n.length === 1; g.lineCap = 'round'; g.lineJoin = 'round'; if (letter) { g.font = '700 92px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; }
   for (const [col, w] of [['rgba(20,16,8,.85)', 5.2], ['#fff3d6', 2.2]]) { g.strokeStyle = col; g.fillStyle = col; if (letter) { g.lineWidth = w * 3; if (w > 3) g.strokeText(n, 64, 68); else g.fillText(n, 64, 68); } else { g.save(); g.translate(16, 16); g.scale(4, 4); g.lineWidth = w; g.stroke(new Path2D(ICON_PATHS[n] || ICON_PATHS.hand)); g.restore(); } } }); ringPics.set(n, t); } return t; }
-const RING_IC = { send13:'truck', ribbon13:'cut', ribbon16:'cut', robot14:'gear', drive15:'truck', flag16:'flag', trust8:'people', sqboard16:'clip', drive13:'truck' };   // the rings of the later levels
+const RING_IC = { send13:'truck', ribbon13:'cut', ribbon16:'cut', robot14:'cog', drive15:'truck', flag16:'flag', trust8:'people', sqboard16:'clip', drive13:'truck' };   // the rings of the later levels
 const ringPicOf = id => { const R = RING[id], q = R && R.ic || M.rings[id].ic || RING_IC[id]; return typeof q === 'function' ? q() : q || (/^f\d/.test(id) ? 'wrench' : /^sign/.test(id) ? 'sign' : /^zone/.test(id) ? id[4] : 'hand'); };
 const INDOOR = new Set(['board7', 'board10', 'trust8', 'cal11', 'sqboard16']);   // the rings in a room
 function ringPic(id){ const r = M.rings[id], n = ringPicOf(id); if (r.picN === n) return; r.picN = n; if (!r.pic) { r.pic = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent:true, depthWrite:false, opacity:.92 })); r.pic.rotation.x = -Math.PI / 2; r.pic.position.y = .006; r.pic.scale.setScalar(Math.min(.8, (r.r || .6) * 1.05)); r.pic.renderOrder = 3; r.g.add(r.pic); } r.pic.material.map = ringPicTex(n); r.pic.material.needsUpdate = true; }
