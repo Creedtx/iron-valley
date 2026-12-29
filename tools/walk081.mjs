@@ -1,10 +1,11 @@
 // build 0.81: nobody is held up on their way, and nobody is under a wheel
-// IV_SAVES=<folder with save_l1..l15.json> node tools/walk081.mjs <url> <outDir> <day|front|body|cross|posts> <level> [seconds]     (Level 1 needs no save)
+// IV_SAVES=<folder with save_l1..l15.json> node tools/walk081.mjs <url> <outDir> <day|front|body|cross|posts|switch> <level> [seconds]     (Level 1 needs no save)
 //   day    a whole working day: nobody has to be freed by the watchdog, and nobody treads on the spot (the legs walk, the body stays)
 //   front  the dog is put on the ground in front of everything that really drives, over and over: never under it, and no error
 //   body   (Levels 13 to 16) every vehicle that stands on the later sites, in its bay or on its way: the dog and the owner go round it, never through it
 //   cross  (from Level 8 on) the works bus has stopped for somebody who goes over the road right in front of it, nearer and nearer: they are over in a few seconds, and it drives on
 //   posts  somebody has been pushed against a post, a rail's end or a pier, onto its very edge, and wants to go past it: they are round it in a few seconds (build 0.82: 7.7 s of standing still by the lamp post at the bus stop)
+//   switch (Level 16) the last building of the level stands, and from now on Mill Road is driven one way at a time, just as the works bus comes in from the west and two lorries set off for home: nobody stands still (build 0.82: till the evening)
 import { openWorks } from './level_base.mjs';
 const [url, out, part, L, secs = part === 'day' ? 660 : part === 'body' ? 60 : 700] = process.argv.slice(2), lv = +L, T = await openWorks(url, `${out}/walk081_${part}${lv}`, lv === 1 ? 'new' : `${process.env.IV_SAVES}/save_l${lv - 1}.json`, { fast:true }), { ev, run, check } = T;
 await T.startAt(lv);
@@ -37,6 +38,12 @@ if (part === 'day') {
         let s = 0; for (; s < 12; s += .05) { v.S.time = day; c.state = ST; v.step(.05); if (Math.hypot(c.o.position.x - x, c.o.position.z - z) > .5 || !c.path || !c.path.length) break; } out.push([k, f(x), f(z), +s.toFixed(1), f(c.o.position.x), f(c.o.position.z), s >= 3 ? JSON.stringify([c.path && c.path.slice(0, 2), t, c.clip, c.detourN, c.pauseUntil > v.T, [...v.staffObj.values()].filter(q => q !== c && q.o.visible && Math.hypot(q.o.position.x - x, q.o.position.z - z) < 1).map(q => `${q.st.name} ${q.state} ${f(q.o.position.x)},${f(q.o.position.z)}`)]) : '']); } }
     return out; });
   const bad = R.filter(r => r[3] >= 3); check(R.length > 5 && !bad.length, `Level ${lv}: pushed onto the edge of a post or a pier, ${R.length} times at ${new Set(R.map(r => r[0])).size} of them: on their way again after ${Math.max(...R.map(r => r[3]))} s at most${bad.length ? `. BUT ${bad.length}: ${bad.slice(0, 8).map(r => `${r[0]} at ${r[1]},${r[2]}: ${r[3]} s ${r[6]}`).join(' | ')}` : ''}`);
+} else if (part === 'switch') {
+  await T.day(2, 200); await run(3); const id = await ev(() => { const S = window.__iv.S, k = ['tower16', 'mess16'].find(k => S.restored[k]); delete S.restored[k]; return k; }), base = await T.dump();
+  for (const X0 of [-75, -58, -48, -20, 20]) { await T.load(base); await run(2); const R = await ev(([id, X0]) => { const v = window.__iv, S = v.S, B = v.BUS, was = !!v.L16.built; B.go('east', 0); for (let k = 0; k < 900 && B.o.position.x < X0; k++) v.step(.05); v.W.finish(id); for (let i = 0; i < 4; i++) v.step(.05); let n = 0; if (v.truck.state === 'docked' && S.order) { S.order.ready = true; v.signOrder(v.owner); n++; } if (v.truckB.state === 'docked' && S.order2) { S.order2.ready = true; v.signOrder2(v.owner); n++; }
+      const M3 = [['the bus', () => B.state === 'east' && B.o], ['dock 1 lorry', () => v.truck.state === 'leave' && v.M.truck], ['dock 2 lorry', () => v.truckB.state === 'leave' && v.M.truck2]].map(([k, m]) => ({ k, m, t:0, w:0, x:0, z:0 })); for (let i = 0; i < 1600; i++) { S.call = null; while (v.cardOpen) v.nextCard(); v.step(.05); for (const e of M3) { const m = e.m(); if (!m) { e.t = 0; continue; } const p = m.position; if (Math.hypot(p.x - e.x, p.z - e.z) < .002) e.w = Math.max(e.w, e.t += .05); else e.t = 0; e.x = p.x; e.z = p.z; } }
+      return { was, now:!!v.L16.built, n, w:M3.map(e => [e.k, +e.w.toFixed(1)]), home:B.state !== 'east' && v.truck.state !== 'leave' && v.truckB.state !== 'leave' }; }, [id, X0]);
+    check(!R.was && R.now && R.n > 0 && R.home && R.w.every(e => e[1] < 30), `Level ${lv}: the road changes its rule with the bus at ${X0}: ${R.n} lorries go home, everybody arrives, nobody stands still for long (${R.w.map(e => e.join(' ')).join(' s, ')} s)${R.was || !R.now ? ' THE LEVEL WAS NOT FINISHED JUST THEN' : ''}`); }
 } else if (part === 'body') {
   await run(+secs); const R = await ev(() => { const v = window.__iv, S = v.S, B = v.bolt, o = v.owner; S.bolt = { joined:true, at:0 }; v.step(.05); const b = B.o.position, q = o.o.position, r1 = x => +x.toFixed(1), out = [], seen = new Set(), list = [];
     for (const s of [v.L13.p2, v.L13.west, v.L13.hill, v.L13.air]) for (const e of s ? s.vehicles : []) if (e.g && e.L && !seen.has(e.g)) { seen.add(e.g); list.push(e); }

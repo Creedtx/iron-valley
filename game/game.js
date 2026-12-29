@@ -12382,7 +12382,8 @@ function roads16(){ if (roads16On) return; roads16On = true; const E = ROAD_Z - 
   ARRIVE = bay(P.truck); SUP_ARRIVE = bay(P.supPark); LEAVE = home(P.truck); SUP_LEAVE = home(P.supPark);
   ARRIVE2 = bay2In(true, [...inn(-70, 16), { sh:[16, E, 26, Y2] }, { p:[[26, Y2], [X2E, Y2]] }]); LEAVE2 = bay2Out(true, [{ sh:[X2W, Y2, X2W - 5, W] }, ...out(X2W - 5)]);
   for (const V of [truck, sup, truckB]) if (V.path && ['arrive', 'leave'].includes(V.state)) V.s = V.path.len;   // whoever was on the road when the level began is where he was going: the lorries, and the owner's car
-  if (trip && ['back', 'park'].includes(trip.phase)) endTrip(); else if (trip && trip.phase === 'out') { trip.phase = 'away'; trip.t = 0; M.car.visible = false; } }
+  if (trip && ['back', 'park'].includes(trip.phase)) endTrip(); else if (trip && trip.phase === 'out') { trip.phase = 'away'; trip.t = 0; M.car.visible = false; }
+  if (BUS && BUS.o && BUS.onRoad()) { MR.on.set(BUS, BUS.dir()); MR.dir = BUS.dir(); } }   // 0.82: and the bus has the road, for it set out before there was a rule. Nobody had thought of it: coming in from the west it met both lorries on their way home, and Mill Road stood still till the evening
 // the car is on the road by the main gate (where people step in and out): nobody appears there till it has passed
 const carAtGate = () => !!(trip && M.car && M.car.visible && Math.abs(M.car.position.x - P.frontOut[0]) < 4.5 && M.car.position.z > 13)
   || [M.truck, M.flat, M.truck2, M.bus, ...(mill16() ? [L13.sh.g] : [])].some(m => m && m.visible && Math.abs(m.position.x - P.frontOut[0]) < 6.5 && m.position.z > 13.4);
