@@ -1,9 +1,10 @@
 // build 0.81: nobody is held up on their way, and nobody is under a wheel
-// IV_SAVES=<folder with save_l1..l15.json> node tools/walk081.mjs <url> <outDir> <day|front|body|cross> <level> [seconds]     (Level 1 needs no save)
+// IV_SAVES=<folder with save_l1..l15.json> node tools/walk081.mjs <url> <outDir> <day|front|body|cross|posts> <level> [seconds]     (Level 1 needs no save)
 //   day    a whole working day: nobody has to be freed by the watchdog, and nobody treads on the spot (the legs walk, the body stays)
 //   front  the dog is put on the ground in front of everything that really drives, over and over: never under it, and no error
 //   body   (Levels 13 to 16) every vehicle that stands on the later sites, in its bay or on its way: the dog and the owner go round it, never through it
 //   cross  (from Level 8 on) the works bus has stopped for somebody who goes over the road right in front of it, nearer and nearer: they are over in a few seconds, and it drives on
+//   posts  somebody has been pushed against a post, a rail's end or a pier, onto its very edge, and wants to go past it: they are round it in a few seconds (build 0.82: 7.7 s of standing still by the lamp post at the bus stop)
 import { openWorks } from './level_base.mjs';
 const [url, out, part, L, secs = part === 'day' ? 660 : part === 'body' ? 60 : 700] = process.argv.slice(2), lv = +L, T = await openWorks(url, `${out}/walk081_${part}${lv}`, lv === 1 ? 'new' : `${process.env.IV_SAVES}/save_l${lv - 1}.json`, { fast:true }), { ev, run, check } = T;
 await T.startAt(lv);
@@ -24,6 +25,18 @@ if (part === 'day') {
       let t = 0; for (; t < 30; t += .05) { v.S.time = day; v.step(.05); if (c.o.position.z > 17.7) break; if (c.state !== 'toDesk') break; } out.push([+gap.toFixed(2), +t.toFixed(1)]); }
     return out; });
   if (!R) check(false, `Level ${lv}: there is no works bus yet`); else check(R.every(r => r[1] < 5), `Level ${lv}: the bus stands, somebody goes over the road .10 to 1.00 m in front of it, ${R.length} times: over in ${Math.max(...R.map(r => r[1]))} s at most ${JSON.stringify(R.filter(r => r[1] >= 5))}`);
+} else if (part === 'posts') {
+  await run(5);
+  const R = await ev(() => { const v = window.__iv, f = x => +x.toFixed(2), out = [], c = [...v.staffObj.values()].find(c => c.st.role === (v.S.level >= 8 ? 'clerk' : 'operator')) || [...v.staffObj.values()][0], L = new Map(), day = v.S.time, ST = v.S.level >= 8 ? 'toDesk' : 'toWork'; while (v.cardOpen) v.nextCard();
+    for (let x = -60; x < 90; x += .5) for (let z = -24; z < 48; z += .5) for (const e of v.COL.at(x, z)) if (!e.thru && !/truck|car|leaf|veh|bus|fork|sup/i.test(e.k) && e.b[2] - e.b[0] < .6 && e.b[3] - e.b[1] < .6 && Math.min(e.b[2] - e.b[0], e.b[3] - e.b[1]) > .1) L.set(e.k, e.b);
+    const inBox = (x, z, k0, m = 0) => v.COL.at(x, z).some(({ k, b, thru }) => !thru && k !== k0 && x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m), open = (ax, az, bx, bz, k0) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .1); for (let i = 0; i <= n; i++) if (inBox(ax + (bx - ax) * i / n, az + (bz - az) * i / n, k0, .3)) return false; return true; };
+    for (const [k, b] of L) { const cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2, hx = (b[2] - b[0]) / 2, hz = (b[3] - b[1]) / 2; let did = 0;
+      for (const [ex, ez, gx, gz] of [[0, 1, -1, 0], [0, 1, 1, 0], [0, -1, -1, 0], [0, -1, 1, 0], [1, 0, 0, 1], [1, 0, 0, -1], [-1, 0, 0, 1], [-1, 0, 0, -1], [1, 0, -1, 0], [-1, 0, 1, 0], [0, 1, 0, -1], [0, -1, 0, 1]]) { const x = cx + ex * (hx - .02), z = cz + ez * (hz - .02), t = [cx + gx * (hx + 2), cz + gz * (hz + 2)];
+        if (did >= 3 || inBox(x, z, k) || !open(cx + gx * (hx + .4), cz + gz * (hz + .4), ...t, k)) continue; did++;
+        c.need = null; c.lunch = null; c.task = null; c.seated = false; c.ofSat = false; c.ofPts = c.outPts = null; c.gone = false; c.leaving = false; c.bus = false; c.o.visible = true; c.outQ = null; c.outT = c.pauseUntil = c.roundT = c.rnd = c.rndSum = c.slimT = c.wallN = c.detourN = 0; c.wd = null; c.state = ST; c.o.position.set(x, 0, z); c.path = [t.slice()]; c.goal = t.slice();
+        let s = 0; for (; s < 12; s += .05) { v.S.time = day; c.state = ST; v.step(.05); if (Math.hypot(c.o.position.x - x, c.o.position.z - z) > .5 || !c.path || !c.path.length) break; } out.push([k, f(x), f(z), +s.toFixed(1), f(c.o.position.x), f(c.o.position.z), s >= 3 ? JSON.stringify([c.path && c.path.slice(0, 2), t, c.clip, c.detourN, c.pauseUntil > v.T, [...v.staffObj.values()].filter(q => q !== c && q.o.visible && Math.hypot(q.o.position.x - x, q.o.position.z - z) < 1).map(q => `${q.st.name} ${q.state} ${f(q.o.position.x)},${f(q.o.position.z)}`)]) : '']); } }
+    return out; });
+  const bad = R.filter(r => r[3] >= 3); check(R.length > 5 && !bad.length, `Level ${lv}: pushed onto the edge of a post or a pier, ${R.length} times at ${new Set(R.map(r => r[0])).size} of them: on their way again after ${Math.max(...R.map(r => r[3]))} s at most${bad.length ? `. BUT ${bad.length}: ${bad.slice(0, 8).map(r => `${r[0]} at ${r[1]},${r[2]}: ${r[3]} s ${r[6]}`).join(' | ')}` : ''}`);
 } else if (part === 'body') {
   await run(+secs); const R = await ev(() => { const v = window.__iv, S = v.S, B = v.bolt, o = v.owner; S.bolt = { joined:true, at:0 }; v.step(.05); const b = B.o.position, q = o.o.position, r1 = x => +x.toFixed(1), out = [], seen = new Set(), list = [];
     for (const s of [v.L13.p2, v.L13.west, v.L13.hill, v.L13.air]) for (const e of s ? s.vehicles : []) if (e.g && e.L && !seen.has(e.g)) { seen.add(e.g); list.push(e); }

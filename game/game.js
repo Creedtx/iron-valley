@@ -3932,7 +3932,14 @@ function stepOut(c){ const x = c.o.position.x, z = c.o.position.z, g = c.goal ||
 function detourRound(px, pz, tx, tz, k){ const b = COL.get(k); if (!b) return null; const m = .34; let best = null, bd = 1e9;
   for (const q of [[b[0] - m, b[1] - m], [b[2] + m, b[1] - m], [b[2] + m, b[3] + m], [b[0] - m, b[3] + m]]) { if (wallAt(q[0], q[1]) || segHitsBox(px, pz, q[0], q[1], b[0], b[1], b[2], b[3])) continue;
     const d = Math.hypot(q[0] - px, q[1] - pz) + Math.hypot(tx - q[0], tz - q[1]); if (d < bd) { bd = d; best = q; } }
-  return best; }
+  if (best || px < b[0] || px > b[2] || pz < b[1] || pz > b[3]) return best;
+  // 0.82: he stands on its very edge (a wall is checked 3 cm in, a crowd presses him onto that): every way to a corner starts inside it, so there was none, each step was refused, and he stood there for 7.7 s,
+  // against the lamp post at the bus stop with everybody else walking by. First straight off it, on the side with the shortest way on (farther than a pace of .1 m: nearer counts as reached); from there round its corner as ever
+  for (const e of [.2, .12]) if (!best) for (const q of [[b[0] - e, pz], [b[2] + e, pz], [px, b[1] - e], [px, b[3] + e]]) { if (!roomAt(q[0], q[1], .05) || wallCrossKey(px, pz, q[0], q[1])) continue; const d = Math.hypot(q[0] - px, q[1] - pz) + Math.hypot(tx - q[0], tz - q[1]); if (d < bd) { bd = d; best = q; } }
+  if (best) best.edge = true; return best; }
+// off the edge, and from there the way to his next point is looked up anew (behind the desk stood a row of desks: he stepped off and back onto the same edge for ever). Twice at one thing within 8 s is enough: then stepOut
+function offEdge(c, q, k){ c.edgeN = c.edgeK === k && c.edgeU > T ? c.edgeN + 1 : 1; c.edgeK = k; c.edgeU = T + 8; if (c.edgeN > 2) return null;
+  const t = c.path[0], w = findPath(q[0], q[1], t[0], t[1]), e = w && w[w.length - 1]; if (w && w.length > 1 && !w.cut && Math.hypot(e[0] - t[0], e[1] - t[1]) < .01 && !wallCrossKey(q[0], q[1], w[0][0], w[0][1])) c.path.unshift(...w.slice(0, -1)); return q; }
 function goTo(c, x, z){ c.path = findPath(c.o.position.x, c.o.position.z, x, z); c.goal = [x, z]; c.wd = null; }
 // somebody who is never pushed aside (held: the owner, a man at his post) standing within a body's width of a point
 function pointTaken(c, x, z){ for (const o of [owner, ...staffObj.values(), ...others()]) { if (!o || o === c || !o.o.visible) continue; if (Math.hypot(o.o.position.x - x, o.o.position.z - z) < .5 && held(o)) return true; } return false; }
@@ -3994,9 +4001,9 @@ function walk(c, dt){
   c.rnd = 0; if (c.rndSum > 0) c.rndSum -= dt * .3;
   // build 0.37: the fence and the walls hold for everybody: a step that would take a walker into one is not taken (a way
   // that runs through one is asked again by the watchdog above)
-  { const nx = c.o.position.x + dx / d * s, nz = c.o.position.z + dz / d * s, wk = wallAt(nx, nz) || wallCrossKey(c.o.position.x, c.o.position.z, nx, nz); if (wk && !wallAt(c.o.position.x, c.o.position.z) && wallAt(tx, tz) !== wk) {   /* the whole step is checked: a long one never hops a thin rail */ /* a work spot inside a low box (the furnace men's stands at the cooling bed's edge) is still stepped to */ S.wallStops = (S.wallStops || 0) + 1; const dr = (c.detourN || 0) < 6 && detourRound(c.o.position.x, c.o.position.z, tx, tz, wk); if (dr) { c.path.unshift(dr); c.detourN = (c.detourN || 0) + 1; c.wd = null; }   /* round it, then on */
+  { const nx = c.o.position.x + dx / d * s, nz = c.o.position.z + dz / d * s, wk = wallAt(nx, nz) || wallCrossKey(c.o.position.x, c.o.position.z, nx, nz); if (wk && !wallAt(c.o.position.x, c.o.position.z) && wallAt(tx, tz) !== wk) {   /* the whole step is checked: a long one never hops a thin rail */ /* a work spot inside a low box (the furnace men's stands at the cooling bed's edge) is still stepped to */ S.wallStops = (S.wallStops || 0) + 1; let dr = (c.detourN || 0) < 6 && detourRound(c.o.position.x, c.o.position.z, tx, tz, wk); if (dr && dr.edge) dr = offEdge(c, dr, wk); if (dr) { c.path.unshift(dr); c.detourN = (c.detourN || 0) + 1; c.wd = null; }   /* round it, then on */ else if (!roomAt(c.o.position.x, c.o.position.z, .02) && (c.edgeT = (c.edgeT || 0) + dt) > .8 && stepOut(c)) { c.edgeT = 0; return false; }   /* 0.82: on the edge of something and no way off it: not only after the third watchdog */
       if ((S.wallStops & 31) === 1) { (S.wallLog ||= []).push(`${c.st ? c.st.name + '/' + c.st.role : c.name || '?'}:${c.state} ${nx.toFixed(1)},${nz.toFixed(1)} ${wallAt(nx, nz)} -> ${tx.toFixed(1)},${tz.toFixed(1)}`); if (S.wallLog.length > 12) S.wallLog.shift(); } c.play('idle'); c.face(dx, dz, dt); return false; } }
-  { const x0 = c.o.position.x, z0 = c.o.position.z; c.o.position.x += dx / d * s; c.o.position.z += dz / d * s; traceMove(c, 'step', x0, z0); } c.face(dx, dz, dt);
+  c.edgeT = 0; { const x0 = c.o.position.x, z0 = c.o.position.z; c.o.position.x += dx / d * s; c.o.position.z += dz / d * s; traceMove(c, 'step', x0, z0); } c.face(dx, dz, dt);
   c.play(c.trolley || c.cart || c.pushing || (c.stack.length && c.carryType !== 'fuel') ? 'carry' : 'walk', sp / 2.2 * (c.pushing ? 1.5 : 1)); return false;   // (the old walk covers 2.2 m a cycle; the HD legs follow the ground speed)
 }
 // two walkers face to face (a doorway, the wicket): the one with the lower crew number steps out of the line, to the side
