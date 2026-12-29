@@ -15,7 +15,7 @@ export function makeGuide(D){
     // v.x: metres to the goal, v.y: across (-1..1), v.z: metres from his feet
     fragmentShader:`uniform float uT, uA, uK; uniform vec3 uCol, uIn; varying vec3 v;
       float sm(float a, float b, float x){ return smoothstep(a, b, x); }
-      void main(){ float e = abs(v.y), w = fwidth(v.x) + .012, m = mod(v.x + e * .26 + uT * 1.2, .8);            // the chevrons run towards the goal
+      void main(){ float e = abs(v.y), w = fwidth(v.x) + .012, m = mod(v.x - e * .26 + uT * 1.2, .8);            // the chevrons run towards the goal, and point there too: the tip (the middle, e = 0) is nearer to it than the ends
         float ch = sm(.0, w * 1.5, m) * (1. - sm(.2 - w, .2 + w * .5, m)) * (1. - sm(.56, .64, e));
         float side = 1. - sm(.88, .99, e), rim = sm(.74, .81, e) * side;
         float ends = sm(.45, .95, v.z) * (1. - sm(9.5, 13.2, v.z)) * sm(.5, .9, v.x);

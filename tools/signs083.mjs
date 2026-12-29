@@ -6,6 +6,13 @@ import { openWorks } from './level_base.mjs';
 const [,, url, out, lv0 = '1'] = process.argv, lv = +lv0;
 const T = await openWorks(url, out, lv === 1 ? 'new' : `${process.env.IV_SAVES}/save_l${lv - 1}.json`, { fast:true }), { ev, run, day, check, p } = T;
 if (lv > 1) await T.startAt(lv); await run(1); await day(3, 120); await run(4); await p.setViewport({ width:393, height:752, deviceScaleFactor:1 });
+// which way the chevrons on the way look and run, read from the picture itself: a straight way from the left to the right, seen from above (they pointed back at the owner for two days, and nobody saw it, for they ran the right way)
+const C = await ev(() => { const v = window.__iv, H = v.THREE, R = v.renderer, G = v.GUIDE; if (!G) return null; v.hold = true; const cam = new H.OrthographicCamera(-4, 4, 1, -1, .1, 20), sc = new H.Scene(), was = G.mesh.parent, on = G.mesh.visible, size = R.getSize(new H.Vector2()), pr = R.getPixelRatio(), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently:true });
+  sc.add(G.mesh); c.width = 800; c.height = 200; R.setPixelRatio(1); R.setSize(800, 200, false); cam.position.set(4, 10, 0); cam.up.set(0, 0, -1); cam.lookAt(4, 0, 0); cam.updateMatrixWorld(); G.colour('#0000ff', '#ffffff');
+  const look = t => { for (let i = 0; i < 40; i++) G.way([[0, 0], [8, 0]], .1, t); G.mesh.visible = true; R.setClearColor(0, 1); R.render(sc, cam); x.drawImage(R.domElement, 0, 0, 800, 200); const d = x.getImageData(0, 0, 800, 200).data; return m => { const y = Math.round(100 + m * 100), L = []; for (let i = 150; i < 650; i++) L.push(d[(y * 800 + i) * 4] > 140 ? 1 : 0); return L; }; };
+  const shift = (A, B) => { let best = [0, -1]; for (let s = -39; s < 40; s++) { let n = 0; for (let i = 60; i < 440; i++) if (A[i] && B[i + s]) n++; if (n > best[1]) best = [s, n]; } return best[0] / 100; }, a = look(0), mid = a(0), side = a(.144), later = look(.1)(0);
+  G.way(null, 9, 0); was.add(G.mesh); G.mesh.visible = on; R.setPixelRatio(pr); R.setSize(size.x, size.y, false); return { tip:-shift(mid, side), runs:shift(mid, later), white:mid.reduce((q, w) => q + w, 0) }; });
+check(C && C.white > 40 && C.tip > .05 && C.runs > .05, `Level ${lv}: the chevrons on the way point to the goal and run there${C ? ` (the tip ${C.tip} m ahead of the ends, ${C.runs} m on in a tenth of a second)` : ''}`);
 const R = await ev(async lv => {
   const v = window.__iv, S = v.S, P = v.P, o = v.owner, $ = q => document.querySelector(q), W = innerWidth, H = innerHeight; dispatchEvent(new Event('resize')); v.renderer.render = () => {}; v.evNext = 1e9; v.setWx('clear');
   let now = performance.now(); performance.now = () => now;   // the page's clock goes by the frame: a twentieth of a second each

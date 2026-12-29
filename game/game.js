@@ -2579,7 +2579,7 @@ function sawReason(){
   if (!circuitOn('saw')) return R('bad', 'No power', 'Check the switchboard', 'bolt', 'Saw has no power');
   if (sawOn) return R('', 'Cutting', orderLeft() > 0 ? `${S.pallet}/${palletCap()} crates` : gateLeft('crate') > 0 ? 'Crates for the customer at the gate' : 'Making stock for the warehouse', 'saw', orderLeft() > 0 ? 'Cutting crates' : gateLeft('crate') > 0 ? 'Crates for the gate' : 'Making stock');
   if (!oc && dayOnly('c')) return R('warn', 'Shut down', 'Day shift only: not on the night board', 'wait', 'Day shift only');
-  if (!oc) return R('warn', 'Stopped', S.level === 1 && !hasRole('operator') ? 'Stand at the saw to run it' : 'No operator: run it yourself', 'wait', 'No operator');
+  if (!oc) return R('warn', 'Stopped', sawBy === owner && S.pallet >= palletCap() ? 'The pallet is full: carry some crates away' : S.level === 1 && !hasRole('operator') ? orderLeft() > 0 ? 'Stand at the saw to run it' : o ? 'Order all cut' : 'No order yet' : 'No operator: run it yourself', 'wait', 'No operator');   // (0.83: the order was cut to the last crate, and it still said: stand here and run it)
   if (oc.talk) return R('warn', 'Paused', `${oc.st.name} getting instructions`, 'clip', 'Getting instructions');
   if (oc.need) return R('warn', 'Paused', oc.need.kind === 'drink' ? 'Operator getting water' : 'Operator at the toilet', ...statusOf(oc));
   if (st === 'slack') return R('bad', 'Stopped', 'Operator on the phone', 'phone', 'Slacking');
@@ -10353,7 +10353,7 @@ const TUT = [   // day one (Gameplay Bible, level 1): the owner and old Gus open
     text:() => sawBy === owner ? `Making crates: ${S.order ? S.order.cut : 0} / ${S.order ? S.order.qty : 0}. Stay at the machine` : owner && owner.cart ? 'Park the trolley in the bay, then stand on the white spot at the crate machine: it takes both hands' : 'Stand on the white spot at the crate machine: you run it yourself', gus:'Stand at the machine and she runs. Your grandfather did it the same way.' },
   { t:'Pick up the crates at the output pallet', at:() => P.pallet, do:'Pick up crates', done:() => ownerCrates() > 0 || S.bed > 0 || S.delivered > 0, gus:'Grab the crates off the pallet. Two in your arms, or fetch a trolley from the bay and take five.' },
   { t:'Carry the crates to the truck', at:() => P.drop, done:() => (S.order && S.order.ready) || S.delivered > 0,
-    text:() => truck.state !== 'docked' ? 'The customer\'s truck is on its way. Wait in the loading bay' : ownerCrates() ? `Load the truck: stand beside it at the yellow ring (${S.bed} / ${S.order ? S.order.qty : 0})` : `Fetch more crates from the pallet (${S.bed} / ${S.order ? S.order.qty : 0} on the truck)`,
+    text:() => truck.state !== 'docked' ? 'The customer\'s truck is on its way. Wait in the loading bay' : ownerCrates() ? `Load the truck: stand beside it (${S.bed} / ${S.order ? S.order.qty : 0})` : `Fetch more crates from the pallet (${S.bed} / ${S.order ? S.order.qty : 0} on the truck)`,
     do:'Pick up crates', atFn:() => truck.state !== 'docked' ? null : ownerCrates() ? P.drop : S.pallet > 0 ? P.pallet : null, gus:'Stand by the truck and they go on the bed.' },
   { t:'Sign the delivery note at the truck', at:() => P.drop, done:() => S.delivered > 0, gus:'Sign the note and the money\'s yours.' },
   { t:'Collect the payment', at:() => P.cash, done:() => S.cashPile === 0 && S.delivered > 0, gus:'Pick up the cash before the wind does.' },
@@ -10452,7 +10452,7 @@ function objective0(){
   { const o = nightLine10(); if (o) return { ...o, top:1 }; }
   { const o = farewellLine(); if (o) return { ...o, top:1 }; }
   if (S.tutDone && S.day && S.day.closing) { const N = S.day.closing.night || {}; return { t:S.day.closing.shut ? (N.kind === 'office' ? `Night: you sleep in the office. ${nightWatch()}` : `Night: you have gone home. ${nightWatch()}`) : N.st === 'walk' || N.st === 'cart' ? (N.kind === 'office' ? '17:00: off to the office to sleep' : '17:00: off home in the car') : '17:00: the crew is clocking off. Finish what is in your hands: no new work after the whistle', at:null, top:1 }; }
-  if (!S.tutDone) { const s = TUT[Math.min(S.tut, TUT.length - 1)]; return { t:s.text ? s.text() : s.t, at:s.atFn ? s.atFn() : s.at && s.at(), alert:s.alert, stand:s.do || 'Here' }; }
+  if (!S.tutDone) { const s = TUT[Math.min(S.tut, TUT.length - 1)]; return { t:s.text ? s.text() : s.t, at:s.atFn ? s.atFn() : s.at && s.at(), alert:s.alert, stand:s.do || 'Here', call:S.tut === 0 && !!S.call }; }
   const und = S.faults.find(f => !f.diag);
   const guided = S.faults.find(f => f.guided);
   if (guided) return { t:`${FAULTS[guided.kind].name}! Stand in the red ring to fix it by hand (${Math.round(guided.prog * 100)}%)`, at:WHERE[guided.where].spot(), alert:'bad' };
@@ -10577,7 +10577,7 @@ function objective0(){
   const loaders = S.staff.filter(s => s.role === 'loader').length;
   if (loaders < capOf('loader') && (loaders < 2 || millReady()) && S.cash >= hireCost('loader') + 50) return { t:`Hire ${loaders === 0 ? 'a' : loaders === 1 ? 'a second' : 'a third'} loader in the office`, at:P.deskRing };
   const pad = visiblePads().find(p => S.cash >= p.price - (S.padPaid[p.id] || 0)); if (pad) return { t:`You can pay for: ${pad.label}`, at:pad.at };
-  if (S.order && !S.order.ready && orderLeft() > 0 && sawOn && S.level <= 2) return { t:'Lend a hand: feed planks at the crate machine (+25% speed)', at:P.feedRing, stand:'Feed planks' };
+  if (S.order && !S.order.ready && orderLeft() > 0 && (sawOn || sawBy && sawBy !== owner && !S.feed) && S.level <= 2) return { t:'Lend a hand: feed planks at the crate machine (+25% speed)', at:P.feedRing, stand:'Feed planks' };
   const line = charter().find(c => !lineDone(c)); if (line) return { t:`Charter: ${line.text} (${lineText(line)})`, at:null };
   return { t:'Keep the orders moving', at:null };
 }
@@ -10623,7 +10623,7 @@ function scrOf(x, y, z){ v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * 
 function wayEdge(way, bot, m){ const W = innerWidth, top = x => bandAt(x) + 34, inR = q => q[0] >= m && q[0] <= W - m && q[1] >= Math.max(top(q[0] - 26), top(q[0] + 26)) && q[1] <= bot, o = way[0]; let a = scrOf(o[0], groundY(o[0], o[1]) + .3, o[1]), len = 0;
   for (let i = 1; i < way.length; i++) { const p = way[i - 1], q = way[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(l / .5)); for (let k = 1; k <= n; k++) { len += l / n; const x = p[0] + (q[0] - p[0]) * k / n, z = p[1] + (q[1] - p[1]) * k / n, b = scrOf(x, groundY(x, z) + .3, z);
     if (len > 1.6 && !inR(b)) { const ang = Math.atan2(b[1] - a[1], b[0] - a[0]); { const x = clamp(b[0], m, W - m); return { x, y:clamp(b[1], Math.max(top(x - 26), top(x + 26)), bot), a:ang, edge:true }; } } a = b; } } return null; }
-const STAND_IC = [[/plank/i, 'saw'], [/pick|take|fetch/i, 'hand'], [/back/i, 'back'], [/bench|valve|fit/i, 'wrench'], [/rack|shed|tray|stand$|box/i, 'boxes'], [/hand them/i, 'truck'], [/trolley/i, 'boxes'], [/tea/i, 'cup'], [/lorry/i, 'truck'], [/run it|stamp|start/i, 'cog']];
+const STAND_IC = [[/plank/i, 'saw'], [/pick|take|fetch/i, 'hand'], [/back/i, 'back'], [/bench|valve|fit/i, 'wrench'], [/rack|shed|tray|stand$|box/i, 'boxes'], [/hand them/i, 'truck'], [/trolley/i, 'boxes'], [/tea/i, 'cup'], [/lorry/i, 'truck'], [/run |stamp|start/i, 'cog']];
 const TXT_IC = [[/slacking/i, 'eye'], [/blade|blunt|fault|inspect the|fix it/i, 'wrench'], [/phone/i, 'phone'], [/paint|floor lines/i, 'brush']];
 const jobPic = (o, to) => o.ic || (TXT_IC.find(q => q[0].test(o.t)) || [])[1] || (to.k === 'ring' ? ringPicOf(to.id) : to.k === 'plate' ? 'coins' : to.k === 'who' ? 'people' : (STAND_IC.find(q => q[0].test(to.say || '')) || [0, 'hand'])[1]);
 function updateGuide(o){ const to = guideSpot(o); officeMark(to ? null : o);   // a job has its mark over a place or on a button of the screen, never both
@@ -10635,7 +10635,7 @@ function updateGuide(o){ const to = guideSpot(o); officeMark(to ? null : o);   /
   const at = next.at, op = owner.o.position;
   // the owner is already on the spot and doing it: no way, no sign; step off and they come back (a little hysteresis so standing on the ring's edge does not make them flicker)
   { const dh = Math.hypot(at[0] - op.x, at[1] - op.z); guideHere = dh < (guideHere ? .95 : .6); if (guideHere) { stop(); return; } }
-  guideTo = next; guideOn = true; const bad = o.alert === 'bad'; GUIDE.colour(bad ? '#e5452f' : GUIDE.COL[0], GUIDE.COL[1]);   // red is for trouble only: a fault, something that has run out, a customer who is about to go
+  guideOn = true; const bad = o.alert === 'bad'; GUIDE.colour(bad ? '#e5452f' : GUIDE.COL[0], GUIDE.COL[1]);   // red is for trouble only: a fault, something that has run out, a customer who is about to go
  
   const way = footWay(at, next.k === 'via'); GUIDE.way(way, dt, T); GUIDE.spot(next.k === 'stand' ? at : null, T);   // a ring of light only at a bare work stand: a ring, a plate and a person are plain enough, and a gateway on the way is no job
   const top = x => Math.max(bandAt(x - 26), bandAt(x + 26)), bot = innerHeight * (1 - (placeCam.hud ? placeCam.hud[1] : .1)) - 34, y = groundY(at[0], at[1]) + (next.k === 'who' ? 2.25 : 1.05), g = scrOf(at[0], y, at[1]), on = g[0] > 26 && g[0] < innerWidth - 26 && g[1] - 58 > top(g[0]) && g[1] < bot + 20;
@@ -13334,7 +13334,7 @@ function updateHud(dt){
   const done = charterDone(), ch = charter(), money = ch.find(c => c.money); $('lvFill').style.width = (S.levelUp || !ch.length ? 100 : done / ch.length * 100) + '%';
   progFit($('lvProg'), sh => S.levelUp ? 'Charter complete' : !ch.length ? S.l16.E.s ? `${titleOf16(S.l16.E.s)}: ${sayN16(...S.l16.E.s.o[S.l16.E.s.at])}` : !W.ready(16) ? `${W.count(16)[0]} of ${W.count(16)[1]} built` : 'All 16 levels complete' : `${sh ? '' : 'Charter '}${done} of ${ch.length}${money ? ` · ${shortCash(lineVal(money), sh)} / ${shortCash(money.need, sh)}` : ''}`);
   const L = LEVELS[S.level]; if ($('lvName')._l !== S.level) { $('lvName')._l = S.level; $('lvN').innerHTML = `LEVEL <b>${String(S.level).padStart(2, '0')}</b>`; $('lvName').textContent = L.name; $('lvNext').textContent = L.next ? 'Next: ' + L.next : 'Contracts continue'; }
-  const o = objective(); $('objT').textContent = o.t; $('obj').classList.toggle('alert', o.alert === 'bad'); curObj = o; const ot = obTab(o); $('obj').classList.toggle('tap', !!ot); $('obj').title = ot ? 'Tap to open the office there' : '';
+  const o = objective(); $('objT').textContent = o.t.replace(/(\d) \/ (?=\d)/g, '$1\u00a0/\u00a0');   /* (0 / 20 stays in one piece at the end of a line) */ $('obj').classList.toggle('alert', o.alert === 'bad'); curObj = o; const ot = obTab(o); $('obj').classList.toggle('tap', !!ot); $('obj').title = ot ? 'Tap to open the office there' : '';
   const tk = $('ticket'), od = S.order;
   if (od && !fwStage()) { tk.hidden = false; const left = od.deadline - od.time, late = !od.nodl && left < 0;
     // the ticket names what is holding the order up right now, so a stall is never a mystery
