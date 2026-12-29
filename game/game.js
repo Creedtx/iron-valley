@@ -359,6 +359,8 @@ const FAULTS = {
 const SKINS = ['#e0ac85', '#c68c5f', '#9b6a43', '#f1c9a5', '#7a5236'];
 const HAIRS = ['#2a1f19', '#4b3424', '#a8522a', '#1a1a1a', '#b8b2a6', '#d9b26a'];
 const SHIRTS = ['#c9b28a', '#d8d2c2', '#a46b4f', '#8f9a76', '#b8c4cf'];
+// build 0.83: somebody with a name looks the same every time, at the gate and on the card (Roy Haines had another face at each start of the game)
+const ofName = (name, a, salt = 0) => { let h = 7 + salt; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return a[((h ^ h >>> 11) >>> 0) % a.length]; };
 
 /* =====================================================================
    WORLD LAYOUT (metres; +x east, +z south = towards the camera)
@@ -12146,7 +12148,7 @@ function spawnWalker(force){
   const pipes = S.level >= 2 && millReady() && !!M.prack, pool = WALKERS.filter(w => (w.want === 'crate' || pipes) && (!walker || walker.def !== w) && w.name !== (S.walk.last || ''));
   const def = pipes && Math.random() < .4 ? pick(pool.filter(w => w.want === 'pipe')) || pick(pool) : pick(pool.filter(w => w.want === 'crate'));
   if (!def) return null;
-  const c = makeChar('worker', ...comeFrom(TRADE, S.walk.seq || 0), { parts:def.parts, cols:Object.assign({ skin:pick(SKINS), hair:pick(HAIRS) }, def.cols) });
+  const c = makeChar('worker', ...comeFrom(TRADE, S.walk.seq || 0), { parts:def.parts, cols:Object.assign({ skin:ofName(def.name, SKINS), hair:ofName(def.name, HAIRS, 5) }, def.cols) });
   c.st = { id:-(3000 + (S.walk.seq = (S.walk.seq || 0) + 1)), name:def.name, role:'walkin', lv:1, energy:100, focus:100 };
   if (def.want === 'crate') { c.cart = makeCart('#4f6b3a'); c.o.add(c.cart); }   // their own barrow, pushed in empty and out loaded
   const n = def.n[0] + Math.floor(Math.random() * (def.n[1] - def.n[0] + 1));
@@ -12235,7 +12237,7 @@ const ADS = {
   show:    { n:'C', name:'County Show stall', min:35, cost:250, days:3, boost:1.6, friday:true, say:'Friday is show day. Farmers, grocers and the docks men all walk past your stall.', x:180, y:840 },
   sign:    { n:'D', name:'Painted sign on Mill Road', min:0, cost:150, boost:.3, forever:true, say:'A big painted board at the gate: IRON VALLEY WORKSHOP, EST. 1921.', x:1010, y:1128 },
 };
-for (const [k, p] of Object.entries(PLACES)) Object.assign(PEOPLE, { ['buyer_' + k]:{ name:p.buyer, role:p.name, line:'', skin:pick(SKINS), hair:pick(HAIRS), shirt:pick(SHIRTS), bg:'#c8b48a', hat:k === 'farm' ? '#8a6a3e' : null, stache:k === 'kerr' || k === 'grocer' } });
+for (const [k, p] of Object.entries(PLACES)) Object.assign(PEOPLE, { ['buyer_' + k]:{ name:p.buyer, role:p.name, line:'', skin:ofName(p.buyer, SKINS), hair:ofName(p.buyer, HAIRS, 5), shirt:ofName(p.buyer, SHIRTS, 9), bg:'#c8b48a', hat:k === 'farm' ? '#8a6a3e' : null, stache:k === 'kerr' || k === 'grocer' } });
 const sales = () => S.sales || (S.sales = { acc:{}, visited:{}, ads:{}, trips:0, won:0 });
 const adOn = k => { const a = sales().ads[k]; return k === 'sign' ? !!a : a != null && dayNo() <= a; };
 const accounts = () => Object.keys(sales().acc).filter(k => PLACES[k]);

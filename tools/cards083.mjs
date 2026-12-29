@@ -32,4 +32,6 @@ for (const c of A.filter(c => !only.length || only.includes(c.kind))) {
   if (process.env.PICS) await p.screenshot({ path:`${out}/card_${lv}_${c.kind}.png` });
 }
 check(!faults.length, `Level ${lv}: ${n} cards can be read as they are${faults.length ? ': ' + faults.slice(0, 12).join(' ; ') : ''}`); check(looks.size === 1, `and they are one family: ${[...looks.keys()].join(' ; ')}`);
+{ const F = await ev(() => { const v = window.__iv, P = Object.entries(v.PEOPLE).filter(([, p]) => !p.crest); return { n:P.length, bad:P.filter(([, p]) => !['skin', 'shirt'].every(k => /^#[0-9a-f]{6}$/i.test(p[k] || ''))).map(([k]) => k) }; });
+  check(!F.bad.length, `${F.n} people have a face with its colours${F.bad.length ? ': not ' + F.bad.join(', ') : ''}`); }
 await T.done();
