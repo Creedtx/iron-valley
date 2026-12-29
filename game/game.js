@@ -12445,6 +12445,7 @@ function dogAhead(path, s, L, far){ if (!bolt.o || !bolt.o.visible) return false
 function roadYield(a, path, s, look, V){
   // 0.72: before every other rule: nobody is ever driven over. Whoever stands on the ground the body covers next (the car's nose over a zebra's edge drove on through the crew; a fast lorry at the gate clipped the owner)
   { const st = Math.max(0, s - (V.lastS ?? s)); V.lastS = s; const w = whoAhead(path, s, V === CAR ? CAR_L : V === BUS ? BUS_L : LORRY_L, Math.max(.9, st < 3 ? st * 3 : 0)); if (w.length) { V.yieldT = T; V.yieldFor = w; if (!V.honk || T - V.honk > 4) { V.honk = T; sfxAt('horn', a.x, a.z, .25); } if (V === CAR || V.floorT && T - V.floorT > 2) { V.floorT = T; sideStep(w, meshOf(V)); } else V.floorT ??= T; return true; } V.floorT = null; }
+  if (carFirst(V, path, s)) { V.yieldT = T; V.queueFor = CAR; V.yieldFor = null; V.crossSince = null; return true; }
   if (!gateFree(V, path, s, look)) { V.yieldT = T; V.queueFor = 'gate'; V.yieldFor = null; V.crossSince = null; return true; }
   const ahead = pathAt(path, Math.min(path.len, s + look)), bx = ahead.x - a.x, bz = ahead.z - a.z, L2 = bx * bx + bz * bz || 1, half = V === CAR ? .75 : V === BUS ? 1.05 : 1.2;   // half its width (the car's own: it stops only for somebody in its swept path, 1.0 m from its centre line, never for one standing clear beside it); a person's width is added below
   const people = [...staffObj.values(), ...folk.values(), ...trustFolk(), ...(walker ? [walker.c] : []), ...(V !== CAR && owner && owner.o.visible ? [owner] : [])];   // and Bolt, below (dogAhead)
@@ -12720,7 +12721,12 @@ function carHomeward(){ const q = pathAt(CAR_BACK, 0); trip.phase = 'back'; CAR.
 // build 0.79: out of the M.D.'s bay the car waits with its nose short of the kerb while anything comes along the road there or stands in the way (Level 16: lorries that go the
 // same way may follow each other, and one from dock 2 drove past just as the car swung out)
 const KERB_AT = [[10.2, 18.2], [9.4, 17.4], [7, 17.35], [4, 17.35]];
-function carKerb(){ const z = M.car.position.z; if (!M.carOffice || z < 20.35 || z > 22) return false; return HEED.all().some(e => e.m !== M.car && onCarriage(e.m.position.z) && (KERB_AT.some(q => HEED.reach(e, q[0], q[1], .9, 32) < Infinity) || Math.hypot(e.m.position.x - 7.5, e.m.position.z - 17.2) < 6)); }
+// build 0.82: who goes first is settled at that line, once. The car waits there for whoever has his nose on the road already; once it is over the line, whoever is still in a yard waits the second it
+// needs. (A lorry that left its dock in that very second made the car stop 40 cm further on, its nose in the lane, and drove past through it)
+const inLane = m => onCarriage(m.position.z) || onCarriage(m.position.z - Math.sin(m.rotation.y) * 3.3);
+function carFirst(V, path, s){ if (V === CAR || !M.carOffice || !trip || trip.phase !== 'out' || !M.car.visible) return false; const c = M.car.position, m = meshOf(V); if (c.z >= 20.35 || c.z < 16.6 || !m || inLane(m)) return false;
+  for (let d = 2; d <= 32; d += 1.5) { const q = pathAt(path, Math.min(path.len, s + d)); if (KERB_AT.some(k => Math.hypot(q.x - k[0], q.z - k[1]) < 2.4)) return true; if (s + d >= path.len) break; } return false; }
+function carKerb(){ const z = M.car.position.z; if (!M.carOffice || z < 20.35 || z > 22) return false; return HEED.all().some(e => e.m !== M.car && inLane(e.m) && (KERB_AT.some(q => HEED.reach(e, q[0], q[1], .9, 32) < Infinity) || Math.hypot(e.m.position.x - 7.5, e.m.position.z - 17.2) < 6)); }
 function updateTrip(dt){
   if (!trip) return; const T_ = trip; T_.t += dt;
   if (T_.phase === 'wait') { if (!carDoorBusy() && !busWest() && !busNight() && (mill16() ? roadAsk(CAR, -1) : !lorryMoving())) { T_.phase = 'out'; CAR.s = 0; T_.askT = 0; } else T_.askT = (T_.askT || 0) + dt; return; }   // the door shut first
