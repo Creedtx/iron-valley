@@ -2577,7 +2577,7 @@ function sawReason(){
   if (sawOn && fault) return R('warn', 'Half speed', fault.name, 'wrench', 'Working a broken saw');
   if (!powerOn()) return R('bad', 'No power', 'Generator is off', 'bolt', 'No power');
   if (!circuitOn('saw')) return R('bad', 'No power', 'Check the switchboard', 'bolt', 'Saw has no power');
-  if (sawOn) return R('', 'Cutting', orderLeft() > 0 ? `${S.pallet}/${palletCap()} crates` : gateLeft('crate') > 0 ? 'Crates for the customer at the gate' : 'Making stock for the warehouse', 'saw', orderLeft() > 0 ? 'Cutting crates' : gateLeft('crate') > 0 ? 'Crates for the gate' : 'Making stock');
+  if (sawOn) return R('', 'Cutting', orderLeft() > 0 ? `${S.pallet}/${palletCap()} crates` : gateLeft('crate') > 0 ? 'Crates for the customer at the gate' : S.lv2 && S.lv2.wh >= 2 ? 'Making stock for the warehouse' : 'Making a few for stock', 'saw', orderLeft() > 0 ? 'Cutting crates' : gateLeft('crate') > 0 ? 'Crates for the gate' : 'Making stock');
   if (!oc && dayOnly('c')) return R('warn', 'Shut down', 'Day shift only: not on the night board', 'wait', 'Day shift only');
   if (!oc) return R('warn', 'Stopped', sawBy === owner && S.pallet >= palletCap() ? 'The pallet is full: carry some crates away' : S.level === 1 && !hasRole('operator') ? orderLeft() > 0 ? 'Stand at the saw to run it' : o ? 'Order all cut' : 'No order yet' : 'No operator: run it yourself', 'wait', 'No operator');   // (0.83: the order was cut to the last crate, and it still said: stand here and run it)
   if (oc.talk) return R('warn', 'Paused', `${oc.st.name} getting instructions`, 'clip', 'Getting instructions');
