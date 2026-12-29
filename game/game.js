@@ -10635,7 +10635,7 @@ function updateGuide(o){ const to = guideSpot(o); officeMark(to ? null : o);   /
   const at = next.at, op = owner.o.position;
   // the owner is already on the spot and doing it: no way, no sign; step off and they come back (a little hysteresis so standing on the ring's edge does not make them flicker)
   { const dh = Math.hypot(at[0] - op.x, at[1] - op.z); guideHere = dh < (guideHere ? .95 : .6); if (guideHere) { stop(); return; } }
-  guideOn = true; const bad = o.alert === 'bad'; GUIDE.colour(bad ? '#e5452f' : GUIDE.COL[0], GUIDE.COL[1]);   // red is for trouble only: a fault, something that has run out, a customer who is about to go
+  guideOn = true; GUIDE.next = next.at; const bad = o.alert === 'bad'; GUIDE.colour(bad ? '#e5452f' : GUIDE.COL[0], GUIDE.COL[1]);   // red is for trouble only: a fault, something that has run out, a customer who is about to go
  
   const way = footWay(at, next.k === 'via'); GUIDE.way(way, dt, T); GUIDE.spot(next.k === 'stand' ? at : null, T);   // a ring of light only at a bare work stand: a ring, a plate and a person are plain enough, and a gateway on the way is no job
   const top = x => Math.max(bandAt(x - 26), bandAt(x + 26)), bot = innerHeight * (1 - (placeCam.hud ? placeCam.hud[1] : .1)) - 34, y = groundY(at[0], at[1]) + (next.k === 'who' ? 2.25 : 1.05), g = scrOf(at[0], y, at[1]), on = g[0] > 26 && g[0] < innerWidth - 26 && g[1] - 58 > top(g[0]) && g[1] < bot + 20;
