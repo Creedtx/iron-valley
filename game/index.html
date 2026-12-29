@@ -644,6 +644,15 @@ body.cineT :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#p
 .story .kv{padding:10px 2px;font-size:13.5px;line-height:1.35}.story .kv .badt{color:#a92c20!important}
 .story .lgc{background:rgba(255,255,255,.5);border-color:rgba(44,38,33,.25);font:700 10.5px/1.25 var(--f-slab)}.story .lgc b{font:400 17px/1.15 var(--f-num)}.story .lgc.now{background:linear-gradient(180deg,#f1c55a,#cf8f1f);border-color:#7a5410;color:#2a1c12}
 .story .btn{font-family:var(--f-slab)}.story .btn:not(.primary){background:linear-gradient(180deg,#56623a,#3f4927)!important;color:#ece2c6!important;border:2px solid var(--wb-edge)!important}
+/* build 0.83: the office pages, the level's card and the list of places in the type of the boards too; red letters on paper are dark enough to read */
+#office .sheet,.sheet.lu,#placesMenu{--f-body:var(--f-slab);--f-display:var(--f-slab);font-family:var(--f-slab)}
+#offBody .kv .badt,#offBody .cap.badt{color:#a92c20!important}
+#offBody .dept-h small,#offBody .kv,#offBody .up small{line-height:1.32}
+#offBody .dept>.note:not([style*="padding"]){padding:8px 11px 9px}
+.sheet.lu .num{font:400 62px/1 var(--f-num);text-shadow:none}.sheet.lu h2{font:700 21px/1.2 var(--f-slab);letter-spacing:.02em}.sheet.lu .note{color:var(--wb-dim)}
+#placesMenu{background:var(--rivets),linear-gradient(180deg,var(--wb-o1),var(--wb-o2));border:2px solid var(--wb-edge);box-shadow:inset 0 0 0 2px var(--wb-o2),inset 0 0 0 3px var(--wb-pin),0 4px 0 #12160a,0 10px 24px rgba(0,0,0,.35);width:178px;padding:10px;color:var(--wb-cream)}
+#placesMenu button{background:linear-gradient(180deg,#56623a,#3f4927);border:2px solid var(--wb-edge);letter-spacing:0;font-weight:700}
+#placesMenu button[aria-current]{opacity:1;background:#efe6cc;color:#2c2621;border-color:var(--wb-edge)}#placesMenu button small{font-size:11px;opacity:1}
 </style>
 
 <div id="stage">
