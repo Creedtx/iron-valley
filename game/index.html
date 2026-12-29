@@ -627,6 +627,23 @@ body.cineT :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#p
 @media (min-aspect-ratio:1/1){#hud::before{display:none}#hud{display:grid;grid-template-columns:minmax(0,372px) 1fr minmax(0,300px);grid-template-areas:"t . o" "c . o" "j . o" "m . o";justify-items:stretch;align-content:start}
   #top{grid-area:t}#chips{grid-area:c}#obj{grid-area:j}#toasts{grid-area:m;align-items:flex-start}#orders{grid-area:o;align-self:start}.slip{max-width:none;flex-basis:44%}}
 @media (prefers-reduced-motion:reduce){#callc svg,.toast{animation:none}}
+/* build 0.83: the cards of the story in one look: a cream page in the works' green frame, in the type of the boards. A letter, the Courier, the certificate and the day book are papers of their own and stay papers */
+.sheet.story{--f-body:var(--f-slab);--f-display:var(--f-slab);--e-cream:#2c2621;--e-dim:#5d564b;--chalk:#2c2621;--steel-200:#5d564b;--steel-400:#7a7262;--steel-600:rgba(44,38,33,.28);--steel-700:rgba(44,38,33,.16);--e-gold:#8a5a12;--cash:#2f6a1c;color:#2c2621;overflow-x:hidden}
+.sheet.story:not(.letter,.courier,.licence,.day){font-family:var(--f-slab)}.licence .cert-h{margin-top:4px!important}
+.sheet.story:not(.letter,.courier,.licence,.day){background:linear-gradient(180deg,#f5edd7,#e8dec3);border:6px solid var(--wb-o2);outline:2px solid var(--wb-edge);border-radius:14px;padding:16px 14px 14px;box-shadow:inset 0 0 0 1.5px rgba(44,38,33,.3),0 20px 50px rgba(0,0,0,.6)}
+.story .skip{top:2px;right:4px;min-width:52px;min-height:44px;color:#5d564b;font-weight:700}
+.story .skip+.note{padding-right:56px}
+.sheet.story>.note[style*="uppercase"]{letter-spacing:.1em!important;font:700 11.5px/1.35 var(--f-slab);color:#5a5138!important;margin-bottom:8px}
+.sheet.story:not(.letter,.courier,.licence,.day) h3{font-family:var(--f-slab)!important}
+.story .who b{font:700 18px/1.2 var(--f-slab)!important;letter-spacing:.01em!important}.story .who small{display:block;font-size:12.5px;line-height:1.35;margin-top:2px}
+.story .who img{border-color:var(--wb-o2)!important}
+.story:is(.person,.deal) .say{box-shadow:0 0 0 1.5px rgba(44,38,33,.22)}.story:is(.person,.deal) .say::before{filter:drop-shadow(0 -1.5px 0 rgba(44,38,33,.22))}
+.story .offer b,.story .trow b{font:700 14.5px/1.25 var(--f-slab);letter-spacing:0}
+.story .offer,.story .trow{background:rgba(255,255,255,.45);color:#2c2621}.story .offer p{font-size:13px}
+.story .trow span{font:700 13px var(--f-slab)}.story .trow i{background:var(--wb-o2);font:700 14px/26px var(--f-slab);width:26px;height:26px;color:#fff}.story .trow.ad i{background:#3d6f9e}
+.story .kv{padding:10px 2px;font-size:13.5px;line-height:1.35}.story .kv .badt{color:#a92c20!important}
+.story .lgc{background:rgba(255,255,255,.5);border-color:rgba(44,38,33,.25);font:700 10.5px/1.25 var(--f-slab)}.story .lgc b{font:400 17px/1.15 var(--f-num)}.story .lgc.now{background:linear-gradient(180deg,#f1c55a,#cf8f1f);border-color:#7a5410;color:#2a1c12}
+.story .btn{font-family:var(--f-slab)}.story .btn:not(.primary){background:linear-gradient(180deg,#56623a,#3f4927)!important;color:#ece2c6!important;border:2px solid var(--wb-edge)!important}
 </style>
 
 <div id="stage">

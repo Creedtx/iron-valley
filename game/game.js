@@ -3327,7 +3327,7 @@ function updateInspector(dt){
 function licenceHtml(){
   const L = S.lv3, pass = L.licence === 2, row = c => { const v = L.check ? L.check[c.id] : undefined;
     return `<li class="${v === true ? 'ok' : v === false ? 'bad' : ''}"><span class="box">${v === true ? '✓' : v === false ? '✗' : ''}</span><span>${c.text}${v === false ? `<small>${c.fix}</small>` : ''}</span></li>`; };
-  return `<button class="skip" data-next type="button">CLOSE</button><div class="cert-h"><span>Valley Council</span><span>Trading Standards</span></div>
+  return `<div class="cert-h"><span>Valley Council</span><span>Trading Standards</span></div>
     <h3>${pass ? 'Certificate of Trade' : 'Inspection report'}</h3><p class="cert-s">Iron Valley Works, Mill Road · inspected by Ada Hale</p>
     <ul class="checks">${INSPECT.map(row).join('')}</ul>
     ${pass ? '<div class="stamp">Approved</div><p class="cert-s">The works may trade as a manufacturer in the valley.</p>' : `<div class="stamp fail">Not yet</div><p class="cert-s">Put the crossed items right, then book a re-inspection in the Town tab (${fmt(REINSPECT_PRICE)}).</p>`}
@@ -5726,15 +5726,14 @@ function nextCard(){
   let c = cardQueue.shift(); while (c && c.kind === 'person' && !SCENES[c.id]) { S.met[c.id] = true; c = cardQueue.shift(); }   // a person without a written scene is met quietly
   const el = $('story'), B = $('storyBody');
   if (!c) { el.hidden = true; cardOpen = false; clock.getDelta(); return; }
-  cardOpen = true; el.hidden = false; B.className = 'sheet story ' + c.kind;
-  const skip = `<button class="skip" data-next type="button">SKIP</button>`;
-  if (c.kind === 'letter') B.innerHTML = `${skip}<div class="note" style="letter-spacing:.14em;text-transform:uppercase;color:#6b5d47">Found with the keys in the office desk</div><p>My dear,</p><p>The works is yours now. Mind the old generator, trust Gus, and never ship a crate you wouldn't buy yourself.</p><p>Iron Valley Workshop has stood on Mill Road since 1921. The saw still cuts and the lorry still comes. Gus will show you the rest.</p><div class="sig">Grandad<br><small>Walter Ashford</small></div><button class="btn primary" data-next type="button" style="width:100%;margin-top:10px;min-height:46px">Open the gates</button>`;
+  cardOpen = true; el.hidden = false; B.className = 'sheet story ' + c.kind + (c.kind === 'letter2' || c.kind === 'eldon5' ? ' letter' : '');
+  if (c.kind === 'letter') B.innerHTML = `<div class="note" style="letter-spacing:.14em;text-transform:uppercase;color:#6b5d47">Found with the keys in the office desk</div><p>My dear,</p><p>The works is yours now. Mind the old generator, trust Gus, and never ship a crate you wouldn't buy yourself.</p><p>Iron Valley Workshop has stood on Mill Road since 1921. The saw still cuts and the lorry still comes. Gus will show you the rest.</p><div class="sig">Grandad<br><small>Walter Ashford</small></div><button class="btn primary" data-next type="button" style="width:100%;margin-top:10px;min-height:46px">Open the gates</button>`;
   else if (c.kind === 'skip') B.innerHTML = skipHtml(c);
   else if (c.kind === 'away') { S.away = null; nextCard(); return; }   // an envelope queued by an older build: dropped
   else if (c.kind === 'login') B.innerHTML = loginHtml();
-  else if (c.kind === 'courier') { const [h, p] = HEADLINES[c.level]; B.innerHTML = `${skip}<div class="mast">The Valley Courier</div><div class="date"><span>${dateOf(calDay()).split(' ').slice(1).join(' ')}</span><span>Iron Valley</span><span>Price 5c</span></div><h3>${h}</h3><p>${p}</p><button class="btn primary" data-next type="button" style="width:100%;min-height:46px">Read on</button>`; }
+  else if (c.kind === 'courier') { const [h, p] = HEADLINES[c.level]; B.innerHTML = `<div class="mast">The Valley Courier</div><div class="date"><span>${dateOf(calDay()).split(' ').slice(1).join(' ')}</span><span>Iron Valley</span><span>Price 5c</span></div><h3>${h}</h3><p>${p}</p><button class="btn primary" data-next type="button" style="width:100%;min-height:46px">Read on</button>`; }
   else if (c.kind === 'person') { const p = PEOPLE[c.id];
-    B.innerHTML = `${skip}<div class="who"><img alt="" src="${portrait(c.id)}"><div><b>${p.name}</b><small>${p.role} · ${p.line}</small></div></div>${SCENES[c.id].map((t, i) => `<div class="say" style="animation-delay:${i * .45}s">${t}</div>`).join('')}<button class="btn primary" data-next type="button" style="width:100%;margin-top:8px;min-height:44px">Continue</button>`;
+    B.innerHTML = `<div class="who"><img alt="" src="${portrait(c.id)}"><div><b>${p.name}</b><small>${p.role} · ${p.line}</small></div></div>${SCENES[c.id].map((t, i) => `<div class="say" style="animation-delay:${i * .45}s">${t}</div>`).join('')}<button class="btn primary" data-next type="button" style="width:100%;margin-top:8px;min-height:44px">Continue</button>`;
     S.met[c.id] = true; }
   else if (c.kind === 'gusnews') { B.innerHTML = `<div class="who"><img alt="" src="${portrait('gus')}"><div><b>Gus Mallory</b><small>Old foreman · 52 years at the gates</small></div></div>
       <div class="say">Boss, a word. Your grandad gave me a broom in this yard when I was fourteen.</div><div class="say" style="animation-delay:.45s">Fifty-two years. The place is in good hands now: yours. Friday is my last day.</div><div class="say" style="animation-delay:.9s">No fuss, mind. Well... maybe a little fuss.</div>
@@ -7008,8 +7007,8 @@ function l5Delivered(dock){ if (S.level < 5) return; const A = S.l5, n = dayNo()
 const POWER_WEEK = 160, SIDING_LEASE = 600;   /* v2.0 18.2: leases from Level 8 (the railway strip, from the railway; VERIFY) */                       // dollars per kW of supply a working week (VERIFY: about 10% of a well-run week's takings with diesel)
 const DIESEL_CAN = () => Math.round(rx().diesel * (S.level >= 5 ? 16 : 8) * (S.fuelK || 1));   // the winter fuel crisis doubles the price of diesel from Level 5 (v2.0 3.5, 15.1)
 const PENSION_WEEK = 35, LOAN_RATE = .1, LOAN_WEEKS = 5;
-const loanMax = () => Math.round((GOAL_OF[S.level] || 120000) * .3 / 1000) * 1000;
-const LOAN_STEPS = () => [.1, .2, .3].map(k => Math.round((GOAL_OF[S.level] || 120000) * k / 1000) * 1000);
+const loanMax = () => Math.round(payBase() * .3 / 1000) * 1000;
+const LOAN_STEPS = () => [.1, .2, .3].map(k => Math.round(payBase() * k / 1000) * 1000);
 const accountsOn = () => S.level >= 5;
 function weekAccounts(){
   const A = S.l5, w = {}; for (const st of S.staff) w[st.role] = (w[st.role] || 0) + 1;
@@ -11294,13 +11293,15 @@ function newTarget(prev){
 // No offline earnings (the user's call, build 0.30): the works does nothing while the game is closed, and nobody hands
 // the owner an envelope on return. The calendar never moves while closed.
 // v2.0 18.6: the login calendar from Level 3. Seven real days of rising rewards; a missed day pauses it, never resets it.
+// build 0.83: Level 16 has no takings to reach in its charter, and its calendar, chalkboard and loans were as small as an early level's ($480 a day): they go by the last level that has a goal
+const payBase = () => GOAL_OF[S.level] || GOAL_OF[15];
 const LOGIN_K = [0, .01, .015, .02, .025, .03, .04, .06];
 function loginCalendar(){
   if (S.level < 3 || !S.tutDone) return; const L = S.login ||= { day:0, last:'' }, today = new Date().toDateString(); if (L.last === today) return;
-  L.day = L.day % 7 + 1; L.last = today; const pay = Math.round((GOAL_OF[S.level] || 24000) * LOGIN_K[L.day] / 10) * 10; S.cash += pay; S.earned += pay; ledger('The morning post: a bonus', pay, 'You'); if (L.day === 7) repChange(2);
+  L.day = L.day % 7 + 1; L.last = today; const pay = Math.round(payBase() * LOGIN_K[L.day] / 10) * 10; S.cash += pay; S.earned += pay; ledger('The morning post: a bonus', pay, 'You'); if (L.day === 7) repChange(2);
   L.pay = pay; story({ kind:'login' }); save(); }
 const brief = n => n >= 1e6 ? `$${+(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `$${Math.round(n / 1e3)}k` : fmt(n);   // seven sums side by side on a phone
-function loginHtml(){ const L = S.login; let cells = ''; for (let i = 1; i <= 7; i++) cells += `<div class="lgc ${i < L.day ? 'got' : i === L.day ? 'now' : ''}"><b>${i}</b><span>${brief(Math.round((GOAL_OF[S.level] || 24000) * LOGIN_K[i] / 10) * 10)}${i === 7 ? ' +2%' : ''}</span></div>`;
+function loginHtml(){ const L = S.login; let cells = ''; for (let i = 1; i <= 7; i++) cells += `<div class="lgc ${i < L.day ? 'got' : i === L.day ? 'now' : ''}"><b>${i}</b><span>${brief(Math.round(payBase() * LOGIN_K[i] / 10) * 10)}${i === 7 ? ' +2%' : ''}</span></div>`;
   return `<div class="note" style="letter-spacing:.2em;text-transform:uppercase">The works calendar · day ${L.day} of 7</div><div class="lgrid">${cells}</div>
     <p style="text-align:center">${fmt(L.pay)} in the cash box for coming in today${L.day === 7 ? ', and the valley notices: reputation +2' : ''}. A missed day only pauses the calendar.</p>
     <button class="btn primary" data-next type="button" style="width:100%;margin-top:6px;min-height:44px">Open the gates</button>`; }
@@ -11324,7 +11325,7 @@ const CHALK = {
   mixed: { ok:() => S.level >= 4,        txt:() => 'Deliver a mixed order', got:a => (S.lv4.mixed || 0) - (a.mixed ?? 0), need:() => 1 },
 };
 const chalkOn = () => S.level >= 3;
-const chalkBonus = () => Math.round((GOAL_OF[S.level] || 24000) * .006 / 10) * 10;
+const chalkBonus = () => Math.round(payBase() * .006 / 10) * 10;
 function newChalk(){ const ks = Object.keys(CHALK).filter(k => CHALK[k].ok()), out = [];
   while (out.length < 3 && ks.length) { const k = ks.splice(Math.floor(Math.random() * ks.length), 1)[0]; out.push({ k, need:CHALK[k].need(), done:false }); }
   return { n:dayNo(), jobs:out, all:false }; }
