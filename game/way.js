@@ -16,7 +16,7 @@ export function makeWay(G){
     if (!g || g.length < n) { g = new Float32Array(n); came = new Int32Array(n); seen = new Uint32Array(n); done = new Uint32Array(n); dyn = new Uint32Array(n); q = 0; dynN = 0; }
     kind = new Uint8Array(n).fill(G.open ? 0 : 3); strip = new Uint8Array(n); const B = G.solid();
     if (G.open) for (const [a, c, d, e] of G.open()) for (let j = Math.max(0, Math.ceil((c - z0) / ST - .5)); j < nz && Z(j) < e; j++) for (let i = Math.max(0, Math.ceil((a - x0) / ST - .5)); i < nx && X(i) < d; i++) kind[j * nx + i] = 3;   // (only the ground he may walk on, 0.82)
-    for (const s of B) mark(s, NEARW, 2); for (const s of B) mark(s, BODY, 1); for (const s of B) mark(s, SLIM, 0);
+    for (const s of B) mark(s, NEARW, 2); for (const s of B) mark(s, BODY, 1); for (const s of B) mark(s, G.slim || SLIM, 0);
     for (const [a, c, d, e] of G.strips()) for (let j = Math.max(0, Math.ceil((c - z0) / ST - .5)); j < nz && Z(j) < e; j++) for (let i = Math.max(0, Math.ceil((a - x0) / ST - .5)); i < nx && X(i) < d; i++) strip[j * nx + i] = 1; }
   // the square to set off from or to arrive at: the nearest one a person fits in, with nothing between
   function snap(x, z, free, last = false){ const own = last || G.strips().some(([a, c, d, e]) => x > a && x < d && z > c && z < e); let best = -1, bd = 1e9; const m = Math.ceil(SNAP / ST), ci = Math.floor((x - x0) / ST), cj = Math.floor((z - z0) / ST);

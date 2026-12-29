@@ -497,7 +497,7 @@ export function makeLevel13(G, K, V){
   // the works, 2 the Wend Bridge, 3 plant 2. On the same side the arrow leads straight there. Each gateway lies on the far side, so the arrow always moves on (0.79)
   const sideOf = (x, z) => x > 20 || z < 45 && (x > -30 || x > -39 && z < 12.9) ? 0 : z > 60 ? 3 : z >= 34 ? 2 : 1;
   function via(o, at){ const a = sideOf(o.x, o.z), b = sideOf(at[0], at[1]); if (a === b) return at;
-    if (b > a) return a < 2 ? [-47.6, 37] : [-43.7, 62.6];   // (to the bridge by the shortest way, which the arrow at his feet finds itself, 0.82: before, always through the lab yard)
+    if (b === 1 && a === 0) return at; if (b > a) return a < 2 ? [-47.6, 37] : [-43.7, 62.6];   // (to the bridge by the shortest way, which the arrow at his feet finds itself, 0.82: before, always through the lab yard)
     return a === 3 ? [-43.7, 58.5] : a === 2 ? [-47.6, 33] : at; }
   function travel(to, now){ const o = G.owner; if (X.driving || !o) return; if (o.stack.length && !now) { G.toast('Put down what you carry first.', 'bad'); return; } if (to === 'plant2' && !G.works.done('bridge13')) { G.toast('There is no bridge over the Wend yet.', 'bad'); to = 'bridge'; } else if (to === 'plant2' && X.built && !L().open) { G.toast('The ribbon is still across the bridge.', 'bad'); to = 'bridge'; } const at = { plant2:[-40.6, 77, 0], plant1:[4.8, 8.6, Math.PI], bridge:[-47.4, 35.2, 0] }[to]; G.fade(() => { o.o.position.set(at[0], 0, at[1]); o.faceNow(at[2]); o.path = null; o.stepTo = null; o.autoPath = null; G.camTo(at[0], at[1]); }); }
 
