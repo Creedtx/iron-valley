@@ -5390,6 +5390,8 @@ function ownerHands(dt){
   ];
   for (const [type, at, have, need, take, back] of picks) {
     if (!at()) continue;
+    if (t === type && n && backNow(type) && back()) { handT = .16; owner.putAt = [o.position.x, o.position.z, type]; return; }
+    if (owner.putAt) { if (Math.hypot(o.position.x - owner.putAt[0], o.position.z - owner.putAt[1]) > 1.5) owner.putAt = null; else if (owner.putAt[2] === type && !n) { const q = objective(); if (q && q.stand === 'Pick them up' && near(o, q.at, 1.5)) owner.putAt = null; else { handT = .3; continue; } } }   // (he has just put them down there for something else: not up again in the same breath, unless they are wanted from here now)
     const gate = walkWant(type) - (t === type ? n : 0);   // a walk-in customer at the gate waiting for these
     // what the lorry still needs not counting the owner's own load (with loaders on, their loads count but his did not)
     const held = t === type ? n : 0, excl = need();
@@ -9867,7 +9869,7 @@ function sitesTick(){ const b = $('sitesBtn'); if (!b || !L13 || !L13.ground || 
 function buildSites13(){ const b = $('sitesBtn'); if (!b || b.on13) return; b.on13 = true; b.addEventListener('click', () => { audioOn(); sfx('tap'); if (L16 && L16.begun) placesMenu(); else L13.travel(nextSite()); }); $('followBtn').addEventListener('click', () => { audioOn(); sfx('tap'); if (L16) L16.follow(!L16.aloft); }); }
 // Level 16: five places, so the button opens a small list of them
 function placesMenu(on = !$('placesMenu')){ const was = $('placesMenu'); if (was) was.remove(); $('sitesBtn').setAttribute('aria-expanded', on ? 'true' : 'false'); if (!on) return; const here = L13.siteOf(owner.o.position), m = document.createElement('div'); m.id = 'placesMenu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Go to');
-  for (const k of ['plant1', 'plant2', ...(L13.hill && S.l15.hill.on ? ['ironhill'] : []), ...(S.l16.open || W.done('land16') ? ['airfield'] : []), ...(L16.sqAt ? ['square'] : [])]) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.place = k; b.innerHTML = `<span>${SITE_N[k]}</span>${k === here ? '<small>You are here</small>' : ''}`; if (k === here) b.setAttribute('aria-current', 'true'); b.onclick = () => { placesMenu(false); if (k !== here) { sfx('tap'); L13.travel(k); } }; m.appendChild(b); }
+  for (const k of ['plant1', 'plant2', ...(L13.hill && S.l15.hill.on ? ['ironhill'] : []), ...(S.l16.open || W.done('land16') ? ['airfield'] : []), ...(L16.sqAt ? ['square'] : [])]) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.place = k; { const o = objective(); if (o && o.btn === 'sitesBtn' && o.place === k) b.classList.add('want'); } b.innerHTML = `<span>${SITE_N[k]}</span>${k === here ? '<small>You are here</small>' : ''}`; if (k === here) b.setAttribute('aria-current', 'true'); b.onclick = () => { placesMenu(false); if (k !== here) { sfx('tap'); L13.travel(k); } }; m.appendChild(b); }
   $('sitesBtn').after(m); }
 addEventListener('pointerdown', e => { if ($('placesMenu') && !e.target.closest('#placesMenu,#sitesBtn')) placesMenu(false); }, true);
 // round the sites: plant 1, plant 2, Ironhill once she is open, and back
@@ -10407,15 +10409,21 @@ function fetchLine(crew){
   const o = out.find(o => !crew || T - lying.get(o[0])[0] > 10); if (!o) return null; const [, q, need, name] = o, n = Math.min(need, q[1]);
   return { t:`Load the lorry: ${n} ${name}${n === 1 ? '' : name.endsWith('x') ? 'es' : 's'} from ${q[2]}`, at:q[0], stand:'Pick them up' };
 }
+// an urgent job needs his hands: what he holds goes back where it came from, also when a lorry that is not in yet wants it (Level 12: a customer with money at the gate, and he was sent to the dock to wait
+// with his pipe; before 0.82 there was no arrow at all and no way to put it down). ownerHands takes it back there (backNow)
+function backLine(){ const t = owner.carryType, n = owner.stack.length, q = { crate:[P.pallet, 'the pallet'], pipe:[P.prackSpot, 'the pipe rack'], toolbox:[P.trackSpot, 'the tool rack'], valve:[M.l9Built && S9.valve.spot, 'the valve pallet'] }[t];
+  return n && q && q[0] ? { t:`Put ${goodsName(t, n)} back on ${q[1]}`, at:q[0], stand:'Put them back', back:t } : null; }
+const freeLine = () => { const c = carryTo(); return c && (c.wait || c.stand === 'Put them back') && backLine() || c; };
+let backT = -9, backOn = false; const backNow = t => { if (T - backT > .4 || T < backT) { backT = T; const o = S.tutDone && !closingTime() ? objective() : null; backOn = o && o.back; } return backOn === t; };
 const parkLine = () => { const i = BAY.findIndex((b, i) => slotFree(i, owner.cartRec)); return { t:'park the trolley in its bay', at:i >= 0 ? cartSpot(i) : null, stand:'Park the trolley' }; };
 function handsFirst(want){
   const n = owner.stack.length; if (!n) { if (!owner.cart || want) return null; const p = parkLine(); return { ...p, t:'First ' + p.t }; }
-  if (owner.carryType === want) return null; const c = carryTo(); return c && { ...c, t:'First ' + c.t[0].toLowerCase() + c.t.slice(1) };
+  if (owner.carryType === want) return null; const c = freeLine(); return c && { ...c, t:'First ' + c.t[0].toLowerCase() + c.t.slice(1) };
 }
 const needsHands = o => !!(o.at && (o.hands || o.stand && HANDS.test(o.stand)));
 function objective(){
   const o = objective0(); if (!o || o.top || !S.tutDone || !owner || !owner.o.visible) return o; if (owner.iceTray) { const q = iceHint(); if (q) return q; }
-  if (owner.stack.length) { const c = carryTo(); if (!c || !c.at) return needsHands(o) ? { ...o, at:null, stand:undefined, hands:0 } : o;
+  if (owner.stack.length) { if (o.back) return o; const c = needsHands(o) ? freeLine() : carryTo(); if (!c || !c.at) return needsHands(o) ? { ...o, at:null, stand:undefined, hands:0 } : o;
     if (o.at && !needsHands(o) && (o.at === P.drop || o.at === P.drop2 || o.at === P.cash) && near(owner.o, o.at, 3)) return o;   // a signature or the takings two steps away come first
     if (o.at && Math.hypot(o.at[0] - c.at[0], o.at[1] - c.at[1]) < .2) return { ...o, stand:o.stand || c.stand };
     if (!o.alert) return c; return { ...c, t:needsHands(o) ? `${o.t}. First ${c.t[0].toLowerCase() + c.t.slice(1)}` : c.t, alert:needsHands(o), tab:isOffice(o) ? officeTab(o) : undefined }; }   // (the line says what the arrow shows; an urgent job for the office keeps its arrow over the button meanwhile)
@@ -10455,7 +10463,7 @@ function objective0(){
   if (slack && !hasRole('supervisor')) return { t:`${slack.st.name} is slacking. Go and check on them`, at:[slack.o.position.x, slack.o.position.z], alert:true };
   const ih = iceHint(); if (ih) return ih;
   if (S.level === 16 && L16 && L16.built && S.l16.told.board && !S.l16.E.s && S.l16.next && !S.l16.of.length) return { t:'Two contract series hang on the board: pick one if you like (office, Contracts)', at:null, tab:'contracts' };
-  if (S.levelUp) return S.level < MAX_LEVEL ? { t:`Charter complete! Tap the level card to open level ${S.level + 1}`, at:null, alert:true } : { t:`Level ${S.level + 1} opens in the next build. Keep the orders moving.`, at:null };
+  if (S.levelUp) return S.level < MAX_LEVEL ? { t:`Charter complete! Tap the level card to open level ${S.level + 1}`, at:null, alert:true, btn:'lvl' } : { t:`Level ${S.level + 1} opens in the next build. Keep the orders moving.`, at:null };
   // level 5 beats (Bible v2.0 8): Ada's corner plot, the second pipe mill, dock 2 and the white lorry, the Friday accounts
   { const o = W.objective(); if (o && S.level < 13) return o; }
   { const o = L13 && L13.objective(); if (o) return o; }
@@ -10614,8 +10622,9 @@ function footArrow(at, alert, via){
     fx = o.x + Math.sin(foot.a) * r, fz = o.z + Math.cos(foot.a) * r; guideFoot.visible = true; guideFoot.position.set(fx, Math.max(groundY(fx, fz), o.y || 0) + .05, fz); guideFoot.rotation.y = foot.a + Math.PI; guideFoot.children[1].material.color.set(alert ? '#e0503a' : '#ffb52e'); }
 // a job for the office: a small arrow bobs over the button at the bottom that opens the page, and this button opens it
 const tabBtn = t => { const i = DOCK.findIndex(d => d[0] === t); return i < 0 ? DOCK.length - 1 : i; }; let tabWant = null, tabAt = { t:-9, x:0, y:0, i:-1 };
-function officeArrow(o){ const e = $('guideTab'), on = isOffice(o) && !officeOpen && !cardOpen && !trip && !PRO && !fwStage() && !document.body.classList.contains('cine'); tabWant = on ? officeTab(o) : null; if (!e) return; if (!on) { e.hidden = true; return; }
-  const i = tabBtn(tabWant); if (i !== tabAt.i || T - tabAt.t > .5 || T < tabAt.t) { const q = $('dock').children[i], b = q && q.offsetParent !== null && q.getBoundingClientRect(); if (!b || !b.width) { e.hidden = true; return; } tabAt = { t:T, x:b.left + b.width / 2, y:b.top, i }; e.style.transform = `translate(${tabAt.x.toFixed(1)}px,${tabAt.y.toFixed(1)}px)`; }
+// (o.btn: a job behind another button of the screen: 'lvl', the level card at the top, and 'sitesBtn', the places; there the arrow stands below the card, or the wanted place in the open menu is marked)
+function officeArrow(o){ const e = $('guideTab'), other = o && o.btn, on = (other ? !$('placesMenu') : isOffice(o)) && !officeOpen && !cardOpen && !trip && !PRO && !fwStage() && !document.body.classList.contains('cine'); tabWant = on && !other ? officeTab(o) : null; if (!e) return; if (!on) { e.hidden = true; return; }
+  const i = other || tabBtn(tabWant), up = i === 'lvl'; if (i !== tabAt.i || T - tabAt.t > .5 || T < tabAt.t) { const q = other ? $(other) : $('dock').children[i], b = q && q.offsetParent !== null && q.getBoundingClientRect(); if (!b || !b.width) { e.hidden = true; return; } tabAt = { t:T, x:up ? b.right - 34 : b.left + b.width / 2, y:up ? b.bottom : b.top, i }; e.classList.toggle('up', up); e.style.transform = `translate(${tabAt.x.toFixed(1)}px,${tabAt.y.toFixed(1)}px)`; }
   e.hidden = false; e.classList.toggle('alert', !!o.alert); }
 // build 0.79, the rule of the arrow: it shows only for a job the owner can do there and now, and it points at the exact place, taken from the thing itself: the
 // ring that is on, the price plate whose rest can be paid, the person, or a work stand (the line names it: stand:'Feed planks'). A line for the office, for
@@ -12253,14 +12262,14 @@ function updateWalkin(dt){
 function ownerSurplus(){
   const t = owner.carryType, n = owner.stack.length; if (!n || !['crate', 'pipe', 'toolbox'].includes(t) || trip) return null;
   const excl = ownerNeeds(DOCK_KIND[t]) + ownerWant(DOCK_KIND[t]); if (n <= walkWant(t) + Math.max(0, excl)) return null;
-  const name = t === 'crate' ? 'crates' : t === 'pipe' ? 'pipes' : 'tools', at = t === 'crate' ? P.pallet : t === 'pipe' ? P.prackSpot : P.trackSpot;
-  return { t:`Nobody needs the ${n} ${name} you are holding${S.order && !S.order.ready ? ' (the lorry has enough)' : ''}: put them back on the ${t === 'crate' ? 'pallet' : t === 'pipe' ? 'pipe rack' : 'tool rack'}${whReady() ? ' or in the warehouse' : ''}`, at, stand:'Put them back' };
+  const at = t === 'crate' ? P.pallet : t === 'pipe' ? P.prackSpot : P.trackSpot;
+  return { t:`Nobody needs ${goodsName(t, n)}${S.order && !S.order.ready ? ' (the lorry has enough)' : ''}: put ${n === 1 ? 'it' : 'them'} back on the ${t === 'crate' ? 'pallet' : t === 'pipe' ? 'pipe rack' : 'tool rack'}${whReady() ? ' or in the warehouse' : ''}`, at, stand:'Put them back' };
 }
 function walkBeat(){
   if (!walkWaiting() || walker.state !== 'wait') return null;
   const w = walker, left = w.n - w.got, type = w.def.want, what = `${left} ${type}${left === 1 ? '' : 's'}`, price = fmt(walkPrice(w)), urgent = walkPatience() - w.t < 30;
   const holding = owner.carryType === type ? owner.stack.length : 0, g = gateSrc(type), have = g.have, most = type === 'crate' && !owner.cart ? HAND_CRATES : ownerCarry(), first = holding ? null : handsFirst(type);
-  if (first) return { t:`${w.def.name} is at the gate for ${what} (${price}, cash). ${first.t}`, at:first.at, alert:urgent, stand:first.stand };
+  if (first) return { t:`${w.def.name} is at the gate for ${what} (${price}, cash). ${first.t}`, at:first.at, alert:urgent, stand:first.stand, back:first.back };
   if (holding >= left || holding && (have === 0 || holding >= most)) return { t:`Hand ${w.def.name} the ${holding < left ? `${holding} ` : ''}${type}s at the gate (${holding < left ? `${left - holding} more after that, ` : ''}${price} cash)`, at:TRADE, alert:urgent, stand:'Hand them over' };
   if (have === 0 && !holding) return { t:`${w.def.name} wants ${what} at the gate, but the ${type === 'pipe' ? 'pipe rack' : 'pallet'}${whReady() ? ' and the warehouse are' : ' is'} empty. ${type === 'pipe' ? 'The mill' : 'The saw'} is making more`, at:null, alert:urgent };
   return { t:`${w.def.name} is at the gate for ${what} (${price}, cash). Fetch them from the ${g.name}${g.wh ? ' stock' : ''}`, at:g.at, alert:urgent, stand:'Pick them up' };
