@@ -685,6 +685,7 @@ const ICON_PATHS = {
 };
 const icon = (n, col = 'currentColor', w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON_PATHS[n]}"/></svg>`;
 Object.assign(ICON_PATHS, {
+  cut:'M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7.6 7.4L20 17M7.6 16.6L20 7', flag:'M5 21V4M5 4h13l-3 4 3 4H5',
   drop:'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z', phone:'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',
   shield:'M12 3l8 3v5c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V6z', heart:'M12 20S4 15 4 9a4.200 4.200 0 0 1 8-2 4.200 4.200 0 0 1 8 2c0 6-8 11-8 11z', medal:'M8 3l4 7 4-7M12 10a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11z', plane:'M2 13l7-1.500L13 4h2l-1.500 7 5 .5L20 8h2l-1 4.500 1 4.500h-2l-1.500-3-5 .5L15 21h-2l-4-7.500z',
   eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', help:'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 1-1 1.7V15M12 18v.5',
@@ -3864,7 +3865,8 @@ let ringGoal = '';   // the ring the arrow leads to
 const ringPics = new Map();
 function ringPicTex(n){ let t = ringPics.get(n); if (!t) { t = tex(128, 128, g => { const letter = n.length === 1; g.lineCap = 'round'; g.lineJoin = 'round'; if (letter) { g.font = '700 92px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; }
   for (const [col, w] of [['rgba(20,16,8,.85)', 5.2], ['#fff3d6', 2.2]]) { g.strokeStyle = col; g.fillStyle = col; if (letter) { g.lineWidth = w * 3; if (w > 3) g.strokeText(n, 64, 68); else g.fillText(n, 64, 68); } else { g.save(); g.translate(16, 16); g.scale(4, 4); g.lineWidth = w; g.stroke(new Path2D(ICON_PATHS[n] || ICON_PATHS.hand)); g.restore(); } } }); ringPics.set(n, t); } return t; }
-const ringPicOf = id => { const R = RING[id], q = R && R.ic || M.rings[id].ic; return typeof q === 'function' ? q() : q || (/^f\d/.test(id) ? 'wrench' : /^sign/.test(id) ? 'sign' : /^zone/.test(id) ? id[4] : 'hand'); };
+const RING_IC = { send13:'truck', ribbon13:'cut', ribbon16:'cut', robot14:'gear', drive15:'truck', flag16:'flag', trust8:'people', sqboard16:'clip', drive13:'truck' };   // the rings of the later levels
+const ringPicOf = id => { const R = RING[id], q = R && R.ic || M.rings[id].ic || RING_IC[id]; return typeof q === 'function' ? q() : q || (/^f\d/.test(id) ? 'wrench' : /^sign/.test(id) ? 'sign' : /^zone/.test(id) ? id[4] : 'hand'); };
 const INDOOR = new Set(['board7', 'board10', 'trust8', 'cal11', 'sqboard16']);   // the rings in a room
 function ringPic(id){ const r = M.rings[id], n = ringPicOf(id); if (r.picN === n) return; r.picN = n; if (!r.pic) { r.pic = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent:true, depthWrite:false, opacity:.92 })); r.pic.rotation.x = -Math.PI / 2; r.pic.position.y = .006; r.pic.scale.setScalar(Math.min(.8, (r.r || .6) * 1.05)); r.pic.renderOrder = 3; r.g.add(r.pic); } r.pic.material.map = ringPicTex(n); r.pic.material.needsUpdate = true; }
 function syncRings(){
