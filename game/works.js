@@ -299,7 +299,7 @@ export function makeWorks(G){
   // the next thing the level cannot do without: pay for it, or save for it
   X.objective = () => { for (const p of need()) { if (going(p.id)) continue; const left = p.price - paid(p), can = S().cash >= left, off = p.work.place && G.placeOf && G.placeOf() !== p.work.place; return { t:can ? off ? `Pay for ${p.work.it}: the Places button takes you there (${G.fmt(left)})` : `Pay for ${p.work.it} (${G.fmt(left)})` : `Next to build: ${p.work.it}. It costs ${G.fmt(left)}, you have ${G.fmt(S().cash)}`, at:off ? null : p.at, alert:can, work:p.id }; } return null; };
   X.waiting = () => { for (const p of need()) if (going(p.id)) return { t:`Big Tom's men are at work on ${p.work.it}: ${Math.floor(frac(p.id) * 100)}%`, at:null, work:p.id }; return null; };
-  X.labels = lab => { for (const id in S().wk) if (going(id) && workOf(id)) { const w = workOf(id); lab('wk' + id, `<div class="mtag"><b>${w.name}</b>Being built · ${Math.floor(frac(id) * 100)}%</div>`, (w.box[0] + w.box[2]) / 2, (w.h || 1.6) + .9, w.box[3]); } };
+  X.labels = lab => { for (const id in S().wk) if (going(id) && workOf(id)) { const w = workOf(id); lab('wk' + id, `<div class="mtag build" data-n="${Math.floor(frac(id) * 100)}%" data-i="wrench" data-f="${frac(id).toFixed(2)}"><b>${w.name}</b>Being built</div>`, (w.box[0] + w.box[2]) / 2, (w.h || 1.6) + .9, w.box[3]); } };
   X.missing = lv => WORKS.filter(w => !w.own && w.lv <= (lv || S().level) && !done(w.id));
   X.sites = sites; return X;
 }
