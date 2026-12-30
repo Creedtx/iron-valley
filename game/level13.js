@@ -490,7 +490,8 @@ export function makeLevel13(G, K, V){
   /* ------------------------------------------------------------- where the owner may go, and what the camera may show */
   const inR = (p, b, m = 0) => p.x > b[0] - m && p.x < b[2] + m && p.z > b[1] - m && p.z < b[3] + m;
   function bound(p, home){ if (p.x >= home[0] && p.x <= home[1] && p.z >= home[2] && p.z <= home[3]) return; if (X.OPEN.some(b => inR(p, b))) return; let best = null, bd = 1e9; for (const b of [[home[0], home[2], home[1], home[3]], ...X.OPEN]) { const x = clamp(p.x, b[0], b[2]), z = clamp(p.z, b[1], b[3]), d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; best = [x, z]; } } p.x = best[0]; p.z = best[1]; }
-  function camBox(p, sb){ if (!X.ground) return null; if (p.z > 58 && p.x < 60) return [-75, 13.5, 58.5, 134]; if (p.x < -31) return [-68, 40, -24, 74]; if (p.z > 21 && p.x < 0) return null; return null; }
+  function camBox(p, sb){ if (!X.ground) return null; if (p.z > 58 && p.x < 60) return [-75, 13.5, p.x < -31 ? 40 : 58.5, 134];   /* (0.84: by the bridge the picture goes on over it. It stopped short of it, and he walked up under the boards at the top without seeing where to) */
+     if (p.x < -31) return [-68, 40, -24, 74]; if (p.z > 21 && p.x < 0) return null; return null; }
   const siteOf = p => p.z > 58 && p.x < 60 ? 'plant2' : 'plant1';
   // the way there for the guiding arrow: the next gateway between here and there
   // the way in the valley, from one side to the next: 0 the works and everything along Mill Road to the east (the offices, the Trust, the airfield), 1 the road west of
