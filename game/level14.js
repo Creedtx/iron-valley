@@ -238,7 +238,7 @@ export function makeLevel14(G, K, V, X){
   // the owner's own hands: crates, the pendant
   const crateAt = () => { const c = CRATE[L().crates - 1]; return [c[0] + (c[0] < 0 ? .1 : 0), c[1] + (c[1] > 100 ? -1.1 : 1.1)]; };   // beside the crate, on the side with room
   function hands(dt){ const q = L(), r = G.M.rings.robot14, o = G.owner; if (!r) return; if (Y.teach) { r.g.visible = false; return teaching(dt); } let at = null, sec = 1.1, f = null; if (q.crates && dayOf() < 1) { at = crateAt(); f = () => unpack(true); r.say = 'Unpack the robot'; } else if (!q.bot && !q.crates && q.line && L().told.pendant) { at = PANEL; sec = .9; f = teach; r.say = 'Teach the robot'; }
-    r.g.visible = !!at; if (!at) { Y.hT = 0; if (r.prog) r.prog.visible = false; return; } r.g.position.set(at[0], .05, at[1]); const on = G.near(o.o, at, .75) && G.ownerStill() && !G.cardOpen(); Y.hT = on ? (Y.hT || 0) + dt : 0; if (r.prog) { r.prog.visible = !!on; G.setArc(r, Y.hT / sec); } if (Y.hT > sec) { Y.hT = 0; f(); } }
+    r.g.visible = !!at; if (!at) { Y.hT = 0; if (r.prog) r.prog.visible = false; return; } r.g.position.set(at[0], .05, at[1]); const on = G.near(o.o, at, .9) && G.ownerStill() && !G.cardOpen(); Y.hT = on ? (Y.hT || 0) + dt : 0; if (r.prog) { r.prog.visible = !!on; G.setArc(r, Y.hT / sec); } if (Y.hT > sec) { Y.hT = 0; f(); } }
   const blizzard = () => G.S.level === 14 && dayOf() === 1;
   function dayEnd(){ const q = L(); if (q.ran === G.dayNo() || q.ran === G.dayNo() - 1) { if (!Object.values(q.f).some(v => v)) { if (!q.clean) G.toast('Five o\'clock, and not one robot fault left open. Dr. Cole initials the log.', 'good'); q.clean = 1; } } }
 

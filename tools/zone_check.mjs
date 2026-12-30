@@ -1,6 +1,5 @@
 // Level 4 supervisor zone and walker check (build 0.14.1): Rita the pipe operator works her machine without
-// circling, is promoted and led to a post; the blue ring appears at the post, fades out after a few seconds,
-// never follows her round the site, and the zone stays at the post while she walks off to sign a truck.
+// circling, is promoted and led to a post; the zone stays at the post while she walks off to sign a truck.
 //   node tools/zone_check.mjs <url> <outDir>
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs'; import path from 'node:path';
@@ -39,27 +38,21 @@ console.log('Rita at the pipe machine', JSON.stringify({ travelled:+travelled.to
 // phase B: promoted, led to a post by the pipe machine
 await ev(() => { const v = window.__iv; v.S.cash = Math.max(v.S.cash, 500); v.promote(5); });
 const promoted = await ev(() => { const s = window.__iv.supervisor(); return s && s.st.name; }); console.log('supervisor', promoted); if (promoted !== 'Rita') fail = true;
-const ringWhileFollow = [];
-for (let i = 0; i < 20 && !(await ev(() => !!window.__iv.S.lv4.post)); i++) { await ev(() => { const v = window.__iv, h = [v.P.pop[0] + 1.2, v.P.pop[1] + 1.4]; v.owner.o.position.set(h[0], 0, h[1]); while (v.cardOpen) v.nextCard(); }); await sleep(600); ringWhileFollow.push(await ev(() => !window.__iv.S.lv4.post && window.__iv.zoneRing ? window.__iv.zoneRing.visible : false)); }
+for (let i = 0; i < 20 && !(await ev(() => !!window.__iv.S.lv4.post)); i++) { await ev(() => { const v = window.__iv, h = [v.P.pop[0] + 1.2, v.P.pop[1] + 1.4]; v.owner.o.position.set(h[0], 0, h[1]); while (v.cardOpen) v.nextCard(); }); await sleep(600); }
 const post = await ev(() => window.__iv.S.lv4.post); console.log('post', JSON.stringify(post)); if (!post) fail = true;
-if (ringWhileFollow.some(Boolean)) { console.log('FAIL: ring shown while Rita follows the owner'); fail = true; }
-await ev(() => window.__iv.speed = 1); await sleep(1200); await shot('z1_post_ring');
-const justSet = await ev(() => { const v = window.__iv, g = v.zoneRing; return { vis:g.visible, at:[+g.position.x.toFixed(2), +g.position.z.toFixed(2)] }; }); console.log('ring just after the post is set', JSON.stringify(justSet));
-if (!justSet.vis || Math.hypot(justSet.at[0] - post[0], justSet.at[1] - post[1]) > .01) { console.log('FAIL: ring not shown at the post'); fail = true; }
+await ev(() => window.__iv.speed = 1); await sleep(1200); await shot('z1_post');
 await ev(() => { const v = window.__iv; v.speed = 4; v.owner.o.position.set(9.0, 0, 6.2); });
-await p.waitForFunction('window.__iv.zoneRing && !window.__iv.zoneRing.visible', { timeout:30000 }).catch(() => { console.log('FAIL: ring never faded'); fail = true; });
-// phase C: ring gone; Rita sent across the site (a truck to sign) — no ring follows her, the zone stays at the post
-const ringLog = []; let maxAway = 0; const t1 = Date.now();
+// phase C: Rita sent across the site (a truck to sign): the zone stays at the post
+let maxAway = 0; const t1 = Date.now();
 while (Date.now() - t1 < 45000) { await tick(); await sleep(400);
-  const s = await ev(() => { const v = window.__iv, c = v.supervisor(), g = v.zoneRing, zc = v.zoneCentre(); return { vis:g.visible, gx:g.position.x, gz:g.position.z, x:c.o.position.x, z:c.o.position.z, st:c.state, zc }; });
-  ringLog.push(s.vis); maxAway = Math.max(maxAway, Math.hypot(s.x - post[0], s.z - post[1]));
+  const s = await ev(() => { const v = window.__iv, c = v.supervisor(), zc = v.zoneCentre(); return { x:c.o.position.x, z:c.o.position.z, st:c.state, zc }; });
+  maxAway = Math.max(maxAway, Math.hypot(s.x - post[0], s.z - post[1]));
   if (s.zc && (s.zc[0] !== post[0] || s.zc[1] !== post[1])) { console.log('FAIL: zone centre left the post', JSON.stringify(s)); fail = true; break; } }
-const shown = ringLog.filter(Boolean).length; console.log('ring samples visible after fade', shown, 'of', ringLog.length, '| Rita farthest from post', maxAway.toFixed(1));
-if (shown) { console.log('FAIL: ring still drawn after the fade'); fail = true; }
+console.log('Rita farthest from post', maxAway.toFixed(1));
 const inZone = await ev(() => [...window.__iv.staffObj.values()].filter(c => c.zone).map(c => c.st.name)); console.log('in zone', JSON.stringify(inZone)); if (!inZone.length) fail = true;
-// the Wider zone upgrade shows it again for a moment
+// the Wider zone upgrade shows who is in it for a moment (0.85: +15% over each of them; no ring on the ground)
 await ev(() => { const v = window.__iv; v.S.cash += 5000; v.buyUpgrade('radio'); }); await sleep(300);
-const wider = await ev(() => window.__iv.zoneRing.visible); console.log('ring after Wider zone', wider); if (!wider) fail = true;
+const wider = await ev(() => document.body.innerText.includes('+15%')); console.log('+15% over the workers after Wider zone', wider); if (!wider) fail = true;
 await ev(pp => { const v = window.__iv; v.speed = 1; v.owner.o.position.set(pp[0] + 1.5, 0, pp[1] + 1.5); }, post); await sleep(800); await shot('z2_wider');
 console.log(errs.length ? 'ERRORS ' + JSON.stringify(errs.slice(0, 4)) : 'no page errors');
 await b.close(); process.exit(fail || errs.length ? 1 : 0);

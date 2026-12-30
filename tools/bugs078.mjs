@@ -11,7 +11,7 @@ const watchDog = () => ev(() => { const v = window.__iv, b = v.bolt, R = window.
     const o = v.owner.o.position, h = b.o.rotation.y, k = Math.max(-.24, Math.min(.38, (o.x - p.x) * Math.cos(h) - (o.z - p.z) * Math.sin(h))); if (Math.hypot(p.x + Math.cos(h) * k - o.x, p.z - Math.sin(h) * k - o.z) < .2) R.inside++; }; });
 if (part === 'stray') {
   await day(3, 292); await run(25, "v.bolt.mode === 'stray'"); await watchDog(); await run(1);
-  check(await ev(() => window.__iv.bolt.mode === 'stray' && window.__iv.M.rings.stray.g.visible), 'Thursday lunch: the stray at the gate, and the yellow circle');
+  check(await ev(() => window.__iv.bolt.mode === 'stray' && window.__iv.M.rings.stray.g.visible), 'Thursday lunch: the stray at the gate, and his place beside him');
   // a timber lorry is on its way: he sits by the pillar, out of the gateway
   await ev(() => { const v = window.__iv; window.__nobuy = 1; v.owner.o.position.set(4.3, 0, 8.6); v.S.store = 4; v.S.delivery = { qty:24, left:24, onLorry:24 }; v.sup.t = 0; });
   await run(70, "v.bolt.aside && Math.hypot(v.bolt.o.position.x - v.STRAY_AT[0], v.bolt.o.position.z - v.STRAY_AT[1]) > 2.5"); await run(4, "(v.bolt.gs ?? v.bolt.sp) < .1");

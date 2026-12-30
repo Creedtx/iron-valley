@@ -9,7 +9,7 @@
 //   KIND: mtag (a thing), pad (a price plate; data-p: its price, data-f: what is paid, 0..1), fault, note (always drawn), tagw (a name), bubble
 const TAG = /^<div class="([^"]*)"((?: data-[a-z]+="[^"]*")*)>/, ATT = /data-([a-z]+)="([^"]*)"/g, strip = s => s.replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 export function parse(html){ const m = TAG.exec(html), cls = (m ? m[1] : 'mtag').split(' '), a = {}; if (m) for (const q of m[2].matchAll(ATT)) a[q[1]] = q[2]; const b = html.indexOf('<b>'), e = html.indexOf('</b>'), svg = /<svg.*?<\/svg>/.exec(html);
-  return { kind:cls[0], st:cls.includes('bad') ? 'bad' : cls.includes('warn') ? 'warn' : cls.includes('ready') ? 'ready' : cls.includes('build') ? 'build' : '', cls, title:b < 0 ? strip(html) : strip(html.slice(b + 3, e)), line:b < 0 ? '' : strip(html.slice(e + 4)), svg:svg ? svg[0] : '', a, html }; }
+  return { kind:cls[0], st:cls.includes('bad') ? 'bad' : cls.includes('warn') ? 'warn' : cls.includes('ready') ? 'ready' : cls.includes('build') ? 'build' : cls.includes('call') ? 'call' : '', cls, title:b < 0 ? strip(html) : strip(html.slice(b + 3, e)), line:b < 0 ? '' : strip(html.slice(e + 4)), svg:svg ? svg[0] : '', a, html }; }
 export const RULE = { hold:3.5, stay:3, words:2.5, padR:1.35, thingR:2.1, tallR:4.6, nameR:2.3, names:3, still:.45 };   // seconds and metres; the tests read them here
 export function makeSigns(D){
   const { THREE, cam, root, icon } = D, v = new THREE.Vector3(), items = new Map(), S = { items, band:() => 0, floor:0, near:null, nearAt:null }, el = (cls, inner = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = inner; root.appendChild(e); return e; };
@@ -22,8 +22,9 @@ export function makeSigns(D){
   // the note of a thing: null, or [style, picture, words]
   const noteOf = e => { const p = e.p, a = p.a; if (p.kind === 'note') return [p.cls[1] || '', p.svg, p.title]; if (p.kind === 'fault') return [p.cls.includes('ring') ? 'blue' : p.cls.includes('diag') ? 'amber' : 'red', p.svg, p.title];
     if (p.kind === 'tagw') return p.st === 'bad' ? ['red', p.svg || icon('alert'), p.title] : null; if (p.kind !== 'mtag') return null;
-    if (p.st === 'build') return ['green', icon(a.i || 'wrench'), a.n]; if (a.n && (p.st === 'bad' || p.st === 'warn')) return [p.st === 'bad' ? 'red' : 'amber', icon(a.i || 'alert'), a.n]; return null; };
-  const sudden = e => e.p.kind !== 'mtag' || e.p.st === 'build';   // what is an event of its own (a fault, the telephone, a customer) is told at once; a state of a machine only when it has lasted
+    if (p.st === 'build') return ['green', icon(a.i || 'wrench'), a.n]; if (p.st === 'call') return ['cream', icon(a.i || 'hand'), a.n];   // (0.85: something he may do there now)
+    if (a.n && (p.st === 'bad' || p.st === 'warn')) return [p.st === 'bad' ? 'red' : 'amber', icon(a.i || 'alert'), a.n]; return null; };
+  const sudden = e => e.p.kind !== 'mtag' || e.p.st === 'build' || e.p.st === 'call';   // what is an event of its own (a fault, the telephone, a customer) is told at once; a state of a machine only when it has lasted
   // dt: seconds of play since the last call; o: { x, z, on, still } the owner; free: false while a page, a card or a film is open; band(x): how far down the boards at the top reach at x; goal: [x, z] where the guide's own sign stands: it says already what is the matter there; pin: [x, y, r] that sign on the screen: nothing is put on it
   S.end = (T, dt, o, free, band, floor, goal = null, pin = null) => { S.band = band; S.floor = floor; S.T = T; stillT = o.still ? stillT + dt : 0;
     for (const [k, e] of items) if (!e.seen) { if (e.el) e.el.remove(); items.delete(k); }

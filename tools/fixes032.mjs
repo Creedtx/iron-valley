@@ -17,21 +17,21 @@ const run = (secs, cond) => ev(([secs, cond]) => { const v = window.__iv, S = v.
     if (!window.__nosign) { if (S.order && S.order.ready && v.truck.state === 'docked' && !v.trip) v.signOrder(v.owner); if (S.order2 && S.order2.ready && v.truckB.state === 'docked') v.signOrder2(v.owner); }
     if (S.store < 12 && !S.delivery) v.orderTimber(24); if (S.coils < 3 && !S.delivery) v.orderSteel(4); window.__each && window.__each(v); v.step(.05); t += .05; if (f && f(v, S)) break; }
   v.hold = false; return t; }, [secs, cond]);
-// build 0.32 (the user's phone): the guide arrow and its pulsing ring hide while the owner stands on the spot doing the job,
+// build 0.32 (the user's phone): the guide's sign hides while the owner stands on the spot doing the job,
 // and come back when the owner steps off; in another app the phone copy pauses the game and every machine sound
 await ev(async () => { const v = window.__iv; while (v.cardOpen) v.nextCard(); const S = v.S; S.letter = true; S.tutDone = true; S.tut = 99; S.met.gus = true; v.evNext = 1e9; });
 await run(25, 'S.call || S.order'); await ev(() => { const v = window.__iv; if (v.S.call) v.acceptCall(); v.closeOffice(); while (v.cardOpen) v.nextCard(); });
 // the guide is driven here with a yard objective (the crate machine's in-feed ring), the frame loop held so it is the only caller
-const G = o => ev(o => { const v = window.__iv; v.hold = true; v.updateGuide(o); return { here:v.guideHere, shown:v.guideShown, ring:v.guideRingShown }; }, o);
+const G = o => ev(o => { const v = window.__iv; v.hold = true; v.updateGuide(o); return { here:v.guideHere, shown:v.guideShown, ring:v.GUIDE.pin.on }; }, o);
 const OBJ = await ev(() => ({ t:'Making crates: 1 / 20. Stay at the machine', at:window.__iv.P.feedRing, stand:'Feed planks' }));   // (0.79: a work stand has a name)
 await ev(() => { const v = window.__iv; v.owner.o.position.set(v.P.feedRing[0] + 3, 0, v.P.feedRing[1] + 1.5); });
-let g = await G(OBJ); check(g.shown && g.ring && !g.here, 'away from the spot: the arrow and the pulsing ring show the way');
+let g = await G(OBJ); check(g.shown && g.ring && !g.here, 'away from the spot: the round sign shows the way');
 await ev(() => { const v = window.__iv; v.owner.o.position.set(v.P.feedRing[0], 0, v.P.feedRing[1]); });
-g = await G(OBJ); check(g.here && !g.shown && !g.ring, 'on the spot and working: no arrow, no flashing ring');
+g = await G(OBJ); check(g.here && !g.shown && !g.ring, 'on the spot and working: no sign');
 await ev(() => { const v = window.__iv; v.owner.o.position.set(v.P.feedRing[0] + .75, 0, v.P.feedRing[1]); });
-g = await G(OBJ); check(g.here && !g.shown, 'a small shuffle on the ring\'s edge does not bring them back (no flicker)');
+g = await G(OBJ); check(g.here && !g.shown, 'a small shuffle at the edge of the spot does not bring it back (no flicker)');
 await ev(() => { const v = window.__iv; v.owner.o.position.set(v.P.feedRing[0] + 1.6, 0, v.P.feedRing[1] + .6); });
-g = await G(OBJ); check(!g.here && g.shown && g.ring, 'stepped off the spot: the arrow and ring come back');
+g = await G(OBJ); check(!g.here && g.shown && g.ring, 'stepped off the spot: the sign comes back');
 // another app in front (Page Visibility): the game stands still and the audio is silent; back again, it carries on
 await ev(() => { const v = window.__iv; v.hold = false; });
 const hid = await p.evaluate(async () => { const v = window.__iv; Object.defineProperty(document, 'hidden', { configurable:true, get:() => true }); document.dispatchEvent(new Event('visibilitychange'));
