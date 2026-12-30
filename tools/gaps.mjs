@@ -66,7 +66,7 @@ check(await ev(() => !!window.__iv.M.tally), 'the chalk tally board at goods-in'
 await ev(() => { const v = window.__iv, S = v.S; if (!S.order) { S.call = { client:'Valley Grocers', qty:6, pq:0, tq:0, pay:300, deadline:400 }; v.acceptCall(); v.closeOffice(); } S.pallet = 4; v.syncPallet(); }); await run(1);
 check(await ev(() => window.__iv.M.otags && window.__iv.M.otags.pal.visible), 'goods kept for the order wear a red tag with its number');
 // the milestone photo
-await ev(() => { const v = window.__iv; v.milestonePhoto('Test milestone'); v.owner.o.position.set(v.PHOTO_AT[0], 0, v.PHOTO_AT[1]); }); await run(2);
+await ev(() => { const v = window.__iv; v.milestonePhoto('Test milestone'); }); await run(4);   // (0.85: it takes itself, wherever they are)
 check(await ev(() => (window.__iv.S.photos || 0) >= 1), 'the milestone photo: the owner joins the crew');
 // the lease and a late lorry
 check(await ev(() => { const v = window.__iv, S = v.S, lv = S.level; S.level = 8; const a = v.weekAccounts().lease; S.level = lv; return a > 0; }), 'Level 8 accounts carry the siding lease');

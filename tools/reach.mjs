@@ -29,7 +29,7 @@ const audit = (tag) => ev(tag => { const v = window.__iv, S = v.S, M = v.M, b = 
   for (const [id, c] of v.folk) if (c.o.visible && !S.met[id]) add('folk', id, [c.o.position.x, c.o.position.z], 1.25);
   if (S.level >= 7) { add('named', 'survey', v.SURVEY_RING); add('named', 'board', v.BOARD_RING); }
   if (S.level >= 8) { if (S.l8 && S.l8.pad) add('named', 'beam store ' + S.l8.pad, v.PADS8[S.l8.pad], 1.6); add('named', 'dairy', v.DAIRY_PAD); add('named', 'sign', v.SIGN_RING); }
-  add('named', 'pay', v.PAY_AT); add('named', 'photo', v.PHOTO_AT); add('named', 'shovel', v.SHOVEL_AT); if (S.level >= 2) add('named', 'stray', v.STRAY_RING);
+  add('named', 'pay', v.PAY_AT); add('named', 'shovel', v.SHOVEL_AT); if (S.level >= 2) add('named', 'stray', v.STRAY_RING);
   const from = [0, 5], bad = [];
   for (const p of pts) { const inB = p.x >= b[0] - .05 && p.x <= b[1] + .05 && p.z >= b[2] - .05 && p.z <= b[3] + .05, path = v.findPath(from[0], from[1], p.x, p.z), end = path.length ? path[path.length - 1] : from, d = Math.hypot(end[0] - p.x, end[1] - p.z);
     if (!(inB || p.kind === 'folk' || p.kind === 'plot') || d > p.r) bad.push(`${p.kind} ${p.id} [${p.x.toFixed(1)},${p.z.toFixed(1)}]${inB ? '' : ' outside the bounds'}${d > p.r ? ` path ends ${d.toFixed(1)} m short` : ''}`); }

@@ -65,6 +65,10 @@ The player, with three pictures of 0.83 and 0.84, for the fourth time (0.78, 0.7
 - **A supervisor's reach** is shown by "+15%" over each worker in it, not by a circle (`showZone`). The phone rings on the desk without circles in the air. Rain makes wet dots, not little rings. The painted circle on the school's playground is gone; hopscotch stays.
 - Don't bring back: `ringPics`, `ringGoal`, `GUIDE.spot`, `deskRings`, `zoneRing`, `PHOTO_AT`. The names `M.rings`, `ringOn`, `ringsOn` stayed (the later levels and the tests use them); they are places now. `DOOR_COL` and the colours in `M.ring(...)` have no effect any more.
 - `marks079 rings` now stands 0.7 m beside every place and wants something to happen; it found the desk and Gus's desk too narrow.
+- **What ends or sends something wants him to have come to it** (`n.came` at the night clock): at the change of shifts he stands half a metre from the clock, and with the wider reach the night was over as it began (`trust077 evening`).
+- **While he is at something its card is away** (`placeSign`: `holdNow`), or "The delivery note" flashed up for 0.8 s; and no button of the screen is lit then (`officeMark`): one mark at a time.
+- **A card steps out of the way of the round sign**: a little to the side, else over it, only then under it, where it lay on the owner and his car (`signs.js`).
+- The guide sends him to the order board only when an order hangs there (found by a long play of 0.84 at Level 15: valve pallet full, board empty).
 STATE085
 
 ## Build 0.84: no strip on the ground, the round marker alone leads (tests: `IV_SAVES=<folder with save_l1..l15.json> node tools/pin084.mjs <url> <outDir> <level>`, `tools/fork084.mjs <url> <outDir> <level 5..16>`; Level 1 needs no save)
