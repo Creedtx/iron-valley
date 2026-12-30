@@ -10497,7 +10497,7 @@ function objective0(){
       if (owner.stack.length && owner.carryType === ty) return { t:`The bench is short of ${k === 'p' ? 'pipes' : 'tools'}: take over the ones you carry`, at:owner.shedFrom === k ? [33.1, 0] : S9[k].spot, alert:'bad', stand:owner.shedFrom === k ? 'Onto the bench' : 'Into the shed\'s rack' };
       if (h9 && any > 0) return { t:`The bench is short of ${k === 'p' ? 'pipes' : 'tools'}. ${h9.t}`, at:h9.at, alert:'bad', stand:h9.stand };
       return { t:`The bench is short of ${k === 'p' ? 'pipes' : 'tools'}: ${any > 0 ? (k === 'p' ? 'carry some over from the pipe rack or the warehouse' : 'carry some over from the tool rack or the warehouse') : k === 'p' ? 'keep the pipe mills running' : 'keep the tool press running'}`, at:any > 0 ? (near0 > 0 || !whReady() ? (k === 'p' ? P.prackSpot : P.trackSpot) : k === 'p' ? P.whSpotP : P.whSpotT) : null, alert:'bad', stand:'Pick them up' }; }
-    if (palletRoom() <= 0 && !S.order) return { t:'The valve pallet is full: take a valve order off the board', at:boardOn() ? BOARD_RING : P.deskRing, alert:true };
+    if (palletRoom() <= 0 && !S.order && (!boardOn() || ringOn('board7'))) return { t:'The valve pallet is full: take a valve order off the board', at:boardOn() ? BOARD_RING : P.deskRing, alert:true };
     if (S.level === 9 && L.quill && !L.everInsured) return { t:'Mr. Quill\'s insurance is on offer (office, Finance): it pays most of a storm\'s bill', at:P.deskRing }; }
   { const o = W.waiting(); if (o) return o; }
   if (S.level >= 8 && M.l8Built) { const L = S.l8;
@@ -10510,7 +10510,7 @@ function objective0(){
   if (S.level >= 7 && M.l7Built) { const L = S.l7;
     if (L.siding === 1 && cyrus && cyrus.state === 'wait') return { t:'Cyrus Bell is waiting at the North field\'s back fence to walk the siding', at:SURVEY_RING, alert:true };
     if (L.siding === 1) return { t:'Cyrus Bell is pegging out the siding behind the back fence', at:null };
-    if (!S.order && !S.call && truck.state === 'away' && L.board.some(c => c.dock === 1)) return { t:'Dock 1 is free: pick an order off the board on the office wall', at:BOARD_RING, alert:true };
+    if (!S.order && !S.call && truck.state === 'away' && L.board.some(c => c.dock === 1) && ringOn('board7')) return { t:'Dock 1 is free: pick an order off the board on the office wall', at:BOARD_RING, alert:true };
     if (staffOf('supervisor').length < capOf('supervisor') && S.level >= 7 && staffOf('supervisor').length >= 1) return { t:'Promote a second supervisor (Staff) and lead them to a post: two zones', at:P.deskRing };
     const s2 = staffOf('supervisor')[1]; if (s2 && !s2.st.post && s2.state === 'follow') return { t:`Walk to where the second zone should be and stand still: ${s2.st.name} takes post there`, at:null }; }
   if (S.level >= 6 && M.l6Built) { const L = S.l6, R = L.refit;
