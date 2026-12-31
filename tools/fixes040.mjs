@@ -56,8 +56,8 @@ check(f3.moved > 5 && f3.bad === 0, `while the forklift works, nobody is ever in
 // 4. the ice-cream van
 await ev(() => { const v = window.__iv, S = v.S; S.time = v.dayNo() * v.DAY_S + 200; v.setWx('clear'); v.iceCreamVan(); });
 const van = await ev(() => { const v = window.__iv; let parked = -1; for (let i = 0; i < 600; i++) { v.step(.05); if (v.M.iceVan && v.M.iceVan.userData.st === 'parked') { parked = i; break; } }
-  const V = v.M.iceVan; return { parked, vis:!!V && V.visible, at:V && V.position.toArray().map(n => +n.toFixed(2)), rot:V && +V.rotation.y.toFixed(3), col:v.COLKEYS().includes('iceVan'), hint:v.iceHint() && v.iceHint().t }; });
-check(van.parked > 0 && van.vis && van.col && Math.abs(van.at[0] - .6) < .05 && van.rot === 3.142 && /hatch/.test(van.hint || ''), `the van drives in and parks square on the far verge, solid, and the guide sends the owner to its hatch (${JSON.stringify(van)})`);
+  const V = v.M.iceVan; return { parked, vis:!!V && V.visible, at:V && V.position.toArray().map(n => +n.toFixed(2)), rot:V && +V.rotation.y.toFixed(3), col:v.COLKEYS().includes('iceVan'), hint:v.iceHint() && v.iceHint().t, line:(v.objective() || {}).t || '' }; });
+check(van.parked > 0 && van.vis && van.col && Math.abs(van.at[0] - .6) < .05 && van.rot === 3.142 && !van.hint && !/ice|hatch/i.test(van.line), `the van drives in and parks square on the far verge, solid; it is a treat, so the guide does not call the owner to it (0.86) (${JSON.stringify(van)})`);
 await shotAt('van_kerb', [.9, 19.6], [2.6, 2.4, 5.4, 1.4]);
 await shotAt('van_front', [.6, 19.4], [-5.4, 2.2, 2.4, 1.2]);
 await shotAt('van_road', [.6, 19.4], [1.8, 3.2, -6.0, 1.2]);
