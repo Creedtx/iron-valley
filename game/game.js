@@ -9461,7 +9461,6 @@ function updateLevel11(dt){ if (S.level < 11 || !M.l11Built) return; const L = S
 function objective11(){ const L = S.l11; if (S.level < 11 || !M.l11Built) return null;
   if (L.wst === 1) return { t:`Mr. Whitlow is at the gate in ${Math.ceil(L.wt)} s${INSPECT11.every(k => k.ok()) ? ': all in order' : ': ' + INSPECT11.find(k => !k.ok()).fix.toLowerCase()}`, at:L.cal < 60 ? S11.cal : null, alert:true };
   for (const [op, w, at] of [[latheOp(), 'a turner for the lathe', S11.lathe], [rigOp(), 'a tester for the test rig', S11.rig]]) if (!op) return staffOf('operator').length < capOf('operator') ? { t:`Hire ${w} (Staff)`, at:P.deskRing, alert:S.cash >= hireCost('operator') } : { t:`The lab wants ${w}: free an operator, or run it yourself`, at, stand:'Run it yourself' };
-  if (mine('rig') && (L.knock === 1 || L.cal < 50)) return { t:'The test rig is out of true and spoils good parts: set it at the calibration bench in the lab', at:S11.cal, alert:'bad' };
   if (!L.beams && !L.job && beamsAbout() < 1) return { t:'No beams for the lathe: keep the furnace fed (scrap and ore by the train)', at:P.deskRing, alert:'bad' };
   if (S.level === 11 && L.whit && (L.best11 || 0) < 3 && nextVisit() === null && L.vis !== dayNo() && !((L.back || 0) > dayNo()) && INSPECT11.every(k => k.ok()) && dayMin() < 330) return { t:'The works is in good order: ring Mr. Whitlow for a visit (office, Machines)', at:P.deskRing };
   return null; }
@@ -10469,7 +10468,7 @@ function objective(){
   return o;
 }
 // build 0.86 (a player, Level 2: "where no need but the indicator shows us to go there"): the line and the round sign call the owner only to a job that waits for him and that nobody else does. Who else does it stands here, in one place, for every level; a job of the crew's has no line and no sign while there is somebody for it (what he may help with says so on the thing's own card). tools/calls086.mjs reads every line that leads to a place and asks why it may
-const CREW_DOES = { blade:() => S.staff.some(s => s.role === 'mechanic' && s.posted !== false), load:() => loadersHired(), bench:() => loadersHired(), rig:() => !!rigOp(), note:() => hasRole('supervisor'), look:() => hasRole('supervisor') };
+const CREW_DOES = { blade:() => S.staff.some(s => s.role === 'mechanic' && s.posted !== false), load:() => loadersHired(), bench:() => loadersHired(), note:() => hasRole('supervisor'), look:() => hasRole('supervisor') };
 const mine = job => !CREW_DOES[job]();
 // and only once it has stood for a while: a need that comes and goes between two orders sends nobody across the yard
 const standing = new Map(), stood = (k, s) => { const q = standing.get(k), t = q && T >= q[1] && T - q[1] < 1.5 ? q[0] : T; standing.set(k, [t, T]); return T - t >= s; };
