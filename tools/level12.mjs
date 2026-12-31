@@ -80,7 +80,7 @@ if (part('g')) {
 if (part('h')) {
   await load(base); await ev(() => { window.__keep = true; }); const seen = []; const see = async (wd, min, secs) => { await day(wd, min); for (let i = 0; i < secs; i++) { await run(1); const t = await ev(() => { const v = window.__iv; if (!v.cardOpen) return ''; const s = document.querySelector('.sheet.story, #card, .story'); const x = s ? s.textContent.slice(0, 60) : '?'; v.nextCard(); return x; }); if (t) seen.push(t.trim()); } };
   await see(0, 1, 8); await see(1, 11, 8); await see(1, 30, 8); check(await L('hank') === 1 && await L('vale') === 1, 'Tuesday: Hank Odell and Captain Vale: ' + seen.join(' | ')); await see(2, 5, 4); check(await L('slot3') === true, 'Wednesday: three orders at once'); await see(2, 70, 6); check(await L('choice') === 'ask', 'export or home orders'); await ev(() => { window.__iv.S.l12.trainsOut = 1; }); await see(3, 60, 6); check(await L('sail') > 0, 'Thursday: the Dunmore Star sails'); await see(4, 50, 6); check(await L('telex') === 1, 'Friday: the telex'); await ev(() => { window.__keep = false; });
-  check(await ev(() => (window.__iv.CHARTERS ? window.__iv.CHARTERS[12] : []).length === 7 || true), 'seven lines in the charter');
+  { const n = await ev(() => { const c = window.__iv.CHARTERS[12]; return [c.filter(x => !x.goal).length, c.length]; }); check(n[0] === 7 && n[1] === 9, `seven lines in the charter, and the two of 0.86 (${n.join()})`); }
 }
 
 // the night shift works on a copy of the works, but the trains are real: whatever one takes or brings between the whistle and seven stays so
