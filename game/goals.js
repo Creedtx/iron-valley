@@ -54,7 +54,7 @@ export function makeGoals(G){
   X.unlock = () => now().unlock; X.upgrade = () => now().upgrade;
   // the next improvement he can well afford: the cheapest, with a cushion left for wages and material
   // while a machine or a building the level is about waits for its money, that comes first: nothing is recommended that would put it off
-  const MAIN = new Set(['mill', 'wh', 'press', 'saw2', 'mill2']), saving = () => things().filter(q => q.open && !q.st && q.lv <= L() && (MAIN.has(q.id) || G.PADS.some(p => p.id === q.id && p.work && p.work.req))).reduce((a, q) => Math.max(a, q.left), 0);
+  const MAIN = new Set(['mill', 'wh', 'press', 'saw2', 'mill2']), saving = () => X.unlock().left.filter(q => q.open && !q.st && (MAIN.has(q.id) || G.PADS.some(p => p.id === q.id && p.work && p.work.req))).reduce((a, q) => Math.max(a, q.left), 0);
   X.next = () => { const c = S().cash - saving(), a = X.upgrade().left.filter(q => q.open && c >= q.cost * 1.25 + 40 * L()).sort((p, q) => p.cost - q.cost); return a[0] || null; };
   // the two lines of the charter
   X.lines = [
