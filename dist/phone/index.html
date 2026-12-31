@@ -303,6 +303,10 @@ button{font:inherit;color:inherit}
 .line:last-child{border-bottom:0}
 .line .k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel-200);display:block;font-weight:600}
 .line .v{font-variant-numeric:tabular-nums;color:var(--steel-200);font-size:13px}
+.left{padding:2px 11px 10px 45px;border-bottom:1px solid var(--steel-800)}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;min-height:30px;font-size:14px;line-height:1.25}
+.lrow em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;font-size:13px;opacity:.85}
+.lrow .btn{min-height:44px;min-width:76px;padding:0 10px;font-size:13px}
 .tick{width:20px;height:20px;border-radius:5px;border:2px solid var(--steel-600);display:grid;place-items:center;box-sizing:border-box}
 .line.done .tick{background:var(--cash);border-color:var(--cash)}
 .line.done .tick::after{content:"";width:9px;height:4px;border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(-45deg) translate(1px,-1px)}
@@ -780,7 +784,7 @@ body.cineT :is(#hud,#dock,#sitesBtn,#followBtn,#placesMenu,#labels,#officeBtn,#p
 })();
 </script></div>
 
-<script type="module" src="game.js?v=6ff1d3ec4a"></script>
+<script type="module" src="game.js?v=e92a7fee8c"></script>
 
 </body>
 </html>
